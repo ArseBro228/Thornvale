@@ -68,7 +68,7 @@
   // v0.31.9: cooking takes a little time; while a pot is on, the hero is busy.
   const cookingNow = $derived(game.me?.character.action === 'craft' && !!(game.me?.character.craft_job as { cook?: unknown } | null | undefined)?.cook);
   const busyHero = $derived(!!game.me?.character.action);
-  const fmtSecs = (s: number) => (s >= 120 ? `${Math.round(s / 60)} min` : `${Math.round(s)} s`);
+  const fmtSecs = (s: number) => (s >= 120 ? __t('{0} min', [Math.round(s / 60)]) : `${Math.round(s)} s`);
   // the cookbook lists each dish once, whatever qualities you made of it
   const book = $derived.by(() => {
     const seen = new Set<number>();

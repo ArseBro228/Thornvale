@@ -410,7 +410,7 @@
               {#each KINDS.filter((k) => nodes.some((p) => p.kind === k.kind)) as k (k.kind)}<button class="chip small" style="--t:#c9a14a" aria-pressed={kindOn.has(k.kind)} onclick={() => (kindOn = flip(kindOn, k.kind))}>{k.name}</button>{/each}
             </div>
           {#each ['Style', 'Element', 'Defence', 'Utility'] as fam (fam)}
-            <div class="fx-g small muted">{fam}</div>
+            <div class="fx-g small muted">{__t(fam)}</div>
             <div class="chips">
               {#each Object.entries(WEB_TAGS).filter(([, t]) => t.family === fam) as [t, info] (t)}
                 <button class="chip small" style="--t:{info.color}" aria-pressed={tagOn.has(t)} onclick={() => (tagOn = flip(tagOn, t))}><i></i>{tagName(t)}</button>

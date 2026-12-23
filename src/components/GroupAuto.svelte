@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { logLine } from '../lib/logtext.svelte';
+  import { plural } from '../lib/i18n/index.svelte';
+  import { partyLine } from '../lib/logtext.svelte';
   // v0.16.7 Group Auto-Battle: my role and strategy, and the party's run (status, shares, last fight).
   import { game, groupAutoStop, serverNow, setGroupStyle } from '../lib/game.svelte';
   import { DEFAULT_GROUP_STYLE, GROUP_END, GROUP_ROLES, className, type GroupStyle } from '../lib/types';
@@ -9,6 +10,7 @@
   const auto = $derived(game.party?.auto ?? null);
   const run = $derived(auto?.run ?? null);
   const on = $derived(run?.status === 'active' && me.character.group_auto === run.id);
+  const names = $derived(Object.fromEntries((game.party?.party?.members ?? []).map((m) => [m.id, m.name])));
   const leader = $derived(!!run && run.leader_id === me.character.id);
 
   let style = $state<GroupStyle>({ ...DEFAULT_GROUP_STYLE });
@@ -57,7 +59,7 @@
                 <span class="muted">{!m.active && run.status === 'active' ? GROUP_END[m.end_reason ?? ''] ?? 'out' : r.name}</span>
               </div>
               <Meter value={m.hp} max={m.max_hp} kind={m.id === me.character.id ? 'hp' : 'ally'} size="md" floaters={false} />
-              <div class="small gain">+{m.xp.toLocaleString()} XP · +{m.gold.toLocaleString()} gold · {m.items} {m.items === 1 ? 'drop' : 'drops'}</div>
+              <div class="small gain">+{m.xp.toLocaleString()} XP · +{m.gold.toLocaleString()} gold · {m.items} {plural(m.items, 'drop', 'drops')}</div>
             </div>
           {/each}
         </div>
@@ -69,7 +71,7 @@
         </div>
         {#if showLog && run.last_log}
           <div class="log small">
-            {#each run.last_log as l, i (i)}<div class={l.w}>{logLine(l)}</div>{/each}
+            {#each run.last_log as l, i (i)}<div class={l.w}>{partyLine(l, names, me.character.id)}</div>{/each}
           </div>
         {/if}
       </div>

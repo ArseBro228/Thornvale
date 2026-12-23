@@ -115,7 +115,7 @@
   // v0.30.0: the most soldiers the garrison holds that the treasury can pay to hire right now.
   const fillTo = (s: Settlement) => Math.max(s.soldiers, Math.min(maxSoldiers(s), s.soldiers + Math.floor(treasury / Math.max(1, d?.upkeep ?? 60))));
   async function doRaid(s: Settlement) {
-    if (await confirm(`Raid ${s.name}? You fight ${s.soldiers ? `its garrison of ${s.soldiers}` : 'its settlers'} (×${guardMult(s).toFixed(2)} the land's guards). Win and you carry off half its stash.`))
+    if (await confirm(`Raid ${s.name}? You fight ${s.soldiers ? __t('its garrison of {0}', [s.soldiers]) : __t('its settlers')} (×${guardMult(s).toFixed(2)} the land's guards). Win and you carry off half its stash.`))
       void raid(s.id);
   }
 </script>

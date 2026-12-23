@@ -56,7 +56,7 @@ export function noticeChanges(
 
   // Arrived (a walk across town is too small to announce).
   if (a.action === 'travel' && b.location !== a.location && b.action !== 'travel') {
-    notify('🧭', `You arrived at ${names.zone(b.location) || 'your destination'}.`);
+    notify('🧭', `You arrived at ${names.zone(b.location) || __t('your destination')}.`);
   }
 
   // Auto-Battle ended without you stopping it.

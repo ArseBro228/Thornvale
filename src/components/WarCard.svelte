@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.33.1: one live war on the Diplomacy page: the war score, what earned it, peace terms and enforced terms.
+  import { __t } from '../lib/i18n/index.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
   import { left } from '../lib/diplomacy.svelte';
@@ -38,8 +39,8 @@
       case 'held': return `${who} still holds ${e.data.lands} claimed lands at the end of day ${e.data.day}.`;
       case 'raid': return `${e.data.hero} plundered ${e.data.place}.`;
       case 'contract': return `${e.data.hero} finished a contract on ${e.data.front}.`;
-      case 'terms': return `Peace terms: ${who} receives ${e.data.gold ?? 0} gold${e.data.land ? ` and ${e.data.land}` : ''}.`;
-      case 'enforced': return `${who} enforced its terms: ${e.data.gold ?? 0} gold${e.data.land ? ` and ${e.data.land}` : ''}.`;
+      case 'terms': return `Peace terms: ${who} receives ${e.data.gold ?? 0} gold${e.data.land ? __t(' and {0}', [e.data.land]) : ''}.`;
+      case 'enforced': return `${who} enforced its terms: ${e.data.gold ?? 0} gold${e.data.land ? __t(' and {0}', [e.data.land]) : ''}.`;
       default: return '';
     }
   }
@@ -93,7 +94,7 @@
   async function enforce() {
     const pct = Math.round((ws?.enforce_pct ?? 0.2) * 100);
     const msg = `End the war on our terms? We take ${pct}% of their treasury` +
-      (takeLand ? ` and ${landName(takeLand)}` : '') + '. A truce follows.';
+      (takeLand ? __t(' and {0}', [landName(takeLand)]) : '') + '. A truce follows.';
     if (await confirm(msg)) void enforceTerms(war, takeLand || null);
   }
 </script>

@@ -1,4 +1,4 @@
-import { U } from './i18n/index.svelte';
+import { __t, U } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 // Sieges (v0.4.5): guilds declare a siege on a land. Since v0.33.0 a 30 minute encirclement starts at once:
 // attackers wear down the walls and defenders repair them, then the battle for the land begins.
@@ -219,7 +219,7 @@ async function strikeDone(r: StrikeResult | null) {
   } else if (r.engine === 'trebuchet') {
     toast(`Your trebuchet strikes the garrison for ${r.amount.toLocaleString()}.`);
   } else if (r.side === 'attack') {
-    toast(`You hit the garrison for ${r.amount.toLocaleString()}${r.crit ? ' (critical!)' : ''}.${r.taken ? ` The walls hit back: -${r.taken} HP.` : ''}`);
+    toast(`You hit the garrison for ${r.amount.toLocaleString()}${r.crit ? ' (critical!)' : ''}.${r.taken ? __t(' The walls hit back: -{0} HP.', [r.taken]) : ''}`);
   } else {
     toast(`You shore up the walls: +${r.amount.toLocaleString()} garrison.`);
   }

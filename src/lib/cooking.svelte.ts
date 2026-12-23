@@ -107,7 +107,7 @@ export async function cookPot(items: Record<string, number>, method: Method, tim
   if (r?.started) {
     const name = dishName(r);
     const total = Math.round(r.n * r.secs);
-    const dur = total >= 120 ? `${Math.round(total / 60)} min` : `${total} s`;
+    const dur = total >= 120 ? __t('{0} min', [Math.round(total / 60)]) : __t('{0} s', [total]);
     game.toast = { text: r.n === 1 ? `Cooking ${name}: ${dur}.` : `Cooking ${r.n} pots of ${name}: ${dur}.`, kind: 'ok' };
   }
   return r;

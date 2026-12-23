@@ -14,7 +14,7 @@
   const plain = $derived(kit.filter((s) => s.fx && 'plain' in s.fx));
   const extra = $derived(kit.filter((s) => !(s.fx && 'plain' in s.fx)));
   const deck = $derived([...mine, ...(mine.length < FULL ? plain : [])]);
-  const SUITS: [Suit, string, string][] = [['c', 'Cups', 'heal, shield and strengthen'], ['b', 'Blades', 'physical'], ['s', 'Suns', 'fire and lightning'], ['m', 'Moons', 'everything else']];
+  const SUITS: [Suit, string, string][] = [['c', 'Cups', 'heal, shield and strengthen'], ['b', 'Blades', __t('physical')], ['s', 'Suns', 'fire and lightning'], ['m', 'Moons', 'everything else']];
   const sorted = $derived(SUITS.flatMap(([k]) => deck.filter((s) => suitOf(s) === k)));
   let open = $state<string | null>(null);
   const shown = $derived([...deck, ...extra].find((s) => s.id === open));

@@ -52,7 +52,7 @@
     if (!k) return String(v);
     return `${k.blurb} ${pct(k.stat) ? `${v < 0 ? '−' : '+'}${(Math.abs(v) * 100).toFixed(2).replace(/\.?0+$/, '')}%` : `+${Math.round(v)}`}`;
   };
-  const itemName = (id: number | null) => st?.items.find((i) => i.id === id)?.name ?? 'an item';
+  const itemName = (id: number | null) => st?.items.find((i) => i.id === id)?.name ?? __t('an item');
   const loose = $derived((st?.runes ?? []).filter((r) => r.socketed_in === null));
   const set = $derived((st?.runes ?? []).filter((r) => r.socketed_in !== null));
   const twins = (r: Rune) => loose.filter((x) => x.kind === r.kind && x.rank === r.rank).length;

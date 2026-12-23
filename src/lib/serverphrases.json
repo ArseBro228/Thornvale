@@ -50,12 +50,20 @@
    "battle_hit_v0170"
   ],
   [
+   "(it is guarding)",
+   "battle_hit_v0170"
+  ],
+  [
    "(its barrier soaks {0}{1})",
    "battle_hit_v0170"
   ],
   [
+   "(its shell takes the first blow of the turn)",
+   "battle_hit_v0170"
+  ],
+  [
    "(long shot)",
-   "pvp_hit_v0170"
+   "battle_hit_v0170"
   ],
   [
    "(not here, busy or not willing: {0})",
@@ -63,7 +71,7 @@
   ],
   [
    "(point blank)",
-   "pvp_hit_v0170"
+   "battle_hit_v0170"
   ],
   [
    "(shield soaks {0})",
@@ -72,6 +80,10 @@
   [
    "(the whole side)",
    "pvp_use_skill_v0170"
+  ],
+  [
+   "(unbreakable: the rest is blunted)",
+   "battle_hit_v0170"
   ],
   [
    "(weak spot!)",
@@ -86,32 +98,12 @@
    "default_auto_style"
   ],
   [
-   "{0} (it is guarding)",
-   "battle_hit_v0170"
-  ],
-  [
-   "{0} (its shell takes the first blow of the turn)",
-   "battle_hit_v0170"
-  ],
-  [
    "{0} (level {1}) asks to join.",
    "guild_request"
   ],
   [
-   "{0} (long shot)",
-   "battle_hit_v0170"
-  ],
-  [
    "{0} (lv {1}) beat you. You crawl back to safety and drop {2} gold.",
    "battle_conclude"
-  ],
-  [
-   "{0} (point blank)",
-   "battle_hit_v0170"
-  ],
-  [
-   "{0} (unbreakable: the rest is blunted)",
-   "battle_hit_v0170"
   ],
   [
    "{0} [{1}] and {2} [{3}] are allies now, in the {4}, until {5}.",
@@ -297,6 +289,14 @@
    "war_join"
   ],
   [
+   "{0} {1} ({2} {3} apart).",
+   "pvp_do_v0170"
+  ],
+  [
+   "{0} {1} for {2}{3}{4}.",
+   "pvp_hit_v0170"
+  ],
+  [
    "{0} {1} to fight for {2} turns ({3} HP)",
    "battle_use_skill_core"
   ],
@@ -323,6 +323,10 @@
   [
    "{0} ascends to {1}! Their tree grows and they can reach level {2}.",
    "companion_ascend"
+  ],
+  [
+   "{0} attacks {1}!",
+   "pvp_attack"
   ],
   [
    "{0} attacks you! The fight is on.",
@@ -471,13 +475,25 @@
    "chat"
   ],
   [
+   "{0} defends.",
+   "pvp_do_v0170"
+  ],
+  [
    "{0} does not suffer a new crown on its border: a front opens between {1} and {2}.",
    "crown_fronts",
    "chat"
   ],
   [
+   "{0} drains {1} HP.",
+   "pvp_hit_v0170"
+  ],
+  [
    "{0} draws one long red line through {1}. Corrections: {2}.",
    "page_kit_p"
+  ],
+  [
+   "{0} drinks a",
+   "party_text"
   ],
   [
    "{0} drops {1} gold, and {2} picks it up.",
@@ -514,6 +530,10 @@
   [
    "{0} finds a locked chest on the beach and opens it anyway.",
    "beach_take_p"
+  ],
+  [
+   "{0} for {1} turns",
+   "pvp_use_item"
   ],
   [
    "{0} forgets their training for {1} gold. All points are free again.",
@@ -744,6 +764,10 @@
    "party_start_fight_v0215"
   ],
   [
+   "{0} leaves it to instinct.",
+   "pvp_act"
+  ],
+  [
    "{0} leaves the fight.",
    "party_hero_act"
   ],
@@ -774,6 +798,10 @@
   [
    "{0} looses an arrow",
    "party_text"
+  ],
+  [
+   "{0} looses an arrow at",
+   "pvp_do_v0170"
   ],
   [
    "{0} marked out the ground for a {1} in {2}. Bring materials!",
@@ -895,6 +923,10 @@
    "omen_act_p"
   ],
   [
+   "{0} recovers {1} HP",
+   "pvp_use_skill_v0170"
+  ],
+  [
    "{0} refuses to fall: {1} souls burn to hold them here (+{2} HP).",
    "pvp_hit_v0185"
   ],
@@ -977,6 +1009,10 @@
    "cm_apply_p"
   ],
   [
+   "{0} Shifting sheds their bleeding, burning and poison.",
+   "cm_pre_skill"
+  ],
+  [
    "{0} Shifting sheds your bleeding, burning and poison.",
    "cm_pre_skill"
   ],
@@ -1022,6 +1058,10 @@
    "hour_still_p"
   ],
   [
+   "{0} strikes",
+   "pvp_use_skill_v0348"
+  ],
+  [
    "{0} swears an oath, {1}: \"{2}\"",
    "oath_say_p"
   ],
@@ -1042,12 +1082,20 @@
    "pvp_use_skill_v0170"
   ],
   [
+   "{0} takes {1}{2} from {3}.",
+   "pvp_begin"
+  ],
+  [
    "{0} takes a caravan toll of {1} gold ({2}% of your load) on the roads of {3}.",
    "journey_leg"
   ],
   [
    "{0} takes back the turn that {1} owes.",
    "debt_call_p"
+  ],
+  [
+   "{0} takes command again.",
+   "pvp_act"
   ],
   [
    "{0} tears up a piece of paper.",
@@ -1114,8 +1162,16 @@
    "hour_back_p"
   ],
   [
+   "{0} uses {1}.",
+   "pvp_use_skill_v0170"
+  ],
+  [
    "{0} uses a",
    "party_text"
+  ],
+  [
+   "{0} waits.",
+   "pvp_do_v0170"
   ],
   [
    "{0} wants to be your friend. Answer in the Friends tab.",
@@ -1154,8 +1210,20 @@
    "site_clear"
   ],
   [
+   "{0} win{1}!{2}",
+   "pvp_finish_v0204"
+  ],
+  [
    "{0} writes something down and folds the paper.",
    "order_act_p"
+  ],
+  [
+   "{0} yields.",
+   "pvp_act"
+  ],
+  [
+   "{0}, but {1} dodges.",
+   "pvp_hit_v0170"
   ],
   [
    "{0}: {1} of {2} came out.",
@@ -1242,6 +1310,10 @@
    "pvp_turn_over_v0170"
   ],
   [
+   "{0}'s {1} hits",
+   "pvp_answer"
+  ],
+  [
    "{0}'s {1} mends them for {2} HP.",
    "pvp_turn_over_v0170"
   ],
@@ -1252,6 +1324,22 @@
   [
    "{0}'s {1} wears off.",
    "pvp_begin"
+  ],
+  [
+   "{0}'s {1}{2} hits",
+   "pvp_use_skill_v0170"
+  ],
+  [
+   "{0}'s arcane bolt strikes",
+   "pvp_do_v0170"
+  ],
+  [
+   "{0}'s Atonement hits",
+   "pvp_use_skill_v0344"
+  ],
+  [
+   "{0}'s fists strike",
+   "pvp_do_v0170"
   ],
   [
    "{0}'s parting shot strikes",
@@ -1302,32 +1390,24 @@
    "battle_use_skill_core"
   ],
   [
-   "%s leaves it to instinct.",
-   "pvp_act"
-  ],
-  [
-   "%s looses an arrow at",
-   "pvp_do_v0170"
-  ],
-  [
-   "%s takes command again.",
-   "pvp_act"
-  ],
-  [
-   "%s's arcane bolt strikes",
-   "pvp_do_v0170"
-  ],
-  [
-   "%s's fists strike",
-   "pvp_do_v0170"
-  ],
-  [
    "%You dodge.",
    "battle_monster_strike_v0225"
   ],
   [
    "^(You recover|A shield of)",
    "battle_use_skill_v0344"
+  ],
+  [
+   "+{0} HP",
+   "pvp_use_item"
+  ],
+  [
+   "+{0} mana",
+   "pvp_use_item"
+  ],
+  [
+   "+{0}% attack",
+   "battle_use_skill_v0188"
   ],
   [
    "+{0}% attack for {1} turns",
@@ -1374,7 +1454,15 @@
    "battle_reveal_curses"
   ],
   [
+   "A drop was enough: their vials stay full.",
+   "cm_pre_skill"
+  ],
+  [
    "A drop was enough: your vials stay full.",
+   "cm_pre_skill"
+  ],
+  [
+   "A finisher: their Momentum ({0}) is spent (+{1}%).",
    "cm_pre_skill"
   ],
   [
@@ -1424,6 +1512,14 @@
   [
    "A war on a side with far fewer heroes than ours: Standing -{0}.",
    "war_declare"
+  ],
+  [
+   "advance",
+   "battle_pets_act_v0353"
+  ],
+  [
+   "advances",
+   "battle_pets_act_v0353"
   ],
   [
    "Aimed for {0}.",
@@ -1562,6 +1658,10 @@
    "battle_use_skill_core"
   ],
   [
+   "bashes",
+   "mercenaries"
+  ],
+  [
    "Battering Ram",
    "engine_name"
   ],
@@ -1580,6 +1680,10 @@
   [
    "bites",
    "battle_monster_strike_v0170"
+  ],
+  [
+   "blasts",
+   "mercenaries"
   ],
   [
    "Blight takes hold ({0} stack{1}).",
@@ -1656,6 +1760,10 @@
    "siege_battle"
   ],
   [
+   "calls the hour at",
+   "mercenaries"
+  ],
+  [
    "cannot be dismantled",
    "auto_salvage_check"
   ],
@@ -1666,6 +1774,10 @@
   [
    "Caught beast of [{0}]",
    "siege_engines_field"
+  ],
+  [
+   "charmed",
+   "cm_song_riders"
   ],
   [
    "chat filter",
@@ -1716,6 +1828,10 @@
    "auto_ff_wins"
   ],
   [
+   "crosses the path of",
+   "mercenaries"
+  ],
+  [
    "Crown of Thorns",
    "has_crown_of_thorns"
   ],
@@ -1738,6 +1854,10 @@
   [
    "cut gems",
    "charter_mats_label"
+  ],
+  [
+   "cuts",
+   "mercenaries"
   ],
   [
    "cuts you off",
@@ -1772,8 +1892,16 @@
    "battle_monster_strike_v0170"
   ],
   [
+   "drains {0} HP",
+   "pvp_use_skill_v0170"
+  ],
+  [
    "drives a piercing blow through",
    "battle_monster_strike_v0170"
+  ],
+  [
+   "drums on",
+   "mercenaries"
   ],
   [
    "dry run",
@@ -1808,8 +1936,20 @@
    "night_watch"
   ],
   [
+   "fade",
+   "battle_pets_act_v0353"
+  ],
+  [
+   "fades",
+   "battle_pets_act_v0353"
+  ],
+  [
    "Failed: {0}.",
    "craft_untaxed"
+  ],
+  [
+   "fetches",
+   "mercenaries"
   ],
   [
    "Fire Pot",
@@ -1841,8 +1981,16 @@
    "admin_mod_sanction"
   ],
   [
+   "freezes",
+   "mercenaries"
+  ],
+  [
    "Frost Wraith",
    "summon_shape"
+  ],
+  [
+   "gains {0} for {1} turns{2}",
+   "pvp_use_skill_v0170"
   ],
   [
    "Garrison of {0}",
@@ -1871,6 +2019,10 @@
   [
    "Grand Contraption",
    "summon_shape"
+  ],
+  [
+   "grants {0} {1} for {2} turns",
+   "pvp_use_skill_v0170"
   ],
   [
    "Grave Knight",
@@ -1949,6 +2101,14 @@
    "admin_heal"
   ],
   [
+   "heals {0} for {1} HP",
+   "pvp_use_skill_v0170"
+  ],
+  [
+   "hexes",
+   "mercenaries"
+  ],
+  [
    "hits",
    "battle_monster_strike_v0170"
   ],
@@ -1971,6 +2131,10 @@
   [
    "in a duet with {0}",
    "pvp_use_skill_v0348"
+  ],
+  [
+   "In harmony: their support lands 40% stronger and they recover 5% mana.",
+   "cm_after"
   ],
   [
    "In harmony: your support lands 40% stronger and you recover 5% mana.",
@@ -2154,6 +2318,10 @@
    "junk_sell_bulk_v0206"
   ],
   [
+   "mocks",
+   "mercenaries"
+  ],
+  [
    "moved to {0}",
    "admin_teleport"
   ],
@@ -2204,6 +2372,10 @@
   [
    "Now it lands, as promised, and hits",
    "cm_apply"
+  ],
+  [
+   "One of their candles goes out, and its light goes into the blow.",
+   "cm_pre_skill"
   ],
   [
    "One of your candles goes out, and its light goes into the blow.",
@@ -2286,6 +2458,10 @@
    "summon_shape"
   ],
   [
+   "pinches",
+   "mercenaries"
+  ],
+  [
    "Plague Rats",
    "summon_shape"
   ],
@@ -2318,12 +2494,24 @@
    "admin_give_item"
   ],
   [
+   "reaches for",
+   "mercenaries"
+  ],
+  [
    "Reaction fire",
    "cm_apply_p"
   ],
   [
    "realtime.send(jsonb,text,text,boolean)",
    "rt_send"
+  ],
+  [
+   "recovers {0} HP",
+   "pvp_use_skill_v0170"
+  ],
+  [
+   "recovers {0} mana",
+   "pvp_use_skill_v0170"
   ],
   [
    "Reinforcements reach the field: {0}.",
@@ -2358,8 +2546,16 @@
    "battle_monster_strike_v0225"
   ],
   [
+   "rise",
+   "battle_use_skill_core"
+  ],
+  [
    "Risen Corpse",
    "summon_shape"
+  ],
+  [
+   "rises",
+   "battle_use_skill_core"
   ],
   [
    "Rot Colossus",
@@ -2378,6 +2574,10 @@
    "battle_monster_advance_v0345"
   ],
   [
+   "scorches",
+   "mercenaries"
+  ],
+  [
    "sears",
    "battle_monster_strike_v0170"
   ],
@@ -2392,6 +2592,14 @@
   [
    "Settlers of {0}",
    "settlement_raid"
+  ],
+  [
+   "shields {0} for {1}",
+   "pvp_use_skill_v0170"
+  ],
+  [
+   "shoots",
+   "mercenaries"
   ],
   [
    "shrieks at",
@@ -2412,6 +2620,10 @@
   [
    "slams",
    "battle_monster_strike_v0170"
+  ],
+  [
+   "smites",
+   "mercenaries"
   ],
   [
    "snatches at",
@@ -2466,6 +2678,14 @@
    "cm_apply"
   ],
   [
+   "splashes",
+   "mercenaries"
+  ],
+  [
+   "stabs",
+   "mercenaries"
+  ],
+  [
    "steps over the body and comes at you",
    "battle_pack_next"
   ],
@@ -2484,6 +2704,10 @@
   [
    "Supply contract done on {0}: the crown pays you {1} gold.",
    "food_deliver"
+  ],
+  [
+   "swings",
+   "mercenaries"
   ],
   [
    "Taken by {0} [{1}] in a siege.",
@@ -2570,6 +2794,14 @@
   [
    "The blow goes right through {0}, who has no body to hit.",
    "pvp_hit"
+  ],
+  [
+   "The blow staggers them, but they keep their feet: Momentum {0}.",
+   "cm_hurt"
+  ],
+  [
+   "The blow staggers them: their Momentum is lost.",
+   "cm_hurt"
   ],
   [
    "The blow staggers you, but you keep your feet: Momentum {0}.",
@@ -3011,8 +3243,64 @@
    "gather_summary"
   ],
   [
+   "their {0} breaks off.",
+   "cm_tick"
+  ],
+  [
+   "their blight burns out.",
+   "cm_tick"
+  ],
+  [
+   "their oath goes with the blow: {0} Weight.",
+   "cm_pre_skill"
+  ],
+  [
+   "their Zeal bursts: Purge hits",
+   "cm_after"
+  ],
+  [
    "There is not enough left in your vials for {0}",
    "cm_refuse"
+  ],
+  [
+   "they burn {0} Hex into the blow (+{1}%).",
+   "cm_pre_skill"
+  ],
+  [
+   "they let the steam out: {0} Pressure in one blow.",
+   "cm_pre_skill"
+  ],
+  [
+   "they pour {0} Chi into it (+{1}%{2}).",
+   "cm_pre_skill"
+  ],
+  [
+   "they return to their own shape.",
+   "cm_pre_skill"
+  ],
+  [
+   "they root themselves and bark closes over their skin.",
+   "cm_pre_skill"
+  ],
+  [
+   "they shift into a great bear.",
+   "cm_pre_skill"
+  ],
+  [
+   "they shift into a wolf.",
+   "cm_pre_skill"
+  ],
+  [
+   "they strike up {0}.",
+   "cm_after"
+  ],
+  [
+   "they take their time: {0} Aim (+{1}% damage).",
+   "cm_pre_skill"
+  ],
+  [
+   "they unleash {0} Grit (+{1}% damage).",
+   "cm_pre_skill"
   ],
   [
    "They will be back on their feet for the next fight.",
@@ -3021,6 +3309,10 @@
   [
    "Thorny Vines",
    "battle_use_skill_core"
+  ],
+  [
+   "thumps",
+   "mercenaries"
   ],
   [
    "Tin Soldiers",
@@ -3230,6 +3522,10 @@
    "With {0} gone, {1} returns to {2}.",
    "guild_lands_on_delete",
    "chat"
+  ],
+  [
+   "withers",
+   "mercenaries"
   ],
   [
    "Wolf Pack",
@@ -3458,6 +3754,10 @@
   [
    "You draw {0} {1} out of {2}.",
    "disenchant"
+  ],
+  [
+   "You drink a",
+   "party_text"
   ],
   [
    "You drop {0} on the ground. It will lie there for {1} minutes.",

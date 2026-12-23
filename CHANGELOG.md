@@ -2,6 +2,17 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.36.0 — A Calm Look Round (2026-12-23)
+
+- Before the big update reaches everybody, all eighteen classes were sent through tens of thousands of moves of fights, parties, duels and Auto-Battle. This is what came to light and is put right now.
+- Duels: a duel no longer stops when an Oathsworn forbids a skill, and a hero with an enchantment on the first blow can fall back again.
+- Duels: a Mimic still knows your last skill after you have struck a plain blow.
+- A fight begins two to three times faster for a hero with a big skill tree. The numbers are the same.
+- The log of a party fight names the heroes properly: your own lines speak to you, the others' lines tell you who did what.
+- The log of a duel puts its sentences together correctly for every class.
+- In other languages than English: the logs of duels and of party fights can be read in your language now, down to the last line. Until today they were mostly English.
+- The Ukrainian game has about 300 more texts, from the map and the market to the item database, and the newest classes use the words you already know from the rest of the game.
+
 ## v0.35.9 — An Empty Page (2026-12-23)
 
 - There is a third class in Thornvale that is on no list. It is the last of them for now, and we know the least about it. It has nothing to do with the first two, and a hero of any class can find it.

@@ -8,6 +8,7 @@
   import { mechChips } from '../lib/classmech';
   import { echoOf, fullLikeness, isEcho, isGreat, plainEcho } from '../lib/echoes';
   import { __t } from '../lib/i18n/index.svelte';
+  import { ringText } from '../lib/ringtext';
   import { hasBoiler, isVent, mixOf, mixReady } from '../lib/boiler';
   import Boiler from './Boiler.svelte';
   import { hasOaths, isSnap, isWord, needsWeight, oathNote, oathWould } from '../lib/oath';
@@ -52,6 +53,7 @@
   const left = $derived(f ? f.fighters.filter((x) => x.side === mySide) : []);
   const right = $derived(f ? f.fighters.filter((x) => x.side !== mySide) : []);
   const foes = $derived(right.filter((x) => !x.out));
+  const names = $derived(f ? f.fighters.map((x) => x.name) : []);
 
   let now = $state(Date.now());
   $effect(() => {
@@ -213,7 +215,7 @@
     if (f.winner === 'draw') return { title: 'A draw', cls: '' };
     if (f.siege) {
       const held = f.winner !== 'a';
-      const t = held ? `${f.siege.defender ?? 'The defenders'} hold ${f.siege.land}` : `${f.siege.attacker} takes ${f.siege.land}`;
+      const t = held ? __t('{0} hold {1}', [f.siege.defender ?? __t('The defenders'), f.siege.land]) : `${f.siege.attacker} takes ${f.siege.land}`;
       if (watching) return { title: t, cls: '' };
       return { title: t, cls: (f.winner === mySide || (held && mySide === 'b')) ? 'win' : 'loss' };
     }
@@ -243,9 +245,9 @@
     else if (x.po?.m && (x.po.n ?? x.po.m) < x.po.m) out.push({ t: `◆ Poise ${x.po.n}/${x.po.m}`, c: 'state', tip: 'Every combo cracks it. At zero the hero is Broken' });
     // v0.35.0: open to more damage, and (for a Mimic) the last skill of a rival, which an Echo may meet.
     for (const o of x.cm?.o ?? []) { const t = game.oaths.find((q) => q.id === o); if (t) out.push({ t: `📜 ${t.name}`, c: 'state', tip: t.rule }); }
-    if (x.fb && x.fb.u >= (f?.round ?? 0)) out.push({ t: `✋ ${__t('forbidden')} · ${x.fb.u - (f?.round ?? 0) + 1}`, c: 'danger', tip: 'Every skill they use all the same hurts them' });
+    if (x.fbn && x.fbn.u >= (f?.round ?? 0)) out.push({ t: `✋ ${__t('forbidden')} · ${x.fbn.u - (f?.round ?? 0) + 1}`, c: 'danger', tip: 'Every skill they use all the same hurts them' });
     if (x.mk && x.mk.u >= (f?.round ?? 0)) out.push({ t: `🎯 open +${Math.round(x.mk.p * 100)}% · ${x.mk.u - (f?.round ?? 0) + 1}`, c: 'danger', tip: 'Takes more damage' });
-    if (mine?.class === 'mimic' && x.side !== mine.side && x.last?.mv && x.last.r >= (f?.round ?? 0) - 1) out.push({ t: `👥 ${__t('last: {0}', [game.monsterMoves[x.last.mv]?.name ?? x.last.mv])}`, c: 'combo', tip: 'The kind of move their last skill was. Your Echo of the same move clashes with it: 35% stronger, their skill rests 2 turns longer and their Poise cracks.' });
+    if (mine?.class === 'mimic' && x.side !== mine.side && x.lmv?.mv && x.lmv.r >= (f?.round ?? 0) - 1) out.push({ t: `👥 ${__t('last: {0}', [game.monsterMoves[x.lmv.mv]?.name ?? x.lmv.mv])}`, c: 'combo', tip: 'The kind of move their last skill was. Your Echo of the same move clashes with it: 35% stronger, their skill rests 2 turns longer and their Poise cracks.' });
     for (const o of openStates(x.cs, f?.round ?? 0)) out.push({ t: `${stateLook(o.id).icon} ${STATE_TEXT[o.id].name} · ${o.left}`, c: 'combo', tip: STATE_TEXT[o.id].text });
     if (x.weak) out.push({ t: `⬇ ${Math.round(x.weak.p * 100)}% weaker · ${x.weak.t}`, c: 'danger', tip: 'Deals less damage' });
     for (const d of x.dots) out.push({ t: `☠ ${d.name} ${d.d}/turn · ${d.t}`, c: 'danger', tip: 'Damage at the start of each of their turns' });
@@ -363,7 +365,7 @@
       <ol class="log" bind:this={logBox} aria-live="polite">
         {#each f.log as l, i (f.log_from + i)}
           {#if l.r > 0 && (i === 0 || f.log[i - 1].r !== l.r)}<li class="rnd">Round {l.r}</li>{/if}
-          <li class={l.s === 'info' ? 'info' : l.s === mySide ? 'ours' : 'theirs'}>{l.x}</li>
+          <li class={l.s === 'info' ? 'info' : l.s === mySide ? 'ours' : 'theirs'}>{ringText(l, names, mine?.name)}</li>
         {/each}
       </ol>
 
@@ -414,7 +416,7 @@
                 {@const vn = desk ? verseNote(mine?.cm, effSkill(s.sk), !!cb) : null}
                 {@const wn = tide ? tideNote(mine?.cm, effSkill(s.sk)) : null}
                 {@const sn = souls ? soulNote(mine?.cm, s.sk.fx) : null}
-                {@const meets = !!target?.last?.mv && target.last.r >= f.round - 1 && !!echoOf(s.sk) && (echoOf(s.sk) === target.last.mv || fullLikeness(mine?.cm))}
+                {@const meets = !!target?.lmv?.mv && target.lmv.r >= f.round - 1 && !!echoOf(s.sk) && (echoOf(s.sk) === target.lmv.mv || fullLikeness(mine?.cm))}
                 <button class="skill" class:lit={(!!cb || meets) && !why} style={meets ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">

@@ -9,7 +9,7 @@
   // v0.15.3: jewelry has a workshop of its own, and alchemy is done at the Herb Garden.
   import { act, craft, game, serverNow } from '../lib/game.svelte';
   import ProfProgress from './ProfProgress.svelte';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { __t, trData } from '../lib/i18n/index.svelte';
   import { itemCat } from '../lib/itemsort';
   import { craftAim, craftAimCost, craftExc, craftFail, craftQuality, craftSecs, qualityChances, QUALITIES, QUALITY_LABEL, RARITY_ORDER, rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type ProfSheet, type Recipe, type Station } from '../lib/types';
   import { supabase } from '../lib/supabase';
@@ -204,7 +204,7 @@
   {#if head}<h3>{station === 'alchemy' ? '⚗ Alchemy' : S.name}</h3>{/if}
   {#if job}
     <div class="job stack">
-      <div class="spread"><strong>⚒ Making {job.name}{#if job.aim} <span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}</strong><span>{jobLeft > 0 ? dur(jobLeft) + ' left' : 'finishing…'}</span></div>
+      <div class="spread"><strong>⚒ Making {job.name}{#if job.aim} <span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [dur(jobLeft)]) : 'finishing…'}</span></div>
       <div class="jbar"><i style:width="{jobEnd > jobStart ? Math.min(100, ((now - jobStart) / (jobEnd - jobStart)) * 100) : 100}%"></i></div>
       <div class="spread small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {dur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
         <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>

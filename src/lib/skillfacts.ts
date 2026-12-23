@@ -149,10 +149,10 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (Array.isArray(fx.luck)) out.push({ k: 'Luck', v: `anything from ${pct(Number(fx.luck[0]))} to ${pct(Number(fx.luck[1]))} of that damage`, tone: 'dmg' });
   if (n('word') > 0) out.push({ k: 'Words', v: `+${n('word')} in your sentence`, tone: 'buff' });
   if (n('thread') > 0) out.push({ k: 'Words', v: 'your sentence goes on even if there is nothing to read', tone: 'buff' });
-  if (n('rhymes') > 0) out.push({ k: 'Rhyme', v: 'always', tone: 'buff' });
+  if (n('rhymes') > 0) out.push({ k: 'Rhyme', v: __t('always'), tone: 'buff' });
   if (n('stain') > 0) out.push({ k: 'Corrections', v: `+${n('stain')} on the foe`, tone: 'debuff' });
   if (n('voids') > 0) out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' });
-  if (n('refrain') > 0) { out.push({ k: 'Again', v: `the last skill you used that you wrote, at ${pct(0.6)}`, tone: 'dmg' }); out.push({ k: 'Rhyme', v: 'always', tone: 'buff' }); }
+  if (n('refrain') > 0) { out.push({ k: 'Again', v: `the last skill you used that you wrote, at ${pct(0.6)}`, tone: 'dmg' }); out.push({ k: 'Rhyme', v: __t('always'), tone: 'buff' }); }
   if (n('strikes') > 0) { out.push({ k: 'Damage', v: `${pct(0.25)} of attack for each Correction, 3 at least`, tone: 'dmg' }); out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' }); }
   // v0.35.8: the Tidecaller
   if (n('low') > 0) out.push({ k: 'Low tide', v: `+${pct(n('low'))} of attack`, tone: 'dmg' });

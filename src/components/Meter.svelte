@@ -4,7 +4,10 @@
    * follows a moment later so you can see how much a hit took, and a small number
    * floats up for each change.
    */
+  import { trObj } from '../lib/i18n/index.svelte';
+
   type Kind = 'hp' | 'enemy' | 'mana' | 'xp' | 'ally';
+  const SAYS: Record<Kind, string> = trObj({ hp: 'HP', enemy: 'Enemy', mana: 'Mana', xp: 'XP', ally: 'Ally' });
   let {
     value,
     max,
@@ -48,7 +51,7 @@
 
 <div class="meter {kind} {size}" class:low class:empty={value <= 0}>
   {#if label && (size === 'sm' || !text)}<div class="label"><span>{label}</span></div>{/if}
-  <div class="track" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={safeMax} aria-label={label || kind}>
+  <div class="track" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={safeMax} aria-label={label || SAYS[kind]}>
     <div class="trail" style="width:{pct}%"></div>
     <div class="fill" style="width:{pct}%"></div>
     {#if shieldPct > 0}<div class="shield" style="left:{pct}%; width:{shieldPct}%"></div>{/if}

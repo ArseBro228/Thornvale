@@ -5,7 +5,7 @@
   import { city, dialogue, walkTo } from '../lib/city.svelte';
   import { heard, loadHeard, openTopics, type Townsperson } from '../lib/townsfolk.svelte';
   import { STORY } from '../lib/storyline';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { plural, trData } from '../lib/i18n/index.svelte';
 
   let { people, compact = false }: { people: Townsperson[]; compact?: boolean } = $props();
 
@@ -54,7 +54,7 @@
         <div class="small chips">
           {#if p.spot && mySpot !== p.spot}<span class="muted">📍 {placeOf(p)}</span>{/if}
           {#if m.ready}<span class="good">✔ {m.ready} to hand in</span>{/if}
-          {#if m.offer}<span class="gold">❗ {m.offer} {m.offer === 1 ? 'quest' : 'quests'}{#if m.story} 🌱{/if}</span>{/if}
+          {#if m.offer}<span class="gold">❗ {m.offer} {plural(m.offer, 'quest', 'quests')}{#if m.story} 🌱{/if}</span>{/if}
           {#if m.fresh}<span>💬 {m.fresh} new to ask</span>{/if}
         </div>
       </div>

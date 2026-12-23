@@ -297,7 +297,7 @@ test('the ring: the oath is sworn on the way in, broken, thrown, and a rival pay
   for (const n of [3, 10]) { r = await go(st({}, w(1, n)), 1, 'skill:break_it'); hit[n] = BIG - r.st.f[0].hp; assert.ok(!r.st.f[1].cm.o && !r.st.f[1].cm.sh); }
   assert.ok(hit[10] > hit[3] * 2, JSON.stringify(hit));
   r = await go(r.st, 1, 'swear:not_one_step'); assert.deepEqual(r.st.f[1].cm.o, ['not_one_step']);
-  r = await go(st(), 0, 'skill:look_me_in_the_eye'); assert.equal(r.st.f[1].fb.by, 0);
+  r = await go(st(), 0, 'skill:look_me_in_the_eye'); assert.equal(r.st.f[1].fbn.by, 0);
   const hp = r.st.f[1].hp;
   r.st.f[1].swings = 1; r = await go(r.st, 1, 'skill:heavy_words');
   assert.ok(r.st.f[1].hp < hp, 'it was told not to'); assert.match(JSON.stringify(r.log), /told not to/);

@@ -2,7 +2,7 @@
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
-  import { U, dateLocale } from '../lib/i18n/index.svelte';
+  import { __t, U, dateLocale, plural } from '../lib/i18n/index.svelte';
   // The siege of one land (v0.4.5): shown on the World map for the selected land, and on the
   // Adventure tab (compact) while a siege is under way in the land you stand in.
   import { game, liveHp } from '../lib/game.svelte';
@@ -107,7 +107,7 @@
   async function doDeclare() {
     if (!d) return;
     const who = land.owner_name ?? 'its holders';
-    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The battle for the land begins in ${capital ? d.crown_notice_min ?? 180 : d.notice_min ?? 30} minutes: until then strike the walls, because what is left of them shields the defenders. ${d.min_members > 1 ? `Your guild needs ${d.min_members}+ members.` : ''}`))
+    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The battle for the land begins in ${capital ? d.crown_notice_min ?? 180 : d.notice_min ?? 30} minutes: until then strike the walls, because what is left of them shields the defenders. ${d.min_members > 1 ? __t('Your guild needs {0}+ members.', [d.min_members]) : ''}`))
       void declareSiege(land);
   }
 </script>
@@ -250,7 +250,7 @@
         {#if past.battle}<SiegeBattle siege={past} landName={land.name} />{/if}
       {/if}
       {#if holdsIt && d.garrisons?.[land.id]}
-        <p class="small">🛡 Regional garrison: <strong>{d.garrisons[land.id].soldiers}</strong> soldiers in {d.garrisons[land.id].buildings} {d.garrisons[land.id].buildings === 1 ? 'building' : 'buildings'}. In a battle for the land they all fight beside you.</p>
+        <p class="small">🛡 Regional garrison: <strong>{d.garrisons[land.id].soldiers}</strong> soldiers in {d.garrisons[land.id].buildings} {plural(d.garrisons[land.id].buildings, 'building', 'buildings')}. In a battle for the land they all fight beside you.</p>
       {/if}
       {#if !land.contestable}
         <p class="small muted">{land.id === 'hearthmoor_vale' ? 'The Watch will not give up the Vale. It cannot be besieged.' : 'This land cannot be besieged.'}</p>

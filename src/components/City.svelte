@@ -514,7 +514,7 @@
                 <div class="switch-row">
                   {#each game.roles.filter((x) => x.class === c.class && x.id !== c.role) as x (x.id)}
                     <button class="small" disabled={game.busy || gold < spendCost}
-                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? 'old path'} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`)) void switchRole(x.id); }}>{x.name} ({x.role})</button>
+                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? __t('old path')} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`)) void switchRole(x.id); }}>{x.name} ({x.role})</button>
                   {/each}
                 </div>
               </div>

@@ -5,7 +5,7 @@
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
   // lies on the ground, and your journal.
-  import { __t, U, fmtDur, trData } from '../lib/i18n/index.svelte';
+  import { __t, U, fmtDur, plural, trData } from '../lib/i18n/index.svelte';
   import ProfProgress from './ProfProgress.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import Info from './Info.svelte';
@@ -252,7 +252,7 @@
       <div class="tt">
         <h2>{#if building}{__t(building.name)}{:else}{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}{/if}{#if about}<Info>{about}</Info>{/if}</h2>
         <div class="small muted sub">
-          {#if inDistrict}<span class="good" title="You are here">●</span>{' '}{/if}{#if area.settlement != null && area.district && onpick}{#if building}{area.name}{' · '}{/if}<button class="link small" onclick={() => onpick(z.id)}>{building ? '' : '‹ '}{z.name}</button>{:else if building}{area.name} · {z.name}{:else}{[area.type === 'city' ? z.name : land?.name, dungeon ? DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon' : '', dungeon ? `${dungeon.floors} floors` : ''].filter(Boolean).join(' · ')}{#if area.type !== 'settlement' && area.type !== 'city'}{' '}· <span class:bad={danger}>Lv {area.level}+</span>{/if}{/if}
+          {#if inDistrict}<span class="good" title="You are here">●</span>{' '}{/if}{#if area.settlement != null && area.district && onpick}{#if building}{area.name}{' · '}{/if}<button class="link small" onclick={() => onpick(z.id)}>{building ? '' : '‹ '}{z.name}</button>{:else if building}{area.name} · {z.name}{:else}{[area.type === 'city' ? z.name : land?.name, dungeon ? DUNGEON_KIND[dungeon.kind]?.name ?? 'Dungeon' : '', dungeon ? plural(dungeon.floors, 'floor', 'floors') : ''].filter(Boolean).join(' · ')}{#if area.type !== 'settlement' && area.type !== 'city'}{' '}· <span class:bad={danger}>Lv {area.level}+</span>{/if}{/if}
         </div>
       </div>
       {#if onclose}<button class="link small" onclick={onclose} aria-label="Close">✕</button>{/if}
