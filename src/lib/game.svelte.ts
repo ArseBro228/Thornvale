@@ -1509,7 +1509,7 @@ export function atJunk(): boolean {
   return !!c.city_spot?.endsWith('_junk') && !!game.zones.find((z) => z.id === c.location)?.city;
 }
 
-/** v0.37.8: the short data of any piece by its id, also of a reforged one: 'sun_diadem~28' is the Sun-Eaten Diadem at item level 28. v0.38.0: 'shop_slash1_3~sabre' is a Steel Sabre. */
+/** v0.37.8: the short data of any piece by its id, also of a reforged one: 'sun_diadem~28' is the Sun-Eaten Diadem at item level 28. v0.38.0: 'shop_slash1_3~sabre' is a Silver Sabre. */
 export function briefOf(id: string): ItemTemplate | undefined {
   const [base, level] = id.split('~'), t = game.itemBrief[base], s = shapeIn(id);
   if (t && s) return shaped(t, s);

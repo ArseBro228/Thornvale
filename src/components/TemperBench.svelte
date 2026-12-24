@@ -100,7 +100,7 @@
     {/each}
   </div>
 {/snippet}
-{#snippet about(e: InventoryEntry)}<strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark e={{ temper: e.temper, temper_bonus: e.temper_bonus }} /></span>{/if}{#if h}<span class="small"><strong>{heartName(h)}</strong> {heartText(h, e.item, game.weaponTypes)}</span>{:else if e.heart}<span class="small"><TemperMark e={{ heart: e.heart, heart_bonus: e.heart_bonus }} /></span>{/if}{/snippet}
+{#snippet about(e: InventoryEntry)}<strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} of={e.item} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark e={{ temper: e.temper, temper_bonus: e.temper_bonus }} /></span>{/if}{#if h}<span class="small"><strong>{heartName(h)}</strong> {heartText(h, e.item, game.weaponTypes)}</span>{:else if e.heart}<span class="small"><TemperMark e={{ heart: e.heart, heart_bonus: e.heart_bonus }} /></span>{/if}{/snippet}
 {#snippet temperCost(e: InventoryEntry, fam: NonNullable<ReturnType<typeof temperFamily>>)}
         <div class="small cost">
           {#if m}<span class:bad={have(m.id) < units} class:good={have(m.id) >= units}>{units} × {game.resources[m.id]?.name ?? m.id} <span class="muted">({have(m.id).toLocaleString()})</span></span>

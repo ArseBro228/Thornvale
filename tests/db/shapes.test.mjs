@@ -34,7 +34,7 @@ test('the client has the same shapes, words and numbers as the server', async ()
   const server = await sql(`select id, family, no, name, mat, need, k::float k, k2::float k2, speed::float speed, mods from public.shapes order by id`);
   assert.deepEqual(list.map((s) => ({ ...s, speed: s.speed ?? 0, k2: s.k2 ?? null })).sort((a, b) => (a.id < b.id ? -1 : 1)), server);
   assert.ok(server.length >= 284, `${server.length} shapes`);
-  assert.deepEqual(Object.fromEntries(Object.entries(words).map(([k, v]) => [k, v.length])), { metal: 18, wood: 18, hide: 18, plate: 18, scale: 18, cloth: 18, gem: 18, carved: 18, tool: 18, arrow: 19 });
+  assert.deepEqual(Object.fromEntries(Object.entries(words).map(([k, v]) => [k, v.length])), { metal: 18, wood: 18, hide: 18, plate: 18, cloth: 18, gem: 18, carved: 18, tool: 18, arrow: 19 });
   for (const { mat, tier, word } of await sql(`select * from public.shape_words`)) assert.equal(words[mat][tier - 1], word);
 });
 

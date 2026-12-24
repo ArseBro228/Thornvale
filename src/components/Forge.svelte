@@ -192,7 +192,7 @@
 {/snippet}
 {#snippet about(b: ItemTemplate)}
       <h4>{name}</h4>
-      <div class="small"><Metal t={r.tier} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo'}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
+      <div class="small"><Metal t={r.tier} of={b} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo'}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
       <div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>
       <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, b, game.weaponTypes)}{:else if temperFam}<span class="muted">{T.plain}</span>{/if}</p>
       {#if heart}<p class="nature small" style:--t={heart.color}><strong>{heartName(heart)}</strong> {heartText(heart, b, game.weaponTypes)}</p>{/if}
@@ -287,7 +287,7 @@
     <StepSheet title={STEP[sheet].name} onclose={() => (sheet = null)} next={next && STEP[next].name} onnext={() => (sheet = next)}>
       {#snippet info()}{#if sheet === 'shape'}{@render shapeInfo()}{:else if sheet === 'temper'}{@render temperInfo()}{:else if sheet === 'heart'}{@render heartInfo()}{/if}{/snippet}
       {#snippet art()}<ForgeArt picture={pictureOf(brief)} body={art0.body} temper={art0.trim} heart={heart?.color} wood={art0.wood} size={58} anvil={false} rich={richOf(r.tier)} />{/snippet}
-      {#snippet now()}<strong>{name}</strong> <span class="small"><Metal t={r.tier} /></span><div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>{/snippet}
+      {#snippet now()}<strong>{name}</strong> <span class="small"><Metal t={r.tier} of={brief} /></span><div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>{/snippet}
       {#if sheet === 'piece'}{@render pieces()}{@render patterns()}
       {:else if sheet === 'shape'}{@render shapeList()}
       {:else if sheet === 'body'}{@render bodyList()}

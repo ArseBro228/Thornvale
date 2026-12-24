@@ -195,7 +195,7 @@
             <div class="ttl">
               <span class="nm">{o.qty > 1 ? `${o.qty} × ` : ''}{o.name}</span>
               {#if o.item}
-                <span class="meta">{rarityName(r)} · {SLOT_LABEL[o.item.slot] ?? o.item.slot} · <Metal t={itemTier(o.item)} />{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
+                <span class="meta">{rarityName(r)} · {SLOT_LABEL[o.item.slot] ?? o.item.slot} · <Metal t={itemTier(o.item)} of={o.item} />{o.item.min_level > 1 ? ` · lv ${o.item.min_level}` : ''}</span>
               {:else if o.kind === 'resource' && game.resources[o.ref]}
                 <span class="meta">Material · <Metal t={game.resources[o.ref].tier} /></span>
               {/if}
@@ -261,7 +261,7 @@
             <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
             <ItemIcon e={e} size={26} />
             <button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openSell === e.id} onclick={() => (openSell = openSell === e.id ? null : e.id)}>{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name} <span class="muted">{openSell === e.id ? '▴' : '▾'}</span></button>
-            <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot} <Metal t={itemTier(e.item)} coin /></span>
+            <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot} <Metal t={itemTier(e.item)} of={e.item} coin /></span>
             <button class="small" disabled={game.busy || e.locked} onclick={() => sellOne(e)}>{valueOf(e).toLocaleString()}g</button>
           </div>
           {#if openSell === e.id}<div class="lined"><ItemDetails entry={e} head={false} /></div>{/if}

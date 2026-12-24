@@ -51,7 +51,7 @@ let CONTENT: Dict | null = null;
 
 const placeholders = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort().join();
 
-/** v0.38.0: a shape of gear is named by two texts: "Bronze {0}" and "Sabre" are translated, "Bronze Sabre" comes from them. */
+/** v0.38.0: a shape of gear is named by two texts: "Copper {0}" and "Sabre" are translated, "Copper Sabre" comes from them. */
 function shapeNames(c: Dict): Dict {
   const out: Dict = {};
   for (const s of SHAPES) for (const w of WORDS[s.mat]) if (c[s.name] && c[`${w} {0}`]) out[`${w} ${s.name}`] = c[`${w} {0}`].replace('{0}', c[s.name]);
