@@ -34,10 +34,10 @@ export const WEAPONS = {
   twinblade: [2, 'metal', ['Twinblade', 'Двоклинок'], [['twinsabre', 'Twin Sabre', 'Подвійна шабля', 'quick'], ['twinaxe', 'Twin Axe', 'Подвійна сокира', 'heavy'], ['twincrescent', 'Twin Crescent', 'Подвійний півмісяць', 'keen']]],
   vowblade: [2, 'metal', ['Vowblade', 'Меч клятви'], [['oathhammer', 'Oath Hammer', 'Молот клятви', 'heavy'], ['crossblade', 'Cross Blade', 'Хрестовий меч', 'firm'], ['penitent', "Penitent's Blade", 'Меч каяття', 'hurt']]],
   bannerspear: [2, 'metal', ['Banner Spear', 'Спис зі стягом'], [['pennonlance', 'Pennon Lance', 'Спис із прапорцем', 'first'], ['horsetail', 'Horsetail Standard', 'Бунчук', 'quick'], ['warstandard', 'War Standard', 'Бойовий штандарт', 'pack']]],
-  quill: [2, 'metal', ['Quill', 'Перо'], [['stylus', 'Stylus', 'Стилос', 'sharp'], ['brush', 'Great Brush', 'Великий пензель', 'arcane'], ['sealstaff', 'Seal Staff', 'Жезл-печатка', 'heavy']]],
+  quill: [2, 'wood', ['Quill', 'Перо'], [['stylus', 'Stylus', 'Стилос', 'sharp'], ['brush', 'Great Brush', 'Великий пензель', 'arcane'], ['sealstaff', 'Seal Staff', 'Жезл-печатка', 'heavy']]],
   bow: [2, 'wood', ['Bow', 'Лук'], [['longbow', 'Longbow', 'Довгий лук', 'heavy'], ['recurve', 'Recurve Bow', 'Вигнутий лук', 'quick'], ['hornbow', 'Horn Bow', 'Роговий лук', 'keen'], ['composite', 'Composite Bow', 'Складений лук', 'sharp']]],
   crossbow: [2, 'wood', ['Crossbow', 'Арбалет'], [['lightcrossbow', 'Light Crossbow', 'Легкий арбалет', 'quick'], ['arbalest', 'Arbalest', 'Важкий арбалет', 'heavy'], ['repeater', 'Repeating Crossbow', 'Багатозарядний арбалет', 'double']]],
-  qstaff: [2, 'wood', ['Quarterstaff', 'Бойова жердина'], [['longstaff', 'Long Staff', 'Довга жердина', 'wary'], ['shodstaff', 'Iron-Shod Staff', 'Окута жердина', 'heavy'], ['threestaff', 'Three-Part Staff', 'Триланковий ціп', 'double']]],
+  qstaff: [2, 'wood', ['Quarterstaff', 'Бойовий посох'], [['longstaff', 'Long Staff', 'Довга жердина', 'wary'], ['shodstaff', 'Iron-Shod Staff', 'Окута жердина', 'heavy'], ['threestaff', 'Three-Part Staff', 'Триланковий ціп', 'double']]],
   staff: [2, 'wood', ['Staff', 'Посох'], [['crook', "Shepherd's Crook", 'Пастуша ґирлиґа', 'kind'], ['orbstaff', 'Orb Staff', 'Посох із кулею', 'deep'], ['gnarled', 'Gnarled Staff', 'Сукуватий посох', 'clear'], ['crescentstaff', 'Crescent Staff', 'Посох-півмісяць', 'arcane']]],
   wand: [1, 'wood', ['Wand', 'Жезл'], [['forkedwand', 'Forked Wand', 'Роздвоєний жезл', 'keen'], ['scepter', 'Scepter', 'Скіпетр', 'deep'], ['spiralwand', 'Spiral Wand', 'Витий жезл', 'arcane'], ['bellwand', 'Bell Wand', 'Жезл із дзвоником', 'kind']]],
   totem: [1, 'wood', ['Totem', 'Тотем'], [['wolftotem', 'Wolf Totem', 'Тотем вовка', 'pack'], ['beartotem', 'Bear Totem', 'Тотем ведмедя', 'hale'], ['raventotem', 'Raven Totem', 'Тотем крука', 'keen'], ['owltotem', 'Owl Totem', 'Тотем сови', 'arcane']]],
@@ -68,12 +68,12 @@ export const ARMOR = {
   heavy_hands: ['plate', ['Gauntlets', 'Латні рукавиці'], [['mittens', 'Mitten Gauntlets', 'Латні мітени', 'thick'], ['vambraces', 'Vambraces', 'Наручі', 'block'], ['clawgauntlets', 'Claw Gauntlets', 'Пазуристі рукавиці', 'cruel']]],
   heavy_feet: ['plate', ['Sabatons', 'Латні чоботи'], [['warboots', 'War Boots', 'Бойові чоботи', 'thick'], ['spurredboots', 'Spurred Boots', 'Чоботи зі шпорами', 'quick'], ['spikedboots', 'Spiked Boots', 'Шипасті чоботи', 'firm']]],
   heavy_shoulders: ['plate', ['Pauldrons', 'Латні наплічники'], [['greatpauldrons', 'Great Pauldrons', 'Великі наплічники', 'thick'], ['spikedpauldrons', 'Spiked Pauldrons', 'Шипасті наплічники', 'thorns'], ['lionpauldrons', 'Lion Pauldrons', 'Наплічники-леви', 'pack']]],
-  medium_chest: ['scale', ['Hauberk', 'Луската кольчуга'], [['byrnie', 'Byrnie', 'Коротка кольчуга', 'quick'], ['brigandine', 'Brigandine', 'Бригантина', 'thick'], ['mirrorarmor', 'Mirror Armor', 'Зерцало', 'far'], ['furcoat', 'Fur-Lined Coat', 'Обладунок на хутрі', 'hale']]],
-  medium_head: ['scale', ['Coif', 'Лускатий каптур'], [['kettlehat', 'Kettle Hat', 'Капелін', 'far'], ['shishak', 'Shishak', 'Шишак', 'firm'], ['wolfhead', 'Wolf Head', 'Вовча голова', 'end']]],
-  medium_legs: ['scale', ['Chausses', 'Лускаті ногавиці'], [['warskirt', 'War Skirt', 'Бойова спідниця', 'quick'], ['splinted', 'Splinted Chausses', 'Ногавиці з шинами', 'thick'], ['kneecops', 'Kneecops', 'Наколінники', 'firm']]],
-  medium_hands: ['scale', ['Scale Gauntlets', 'Лускаті рукавиці'], [['archerbracers', "Archer's Bracers", 'Наручі стрільця', 'sure'], ['splintgloves', 'Splinted Gloves', 'Рукавиці з шинами', 'thick'], ['wolfpaws', 'Wolf Paws', 'Вовчі лапи', 'keen']]],
-  medium_feet: ['scale', ['Scale Boots', 'Лускаті чоботи'], [['ridingboots', 'Riding Boots', 'Чоботи вершника', 'quick'], ['splintboots', 'Splinted Boots', 'Чоботи з шинами', 'thick'], ['furboots', 'Fur Boots', 'Хутряні чоботи', 'hale']]],
-  medium_shoulders: ['scale', ['Shoulderguards', 'Лускаті наплічники'], [['singlepauldron', 'Single Pauldron', 'Наплічник на одне плече', 'keen'], ['pelerine', 'Pelerine', 'Пелерина', 'far'], ['furcollar', 'Fur Collar', 'Хутряний комір', 'hale']]],
+  medium_chest: ['hide', ['Hauberk', 'Луската кольчуга'], [['byrnie', 'Byrnie', 'Коротка кольчуга', 'quick'], ['brigandine', 'Brigandine', 'Бригантина', 'thick'], ['mirrorarmor', 'Mirror Armor', 'Зерцало', 'far'], ['furcoat', 'Fur-Lined Coat', 'Обладунок на хутрі', 'hale']]],
+  medium_head: ['hide', ['Coif', 'Лускатий каптур'], [['kettlehat', 'Kettle Hat', 'Капелін', 'far'], ['shishak', 'Shishak', 'Шишак', 'firm'], ['wolfhead', 'Wolf Head', 'Вовча голова', 'end']]],
+  medium_legs: ['hide', ['Chausses', 'Лускаті ногавиці'], [['warskirt', 'War Skirt', 'Бойова спідниця', 'quick'], ['splinted', 'Splinted Chausses', 'Ногавиці з шинами', 'thick'], ['kneecops', 'Kneecops', 'Наколінники', 'firm']]],
+  medium_hands: ['hide', ['Scale Gauntlets', 'Лускаті рукавиці'], [['archerbracers', "Archer's Bracers", 'Наручі стрільця', 'sure'], ['splintgloves', 'Splinted Gloves', 'Рукавиці з шинами', 'thick'], ['wolfpaws', 'Wolf Paws', 'Вовчі лапи', 'keen']]],
+  medium_feet: ['hide', ['Scale Boots', 'Лускаті чоботи'], [['ridingboots', 'Riding Boots', 'Чоботи вершника', 'quick'], ['splintboots', 'Splinted Boots', 'Чоботи з шинами', 'thick'], ['furboots', 'Fur Boots', 'Хутряні чоботи', 'hale']]],
+  medium_shoulders: ['hide', ['Shoulderguards', 'Лускаті наплічники'], [['singlepauldron', 'Single Pauldron', 'Наплічник на одне плече', 'keen'], ['pelerine', 'Pelerine', 'Пелерина', 'far'], ['furcollar', 'Fur Collar', 'Хутряний комір', 'hale']]],
   light_chest: ['hide', ['Jerkin', 'Куртка'], [['vest', 'Vest', 'Жилет', 'quick'], ['gambeson', 'Gambeson', 'Стьобанка', 'thick'], ['longcoat', 'Longcoat', 'Довге пальто', 'wary'], ['knifeharness', 'Knife Harness', 'Портупея з ножами', 'double']]],
   light_head: ['hide', ['Cap', 'Шапка'], [['bandana', 'Bandana', 'Бандана', 'quick'], ['cowl', 'Cowl', 'Відлога', 'first'], ['tricorn', 'Tricorn', 'Трикутний капелюх', 'rich'], ['furhat', 'Fur Hat', 'Хутряна шапка', 'hale']]],
   light_legs: ['hide', ['Breeches', 'Бриджі'], [['sharovary', 'Sharovary', 'Шаровари', 'quick'], ['chaps', 'Chaps', 'Чапси', 'thick'], ['strapped', 'Strapped Trousers', 'Штани з ременями', 'wary']]],
@@ -126,7 +126,7 @@ export const TOOLS = {
   tool_chisel: ['c', 'tool', ['Gem Chisel', 'Різець ювеліра'], [['grindwheel', 'Grinding Wheel', 'Шліфувальне коло', 'quick'], ['tweezers', 'Tweezers', 'Пінцет', 'careful'], ['loupe', 'Loupe', 'Лупа', 'fine']]],
   tool_mortar: ['c', 'tool', ['Mortar and Pestle', 'Ступка з товкачиком'], [['handmill', 'Hand Mill', 'Ручні жорна', 'quick'], ['scales', 'Scales', 'Терези', 'thrift'], ['alembic', 'Alembic', 'Перегінний куб', 'fine']]],
   tool_cookpot: ['c', 'tool', ["Chef's Pot", 'Казан кухаря'], [['skillet', 'Skillet', 'Пательня', 'quick'], ['chefknife', "Chef's Knife", 'Кухарський ніж', 'thrift'], ['tastespoon', 'Tasting Spoon', 'Куштувальна ложка', 'fine']]],
-  tool_rod: ['c', 'tool', ["Enchanter's Rod", 'Жезл зачарувальника'], [['runeburin', 'Rune Burin', 'Рунний різець', 'quick'], ['tuningfork', 'Tuning Fork', 'Камертон', 'careful'], ['dowsing', 'Dowsing Fork', 'Лоза шукача', 'fine']]],
+  tool_rod: ['c', 'carved', ["Enchanter's Rod", 'Жезл зачарувальника'], [['runeburin', 'Rune Burin', 'Рунний різець', 'quick'], ['tuningfork', 'Tuning Fork', 'Камертон', 'careful'], ['dowsing', 'Dowsing Fork', 'Лоза шукача', 'fine']]],
 };
 /** v0.38.5: belts and backpacks: [id, English, Ukrainian, k, k2, lines]. k: what is left of the uses of a fight or of the bag slots, k2: of what a belt carries of each remedy or of the space for resources. */
 export const BAGS = {
@@ -156,29 +156,28 @@ export const NEED = [5, 15, 25, 40, 55];
 // The word a name begins with, by material and tier, and the same in Ukrainian as an ending that never bends ("Шабля з бронзи").
 const NEW = { 8: 11, 10: 12, 12: 13, 14: 14, 15: 15, 16: 16, 17: 17, 18: 18 };
 const fill = (old, make) => Array.from({ length: 18 }, (_, i) => old[i + 1] ?? make(TIERS.find((t) => t.no === NEW[i + 1])));
+// v0.39.2: a name says what the body of the piece is made of, so the words are those of the materials: an Oak Bow takes oak planks. tests/db/names.test.mjs holds them together.
+const METAL = { 1: ['Copper', 'з міді'], 2: ['Iron', 'із заліза'], 3: ['Silver', 'зі срібла'], 4: ['Blackiron', 'із чорнозаліза'], 5: ['Starsilver', 'із зоресрібла'], 6: ['Emberite', 'з жариту'], 7: ['Thornheart', 'з терносерця'] };
+const WOOD = { 1: ['Birch', 'з берези'], 2: ['Oak', 'з дуба'], 3: ['Ash', 'з ясена'], 4: ['Yew', 'з тиса'], 5: ['Ironwood', 'із залізного дерева'], 6: ['Emberpine', 'з жарососни'], 7: ['Elderthorn', 'зі старотерну'],
+  9: ['Ghostbark', 'з примарної кори'], 11: ['Skyroot', 'з небесного кореня'], 13: ['Heartwood', 'із серцевини'] };
+const IRONS = (w9, w11, w13) => ({ 9: [w9, 'із сутінкового заліза'], 11: [w11, 'з небесної сталі'], 13: [w13, 'із серцекаменю'] });
 export const WORDS = {
-  metal: fill({ 1: ['Bronze', 'з бронзи'], 2: ['Iron', 'із заліза'], 3: ['Steel', 'зі сталі'], 4: ['Fenforged', 'з болотного заліза'], 5: ['Ashsteel', 'з попелястої сталі'], 6: ['Stormsteel', 'із грозової сталі'], 7: ['Thornsteel', 'з тернової сталі'],
-    9: ['Duskiron', 'із сутінкового заліза'], 11: ['Skyforged', 'з небесної сталі'], 13: ['Heartstone', 'із серцекаменю'] }, (t) => [t.metal, t.uk.ofMetal]),
-  wood: fill({ 1: ['Willow', 'з верби'], 2: ['Yew', 'з тиса'], 3: ['Ironwood', 'із залізного дерева'], 4: ['Bogoak', 'з мореного дуба'], 5: ['Emberwood', 'із жародерева'], 6: ['Stormwood', 'із грозового дерева'], 7: ['Thornwood', 'з тернового дерева'],
-    9: ['Ghostbark', 'з примарної кори'], 11: ['Skyroot', 'з небесного кореня'], 13: ['Heartwood', 'із серцевини'] }, (t) => [t.wood, t.uk.ofWood]),
-  hide: fill({ 1: ['Rawhide', 'із сириці'], 2: ['Tanned', 'з дубленої шкіри'], 3: ["Ranger's", 'слідопита'], 4: ['Fenskin', 'з болотяної шкіри'], 5: ['Shadowhide', 'з тіньової шкіри'], 6: ['Stormleather', 'із грозової шкіри'], 7: ['Thornleather', 'з тернової шкіри'],
-    9: ['Wyrmleather', 'зі шкіри змія'], 11: ['Titanleather', 'зі шкіри титана'], 13: ['Heartleather', 'зі шкіри звіра-серця'] }, (t) => [t.beast, `зі шкіри ${t.uk.beastG}`]),
-  // v0.38.1: armor. The words are those of the plain pieces (Iron Breastplate, Studded Hauberk, Homespun Robe); leather armor shares the words of "hide".
-  plate: fill({ 1: ['Iron', 'із заліза'], 2: ['Steel', 'зі сталі'], 3: ['Bastion', 'вартового'], 4: ["Knight's", 'лицаря'], 5: ['Ashplate', 'з попелястої сталі'], 6: ['Stormplate', 'із грозової сталі'], 7: ['Throneplate', 'тронної варти'],
-    9: ['Duskplate', 'із сутінкового заліза'], 11: ['Skyplate', 'з небесної сталі'], 13: ['Heartplate', 'із серцекаменю'] }, (t) => [t.plate, t.uk.ofMetal]),
-  scale: fill({ 1: ['Studded', 'із заклепками'], 2: ['Ringmail', 'з кілець'], 3: ['Scale', 'зі сталевої луски'], 4: ["Brigand's", 'розбійника'], 5: ['Ashscale', 'з попелястої луски'], 6: ['Wyrmscale', 'з луски змія'], 7: ['Thornscale', 'з тернової луски'],
-    9: ['Duskscale', 'із сутінкового заліза'], 11: ['Skyscale', 'з небесної сталі'], 13: ['Heartscale', 'із серцекаменю'] }, (t) => [t.scale, t.uk.ofMetal]),
+  metal: fill({ ...METAL, ...IRONS('Duskiron', 'Skyforged', 'Heartstone') }, (t) => [t.metal, t.uk.ofMetal]),
+  wood: fill(WOOD, (t) => [t.wood, t.uk.ofWood]),
+  // Leather armor, light and medium, belts, bags and books.
+  hide: fill({ 1: ['Scrap Leather', 'з обрізків шкіри'], 2: ['Light Leather', 'з легкої шкіри'], 3: ['Tough Leather', 'із цупкої шкіри'], 4: ['Heavy Leather', 'з важкої шкіри'], 5: ['Scaled Leather', 'з лускатої шкіри'], 6: ['Drake', 'зі шкіри дрейка'],
+    7: ['Thornbeast', 'зі шкіри тернозвіра'], 9: ['Wyrmleather', 'зі шкіри змія'], 11: ['Titanleather', 'зі шкіри титана'], 13: ['Heartbeast', 'зі шкіри звіра-серця'] }, (t) => [t.beast, `зі шкіри ${t.uk.beastG}`]),
+  // v0.38.1: heavy armor and robes.
+  plate: fill({ ...METAL, ...IRONS('Duskplate', 'Skyplate', 'Heartplate') }, (t) => [t.plate, t.uk.ofMetal]),
   cloth: fill({ 1: ['Homespun', 'з домотканого полотна'], 2: ['Linen', 'з льону'], 3: ['Woolwoven', 'з вовни'], 4: ['Silkthread', 'із шовку'], 5: ['Moonweave', 'з місячного полотна'], 6: ['Starlit', 'із зоряного полотна'], 7: ['Thronewoven', 'із тронної тканини'],
     9: ['Duskwoven', 'із сутінкової тканини'], 11: ['Skywoven', 'з небесної тканини'], 13: ['Heartwoven', 'із серцевої тканини'] }, (t) => [t.robe, t.uk.robe]),
   // v0.38.3: jewelry. Idols are carved from planks, everything else is named after its stone.
   gem: fill({ 1: ['Quartz', 'з кварцом'], 2: ['Amber', 'з бурштином'], 3: ['Jade', 'з нефритом'], 4: ['Garnet', 'з гранатом'], 5: ['Sapphire', 'із сапфіром'], 6: ['Moonstone', 'з місячним каменем'], 7: ['Briar Diamond', 'з терновим діамантом'],
     9: ['Abyssal Opal', 'з безоднім опалом'], 11: ['Stormheart Ruby', 'з рубіном грозового серця'], 13: ['Heartstone', 'із серцекаменем'] }, (t) => [t.gem, t.uk.withGem]),
-  carved: fill({ 1: ['Birch', 'з берези'], 2: ['Oak', 'з дуба'], 3: ['Ash', 'з ясена'], 4: ['Yew', 'з тиса'], 5: ['Ironwood', 'із залізного дерева'], 6: ['Emberpine', 'з жарососни'], 7: ['Elderthorn', 'зі старотерну'],
-    9: ['Ghostbark', 'з примарної кори'], 11: ['Skyroot', 'з небесного кореня'], 13: ['Heartwood', 'із серцевини'] }, (t) => [t.wood, t.uk.ofWood]),
-  // v0.38.5: tools and the metal gear of a camp are named after their metal; arrows after what their heads are made of (one word for every pattern, arrow_no()).
-  tool: fill({ 1: ['Copper', 'з міді'], 2: ['Iron', 'із заліза'], 3: ['Silver', 'зі срібла'], 4: ['Blackiron', 'із чорного заліза'], 5: ['Starsilver', 'із зоресрібла'], 6: ['Emberite', 'з жариту'], 7: ['Thornheart', 'з терносерця'],
-    9: ['Duskiron', 'із сутінкового заліза'], 11: ['Skyforge', 'з небесної сталі'], 13: ['Heartstone', 'із серцекаменю'] }, (t) => [t.metal, t.uk.ofMetal]),
-  arrow: [['Rough', 'грубої роботи'], ['Iron', 'із заліза'], ['Pitch', 'зі смолою'], ['Steel', 'зі сталі'], ['Rime', 'з інеєм'], ['Hardened', 'з гартованої сталі'], ['Stormcrag', 'з грозової скелі'], ['Thornheart', 'з терносерця']],
+  carved: fill(WOOD, (t) => [t.wood, t.uk.ofWood]),
+  // v0.38.5: tools and the metal gear of a camp; arrows after what their heads are made of or carry (one word for every pattern, arrow_no()).
+  tool: fill({ ...METAL, ...IRONS('Duskiron', 'Skyforge', 'Heartstone') }, (t) => [t.metal, t.uk.ofMetal]),
+  arrow: [['Rough', 'грубої роботи'], ['Iron', 'із заліза'], ['Pitch', 'зі смолою'], ['Blackiron', 'із чорнозаліза'], ['Rime', 'з інеєм'], ['Starsilver', 'із зоресрібла'], ['Stormcrag', 'з грозової скелі'], ['Thornheart', 'з терносерця']],
 };
 WORDS.arrow.push(...[8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18].map((t) => WORDS.tool[t - 1]));
 

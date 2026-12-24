@@ -42,7 +42,7 @@
         {#if t}<ItemIcon of={t} rarity={g.rarity ?? t.rarity} size={26} />{/if}
         <div class="grow">
           <span class={g.rarity ?? ''} class:ench={g.enchanted}>{g.enchanted ? '✦ ' : ''}{g.name}</span>
-          <span class="muted small">{rarityName(g.rarity ?? 'common')}{#if t}{' '}· <Metal t={itemTier(t)} /> · lv {t.min_level}{/if} · {g.left_full ? (g.mine ? 'your bag was full' : `${g.dropper ?? 'someone'}'s bag was full`) : g.mine ? 'you dropped it' : `dropped by ${g.dropper ?? 'someone'}`} · crumbles in {left(g.expires_at)}</span>
+          <span class="muted small">{rarityName(g.rarity ?? 'common')}{#if t}{' '}· <Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{/if} · {g.left_full ? (g.mine ? 'your bag was full' : `${g.dropper ?? 'someone'}'s bag was full`) : g.mine ? 'you dropped it' : `dropped by ${g.dropper ?? 'someone'}`} · crumbles in {left(g.expires_at)}</span>
         </div>
         <button disabled={busy || game.busy} onclick={() => pick(g.id)}>Pick up</button>
       </div>

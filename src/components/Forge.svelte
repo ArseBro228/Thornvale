@@ -168,7 +168,7 @@
       <ForgeArt picture={pictureOf(brief)} body={art.body} temper={art.trim} heart={heart?.color} wood={art.wood} label={name} rich={richOf(r.tier)} />
       <div class="about">
       <h4>{name}</h4>
-      <div class="small"><Metal t={r.tier} /> {#if !forAll}<span class:bad={wearLevel(brief.min_level) > me.character.level} class:muted={wearLevel(brief.min_level) <= me.character.level}>lv {brief.min_level}</span>{/if} {#if brief.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo'}<span class="muted">· {rarityName(brief.rarity)}+</span>{/if}</div>
+      <div class="small"><Metal t={r.tier} of={brief} /> {#if !forAll}<span class:bad={wearLevel(brief.min_level) > me.character.level} class:muted={wearLevel(brief.min_level) <= me.character.level}>lv {brief.min_level}</span>{/if} {#if brief.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo'}<span class="muted">· {rarityName(brief.rarity)}+</span>{/if}</div>
       <div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>
       <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, brief, game.weaponTypes)}{:else if temperFam}<span class="muted">{T.plain}</span>{/if}</p>
       {#if heart}<p class="nature small" style:--t={heart.color}><strong>{heartName(heart)}</strong> {heartText(heart, brief, game.weaponTypes)}</p>{/if}
