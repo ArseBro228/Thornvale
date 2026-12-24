@@ -5,7 +5,7 @@ import { saveStep } from './authlink';
 import { emailLink, forgetLogin, kept, otherLink, reachable, supabase } from './supabase';
 import { confirm } from './ask.svelte';
 import { report, reportAs } from './report';
-import { contentRevs, keptRows } from './contentcache';
+import { contentRevs, keptRows, type English } from './contentcache';
 import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
 import { errorCode, lineTrouble, noFunction } from './textcodes';
@@ -621,14 +621,14 @@ export async function reloadPlaces() {
 }
 
 /** v0.22.4: every row of a table (or the chosen columns), page by page. Null if any page failed: never a part. */
-export async function fetchRows<T>(table: string, order = ['sort', 'id'], columns = '*', eq?: [string, string]): Promise<T[] | null> {
+export async function fetchRows<T>(table: string, order = ['sort', 'id'], columns = '*', eq?: [string, string], en: English = (q) => q): Promise<T[] | null> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
     let q = supabase.from(table).select(columns);
     if (table === 'item_templates') q = q.not('id', 'like', '%~%'); // v0.37.8: a reforged piece ('sun_diadem~28') always comes with its own data
     if (eq) q = q.eq(eq[0], eq[1]);
     for (const o of order) q = q.order(o);
-    const { data, error } = await q.range(from, from + 999);
+    const { data, error } = await en(q.range(from, from + 999));
     if (error || !data) return null;
     out.push(...(data as T[]));
     if (data.length < 1000) return out;
@@ -648,7 +648,7 @@ async function loadContent(): Promise<boolean> {
   async function get<T>(table: string, set: (rows: T[]) => void, order?: string[], load?: () => Promise<T[] | null>) {
     for (let i = 0; i < 3; i++) {
       if (i) await new Promise((r) => setTimeout(r, 1200 * i));
-      const rows = await (load ? load() : keptRows<T>(table, table, () => fetchRows<T>(table, order)));
+      const rows = await (load ? load() : keptRows<T>(table, table, (en) => fetchRows<T>(table, order, '*', undefined, en)));
       if (rows) return set(rows);
     }
     if (NEEDED.has(table)) ok = false;
@@ -661,8 +661,8 @@ async function loadContent(): Promise<boolean> {
     get<Perk>('perks', (r) => { game.perks = r; }),
     // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
     get<ItemTemplate>('item_briefs_2', (r) => { game.lootNames = Object.fromEntries(r.map((i) => [i.id, i.name])); game.itemBrief = byId(r); }, undefined,   // another name whenever the columns change
-      () => keptRows<ItemTemplate>('item_briefs_2', 'item_templates', () =>
-        fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, atk_type, tool_kind, camp_kind, tool_tier, spikes, min_level, rarity, made_value'))),
+      () => keptRows<ItemTemplate>('item_briefs_2', 'item_templates', (en) =>
+        fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, atk_type, tool_kind, camp_kind, tool_tier, spikes, min_level, rarity, made_value', undefined, en))),
     get<ZonePath>('zone_paths', (r) => { game.paths = r; }, ['a', 'b']),
     get<Skill>('skills', (r) => { game.skills = r; }),
     // World map (v0.4.1).
@@ -677,7 +677,7 @@ async function loadContent(): Promise<boolean> {
     get<Resource>('resources', (r) => { game.resources = byId(r); }, ['sort']),
     get<Recipe>('recipes', (r) => { game.recipes = r; }),
     get<ItemTemplate>('arrow_types', (r) => { game.arrowTypes = byId(r); }, undefined,
-      () => keptRows<ItemTemplate>('arrow_types', 'item_templates', () => fetchRows<ItemTemplate>('item_templates', ['min_level'], '*', ['slot', 'arrows']))),
+      () => keptRows<ItemTemplate>('arrow_types', 'item_templates', (en) => fetchRows<ItemTemplate>('item_templates', ['min_level'], '*', ['slot', 'arrows'], en))),
     get<Proficiency>('proficiencies', (r) => { game.proficiencies = r; }, ['sort']),
     // v0.13.8: subclasses.
     get<ClassRole>('class_roles', (r) => { game.roles = r; }, ['sort']),

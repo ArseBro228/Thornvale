@@ -2,11 +2,13 @@
 // world data with a lot of geometry: on a slow phone that was a second or more each time the game opened. The same
 // world gives the same shapes, so the results are kept on the device (IndexedDB, see localstore.ts) together with a
 // fingerprint of what they were made from: the next start reads them back instead of working them out again.
+// v0.40.1: also the borders of realms and kingdoms, the points of the open sea and the whole world as the tiles are painted
+// from it. Their fingerprints hold the game's version, so changed drawing code never meets an old shape.
 
 import { keep, kept } from './localstore';
 
 type Entry = { key: string; value: unknown };
-const NAMES = ['territories', 'terrain'] as const;
+const NAMES = ['territories', 'terrain', 'sea', 'realms', 'kingdoms', 'world'] as const;
 export type GeoName = (typeof NAMES)[number];
 const mem = new Map<string, Entry>();
 let loading: Promise<void> | null = null;

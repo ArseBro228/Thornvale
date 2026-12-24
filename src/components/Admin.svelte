@@ -84,7 +84,7 @@
 
   let section = $state<'heroes' | 'world' | 'places' | 'moderation' | 'history' | 'language' | 'errors' | 'stats' | 'lab'>('heroes');
   // v0.31.4: the Test lab tab exists only where the lab is switched on (v0.31.5: that may be the players' server too).
-  const AdminLab = lazy(() => import('./AdminLab.svelte'), { name: 'Test lab' });
+  const AdminLab = lazy('AdminLab');
   void labInit();
   let filter = $state('');
   let query = $state('');

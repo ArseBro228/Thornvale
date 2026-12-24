@@ -58,9 +58,10 @@
             if (seen[name]) return;
             seen[name] = 1;
             var text = await good('/assets/' + name, 6);
-            // The files this one names, but not those for admins only, and not the old Russian guide.
-            var named = Array.from(text.matchAll(/["'`(](?:\.\/|\/?assets\/)([\w.-]+-[\w-]{8}\.(?:js|css))/g));
-            await Promise.all(named.map(function (m) { return m[1]; }).filter(function (n) { return !/^(Admin|GuideRu)/.test(n); }).map(walk));
+            // v0.40.1: the files this one cannot start without. The page names them all (vite.config.ts); the screens, some hundred
+            // files, are fetched when they are opened, and mended there (lib/lazy.ts).
+            var named = Array.from(text.matchAll(/\b(?:from|import)\s*["']\.\/([\w.-]+-[\w-]{8}\.js)["']/g));
+            await Promise.all(named.map(function (m) { return walk(m[1]); }));
           }
           var page = await (await fetch('/', { cache: 'no-store' })).text();
           await Promise.all((page.match(/\/assets\/[\w.-]+\.(?:js|css)/g) || []).map(function (f) { return walk(f.slice(8)); }));
@@ -76,9 +77,12 @@
           app.querySelector('button').addEventListener('click', function () { location.reload(); });
         }
         // A style that came back as a page is dropped without an error: the game would stand there without its looks.
+        // v0.40.1: only the styles this page names itself (the styles of a screen are LazyHost's business), and one that is
+        // still on its way is not a missing one.
+        var own = Array.from(document.querySelectorAll('link[href*="/assets/"][href$=".css"]'), function (l) { return l.href; });
         function bare() {
           return Array.from(document.querySelectorAll('link[rel=stylesheet][href*="/assets/"]')).some(function (l) {
-            try { return !l.sheet || !l.sheet.cssRules.length; } catch (e) { return false; }
+            try { return own.indexOf(l.href) >= 0 && (l.sheet ? !l.sheet.cssRules.length : !!app.dataset.up); } catch (e) { return false; }
           });
         }
         async function stuck() {

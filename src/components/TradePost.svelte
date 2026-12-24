@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import LoadLine from './LoadLine.svelte';
   import { loadInto } from '../lib/loading.svelte';
   // v0.26.6: a trade post (a village's, or a city's Market): goods at this place's own prices, and the price ledger.
@@ -12,7 +13,7 @@
   import { effectLine, TRADE_GROUP, TRADE_SIZE, type TradeBoard, type TradeGood, type TradeSeen } from '../lib/trade';
   import { trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
-  import WorldNews from './WorldNews.svelte';
+  const WorldNews = lazy('WorldNews');
   import QtyInput from './QtyInput.svelte';
 
   let board = $state<TradeBoard | null>(null);

@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
-  import TradePost from './TradePost.svelte';
+  const TradePost = lazy('TradePost');
   import { TRADE_SIZE } from '../lib/trade';
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
@@ -27,27 +28,27 @@
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
-  import AutoSetup from './AutoSetup.svelte';
-  import GroupAutoSetup from './GroupAutoSetup.svelte';
+  const AutoSetup = lazy('AutoSetup');
+  const GroupAutoSetup = lazy('GroupAutoSetup');
   import Leaves from './Leaves.svelte';
-  import MonsterInfo from './MonsterInfo.svelte';
+  const MonsterInfo = lazy('MonsterInfo');
   import HeroesHere from './HeroesHere.svelte';
   import NextStep from './NextStep.svelte';
   import Ground from './Ground.svelte';
   import { ground, loadGround } from '../lib/ground.svelte';
   import { onPulse } from '../lib/pulse';
   import Party from './Party.svelte';
-  import City from './City.svelte';
+  const City = lazy('City');
   import PeopleHere from './PeopleHere.svelte';
   import { SEA_KIND, ships, waterOf } from '../lib/ships.svelte';
-  import SeaPanel from './SeaPanel.svelte';
+  const SeaPanel = lazy('SeaPanel');
   import LampCard from './LampCard.svelte';
   import SeaShore from './SeaShore.svelte';
   import Safe from './Safe.svelte';
   import { peopleIn } from '../lib/townsfolk.svelte';
   import BattleLog from './BattleLog.svelte';
-  import SettlementInside from './SettlementInside.svelte';
-  import SettlementsPanel from './SettlementsPanel.svelte';
+  const SettlementInside = lazy('SettlementInside');
+  const SettlementsPanel = lazy('SettlementsPanel');
   import { guild } from '../lib/guild.svelte';
   import { loadSettlements, settle } from '../lib/settlement.svelte';
   import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';

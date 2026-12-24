@@ -15,11 +15,19 @@ export function setResponseHook(h: ((data: unknown) => unknown) | null) {
   responseHook = h;
 }
 
+/** v0.40.1: a query with this header gets its answer as it is, in English (contentcache.ts). It never leaves the page. */
+export const ENGLISH = 'x-tv-english';
+
 async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  let asItIs = false;
+  if (init?.headers) {
+    const h = new Headers(init.headers);
+    if (h.has(ENGLISH)) { asItIs = true; h.delete(ENGLISH); init = { ...init, headers: h }; }
+  }
   // v0.31.1: calls made close together travel as one request (see net.ts). Each still gets its own answer here.
   const res = await net.fetch(input, init);
   const hook = responseHook;
-  if (!hook || !res.ok || res.status === 204) return res;
+  if (asItIs || !hook || !res.ok || res.status === 204) return res;
   const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   // Dictionaries and the admin Localization tab must see the English as it is.
   if (!u.includes('/rest/v1/') || /\/rpc\/(admin_)?tr_/.test(u) || !(res.headers.get('content-type') ?? '').includes('json')) return res;
