@@ -32,7 +32,7 @@
 </script>
 
 <div class="stack">
-  <div class="spread"><p class="small muted">Live player activity. {a && !a.cron ? 'The background job for Junk auctions is not installed: ended auctions settle when someone opens the game.' : ''}</p><button class="link" onclick={load}>Refresh</button></div>
+  <div class="spread"><p class="small muted">Live player activity. {a && !a.cron ? 'The background job for Junk auctions is not installed: ended auctions settle when someone opens the Junk Dealer.' : ''}</p><button class="link" onclick={load}>Refresh</button></div>
   {#if a}
     <div class="tool stack">
       <div class="spread"><h3>🤝 Trades ({a.trades.filter((t) => t.status === 'open').length} open)</h3><label class="small"><input type="checkbox" bind:checked={showDone} /> show the last 3 days</label></div>

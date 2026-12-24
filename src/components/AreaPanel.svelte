@@ -185,7 +185,7 @@
   const leadsParty = $derived(!!pty && pty.leader_id === c.id);
   const alliesHere = $derived((pty?.members ?? []).filter((m) => m.id !== c.id && m.location === c.location && !m.action && !m.auto && m.hp > 0).length);
   const danger = $derived(z.min_level > c.level + 2);
-  const hereCount = $derived(here ? (social.data?.here?.length ?? 0) : 0);
+  const hereCount = $derived(here ? (social.data?.here_n ?? social.data?.here?.length ?? 0) : 0);
   const helpCalls = $derived(here ? (social.data?.help ?? []) : []);
   const helpOpen = $derived(helpCalls.filter((h) => !h.mine).length);
   $effect(() => {

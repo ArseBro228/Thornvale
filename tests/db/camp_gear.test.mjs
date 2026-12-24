@@ -92,7 +92,7 @@ test('bedroll heals faster, tent and Hearth-Stone hold the night back, for guest
 test('ward stakes: the dark comes less often', async () => {
   const [{ a, b }] = await sql(`select 1 / greatest(0.25, 1 - public.ct('camp_ward_tier') * 4) a, 1 / greatest(0.25, 1 - public.ct('camp_ward_tier') * 10) b`);
   assert.ok(Number(a) > 1.4 && Number(b) === 4, `${a} ${b}`);
-  const src = (await sql(`select pg_get_functiondef('public.night_watch(uuid)'::regprocedure) s`))[0].s;
+  const src = (await sql(`select pg_get_functiondef('public.night_watch'::regproc) s`))[0].s;
   assert.match(src, /'wards'/);
 });
 

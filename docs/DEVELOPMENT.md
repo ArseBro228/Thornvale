@@ -62,6 +62,10 @@ A test makes players with `Player.create('Name')`, calls RPCs with `player.call(
 and checks the JSON that comes back (see `tests/db/helpers.mjs`). Each test runs in a transaction that is
 rolled back, and the random seed is fixed, so fights play out the same way every run.
 
+An error `pldbgapi2 statement call stack is broken` or `cannot find parent statement on pldbgapi2 call stack` is not the game's: the
+extension plpgsql_check 2.7 loses its place when the server drops its caches while a function runs (somebody else on the same
+server creates a database or thousands of tables). Run the file again.
+
 ## Requests, batches and random numbers (v0.31.1)
 
 **One request for many calls.** The client still writes `supabase.rpc(fn, args)` everywhere. Underneath,
@@ -134,6 +138,34 @@ What a player asks for counts once, however many requests arrive together. Two l
 - **Trades:** `trade_json` has a `stamp` of both offers, and `trade_accept(p_trade, p_seen)` counts only for that offer. When it does not count, the answer
   is the trade as it is now, with `refused: { message, details }`.
 - `tests/db/steady_queue.test.mjs` uses two connections and saved heroes, and deletes them at the end.
+
+## What a request costs (v0.39.7)
+
+`sync()` answers every action, so whatever is added to it is paid thousands of times a minute. Until v0.39.6 an eighth of a second
+went into it for an experienced hero, nearly all of it for nothing. What to keep to:
+
+- **`get_my_state_core()` is one `select` that builds the whole state.** Add a key to it. Never wrap it in a new function that
+  takes the answer apart and adds something (there were a dozen of those: each one parsed and printed the whole state again).
+  `tests/db/state_flat.test.mjs` compares every key with the old chain (tests/db/reference); a new key is added to the reference
+  or named in the test, on purpose.
+- **A function called per row must be cheap to start.** A `language sql` function that is not inlined (it has `security definer`
+  or a `set`) plans its queries again at every call; plpgsql keeps the plan. Constants come from one call before the loop.
+- **No function call on the other side of an index**: `where id = f(x)` runs `f` for every row when `f` is volatile. Put it into a
+  variable, or `(select f(x))`.
+- **One stat sheet per request.** `stats_keep(true)` remembers the sheet, `stats_forget()` drops it when the hero has changed.
+- **A heartbeat reads.** `pulse()` and `nearby()` come from everybody every few seconds: `seen_at` is written at most every 45 s
+  (the shortest thing that looks at it waits 3 minutes), and the night watch looks into the dark once a minute.
+- A list of heroes has an end: `nearby()` gives 60 (own party and guild first) and the true number in `here_n`.
+- `clime_map()` reads the weather from `weather_now`, filled by the minute; a row that is missing or old is worked out on the
+  spot, so nothing is wrong without it. Changing `weather_kinds`, `rng_keys` or the terrain of regions empties it.
+
+**The background work.** Cron calls the procedure `minute_run()`. Its parts are the list in `tick_parts()`; each part and each group in
+Auto-Battle is saved by itself (a commit), so nobody waits for the whole minute. A new periodic job is a new line in `tick_parts()`.
+A function that goes over many things gives each of them a `begin ... exception when others then perform public.tick_fail(what,
+sqlerrm); end;`, so that one bad row does not stop the rest. `tick_log` keeps for each part the last run, how long it took, the last
+good run and the last failure; the admin panel shows it (`admin_health()`). `minute_tick()` does the same in one transaction, for
+tests and by hand. A table that grows with every fight, deal or letter needs a line in `retention_sweep()` (once an hour): first
+look up what the client and the admin panel still read, and never delete anything that holds gold, items or a parcel.
 
 ## The test lab (v0.31.4)
 
@@ -379,8 +411,8 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
   - The stat sheet and the sums of bonuses are remembered per hero inside a transaction (`stats_recall` / `stats_remember`, 256 drawers). Something that changes a hero's numbers calls `stats_forget_one(hero)` or `stats_forget()`.
   - The full health of others comes from `vitals_max()` (table `hero_vitals`, up to 20 seconds old). Never call `char_stats()` for every member of a party in something the client polls.
   - `party_state(p_fight, p_since, p_stamp)` answers `{same: true}` when nothing happened since the stamp, and leaves the members out while a fight is on (`joinParty()` in `logjoin.ts` puts them back).
-  - Heroes of a big party keep the last 40 lines of the log in their own battle row; the shared row goes away an hour after the last hero's row has (`party_fights_sweep()` in `minute_tick`).
-  - One fight of a Group Auto-Battle of 20 takes seconds, and a player's call is stopped after 8: groups of more than `party_auto_self` (6) are fought by `party_auto_tick()` only.
+  - Heroes of a big party keep the last 40 lines of the log in their own battle row; the shared row goes away an hour after the last hero's row has (`party_fights_sweep()`, a part of `minute_run`).
+  - One fight of a Group Auto-Battle of 20 takes seconds, and a player's call is stopped after 8: groups of more than `party_auto_self` (6) are fought by the background work only (`minute_run()`).
 - **Balance** was tuned with simulated Group Auto-Battle of level 20, 45 and 70 heroes in shop gear. No player has tried it yet.
 - Client: tiles in `Fight.svelte` from 7 heroes on (`CROWD`), one line of bars on phones; the dense lists in `Party.svelte` and `GroupAuto.svelte`; the table in the guide.
 
@@ -472,7 +504,7 @@ There are 18 tiers. `tier` is always the rank by level: a new one every five lev
 - `bank_vaults`, `bank_terms` and `bank_credits` hold the numbers, `combat_tune` (`bank_*`) the rest; `bank_accounts`, `bank_deposits`, `bank_items` and `bank_goods` hold what heroes own. None of it is a column of `characters`, because every player can read that table. `bank_state()` is the one read, `bank_*` the acts; they only touch the caller's own things, so they are in `play_rules`.
 - A loan must always cost more than a deposit pays, for the same days and for one day of either; `bank.test.mjs` checks it. Interest on deposits is new gold in the world: that is why they have a limit per level.
 - What a loan takes to pay back is `bank_owed(account)`, never the columns. `bank_book(hero, gold)` books a payment, closes the loan and raises the credit; the gold has to be taken before.
-- The day a loan is due, `bank_tick()` (every minute, in `minute_tick()`) calls `bank_settle()`: it takes the account, writes the rest plus one fee into `bank_accounts.late`, and lowers the credit. From then on the trigger `bank_keep` on `characters` keeps half of every rise of `characters.gold`, wherever it comes from. A function that gives gold needs nothing for that, but it must not count on the whole sum staying in the purse.
+- The day a loan is due, `bank_tick()` (every minute, a part of `minute_run()`) calls `bank_settle()`: it takes the account, writes the rest plus one fee into `bank_accounts.late`, and lowers the credit. From then on the trigger `bank_keep` on `characters` keeps half of every rise of `characters.gold`, wherever it comes from. A function that gives gold needs nothing for that, but it must not count on the whole sum staying in the purse.
 - Locks: the hero's row in `characters` first, then `bank_accounts`.
 - `bank_items.item` is a whole row of `inventory`, as in `home_items.item`, and `bank_goods` holds material ids: **a migration that rewrites items or renames materials has to cover them too.** The chest of a house and the vault are the same component, `Stash.svelte`.
 

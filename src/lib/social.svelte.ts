@@ -83,6 +83,8 @@ export interface GuildInvite {
 
 export interface Nearby {
   here: HeroHere[];
+  /** v0.39.7: how many stand here in all; `here` holds the first sixty (party and guild first, then by level). */
+  here_n?: number;
   guild_invites: GuildInvite[];
   can_invite_guild: boolean;
   challenges: PvpFight[];
