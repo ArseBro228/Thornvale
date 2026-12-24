@@ -2,6 +2,33 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.39.8 — Safe Roads (2026-12-24)
+
+- A lost connection no longer leaves you stuck. The game says that it is offline and goes on by itself when the line is back, a fight whose last answer was lost ends as it should, and screens that could not load say so and try again.
+- When the server cannot be reached at the start, the game says so and keeps your place. It no longer shows the start page as if you had no hero.
+- Guests: save your hero. A red dot on Settings and a small card at level 5, at the harbour and at level 10 remind you, because a guest hero is gone when the browser is cleared. First comes the email, then the password, also when you have to open a letter in between.
+- An email link for another account asks before it takes the place of the hero you play on this device.
+- Fights are lighter for your phone: the timer bars take about a third of the work they did, so it stays cooler and the battery lasts longer.
+- Timers, letters and the chat are right even when the clock of your device is wrong.
+- Log out works without a connection too, and it logs out this device only.
+- When something breaks in the game, the makers learn of it: a short note about the error goes to the server, without your messages, your email or your login. After 30 days it is deleted.
+
+## v0.39.7 — Lighter Days (2026-12-24)
+
+- The game answers faster. Every tap costs the server about a quarter of what it did for an experienced hero, and less than half for a new one, so there is less waiting when many heroes play at once.
+- Groups in Auto-Battle no longer hold each other up: each group fights and is saved by itself, and a trouble in one no longer undoes the fights of the others.
+- In a crowded place the list shows sixty heroes, your party and your guild first, and says how many more are there. The number on the map counts everybody.
+- Old records are cleared away: the journal keeps your last 15 fights for two weeks, and letters you have thrown away are gone after two days. Nothing that holds gold, items or goods is ever cleared.
+
+## v0.39.6 — Steady Hands (2026-12-24)
+
+- Every sale, trade, craft and spent point counts exactly once now, also when the connection stutters or the game is open in two windows. If two of your actions arrive together, the second one waits its turn for a moment.
+- A trade closes only on the offer you have seen. When the other side changes theirs, both accepts are cleared, and Accept rests for two seconds so that you can look first.
+- Take the runes out of a piece before you list it at the auction or put it into a trade. Runes that had stayed in a piece somebody else owns are back with the hero they belong to, and gear shows only the stats of the runes that are really in it.
+- When a guild ends, the gold set aside for its open orders goes back to those who posted them. The question before you disband a guild says what is lost.
+- Medicine that does not fit on the belt is no longer lost: an order takes and pays for what fits, and the Junk Dealer gives back the gold for the rest.
+- Breaking up a ship, or giving it other parts or guns, waits until your Resource Bag has room for the materials that come back.
+
 ## v0.39.5 — Before the Throne (2026-12-24)
 
 - The Briar King sits in his painting now, and you stand before his throne in the gear you wear, with the three heroes beside you who have hurt him most. Your blow, his answer and the blows of everybody else are shown where they land.
