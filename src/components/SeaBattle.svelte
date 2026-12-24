@@ -225,7 +225,7 @@
           {#if b.ready}<span>{#if waiting.length}Waiting for {waiting.join(', ')}…{:else}…{/if}</span>
           {:else if own.length}<button class="primary" disabled={game.busy} onclick={send}>{own.length > 1 ? __t('Give the orders') : __t('Give the order')}</button>
           {:else}<span class="small">Choose a post, or watch.</span>{/if}
-          <span class="time" class:low={left <= 10}><span class="track"><span style="width:{Math.min(100, (100 * left) / 45)}%"></span></span><span class="n">{left}</span></span>
+          <span class="time" class:low={left <= 10}><span class="track"><span style:transform="scaleX({Math.min(1, left / 45)})"></span></span><span class="n">{left}</span></span>
           <span class="small muted">Turn {st.turn}</span>
         </div>
       {/if}
@@ -283,6 +283,7 @@
   .give button { min-width: 11rem; }
   .time { flex: 1; display: flex; align-items: center; gap: 0.5rem; }
   .time .track { flex: 1; }
+  .time .track > span { transform-origin: left; transition: transform 0.6s ease-out; will-change: transform; }
   .time.low .track > span { background: var(--bad); }
   .time.low .n { color: var(--bad); }
   .log { list-style: none; margin: 0; padding: 0.4rem 0.6rem; max-height: 11rem; overflow: auto; background: var(--bg); border-radius: 8px; }

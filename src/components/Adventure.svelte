@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import { screen } from '../lib/screen.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { cancelTravel, continueRoute, stopRoute, game, loadBattles, serverNow, stopAuto } from '../lib/game.svelte';
@@ -7,10 +8,10 @@
   import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen } from '../lib/auto.svelte';
   import AutoSummary from './AutoSummary.svelte';
   import AutoDrops from './AutoDrops.svelte';
-  import Fight from './Fight.svelte';
+  const Fight = lazy('Fight');
   import BattleLog from './BattleLog.svelte';
   import WorldMap from './WorldMap.svelte';
-  import SiegePanel from './SiegePanel.svelte';
+  const SiegePanel = lazy('SiegePanel');
   import { activeSiege } from '../lib/siege.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */

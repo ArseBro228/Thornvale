@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import { store } from '../lib/store';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
@@ -17,7 +18,7 @@
   import { sideOf, loadSides, sideChangeCost, SIDE_CHANGE_DAYS } from '../lib/sides.svelte';
   import { openWars, wars } from '../lib/wars.svelte';
   import WarBoard from './WarBoard.svelte';
-  import SidePicker from './SidePicker.svelte';
+  const SidePicker = lazy('SidePicker');
   import { trData } from '../lib/i18n/index.svelte';
   import { CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, gripKey, gearSpikes, STAT_NAMES, STAT_BLURB, type StatId } from '../lib/types';
 

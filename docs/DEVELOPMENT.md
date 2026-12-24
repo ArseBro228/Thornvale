@@ -339,6 +339,24 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 `tests/db/textcodes.test.mjs` fails if a line or error has no code, or a code is missing from the catalog.
 `node scripts/textcodes.mjs --migrate <number>` writes a migration that adds codes to every plain one it finds.
 
+## What a player downloads (v0.40.1)
+
+A first visit loads what `App.svelte` imports (about 560 kB compressed, it was 1,265); every other screen is a file of its own.
+`npm run build && npm run size` prints the numbers and fails when they are over the budget at the top of `scripts/size.mjs`; every pull request runs it.
+
+- **A new screen or window**: a line in `src/lib/screens.ts`, and `const Name = lazy('Name');` instead of the import where it is used. It is then used like
+  the component itself, only `bind:` does not reach through. One plain import of it anywhere puts it back into the start (`tests/unit/screens.test.ts`).
+  A window that decides by itself whether it shows must be mounted only when there is something to show (see `PvpArena`, `SeaBattle` in `App.svelte`), with `quiet`.
+- **Which file a module goes into**: `scripts/lib/chunks.mjs`. The files form layers and import only downwards. `boot` stays apart from the game because labels are
+  built while modules load, and the language must be there first.
+- **What a release costs**: only files whose own content changed. A file that merely names a changed file has a new name too, but the service worker makes it out of the old one
+  (`/parts.json`, `scripts/lib/parts.mjs`, `remade()` in `pwa/sw.js`), checks it against a checksum, and downloads it when anything is wrong. One changed line in `types.ts`
+  renames about 100 files and costs 22 kB. So keep what differs from release to release out of the code: the version stands in the start page (`<html data-version>`;
+  `__APP_VERSION__` reads it there).
+- **Patch notes** are written in `src/lib/patchnotes.ts` as before. The build puts the newest minor versions into What's new and the rest into a file that only "Show older updates" loads.
+- **World data** (`lib/contentcache.ts`): a translated player keeps the English rows as well, so a corrected word is put in on the device (`lib/contentcopy.ts`). A `load` for `keptRows`
+  must put `en(...)` around its queries.
+
 ## Releasing an update
 
 1. Work on a branch, open a pull request. Cloudflare builds a preview link for it, on the test database.
@@ -652,7 +670,7 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 
 ## Starting the game while a release spreads (v0.39.1)
 
-- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through every file of the release, asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
+- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through the files the game starts with (the start page names them all), asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
 - After `git push origin main:release` do not open the players' site before a minute has passed.
 
 ## When the server or a file does not answer (v0.39.8)
@@ -660,8 +678,8 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
   the game says "The road is blocked" and tries again by itself (`initAuth` in `lib/game.svelte.ts`). Log-out and a change of account reload the page.
 - **Reading a screen's data**: `loadInto('rpc_name', apply)` from `lib/loading.svelte.ts`. It keeps what the screen shows when the call fails, and `<LoadLine />` says so
   with a Try again. `noFunction(error)` (`lib/textcodes.ts`) is the only test for "this server does not know the function yet".
-- **Windows and screens in files of their own**: `lazy(() => import('./components/X.svelte'), { name: 'X', window: true })` from `lib/lazy.ts`. It shows the loading,
-  a retry, and "a new version is out" when the file belongs to an older release. Wrap windows in `<Safe what="..." window onclose={...}>`.
+- **Windows and screens in files of their own**: see the next section. `LazyHost.svelte` shows the loading, a retry, and "a new version is out" when the
+  file belongs to an older release, and it is the `<Safe>` of the screen: give a window its `onclose`.
 - **The device's storage**: only through `lib/store.ts`; with storage blocked it lasts as long as the page.
 - **Server times**: compare them with `serverNow()`, never with `Date.now()` (`tests/unit/linetrouble.test.ts` looks for it).
 - **Error reports**: `report(kind, error, place)` (`lib/report.ts`) sends a crash to `report_error` (migration 0306): cut short, without e-mail addresses, tokens

@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { i18nVite } from './scripts/i18n-preprocess.js';
 import { buildCatalog } from './scripts/i18n-catalog.mjs';
+import { chunkNames } from './scripts/lib/chunks.mjs';
+import { partsOf } from './scripts/lib/parts.mjs';
+import { patchNotes } from './scripts/lib/patchnotes.mjs';
 
 // v0.21.0: read from package.json itself, so `npx vite build` and the dev server know the version too.
 const version: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
@@ -17,24 +21,56 @@ function versionFile(): Plugin {
   };
 }
 
+// v0.40.1: the start page carries what differs from release to release, so that the files need not:
+// - the version (<html data-version>): written into the code it gave every file another content with each release;
+// - what App.svelte is made of, so the browser fetches all of it at once instead of finding one file after the other. The repair
+//   script in index.html reads its list of files from there, too.
+function startPage(): Plugin {
+  return {
+    name: 'thornvale-start-page',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle, filename }) {
+        if (!filename.endsWith('index.html')) return;
+        const out = html.replace('<html ', `<html data-version="${version}" `);
+        if (!bundle) return out;
+        const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
+        const seen = new Set<string>(), styles = new Set<string>();
+        const add = (f: string) => {
+          const c = bundle[f];
+          if (seen.has(f) || c?.type !== 'chunk') return;
+          seen.add(f);
+          c.viteMetadata?.importedCss.forEach((x) => styles.add(x));
+          c.imports.forEach(add);
+        };
+        chunks.filter((c) => Object.keys(c.modules).some((m) => m.endsWith('/src/App.svelte'))).forEach((c) => add(c.fileName));
+        const link = (rest: string, f: string) => (out.includes(`/${f}"`) ? [] : [{ tag: 'link', injectTo: 'head' as const, attrs: { ...(rest === 'modulepreload' ? { rel: rest } : { rel: 'preload', as: rest }), crossorigin: true, href: `/${f}` } }]);
+        return { html: out, tags: [...[...seen].flatMap((f) => link('modulepreload', f)), ...[...styles].flatMap((f) => link('style', f))] };
+      },
+    },
+  };
+}
+
 // v0.25.9: /sw.js is the service worker of this release: pwa/sw.js with the version and the list of every
 // fingerprinted file filled in. A new release is a new worker, which downloads the new files ahead (see pwa/sw.js).
 function serviceWorker(): Plugin {
   return {
     name: 'thornvale-service-worker',
     apply: 'build',
-    generateBundle(_opts, bundle) {
-      // Admin screens (admins only), the old Russian guide and painted pictures (.webp, v0.28.1) are fetched when
-      // opened, not ahead for everyone.
+    generateBundle: { order: 'post', handler(_opts, bundle) {   // after Vite wrote the last names into the scripts
+      // Admin screens (admins only), the old Russian guide, the older patch notes and painted pictures (.webp, v0.28.1) are
+      // fetched when opened, not ahead for everyone.
       const all = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !f.endsWith('.map')).sort();
-      const ahead = all.filter((f) => !/^assets\/(Admin|GuideRu|watch)/.test(f) && !f.endsWith('.webp'));
+      const ahead = all.filter((f) => !/^assets\/(Admin|lab\.|GuideRu|older-notes|watch)/.test(f) && !f.endsWith('.webp'));
       const list = (fs: string[]) => JSON.stringify(fs.map((f) => `/${f}`));
       const source = readFileSync(new URL('./pwa/sw.js', import.meta.url), 'utf8')
         .replace("'__VERSION__'", JSON.stringify(version))
         .replace('__FILES__', list(ahead))
         .replace('__LATER__', list(all.filter((f) => !ahead.includes(f))));   // v0.39.8: not fetched ahead, but kept once loaded
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });
-    },
+      const texts = Object.fromEntries(all.map((f) => { const c = bundle[f]; return [f.slice(7), c.type === 'chunk' ? c.code : null]; }));
+      this.emitFile({ type: 'asset', fileName: 'parts.json', source: JSON.stringify(partsOf(version, texts)) });
+    } },
   };
 }
 
@@ -56,10 +92,32 @@ function i18nCatalog(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [i18nVite(), svelte(), versionFile(), i18nCatalog(), serviceWorker()],
+  plugins: [i18nVite(), svelte(), patchNotes(fileURLToPath(new URL('./src/lib/patchnotes.ts', import.meta.url))), versionFile(), i18nCatalog(), startPage(), serviceWorker()],
   define: {
-    __APP_VERSION__: JSON.stringify(version),
+    // v0.40.1: read from the start page (startPage above), in dev and in the build.
+    __APP_VERSION__: 'document.documentElement.dataset.version',
   },
   // v0.30.9: /watch (watch.html) is a second, tiny page that alerts on new players (src/watch).
-  build: { rollupOptions: { input: { main: 'index.html', watch: 'watch.html' } } },
+  build: {
+    // v0.40.1: small pictures were written into the scripts as text (173 kB); as files they are fetched when they are shown.
+    assetsInlineLimit: (file) => (file.endsWith('.webp') ? false : undefined),
+    // Several files stand above 500 kB of text before compression no more; the check that counts is `npm run size`.
+    chunkSizeWarningLimit: 700,
+    rollupOptions: {
+      input: { main: 'index.html', watch: 'watch.html' },
+      output: {
+        onlyExplicitManualChunks: true,
+        // What a file gives to others keeps its name: with letters by turns, one new export renamed those after it in every file.
+        minifyInternalExports: false,
+        manualChunks: chunks(),
+      },
+    },
+  },
 });
+
+/** Which file a module goes into (scripts/lib/chunks.mjs). Rollup asks when it knows them all. */
+function chunks() {
+  let of: ((id: string) => string | undefined) | null = null;
+  return (id: string, { getModuleIds, getModuleInfo }: { getModuleIds: () => IterableIterator<string>; getModuleInfo: (id: string) => { importedIds: readonly string[] } | null }) =>
+    (of ??= chunkNames([...getModuleIds()], (x) => getModuleInfo(x)?.importedIds ?? []))(id);
+}

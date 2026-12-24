@@ -6,6 +6,7 @@
 | --- | --- |
 | `db-local.mjs` | `npm run db:local`: the whole backend on your own machine |
 | `test-db.mjs` | `npm run test:db`: the server tests |
+| `size.mjs` | `npm run size`: what a player downloads, against a budget |
 | `sql-current.mjs` | `npm run sql:current`: writes `supabase/current/` (not in git): the server as it is now |
 | `release-bundle.mjs`, `fingerprint.sql` | a release to a hosted database ([docs/RELEASES.md](../docs/RELEASES.md)) |
 | `sim.mjs` | `npm run sim`: fight simulator for balance |

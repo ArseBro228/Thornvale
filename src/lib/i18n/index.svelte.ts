@@ -13,7 +13,6 @@ import { store } from '../store';
 import { supabase, setResponseHook } from '../supabase';
 import { forget, keepAnywhere, keptAnywhere } from '../localstore';
 import catalog from '../textcodes.json';
-import phrases from '../serverphrases.json';
 import { SHAPES, WORDS } from '../shapesdata';
 import { FORMS, HERBS, STEMS } from '../brewsdata';
 
@@ -40,6 +39,9 @@ if (typeof document !== 'undefined') document.documentElement.lang = i18n.lang;
 
 let UI: Dict | null = null;
 let CONTENT: Dict | null = null;
+/** v0.40.1: the server's own sentences (serverphrases.json, see below), fetched only by those who need them: other languages, admins. */
+let PHRASES: string[][] = [];
+export const loadPhrases = () => import('../serverphrases.json').then((m) => { PHRASES = (m.default as { phrases: string[][] }).phrases; }).catch(() => {});
 
 const placeholders = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort().join();
 
@@ -102,7 +104,7 @@ export async function initLang(): Promise<void> {
   const langs = refreshLangs();
   const lang = i18n.lang;
   if (lang === 'en') return;
-  const cached = await keptAnywhere<Cached>('data', dictKey(lang));
+  const [cached] = await Promise.all([keptAnywhere<Cached>('data', dictKey(lang)), loadPhrases()]);
   if (cached) apply(cached);
   let known = false; // the server has told whether there are newer words
   void langs.then(() => { known = true; });
@@ -302,7 +304,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Every server template with a value slot, the one with the most fixed text first ("You defeated a {0}" before
  *  "You defeated {0}"). "{0} {1}" and the like are left out: they would match anything. */
 function serverTemplates(): string[] {
-  const list = (phrases as { phrases: string[][] }).phrases.map((p) => p[0]);
+  const list = PHRASES.map((p) => p[0]);
   const codes = (catalog as { codes: Record<string, { text: string }> }).codes;
   for (const c of Object.values(codes)) list.push(c.text);
   // v0.36.0: these fit almost any line of a fight; ringtext.ts and textcodes.ts take such lines apart themselves.
@@ -323,7 +325,7 @@ let CHAT_TEMPLATES: [RegExp, string][] | null = null;
  *  Localization tab lists the template instead of each message. */
 export function announcementTemplate(s: string): string | null {
   if (!CHAT_TEMPLATES) {
-    const chat = new Set((phrases as { phrases: string[][] }).phrases.filter((p) => p[2] === 'chat').map((p) => p[0]));
+    const chat = new Set(PHRASES.filter((p) => p[2] === 'chat').map((p) => p[0]));
     CHAT_TEMPLATES = serverTemplates().filter((t) => chat.has(t)).map((t) => [templateRe(t), t]);
   }
   for (const [re, t] of CHAT_TEMPLATES) if (re.test(s)) return t;

@@ -11,6 +11,10 @@
   let C = $state.raw(entry.now);
   let why = $state<'' | 'new' | 'offline' | 'other'>('');
   const onclose = $derived(typeof rest.onclose === 'function' ? (rest.onclose as () => void) : undefined);
+  const win = $derived(entry.window || rest.modal === true);
+  // v0.40.1: a window that opened by itself has nothing to call when its file does not come: Close puts the notice away.
+  let away = $state(false);
+  const shut = () => (onclose ? onclose() : why && (away = true));
 
   async function fetchIt() {
     why = '';
@@ -40,25 +44,26 @@
       <div class="row">
         {#if why !== 'new'}<button class="primary" onclick={() => void fetchIt()}>Try again</button>{/if}
         <button class:primary={why === 'new'} onclick={() => location.reload()}>Reload the game</button>
-        {#if onclose}<button onclick={onclose}>Close</button>{/if}
+        {#if onclose || win}<button onclick={shut}>Close</button>{/if}
       </div>
     </div>
   {/if}
 {/snippet}
 
 {#if C}
-  <Safe what={entry.name} window={entry.window} {onclose}><C {...rest} /></Safe>
-{:else if entry.window}
-  <div class="lazyb" role="presentation" onclick={onclose}>
-    <div class="panel lazyp" role="dialog" aria-label={why ? 'Not loaded' : 'Loading…'} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose?.()}>{@render wait()}</div>
-  </div>
+  <Safe what={entry.name} window={win} {onclose}><C {...rest} /></Safe>
+{:else if win}
+  {#if !away && (why || !entry.quiet)}<div class="lazyb" class:soon={!why} role="presentation" onclick={shut}>
+    <div class="panel lazyp" role="dialog" aria-label={why ? 'Not loaded' : 'Loading…'} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && shut()}>{@render wait()}</div>
+  </div>{/if}
 {:else}
   <div class="lazyi">{@render wait()}</div>
 {/if}
 
 <style>
   /* A file that is here in a blink shows nothing in between. */
-  .lazyw { margin: 0; opacity: 0; animation: lz 0s 0.3s forwards; }
+  .lazyw { margin: 0; }
+  .lazyw, .lazyb.soon { opacity: 0; animation: lz 0s 0.3s forwards; }
   @keyframes lz { to { opacity: 1; } }
   .lazyb { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: grid; place-items: center; z-index: 60; padding: 1rem; }
   .lazyp { width: min(26rem, 100%); }

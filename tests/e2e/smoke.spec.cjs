@@ -107,6 +107,21 @@ test('every window of the side menu opens and closes', async ({ page, isMobile }
   expect(bad).toEqual([]);
 });
 
+test('the screens nobody opened yet come behind the game, and a slow one does not start it again', async ({ page }) => {
+  const bad = guard(page), files = [];
+  page.on('response', (r) => files.push(new URL(r.url()).pathname));
+  await page.route(/\/assets\/(Hero|Skills)-[\w-]+\.css$/, async (r) => { await new Promise((go) => setTimeout(go, 7000)); await r.continue(); });
+  await page.goto('/');
+  await expect(page.locator('button.primary.big')).toBeVisible();
+  expect(files.filter((f) => /\/(City|Fight|Guild|Hero|Skills|WhatsNew|Guide)-/.test(f))).toEqual([]);
+  await newHero(page);
+  await page.evaluate(() => { window.sameGame = true; });
+  await expect.poll(() => files.some((f) => /\/QuestLog-/.test(f)), { timeout: 40_000 }).toBe(true);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.sameGame)).toBe(true);
+  expect(bad).toEqual([]);
+});
+
 test('two players: one says a line, the other reads it at once', async ({ browser, isMobile }) => {
   test.skip(isMobile, 'the same code as on a PC');
   const open = async () => {

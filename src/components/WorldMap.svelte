@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { TRADE_SIZE } from '../lib/trade';
@@ -17,8 +18,8 @@
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
   import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
-  import SiegePanel from './SiegePanel.svelte';
-  import SettlementsPanel from './SettlementsPanel.svelte';
+  const SiegePanel = lazy('SiegePanel');
+  const SettlementsPanel = lazy('SettlementsPanel');
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
   import SettlementArt from './SettlementArt.svelte';
   import { artUrl, heroArt } from '../lib/art';
@@ -34,14 +35,14 @@
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
   import { TileStore } from '../lib/maptiles';
-  import type { Fog } from '../lib/maptiledraw';
+  import type { Fog, TileWorld } from '../lib/maptiledraw';
   import { drawMap, hitAt, landRadius, tilesWanted, whenPicture, type BigName, type Hit, type LandMark, type PlaceMark, type RoadLine, type Scene } from '../lib/mapdraw';
   import { bakedAssets, groupShapes, mix, tileWorld, type Territory } from '../lib/mapworld';
   import { geoCached } from '../lib/geocache';
   import { hashOf } from '../lib/bake';
   import AreaPanel from './AreaPanel.svelte';
   import SeaMarks from './SeaMarks.svelte';
-  import SeaPanel from './SeaPanel.svelte';
+  const SeaPanel = lazy('SeaPanel');
   import { drawSea, seaCells, type SeaChart } from '../lib/seadraw';
   import { atSea, chart, chartShip, firstWaters, loadCatalog, loadWaters, shipAt, ships, watchShips, waterOf, waterUnder, wayTo, windTo } from '../lib/ships.svelte';
   import CityWards from './CityWards.svelte';
@@ -50,7 +51,7 @@
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
   import { climeData, lampOf, loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
-  import WorldNews from './WorldNews.svelte';
+  const WorldNews = lazy('WorldNews');
   import { mountMul } from '../lib/types';
   import { onMount, untrack, type Snippet } from 'svelte';
 
@@ -275,19 +276,21 @@
   const solid = $derived(far.length ? [...game.regions, ...far] : game.regions);
   const sea = $derived.by((): Region[] => {
     if (!hasSea) return [];
-    const pts = seaPoints(solid.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R);
+    const pts = geoCached<Pt[]>('sea', hashOf(`${__APP_VERSION__}|${DISC_R}|${WORLD_R}|${solid.map((r) => `${r.x},${r.y}`).join(';')}`),
+      () => seaPoints(solid.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R), (v) => v, (v) => (Array.isArray(v) ? (v as Pt[]) : null));
     return pts.map(([x, y], i) => ({ id: `~sea${i}`, name: 'The Open Sea', description: '', min_level: 41, x, y, entry: null, open: false,
       sort: 0, terrain: 'coast', water: true, owner_kind: 'none' }) as Region);
   });
   type Cell = { poly: Pt[]; across: number[] | null; d: string };
+  const all = $derived(hasSea ? [...solid, ...sea] : solid);
+  /** Where the lands are: everything drawn from their shapes depends on it. */
+  const landsKey = $derived(hashOf(`${hasSea}|${STEP}|${all.map((r) => `${r.id}:${r.x}:${r.y}`).join(';')}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}`));
   const territories = $derived.by(() => {
     if (!game.regions.length) return [];
-    const all = hasSea ? [...solid, ...sea] : solid;
     // v0.26.4: the shapes only depend on where the lands are, so they are kept on the device (lib/geocache.ts).
-    const key = hashOf(`${hasSea}|${STEP}|${all.map((r) => `${r.id}:${r.x}:${r.y}`).join(';')}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}`);
     const geo = geoCached<Cell[]>(
       'territories',
-      key,
+      landsKey,
       () => {
         if (hasSea) {
           const cs = cellsNear(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline, 4 * STEP);
@@ -357,13 +360,18 @@
       const k = keys[i];
       if (k && k !== '~') groups.set(k, [...(groups.get(k) ?? []), t.r]);
     });
-    const placed: { x: number; y: number; w: number }[] = [];
-    return [...groups.entries()]
+    const list = [...groups.entries()]
       .filter(([, rs]) => rs.length > 1)
       .sort((a, b) => b[1].length - a[1].length)
       .map(([key, rs]) => {
         const seat = rs.find((r) => !r.parent) ?? rs[0];
-        const title = realmTitle(seat);
+        return { key, lands: rs, seat, title: realmTitle(seat), color: ownerColor(seat) };
+      });
+    // v0.40.1: borders and places of the names are kept on the device, too, until a land changes hands.
+    type Drawn = { d: string; x: number; y: number; shown: boolean };
+    const drawn = geoCached<Drawn[]>('realms', hashOf(`${__APP_VERSION__}|${landsKey}|${keys.join()}|${list.map((x) => x.title).join()}`), () => {
+      const placed: { x: number; y: number; w: number }[] = [];
+      return list.map(({ key, lands: rs, title }) => {
         const mine = territories.filter((t) => rs.includes(t.r)).map((t) => t.poly);
         // The name goes inside the realm, clear of every land's node and name, and of other realm names.
         const w = title.length * 10.5 + 16;
@@ -383,8 +391,10 @@
         }
         const [x, y] = best ?? [cx, cy];
         if (best) placed.push({ x, y, w });
-        return { key, lands: rs, seat, title, color: ownerColor(seat), d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
+        return { d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
       });
+    }, (v) => v, (v) => (Array.isArray(v) && v.length === list.length ? (v as Drawn[]) : null));
+    return list.map((x, i) => ({ ...x, ...drawn[i] }));
   });
   // --- Kingdoms (v0.20.3): one wide border and one big name per kingdom, and for the Free City ------------
   $effect(() => void loadSides());
@@ -392,7 +402,10 @@
     if (!round || !territories.length) return [];
     const keys = territories.map((t) => t.r.side ?? null);
     const polys = territories.map((t) => t.poly);
-    return [...new Set(keys.filter((k): k is string => !!k))].map((side) => {
+    const sides = [...new Set(keys.filter((k): k is string => !!k))];
+    const borders = geoCached<string[]>('kingdoms', hashOf(`${__APP_VERSION__}|${landsKey}|${keys.join()}`), () => sides.map((side) => groupBorder(polys, keys, side, 7)),
+      (v) => v, (v) => (Array.isArray(v) && v.length === sides.length ? (v as string[]) : null));
+    return sides.map((side, i) => {
       const s = sideOf(side);
       const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === s?.capital?.toLowerCase())
         ?? game.regions.find((r) => r.side === side && r.owner_ref === side);
@@ -406,7 +419,7 @@
         const mid = ls.reduce((a, r) => (Math.hypot(r.x - mx, r.y - my) < Math.hypot(a.x - mx, a.y - my) ? r : a));
         [x, y] = [mid.x * STEP, mid.y * STEP];
       }
-      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', d: groupBorder(polys, keys, side, 7), x, y };
+      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', d: borders[i], x, y };
     });
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
@@ -1168,7 +1181,8 @@
     if (!shapes || !territories.length || !valleyPath) return;
     const [m, terr, b, path, shore] = [shapes, territories as Territory[], { ...box }, valleyPath, coast];
     untrack(() => {
-      store.setWorld(tileWorld(m, terr, outline, path, shore, b, STEP));
+      const key = hashOf(`${__APP_VERSION__}|${landsKey}|${[...m.keys()].join()}|${Object.values(b).join()}|${terr.map((t) => `${t.r.terrain ?? ''}:${t.r.water ? 1 : 0}:${t.r.parent ?? ''}`).join()}`);
+      store.setWorld(geoCached<TileWorld>('world', key, () => tileWorld(m, terr, outline, path, shore, b, STEP), (v) => v, (v) => ((v as TileWorld).syms instanceof Float32Array ? (v as TileWorld) : null)));
       void store.load(() => bakedAssets(m, terr, path, b));
     });
   });

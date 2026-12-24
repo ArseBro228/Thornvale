@@ -6,8 +6,12 @@ import { initLang } from './lib/i18n/index.svelte';
 import { startServiceWorker } from './lib/pwa.svelte';
 // v0.26.4: the world map's shapes kept on the device are read while the rest loads (see geocache.ts).
 import { preloadGeo } from './lib/geocache';
+// v0.40.1: the screens that are files of their own (only the list: each is fetched when it is opened).
+import { screens } from './lib/screenlist';
+import { SCREENS } from './lib/screens';
 
 watchErrors();
+screens.list = SCREENS;
 void preloadGeo();
 
 // v0.19.2: the chosen language's words come from the server (cached after the first start).
