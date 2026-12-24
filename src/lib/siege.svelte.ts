@@ -4,7 +4,7 @@ import { errText } from './logtext.svelte';
 // attackers wear down the walls and defenders repair them, then the battle for the land begins.
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
-import { watchTable } from './realtime';
+import { watchLands } from './realtime';
 import { fetchRows, game, refresh, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import { loadEngines } from './charters.svelte';
@@ -128,7 +128,7 @@ export async function reloadLands() {
 
 let stopWatch: (() => void) | null = null;
 export function watchSieges() {
-  stopWatch ??= watchTable('sieges', loadSieges);
+  stopWatch ??= watchLands('sieges', loadSieges);
 }
 export function stopSieges() {
   stopWatch?.();

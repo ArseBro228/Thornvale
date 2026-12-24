@@ -14,6 +14,7 @@
 | `placegen.ts` | spots for new places on the map |
 | `shapes/fit.mjs` | measures the drawings of shapes and brews, after one has changed |
 | `icons.mjs`, `art/` | icons and pictures |
+| `headers.mjs` | the security headers of the site: part of the build ([docs/RELEASES.md](../docs/RELEASES.md), "Security headers") |
 | `lib/` | what several of them share |
 
 **Sources of old migrations.** Everything else wrote one migration (or its Ukrainian: `l10nNNNN/`), and is kept because the

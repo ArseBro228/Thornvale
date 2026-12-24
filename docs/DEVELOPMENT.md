@@ -7,7 +7,7 @@ Back to the [game page](../README.md).
 | Part | Tech |
 | --- | --- |
 | Client | Svelte 5 + TypeScript, built with Vite, plain CSS |
-| Backend | Supabase: Postgres (all game rules as SQL functions), Auth (guest + email link), Realtime (chat, boss, presence) |
+| Backend | Supabase: Postgres (all game rules as SQL functions), Auth (guest + email link), Realtime (chat, boss, duels, nudges) |
 | Hosting | Cloudflare Pages: players get the branch `release`, testers get `main` ([RELEASES.md](RELEASES.md)) |
 
 The browser never writes game tables directly. Every action (hunt, equip, attack the boss…) is a Postgres
@@ -168,7 +168,8 @@ What a player asks for counts once, however many requests arrive together. Two l
   0304). A request that may write takes the lock of its account (`account_queue()`), held to the end of the request. Tables, stable functions,
   'read' calls of `play_rules`, screens (`*_state`), `admin_*` and `lab_*` do not queue; `play()` queues itself when it carries an act or `sync`.
   Four requests of one account wait for five seconds at most; the rest get `e_play_busy` at once, and `net.ts` asks again quietly.
-  Give a function that changes something no name on `_state`. Off switch: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`.
+  Give a function that changes something no name on `_state`. Off switch: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`
+  (it takes the limit of v0.39.9 with it; the limit alone: `update public.net_tune set val = 0 where key = 'direct_per_min';`).
 - **The functions.** Row locks in one order: ship, then trade / order / lot, then heroes by id, then items by id.
   - Start with the locked hero: `my_hero()` (not `my_character()`), `city_require()`, `craft_require()`, `home_require()`. A deal between two heroes begins with
     `heroes_lock(array[a, b])`, before anything that locks one of them.
@@ -178,6 +179,33 @@ What a player asks for counts once, however many requests arrive together. Two l
 - **Trades:** `trade_json` has a `stamp` of both offers, and `trade_accept(p_trade, p_seen)` counts only for that offer. When it does not count, the answer
   is the trade as it is now, with `refused: { message, details }`.
 - `tests/db/steady_queue.test.mjs` uses two connections and saved heroes, and deletes them at the end.
+
+## Who may read, call and hear what (v0.39.9)
+
+Migration 0307. The rule everywhere: closed, until a migration opens it by name.
+
+- **Rows.** A player reads the rows of their own hero (`characters` and what hangs on it) and of their own guild. What the game shows of
+  others comes from functions (`nearby`, `hero_look`, `friends_state`...), which choose the columns. Admins read every hero: `/watch` does.
+  Players write no table: there is no grant for it, and `tests/db/house_rules.test.mjs` keeps it so.
+- **Functions.** Postgres opens every new function to everybody (PUBLIC); 0307 took that away for old and new ones. A function the client
+  calls needs `grant execute on function public.x(...) to authenticated;` in its migration. **So does a plain helper (not `security definer`)
+  that `play()` or another plain function calls**: it runs with the player's rights. Helpers of `security definer` functions need nothing.
+  `create or replace` keeps the rights, `drop` and `create` loses them. `tests/db/client_calls.test.mjs` and `house_rules.test.mjs` notice.
+- **Visitors** (no account) may call what `visitor_functions()` lists, eight functions, and the test holds the same list. One more is a decision:
+  its cost is paid for everybody on the internet. The list is applied by the migration that changes it (revoke and grant), not by itself.
+- **How often.** `play()` counts its calls (`net_tune`: `reqs_per_min`, `calls_per_min`). A call that changes something and travels on its own is
+  counted by `call_count()`, from `before_request()`, right after it got its place in the queue: 300 a minute and account (`direct_per_min`; 0 = no
+  limit). Three windows with a fight each need about a hundred. It costs about 0.4 ms. Any trouble in the counter lets the call through; a call
+  that fails is not counted. 'read' calls and screens on their own are not counted, neither are visitors: those are for the limits of Supabase and Cloudflare.
+- **Contact.** Whatever reaches another hero unasked (friend, party, guild, trade, duel) goes through `contact_gate(from, to, name, kind)`: true = write
+  the line into their log. A new kind of request to another hero uses it too.
+- **Words.** What a player says to others passes `chat_gate()` (muted?) and `chat_clean()` (filter). Letters do since 0307, and `report_chat` knows them as `mail`.
+- **Realtime.** Private topics only, sent by the database (`rt_send`), and `rt_can_listen()` says who may join: `tv:world`, `tv:me:<hero>`, `tv:guild:<id>`,
+  `tv:party:<id>`, `tv:place:<zone>`, `tv:admin`, `tv:pvp:<fight>` (fighters and who stands there), `tv:settlements`, `tv:sieges`. The client listens with
+  `listen()` or `watchLands()`, never with `supabase.channel()`. Who is online is `online_now()`: whose game sent a batch in the last four minutes.
+- **Login by hero name** (`login_email`). Wrong passwords in 15 minutes: 5 for a name from one address, 30 from one address, 30 for a name in all; an
+  address the account has logged in from before answers only for its own 5. The address comes from `cf-connecting-ip` or the first `x-forwarded-for`,
+  and is kept as a keyed hash. Without either header everybody counts as one address.
 
 ## What a request costs (v0.39.7)
 
@@ -233,7 +261,7 @@ lists (`lab_hero_names()`).
 **Life on the server (v0.31.6, migration 0225).** Autopilot needs an admin's open tab; "🌙 Live on the server" does
 not. `lab_live_set(bots, mode)` marks heroes as living (`lab_bots.live`, null stops it) and the cron job
 `tv-lab-life` calls the procedure `lab_live_run()` every minute. It refreshes `seen_at` of the living heroes (so
-they stay in "who is here" and in `online_now()`, which the client adds to the presence list) and then gives the
+they stay in "who is here" and in `online_now()`, the list of who is online) and then gives the
 heroes whose time has come a turn, five at a time with a commit after each batch (`lab_live_tick(5)`), at most
 `lab_switch.live_batch` (60) turns a minute and 25 seconds of work. One turn (`lab_live_one`) is: the hero's own
 `sync()`, answers to invitations (`lab_step_core`), then one of: a blow in its fight (turns left alone are played

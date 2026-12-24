@@ -1,5 +1,5 @@
 // v0.19.7: friends and the block list. The server keeps both lists (friends_state); online status comes from
-// the live presence list (game.online) and, for heroes not on it, from when the server last saw them.
+// the list of who is online (game.online) and, for heroes not on it, from when the server last saw them.
 import { store } from './store';
 import { supabase } from './supabase';
 import { game, toast, refreshParty } from './game.svelte';
@@ -91,9 +91,10 @@ export const isOnline = (f: FriendCard) => game.online.includes(f.name) || f.onl
 export const isFriend = (id: string) => friends.list.some((f) => f.id === id);
 export const isBlockedName = (name: string | null | undefined) => !!name && friends.blocked.some((b) => b.name === name);
 
-// Friends coming online: compare the presence list with the last one we saw.
+// Friends coming online: compare the list with the last one we saw. (An empty one was not loaded yet: you are on it yourself.)
 let seenOnline: Set<string> | null = null;
 export function noticeOnline(names: string[]) {
+  if (!names.length) return;
   const now = new Set(names);
   if (seenOnline && friends.notices && friends.loaded) {
     for (const f of friends.list) if (now.has(f.name) && !seenOnline.has(f.name)) toast(__t('{0} is online.', [f.name]));

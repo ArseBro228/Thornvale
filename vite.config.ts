@@ -1,8 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { defineConfig, type Plugin } from 'vite';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { defineConfig, type Plugin, type ResolvedConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { i18nVite } from './scripts/i18n-preprocess.js';
 import { buildCatalog } from './scripts/i18n-catalog.mjs';
+import { fill, forEveryPage } from './scripts/headers.mjs';
 
 // v0.21.0: read from package.json itself, so `npx vite build` and the dev server know the version too.
 const version: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
@@ -55,8 +57,30 @@ function i18nCatalog(): Plugin {
   };
 }
 
+// v0.39.9: writes the content security policy into dist/_headers (see scripts/headers.mjs). `vite preview` sends those headers
+// too, with the policy enforced and not only reported, so the browser tests meet it first.
+function headers(): Plugin {
+  let cfg: ResolvedConfig;
+  const file = () => join(resolve(cfg.root, cfg.build.outDir), '_headers');
+  return {
+    name: 'thornvale-headers',
+    configResolved(c) { cfg = c; },
+    writeBundle: { order: 'post', handler(_opts, bundle) {
+      const pages = Object.values(bundle).flatMap((f) => (f.type === 'asset' && f.fileName.endsWith('.html') ? [String(f.source)] : []));
+      writeFileSync(file(), fill(readFileSync(join(cfg.publicDir, '_headers'), 'utf8'), pages, process.env.VITE_SUPABASE_URL ?? cfg.env.VITE_SUPABASE_URL));
+    } },
+    configurePreviewServer(server) {
+      const all = existsSync(file()) ? forEveryPage(readFileSync(file(), 'utf8')) : {};
+      server.middlewares.use((_req, res, next) => {
+        for (const [k, v] of Object.entries(all)) res.setHeader(k.replace(/-Report-Only$/, ''), v);
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [i18nVite(), svelte(), versionFile(), i18nCatalog(), serviceWorker()],
+  plugins: [i18nVite(), svelte(), versionFile(), i18nCatalog(), serviceWorker(), headers()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
   },

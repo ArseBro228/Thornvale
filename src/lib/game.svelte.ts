@@ -379,10 +379,9 @@ async function afterLogin() {
   startRealtime();
   startPartyPoll();
   startPulse(() => myChannel?.state === 'joined');
-  // v0.31.6: heroes who live on the server count as online; the question rides with a heartbeat.
   offOnline?.();
-  offOnline = onBeat(() => void loadServerSide());
-  void loadServerSide();
+  offOnline = onBeat(() => void loadOnline());
+  void loadOnline();
 }
 let offOnline: (() => void) | null = null;
 
@@ -973,49 +972,25 @@ function startRealtime() {
       })
     : null;
 
-  const presence = supabase.channel('presence', {
-    config: { presence: { key: game.session?.user.id } },
-  });
-  presence
-    .on('presence', { event: 'sync' }, () => {
-      const st = presence.presenceState<{ name: string }>();
-      connected = Object.values(st)
-        .map((metas) => metas[0]?.name)
-        .filter(Boolean);
-      mergeOnline();
-    })
-    .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') await trackPresence(presence);
-    });
-  channels = [live, presence, ...(mine ? [mine] : [])];
+  channels = [live, ...(mine ? [mine] : [])];
   myChannel = mine;
 }
 
-// v0.31.6: "online" = the players connected right now (Realtime presence) + the heroes the server itself keeps
-// alive (online_now(), asked with a heartbeat every two minutes or so).
-let connected: string[] = [];
-let serverSide: string[] = [];
-let serverSideAt = 0;
-function mergeOnline() {
-  game.online = [...new Set([...connected, ...serverSide])].sort();
-}
-async function loadServerSide() {
-  if (!game.me || Date.now() - serverSideAt < 100_000) return;
-  serverSideAt = Date.now();
+// Who is online: asked with a heartbeat, once a minute at most. v0.39.9: the server knows it by itself (online_now); the open
+// list that every browser wrote itself into is gone. Tabs from before still keep one among themselves.
+let onlineAt = 0;
+async function loadOnline() {
+  if (!game.me || Date.now() - onlineAt < 55_000) return;
+  onlineAt = Date.now();
   const { data, error } = await supabase.rpc('online_now');
-  if (error) return;
-  serverSide = Array.isArray(data) ? (data as string[]) : [];
-  mergeOnline();
-}
-
-async function trackPresence(presence: RealtimeChannel) {
-  if (game.me) await presence.track({ name: game.me.character.name });
+  if (!error && Array.isArray(data)) game.online = data as string[];
 }
 
 function stopRealtime() {
   for (const c of channels) unlisten(c);
   channels = [];
   myChannel = null;
+  onlineAt = 0;
 }
 
 // ---------------------------------------------------------------------------

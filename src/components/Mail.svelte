@@ -10,12 +10,15 @@
   import { rarityName } from '../lib/types';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import ReportLine from './ReportLine.svelte';
   import {
     mail, loadMail, sendMail, readMail, collectMail, returnMail, deleteMail, postage, needsLook, type Letter,
   } from '../lib/mail.svelte';
 
   let view = $state<'inbox' | 'write' | 'road'>('inbox');
   let open = $state<number | null>(null);
+  /** The letter whose reasons for a report are open. */
+  let reporting = $state<number | null>(null);
   let now = $state(serverNow());
 
   // The letter being written.
@@ -105,6 +108,7 @@
   }
   function pick(m: Letter) {
     open = open === m.id ? null : m.id;
+    reporting = null;
     if (open === m.id) void readMail(m);
   }
   const friendNames = $derived(friends.list.map((f) => f.name));
@@ -177,7 +181,11 @@
                     {/if}
                     <button disabled={game.busy} onclick={() => deleteMail(m)}>🗑 Delete</button>
                   {/if}
+                  {#if (m.subject || m.body) && !m.returned && m.from_id && m.from_id !== game.me?.character.id}
+                    <button aria-expanded={reporting === m.id} onclick={() => (reporting = reporting === m.id ? null : m.id)}>🚩 Report</button>
+                  {/if}
                 </div>
+                {#if reporting === m.id}<ReportLine channel="mail" id={m.id} ondone={() => (reporting = null)} />{/if}
               </div>
             {/if}
           </li>
