@@ -258,6 +258,9 @@ const TEXT_KEYS = new Set(['name', 'title', 'label', 'text', 'description', 'des
 // Objects that are heroes (their `name` is the player's own) or guilds (their `name` is the founder's choice).
 const HERO_MARKERS = ['user_id', 'xp', 'is_admin', 'seen_at', 'guild_tag', 'treasury', 'members'];
 
+/** v0.40.2: what the server writes where the name of a deleted hero stood (gone_name, 0309): the one "name" that is translated. */
+const GONE = 'a hero who left';
+
 function walk(v: unknown, dict: Dict, depth: number): unknown {
   if (depth > 40 || !v || typeof v !== 'object') return v;
   if (Array.isArray(v)) {
@@ -272,6 +275,7 @@ function walk(v: unknown, dict: Dict, depth: number): unknown {
   for (const k in o) {
     const x = o[k];
     if (typeof x === 'string') {
+      if (x === GONE) { o[k] = UI?.[GONE] || x; continue; }
       if (PLAYER_KEYS.has(k) || (hero && k === 'name') || (typed && k === 'body') || x.length < 2 || x.length > 2000) continue;
       // Lowercase one-word values are ids the game compares (class 'warden', rarity 'epic'), whatever the field.
       if (/^[a-z0-9_.:-]+$/.test(x) && !TEXT_KEYS.has(k)) continue;

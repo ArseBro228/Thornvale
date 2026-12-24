@@ -66,6 +66,7 @@
   const QuestLog = lazy('QuestLog');
   const Guild = lazy('Guild');
   const Settings = lazy('Settings');
+  const AccountData = lazy('AccountData');
   const ClassChooser = lazy('ClassChooser');
   import NextStep from './components/NextStep.svelte';
   import { followTrail, trail } from './lib/nextstep.svelte';
@@ -331,6 +332,7 @@
     <p>{game.banned}</p>
     <p class="small muted">If you think this is a mistake, write to the admins on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
     <div class="row"><button onclick={() => void refresh()}>Check again</button><button onclick={() => void leave()}>Log out</button></div>
+    <AccountData />
   </div>
 {:else if !game.me}
   <CreateHero />

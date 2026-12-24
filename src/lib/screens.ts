@@ -32,6 +32,7 @@ export const SCREENS = {
   WhatsNew: { get: () => import('../components/WhatsNew.svelte'), name: "What's new", window: true },
   Guide: { get: () => import('../components/Guide.svelte'), name: 'Guide', window: true },
   GuideRu: { get: () => import('../components/GuideRu.svelte'), name: 'Guide (Russian)', window: true },
+  AccountData: { get: () => import('../components/AccountData.svelte'), name: 'Account and data' },
   Settings: { get: () => import('../components/Settings.svelte'), name: 'Settings', window: true },
   Pouch: { get: () => import('../components/Pouch.svelte'), name: 'Pouch', window: true },
   CookCamp: { get: () => import('../components/CookCamp.svelte'), name: 'Cooking and camp', window: true },

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { DISCORD } from '../lib/contact';
+  import { DISCORD, legal } from '../lib/contact';
+  import { i18n } from '../lib/i18n/index.svelte';
   import { store } from '../lib/store';
   import { game, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/game.svelte';
   import LangPicker from './LangPicker.svelte';
@@ -130,6 +131,7 @@
     <button class="link small" type="button" onclick={() => go('start')}>New here? Play now without an account</button>
     {/if}
     <p class="muted small">Questions or trouble? We are on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
+    <p class="muted small"><a href={legal('privacy', i18n.lang)} target="_blank" rel="noopener">Privacy</a> · <a href={legal('terms', i18n.lang)} target="_blank" rel="noopener">Terms</a></p>
   </div>
 </div>
 

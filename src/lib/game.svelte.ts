@@ -312,6 +312,10 @@ export async function initAuth() {
     if (emailLink.errorCode) {
       toast('That email link has expired or was already used. Ask for a new one.', 'error');
       history.replaceState(null, '', location.pathname);
+    } else if (emailLink.half) {
+      // v0.40.2: a new address is confirmed from both mailboxes; this was the first of the two letters.
+      toast('One letter is done. Now open the link in the other one, in your other mailbox.');
+      history.replaceState(null, '', location.pathname);
     } else if ((link === 'signup' || link === 'email_change') && game.session) {
       toast('Email confirmed. Welcome to Thornvale!');
     }
@@ -451,12 +455,13 @@ export function passwordProblem(pw: string): string | null {
   return null;
 }
 
-function authErrText(e: unknown): string {
+export function authErrText(e: unknown): string {
   const msg = errText(e);
   if (/invalid login credentials/i.test(msg)) return 'Wrong name or password.';
   if (/already (been )?registered|already exists/i.test(msg)) return 'That email already has an account. Log in instead.';
   if (/email not confirmed/i.test(msg)) return 'Confirm your email first: open the link we sent you.';
-  if (/rate limit|too many/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
+  if (/rate limit|too many|for security purposes/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
+  if (/error sending|not authorized/i.test(msg)) return 'The letter could not be sent, so nothing was changed. Try again later, or ask us on Discord.';
   return msg;
 }
 

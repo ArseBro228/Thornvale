@@ -10,17 +10,19 @@ export interface Ask {
   kind: 'confirm' | 'alert' | 'prompt';
   text: string;
   value: string;
+  /** a prompt for a word: the phone shows letters, not digits */
+  letters?: boolean;
   done: (v: string | boolean | null) => void;
 }
 
 export const asks = $state<{ list: Ask[] }>({ list: [] });
 let seq = 0;
 
-function open(kind: Ask['kind'], text: string, value = ''): Promise<string | boolean | null> {
+function open(kind: Ask['kind'], text: string, value = '', letters = false): Promise<string | boolean | null> {
   return new Promise((resolve) => {
     const id = ++seq;
     asks.list = [...asks.list, {
-      id, kind, text: String(text ?? ''), value,
+      id, kind, text: String(text ?? ''), value, letters,
       done: (v) => {
         asks.list = asks.list.filter((a) => a.id !== id);
         resolve(v);
@@ -33,5 +35,5 @@ function open(kind: Ask['kind'], text: string, value = ''): Promise<string | boo
 export const confirm = (text: string) => open('confirm', text) as Promise<boolean>;
 /** A notice with one OK button. */
 export const alert = async (text: string) => { await open('alert', text); };
-/** Asks for a line of text (a number, usually). Resolves null on Cancel, like the browser's prompt(). */
-export const prompt = (text: string, value = '') => open('prompt', text, value) as Promise<string | null>;
+/** Asks for a line of text: a number, or a word with `letters`. Resolves null on Cancel, like the browser's prompt(). */
+export const prompt = (text: string, value = '', letters = false) => open('prompt', text, value, letters) as Promise<string | null>;

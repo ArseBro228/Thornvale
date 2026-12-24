@@ -5,6 +5,9 @@
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import Fold from './Fold.svelte';
+  import { lazy } from '../lib/lazy';
+
+  const AccountData = lazy('AccountData');
 
   let name = $state('');
   const valid = $derived(/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name));
@@ -49,12 +52,14 @@
       <button class="link small" type="button" onclick={signOut}>Log out</button>
     </div>
   </form>
+  <div class="panel own"><AccountData /></div>
 </div>
 
 <style>
   .wrap { position: relative; z-index: 1; max-width: 560px; margin: 6vh auto; padding: 1rem; }
   @media (max-aspect-ratio: 1/1) { .wrap { margin-top: calc(56.25vw - 2.5rem); } }
   form > button.primary { width: 100%; }
+  .own { margin-top: 0.75rem; padding: 0.2rem 1rem; }
   .top h1 { margin: 0; }
   label.stack { display: block; }
   input { width: 100%; }

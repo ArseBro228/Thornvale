@@ -53,7 +53,7 @@ function linkParams(): URLSearchParams {
   return p;
 }
 const lp = linkParams();
-export const emailLink = { type: lp.get('type'), errorCode: lp.get('error_code') ?? lp.get('error') };
+export const emailLink = { type: lp.get('type'), errorCode: lp.get('error_code') ?? lp.get('error'), half: /other email/i.test(lp.get('message') ?? '') };
 
 /** Where the client keeps the login (the name it would choose by itself). */
 const AUTH_KEY = `sb-${new URL(url || 'http://localhost').hostname.split('.')[0]}-auth-token`;

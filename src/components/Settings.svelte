@@ -6,9 +6,12 @@
   import { changePassword, game, leave } from '../lib/game.svelte';
   import { saveStep } from '../lib/authlink';
   import SaveHero from './SaveHero.svelte';
+  import { lazy } from '../lib/lazy';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
   import { LANGS, i18n, setLang } from '../lib/i18n/index.svelte';
   import { app, installApp } from '../lib/pwa.svelte';
+
+  const AccountData = lazy('AccountData');
 
   let { onclose, onnews, start = 'display' }: { onclose: () => void; onnews: () => void; start?: 'display' | 'account' | 'app' } = $props();
 
@@ -113,6 +116,7 @@
     <button
       class="danger"
       onclick={() => void leave()}>Log out</button>
+    <section><AccountData /></section>
     {:else}
     <!-- v0.25.9: the game as an installed app. -->
     <section class="stack">
@@ -160,5 +164,5 @@
   .seg button.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .steps { margin: 0; padding-left: 1.3rem; }
   .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
-  section + section, section + button { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  section + section, section + button, button + section { border-top: 1px solid var(--line); padding-top: 0.75rem; }
 </style>

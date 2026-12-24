@@ -28,7 +28,7 @@
       onclick={(e) => e.stopPropagation()} onkeydown={(e) => key(e, a)}>
       <p class="txt">{a.text}</p>
       {#if a.kind === 'prompt'}
-        <input bind:this={input} bind:value={a.value} inputmode="numeric" />
+        <input bind:this={input} bind:value={a.value} inputmode={a.letters ? 'text' : 'numeric'} autocomplete="off" autocapitalize="off" spellcheck="false" />
       {/if}
       <div class="row">
         {#if a.kind === 'alert'}
