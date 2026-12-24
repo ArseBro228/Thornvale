@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import ArtSlot from './ArtSlot.svelte';
@@ -80,7 +81,7 @@
 
 {#if modal}
   <div class="backdrop" role="presentation" onclick={close}>
-    <div class="panel stack modal" role="dialog" aria-label="World news" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
+    <div class="panel stack modal" role="dialog" aria-label="World news" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
       {@render body()}
     </div>
   </div>

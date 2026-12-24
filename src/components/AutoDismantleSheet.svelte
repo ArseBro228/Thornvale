@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
   import { confirm } from '../lib/ask.svelte';
   // v0.18.1: the auto-dismantle settings, redesigned (direction B of the UX review): Simple mode is a
@@ -114,10 +115,8 @@
   const why = (k: string | undefined) => (k ? (KEEP_WHY[k] ?? k) : '');
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && close()} />
-
 <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Auto-dismantle">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Auto-dismantle" tabindex="-1" {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && close()}>
     <header>
       <h2>🔨 Auto-dismantle</h2>
       <label class="sw" class:on={c.on}>

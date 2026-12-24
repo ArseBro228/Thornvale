@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { DISCORD } from '../lib/contact';
   import Tabs from './Tabs.svelte';
   import { friends, setFriendNotices } from '../lib/friends.svelte';
@@ -34,7 +35,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel stack modal" role="dialog" aria-label="Settings" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
+  <div class="panel stack modal" role="dialog" aria-label="Settings" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread">
       <h2>Settings</h2>
       <button class="x" onclick={onclose} aria-label="Close">✕</button>

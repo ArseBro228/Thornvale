@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.39.3: a window for phones. `full` fills the screen (the workbench); without it the window comes up from the bottom (one choice at the bench). Its name and its foot stay in place,
   // only the middle scrolls. It hangs on the page itself, so a panel that scrolls or measures itself cannot cut it off. ✕, Back, Escape, a tap beside it or a pull on its top close it.
+  import { holdFocus } from '../lib/modal';
   import type { Snippet } from 'svelte';
   import { asks } from '../lib/ask.svelte';
   let { title, onclose, full = false, at = '', info, head, foot, children }:
@@ -9,10 +10,9 @@
   $effect(() => { void at; mid?.scrollTo(0, 0); });
 
   function hang(node: HTMLElement) {
-    const from = document.activeElement as HTMLElement | null;
     document.body.append(node);
-    box?.focus({ preventScroll: true });
-    return () => { node.remove(); if (from?.isConnected) from.focus({ preventScroll: true }); };
+    const back = box && holdFocus(box);
+    return () => { node.remove(); back?.(); };
   }
   function key(e: KeyboardEvent) {
     if (e.key !== 'Escape') return;

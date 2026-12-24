@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { confirm } from '../lib/ask.svelte';
   // v0.22.15: the conversation window. One person at a time: their portrait, what has been said, and what you can
   // say back: their quests (new ones, ones to hand in, ones in progress) and the things you can ask them about.
@@ -141,11 +142,10 @@
   const hue = (id: string) => [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 </script>
 
-<svelte:window onkeydown={(e) => { if (dialogue.with && e.key === 'Escape') close(); }} />
 
 {#if p && c}
   <div class="backdrop" role="presentation" onclick={close}>
-    <div class="dlg" role="dialog" aria-modal="true" aria-label={p.name} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
+    <div class="dlg" role="dialog" aria-modal="true" aria-label={p.name} tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
       <header class="head">
         <div class="portrait" style="--h:{hue(p.id)}" aria-hidden="true">{#if artUrl(`npc-${p.id}`)}<img src={artUrl(`npc-${p.id}`)} alt="" decoding="async" />{:else}<span>{p.icon}</span>{/if}</div>
         <div class="who">

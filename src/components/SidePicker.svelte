@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { confirm as askConfirm } from '../lib/ask.svelte';
   // v0.20.0: choose a kingdom or the neutral Free City of Ashcross. Shown once to every hero after the race
   // picker; the Hero tab opens it again (mode 'change') to change sides for gold.
@@ -51,7 +52,7 @@
 </script>
 
 <div class="backdrop">
-  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="side-title">
+  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="side-title" tabindex="-1" data-stays={onclose ? undefined : true} {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && onclose?.()}>
     <ArtSlot slot="side-picker" />
     <div class="spread">
       <h2 id="side-title">{mode === 'first' ? 'Choose your side' : 'Change sides'}</h2>

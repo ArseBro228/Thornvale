@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.20.8: a story quest opens as a short scene: the quest giver tells it, a few lines at a time.
+  import { holdFocus } from '../lib/modal';
   import { NPCS, story, type QuestNpc } from '../lib/city.svelte';
 
   const sc = $derived(story.scene);
@@ -34,8 +35,8 @@
 
 {#if sc}
   <div class="backdrop" role="presentation" onclick={next}>
-    <div class="panel stack scene" role="dialog" aria-label={sc.title} tabindex="-1"
-      onclick={(e) => { e.stopPropagation(); next(); }} onkeydown={(e) => { if (e.key === 'Escape') story.scene = null; else if (e.key === 'Enter' || e.key === ' ') next(); }}>
+    <div class="panel stack scene" role="dialog" aria-label={sc.title} tabindex="-1" {@attach holdFocus}
+      onclick={(e) => { e.stopPropagation(); next(); }} onkeydown={(e) => { if (e.key === 'Escape') story.scene = null; else if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } }}>
       {#if who}<p class="muted small who">📜 {who}</p>{/if}
       <h2>{sc.title}</h2>
       {#each parts.slice(0, step + 1) as p, i (i)}<p class:fresh={i === step}>{p}</p>{/each}

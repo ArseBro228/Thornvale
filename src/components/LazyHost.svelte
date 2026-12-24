@@ -2,6 +2,7 @@
   // v0.39.8: shows a screen whose code is fetched when it is first opened (see lib/lazy.ts, which makes these). Once the file is
   // here it draws in the same tick. A crash inside it stays inside (Safe), and a file that does not come says so: before,
   // Guide, Skill tree, What's new and Admin just did not open, for a tab older than the release before.
+  import { holdFocus } from '../lib/modal';
   import { whyMissing, type Entry } from '../lib/lazy';
   import { report } from '../lib/report';
   import Safe from './Safe.svelte';
@@ -54,7 +55,7 @@
   <Safe what={entry.name} window={win} {onclose}><C {...rest} /></Safe>
 {:else if win}
   {#if !away && (why || !entry.quiet)}<div class="lazyb" class:soon={!why} role="presentation" onclick={shut}>
-    <div class="panel lazyp" role="dialog" aria-label={why ? 'Not loaded' : 'Loading…'} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && shut()}>{@render wait()}</div>
+    <div class="panel lazyp" role="dialog" aria-label={why ? 'Not loaded' : 'Loading…'} tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && shut()}>{@render wait()}</div>
   </div>{/if}
 {:else}
   <div class="lazyi">{@render wait()}</div>

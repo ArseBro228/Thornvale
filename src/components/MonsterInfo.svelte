@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.12.6: a monster's card on the unified map: stats, your record and what it can drop, with chances
   // worked out from the same loot tables the server rolls on.
+  import { holdFocus } from '../lib/modal';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { __t } from '../lib/i18n/index.svelte';
@@ -130,7 +131,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel modal stack" role="dialog" aria-label="{monster.name}" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
+  <div class="panel modal stack" role="dialog" aria-label="{monster.name}" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="head">
       {#if mobArt(monster.name)}<span class="av pic"><img src={artUrl(mobArt(monster.name)!)} alt="" /></span>{:else}<span class="av">{monsterIcon(monster)}</span>{/if}
       <div class="grow">

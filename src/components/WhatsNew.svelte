@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
   import { __t } from '../lib/i18n/index.svelte';
   import { OLDER, PATCH_NOTES } from 'virtual:patchnotes';   // written in lib/patchnotes.ts
@@ -43,7 +44,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={close}>
-  <div class="panel modal" role="dialog" aria-label="What's new" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
+  <div class="panel modal" role="dialog" aria-label="What's new" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
     <div class="head spread">
       <h1>{__t("What's new")}</h1>
       <span class="row">
@@ -71,7 +72,7 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 20; padding: 1rem; }
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 24; padding: 1rem; }
   .modal { max-width: 520px; width: 100%; max-height: 85vh; overflow: auto; padding-top: 0; }
   .head { position: sticky; top: 0; background: var(--panel); padding: 0.75rem 0 0.5rem; border-bottom: 1px solid var(--line); z-index: 1; gap: 0.5rem; }
   .head h1 { margin: 0; font-size: 1.4rem; }

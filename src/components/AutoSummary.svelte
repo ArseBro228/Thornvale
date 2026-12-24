@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.13.0: the summary of an Auto-Battle run. v0.40.0: the same window also tells what happened while the player was away.
+  import { holdFocus } from '../lib/modal';
   import { fmtDur, trData } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { ago } from '../lib/ago';
@@ -17,7 +18,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={closeSummary}>
-  <div class="panel sum stack" role="dialog" aria-modal="true" aria-label={a ? 'While you were away' : 'Auto-Battle summary'} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && closeSummary()}>
+  <div class="panel sum stack" role="dialog" aria-modal="true" aria-label={a ? 'While you were away' : 'Auto-Battle summary'} tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && closeSummary()}>
     <div class="spread">
       <h2>{#if a}While you were away{:else}⟳ Auto-Battle {live ? 'so far' : 'summary'}{/if}</h2>
       <button class="link" onclick={closeSummary} aria-label="Close">✕</button>

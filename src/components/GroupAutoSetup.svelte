@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.16.7: the leader's start window for Group Auto-Battle.
+  import { holdFocus } from '../lib/modal';
   import Info from './Info.svelte';
   import { game, groupAutoStart } from '../lib/game.svelte';
   import { autoKills, GROUP_ROLES, OFFLINE_HOURS, type Monster } from '../lib/types';
@@ -23,7 +24,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel modal stack" role="dialog" aria-label="Group Auto-Battle against {monster.name}" tabindex="-1"
+  <div class="panel modal stack" role="dialog" aria-label="Group Auto-Battle against {monster.name}" tabindex="-1" {@attach holdFocus}
        onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread">
       <h2>Group Auto-Battle: {monster.name}<Info><p>Your party fights this monster together again and again, by the party fight rules (+75% monster HP per extra hero, +150% for each past the fourth, a second strike from 3 heroes and more from 6). A bigger group draws a bigger pack: one more monster comes for every hero past the first. Each hero follows their own group role and strategy, set in the Party panel. It keeps going with everyone offline, until you stop it, fewer than two are left, the group is beaten, or nobody has opened the game for {OFFLINE_HOURS} hours.</p><p>Everyone gets their own roll for drops, XP and 75% of the gold, times the group's farming efficiency: 0.95 for each hero in the group ({Math.round(Math.pow(0.95, Math.max(2, ready.length)) * 100)}% with {Math.max(2, ready.length)} heroes). The same efficiency lowers the chance of a drop. Past four heroes each finds fewer materials too: 5% less for every further hero. Each member sees their own share in the Party panel and in their Auto-Battle summaries.</p></Info></h2>

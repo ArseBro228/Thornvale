@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import Info from './Info.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { game, setAutoStyle, startAuto, equippedSkills } from '../lib/game.svelte';
@@ -31,7 +32,7 @@
     class="panel modal stack"
     role="dialog"
     aria-label="Auto-combat for {monster.name}"
-    tabindex="-1"
+    tabindex="-1" {@attach holdFocus}
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.key === 'Escape' && onclose()}
   >
@@ -77,7 +78,7 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 20; }
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 24; }
   .modal { max-width: 440px; width: 100%; max-height: 88vh; overflow: auto; }
   label { display: block; font-size: 0.92rem; }
   label input[type='range'] { width: 100%; }

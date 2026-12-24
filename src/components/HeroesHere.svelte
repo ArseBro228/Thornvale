@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import Info from './Info.svelte';
   import { addFriend, blockHero, isFriend } from '../lib/friends.svelte';
   import { game, serverNow } from '../lib/game.svelte';
@@ -205,7 +206,7 @@
   {@const f = social.viewing}
   {@const meSide = f.result?.find((r) => r.name === me.character.name)?.side}
   <div class="backdrop" role="presentation" onclick={() => (social.viewing = null)}>
-    <div class="panel stack modal" role="dialog" aria-label="Fight log" tabindex="-1" onclick={(e) => e.stopPropagation()}
+    <div class="panel stack modal" role="dialog" aria-label="Fight log" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()}
       onkeydown={(e) => e.key === 'Escape' && (social.viewing = null)}>
       <div class="spread">
         <h2>{f.winner === 'draw' ? 'A draw' : meSide ? (meSide === f.winner ? 'Victory!' : 'Defeat') : 'Fight'}</h2>

@@ -1,6 +1,7 @@
 // v0.25.9: Thornvale as an installed app (a Progressive Web App): the install button, whether the game runs as an
 // app, the phone's Back button, and the service worker that keeps the game's files on the device (pwa/sw.js).
 // Loaded first thing by main.ts, because the browser offers the install only once, early, and never again.
+import { closable, onWindows, topWindow, windows } from './modal';
 import { store } from './store';
 
 interface InstallEvent extends Event {
@@ -100,28 +101,30 @@ export function fetchNewRelease() {
   void nav.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {});
 }
 
-// ---- The phone's Back button, in the installed app ----
-// In a browser tab, Back goes to the page before. In the app there is no page before, so Back closed the game at
-// once, in the middle of a fight. Now Back closes the open window or sheet; with nothing open it asks for a second
-// press within 2 seconds before the app closes.
+// ---- The phone's Back button ----
+// In the app there is no page before, so Back closed the game at once, in the middle of a fight. Now Back closes the open window
+// or sheet; with nothing open it asks for a second press within 2 seconds before the app closes.
+// v0.40.3: in a browser tab Back closes the open window too, one after the other, and leaves the page only when nothing is open:
+// each open window has an entry of its own in the browser's history, and the entry goes when the window is closed another way.
 
 let backArmed = false;
 let backTimer: ReturnType<typeof setTimeout> | undefined;
 const GUARD = { thornvale: 'back-guard' };
 const isGuard = (s: unknown) => !!s && (s as { thornvale?: string }).thornvale === 'back-guard';
+/** A window closes on Back the way it closes on Escape. */
+const escape = (w: HTMLElement) => w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
 /** `say` shows a short message (the game's toast). */
 export function handleBackButton(say: (text: string) => void) {
-  if (typeof window === 'undefined' || !app.standalone) return;
+  if (typeof window === 'undefined') return;
+  if (!app.standalone) return inTab();
   if (!isGuard(history.state)) history.pushState(GUARD, '');
   window.addEventListener('popstate', () => {
     if (isGuard(history.state)) return; // forward again onto our own entry: nothing to do
-    const dialogs = [...document.querySelectorAll<HTMLElement>('[role="dialog"], [aria-modal="true"]')].filter((d) => d.offsetParent !== null || d.getClientRects().length > 0);
-    if (dialogs.length) {
+    if (windows().length) {
       history.pushState(GUARD, '');
-      // The window on top closes the way Escape closes it.
-      const top = dialogs[dialogs.length - 1];
-      top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      const top = closable().at(-1);
+      if (top) escape(top);
       return;
     }
     // Nothing open. The first press only says how to leave; we stay on the first entry, so a second press within
@@ -137,6 +140,30 @@ export function handleBackButton(say: (text: string) => void) {
   });
 }
 
+function inTab() {
+  /** How many of our own entries lie under this one in the history. */
+  const depth = () => (isGuard(history.state) ? ((history.state as { n?: number }).n ?? 1) : 0);
+  let was = depth(), leaving = false, timer: ReturnType<typeof setTimeout> | undefined;
+  function match() {
+    const open = closable().length, have = depth();
+    if (leaving) return;
+    for (let n = have + 1; n <= open; n++) history.pushState({ ...GUARD, n }, '');
+    if (have > open) { leaving = true; history.go(open - have); setTimeout(() => (leaving = false), 1500); } else was = Math.max(have, open);
+  }
+  // Windows come and go in pairs (More, then Pouch): only what is left after a moment counts.
+  const soon = (ms: number) => { clearTimeout(timer); timer = setTimeout(match, ms); };
+  onWindows(() => soon(closable().length > depth() ? 30 : 400));
+  window.addEventListener('popstate', () => {
+    const now = depth(), back = now < was;
+    was = now;
+    if (leaving) { leaving = false; soon(30); return; }
+    if (!back) return;
+    const list = closable();
+    if (list.length > now) { escape(list.at(-1)!); soon(60); }
+    else if (!list.length) history.back();   // an entry left over from before a reload: the press was meant for the page
+  });
+}
+
 /**
  * v0.26.2: Escape closes the window on top even when the keyboard focus is not inside it. Several windows (monster
  * info, item details...) listen for Escape on themselves only, so Escape did nothing until you clicked into them.
@@ -144,15 +171,12 @@ export function handleBackButton(say: (text: string) => void) {
  */
 export function escapeClosesTopWindow() {
   if (typeof window === 'undefined') return;
-  const open = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"], [aria-modal="true"]')].filter((d) => d.getClientRects().length > 0);
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || !e.isTrusted) return;
     const t = e.target as HTMLElement | null;
     if (t?.closest?.('[role="dialog"], [aria-modal="true"]')) return;
-    const top = open().at(-1);
+    const top = topWindow();
     if (!top) return;
-    setTimeout(() => {
-      if (top.isConnected && open().at(-1) === top) top.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    }, 0);
+    setTimeout(() => { if (top.isConnected && topWindow() === top) escape(top); }, 0);
   });
 }

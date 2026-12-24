@@ -1,5 +1,6 @@
 <script lang="ts">
   /** v0.35.7: the hero has found a class that is on no list. Says so once, and leads to its crest on the tree. */
+  import { holdFocus } from '../lib/modal';
   import { game } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { crest, freshSecret, sawSecret } from '../lib/secrets.svelte';
@@ -19,7 +20,7 @@
 
 {#if show && id}
   <div class="back" role="presentation">
-    <div class="panel box" role="dialog" aria-modal="true" aria-label={__t('Something new stands in your skill tree')} style="--c:{CLASS_COLORS[id]}">
+    <div class="panel box" role="dialog" aria-modal="true" aria-label={__t('Something new stands in your skill tree')} tabindex="-1" {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && id && sawSecret(id)} style="--c:{CLASS_COLORS[id]}">
       <svg viewBox="0 0 160 110" aria-hidden="true">
         <path class="way" d="M4 92q30-26 52-14t40-10" /><circle class="step" cx="18" cy="83" r="5" /><circle class="step" cx="54" cy="77" r="5" />
         <circle class="halo" cx="112" cy="54" r="48" /><circle class="crest" cx="112" cy="54" r="38" /><svg x="84" y="26" width="56" height="56" viewBox="0 0 100 100"><g class="mark">{@html CRESTS[id]}</g></svg>
