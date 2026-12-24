@@ -11,8 +11,8 @@ type User = { id?: string; is_anonymous?: boolean; new_email?: string; user_meta
 export const saveStep = (u: User | null | undefined): SaveStep =>
   !u ? 'saved' : u.is_anonymous ? (u.new_email ? 'letter' : 'guest') : u.user_metadata?.no_password ? 'password' : 'saved';
 
-/** Which "Save your hero" card is due (SaveCard.svelte): 0 none, 5 and 10 for the levels, 11 for a password that is still missing. */
-export const saveDue = (step: SaveStep, level: number): number => step === 'saved' ? 0 : step === 'password' ? 11 : level >= 10 ? 10 : level >= 5 ? 5 : 0;
+/** Which "Save your hero" card is due (SaveCard.svelte): 0 none, 3 (iPhone: Safari forgets a guest after a week away), 5 and 10 for the levels, 11 for a password that is still missing. */
+export const saveDue = (step: SaveStep, level: number, ios = false): number => step === 'saved' ? 0 : step === 'password' ? 11 : level >= 10 ? 10 : level >= 5 ? 5 : ios && level >= 3 ? 3 : 0;
 
 /** The account in the text the Supabase client keeps on the device, or null when there is none. */
 export function keptUser(text: string | null): Kept | null {
@@ -39,3 +39,22 @@ function claims(jwt: string | undefined): { sub?: string; is_anonymous?: boolean
 
 /** Whether a link with this token may log the device in by itself: nobody is logged in here, or it is the same account (a guest confirming an e-mail). */
 export const linkIsOurs = (token: string, kept: Kept | null): boolean => !kept || claims(token)?.sub === kept.id;
+
+/** v0.40.7: what the login server says, in terms of this device. When a login runs out is written in the server's time, and on a
+ *  device whose clock is ahead every login looked spent: here it runs from now, by the clock that will be read later. And "too
+ *  many requests" for a renewal means "not now", not "never": as a 503 the client tries again later and keeps the login. */
+export async function loginAnswer(url: string, res: Response): Promise<Response> {
+  if (!/\/auth\/v1\/(token|signup)\b/.test(url)) return res;
+  if (res.status === 429 && url.includes('grant_type=refresh_token')) return new Response('{"message":"Too many requests"}', { status: 503, headers: { 'content-type': 'application/json' } });
+  if (!res.ok) return res;
+  const text = await res.text();
+  const headers = new Headers(res.headers);
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  let out = text;
+  try {
+    const s = JSON.parse(text) as { expires_in?: number; expires_at?: number };
+    if (s.expires_in) out = JSON.stringify({ ...s, expires_at: Math.floor(Date.now() / 1000) + s.expires_in });
+  } catch { /* no login in it */ }
+  return new Response(out, { status: res.status, statusText: res.statusText, headers });
+}

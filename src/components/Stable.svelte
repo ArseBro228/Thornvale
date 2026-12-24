@@ -2,11 +2,15 @@
   import LoadLine from './LoadLine.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import TradeRow from './TradeRow.svelte';
+  import { num } from '../lib/num';
+  import { __t } from '../lib/i18n/index.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { buyMount, city, loadMounts, trainMount } from '../lib/city.svelte';
-  import { MOUNT_ROAD_MULT, MOUNT_TRACKS, levelTier, type Mount, type MountTrack } from '../lib/types';
+  import { METAL_COLOR, MOUNT_ROAD_MULT, MOUNT_TRACKS, levelTier, type Mount, type MountTrack } from '../lib/types';
 
   onMount(() => void loadMounts());
 
@@ -40,16 +44,13 @@
     {#each Object.entries(MOUNT_TRACKS) as [id, tr] (id)}
       {@const lvl = riding.train?.[id as MountTrack] ?? 0}
       {@const cost = riding.costs[id as MountTrack]}
-      <div class="item">
-        <div class="grow">
-          <strong>{tr.name}</strong> <span class="small muted">{lvl}/{tr.max} · {tr.per} each</span>
-          <div class="pips">{#each { length: tr.max } as _, i}<span class:on={i < lvl}></span>{/each}</div>
-          <div class="small muted">{tr.blurb}</div>
-        </div>
-        <button disabled={game.busy || inFight || lvl >= tr.max || gold < cost} onclick={() => void trainMount(id, tr.name)}>
-          {lvl >= tr.max ? 'Fully trained' : `Train ${cost.toLocaleString()}g`}
-        </button>
-      </div>
+      <TradeRow price={lvl >= tr.max ? 0 : cost} why={lvl < tr.max && gold < cost ? __t('Not enough gold.') : ''}>
+        {#snippet name()}{tr.name} <span class="small muted lv">{lvl}/{tr.max}</span>{/snippet}
+        <span class="pips">{#each { length: tr.max } as _, i}<span class:on={i < lvl}></span>{/each}</span>
+        <span>{__t('{0} each', [tr.per])}</span>
+        <span class="muted">{tr.blurb}</span>
+        {#snippet act()}<button disabled={game.busy || inFight || lvl >= tr.max || gold < cost} onclick={() => void trainMount(id, tr.name)}>{lvl >= tr.max ? 'Fully trained' : 'Train'}</button>{/snippet}
+      </TradeRow>
     {/each}
     <h4 class="sub">Horses for sale</h4>
   {/if}
@@ -60,36 +61,22 @@
     {@const locked = m.min_level > c.level}
     {@const have = owned(m)}
     {@const noRoom = !!riding && bagFull}
-    <div class="item" class:mine={riding?.id === m.id}>
-      <span class="icon" aria-hidden="true">🐎</span>
-      <div class="grow">
-        <strong>{m.name}</strong>
-        <span class="muted small"><Metal t={levelTier(m.min_level)} /> · {locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>
-        <div class="small">{pct(m.speed)} travel speed ({pct(m.speed * MOUNT_ROAD_MULT)} on long roads) · +{m.bag} bag slots · +{(m.bag * 100).toLocaleString()} resource capacity</div>
-        {#if m.flavor}<div class="muted small"><em>{m.flavor}</em></div>{/if}
-        {#if riding?.id === m.id}<div class="good small">You ride this one.</div>
-        {:else if have}<div class="muted small">You have {have === 1 ? 'one' : have} in your bag.</div>{/if}
-      </div>
-      <div class="stack-r">
-        <button disabled={game.busy || inFight || locked || noRoom || gold < m.price} onclick={() => buy(m)}>
-          Buy {m.price.toLocaleString()}g
-        </button>
-        {#if noRoom}<span class="muted small">bag full</span>
-        {:else if !locked && gold < m.price}<span class="muted small">{(m.price - gold).toLocaleString()}g short</span>{/if}
-      </div>
-    </div>
+    <TradeRow mine={riding?.id === m.id} price={m.price} why={noRoom ? __t('bag full') : !locked && gold < m.price ? __t('{0}g short', [num(m.price - gold)]) : ''}>
+      {#snippet pic()}<ItemIcon kind="mount" tint={METAL_COLOR[levelTier(m.min_level) - 1]} size={40} />{/snippet}
+      {#snippet name()}{m.name}{/snippet}
+      {#snippet sub()}<Metal t={levelTier(m.min_level)} /> · <span class="lv" class:bad={locked}>{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>{/snippet}
+      <div>{pct(m.speed)} travel speed ({pct(m.speed * MOUNT_ROAD_MULT)} on long roads) · +{m.bag} bag slots · +{(m.bag * 100).toLocaleString()} resource capacity</div>
+      {#if m.flavor}<div class="muted"><em>{m.flavor}</em></div>{/if}
+      {#if riding?.id === m.id}<div class="good">You ride this one.</div>
+      {:else if have}<div class="muted">You have {have === 1 ? 'one' : have} in your bag.</div>{/if}
+      {#snippet act()}<button disabled={game.busy || inFight || locked || noRoom || gold < m.price} onclick={() => buy(m)}>Buy</button>{/snippet}
+    </TradeRow>
   {/each}
   <p class="muted small">Speed stacks with travel perks from the skill tree. Long roads still take at least a minute, paths at least 10 seconds.</p>
 </div>
 
 <style>
-  .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .item:last-child { border-bottom: none; }
-  .item.mine strong { color: var(--good); }
-  .icon { font-size: 1.4rem; width: 2rem; text-align: center; }
-  .grow { flex: 1; min-width: 10rem; }
-  .stack-r { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
-  .sub { margin: 0.6rem 0 0; font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+  .lv { white-space: nowrap; font-weight: 400; }
   .pips { display: flex; gap: 3px; margin: 0.2rem 0; }
   .pips span { width: 14px; height: 6px; border-radius: 2px; background: var(--panel-2); border: 1px solid var(--line); }
   .pips span.on { background: var(--accent); border-color: var(--accent); }

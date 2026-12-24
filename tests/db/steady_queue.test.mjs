@@ -269,6 +269,41 @@ test('a request that waits too long, or finds the queue full, gets the game\'s o
   for (const c of cs) { await c.query('rollback'); await c.end(); }
 });
 
+test('questions wait for no action, and an account has four seats for them', async () => {
+  const a = await hero('Ana'), b = await hero('Bob');
+  const first = await conn();
+  // An action that is not finished yet, inside a batch: it holds the queue, the hero and the account's row.
+  const act = await run(first, a, 'play', { p: { i: 'act', t: Date.now(), k: 'steady-act-1', n: 1, c: [{ f: 'lock_item', a: { p_inv: 0 } }, { f: 'sync' }] } });
+  assert.ok(act.ok, act.error);
+  await first.query('update public.characters set gold = gold where id = $1', [a.id]).catch(() => first.query('rollback'));
+  const ask = (h, calls) => ['play', { p: { i: 'look', t: Date.now(), c: calls } }, h];
+  const seats = [], t0 = Date.now();
+  for (let i = 0; i < 5; i++) seats.push(await conn());
+  const got = [];
+  for (const c of seats) { const [fn, args, h] = ask(a, [{ f: 'mail_count' }, { f: 'nearby' }, { f: 'pulse' }]); got.push(await run(c, h, fn, args)); }
+  assert.ok(Date.now() - t0 < 1500, `${Date.now() - t0} ms`);
+  assert.deepEqual(got.map((r) => r.ok), [true, true, true, true, false]);
+  assert.match(got[4].error, /still running/);
+  assert.equal(got[0].value.r[0].d, 0);
+  assert.equal((await call(b, 'play', { p: { i: 'look', t: Date.now(), c: [{ f: 'mail_count' }] } })).ok, true, 'another account has its own');
+  for (const c of [first, ...seats]) { await c.query('rollback'); await c.end(); }
+  assert.equal((await call(a, ...ask(a, [{ f: 'mail_count' }]).slice(0, 2))).ok, true, 'the seats are free again');
+});
+
+test('a question that needs a row an action holds comes back as not run', async () => {
+  const a = await hero('Ana');
+  await q(`update public.characters set action = 'walk', walk_to = 'hm_gate', action_ends_at = now() - interval '1 second' where id = $1`, [a.id]);
+  const first = await conn();
+  await first.query('begin');
+  await first.query('select 1 from public.characters where id = $1 for update', [a.id]);
+  const r = await call(a, 'play', { p: { i: 'look', t: Date.now(), c: [{ f: 'mail_count' }, { f: 'get_town' }] } });
+  assert.ok(r.ok, r.error);
+  assert.deepEqual([r.value.r[0].d, r.value.r[1]], [0, { s: 2 }]);
+  await first.query('rollback'); await first.end();
+  const n = await call(a, 'play', { p: { i: 'look', t: Date.now(), c: [{ f: 'get_town' }] } });
+  assert.ok(n.value.r[0].d, JSON.stringify(n.value));
+});
+
 // ---- v0.40.2: somebody deletes the account while others deal with that hero ----
 const total = async (hs) => Number(await one(`select (select coalesce(sum(gold), 0) from public.characters where id = any($1)) + (select coalesce(sum(gold), 0) from public.mail where to_id = any($1) and collected_at is null)`, [hs.map((h) => h.id)]));
 const there = async (h) => Number(await one('select count(*) from public.characters where id = $1', [h.id]));

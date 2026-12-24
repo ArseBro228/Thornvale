@@ -158,8 +158,6 @@
   .tools { flex-wrap: wrap; }
   .chips, .refs { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .refs { margin-top: 0.25rem; }
-  .chip { border-radius: 999px; padding: 0.15rem 0.6rem; min-height: 0; font-size: 0.85rem; }
-  .chip.on { background: var(--accent); color: #1a1408; border-color: var(--accent); }
   .list { display: grid; gap: 0.3rem; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
   .entry { display: flex; align-items: center; gap: 0.5rem; text-align: left; padding: 0.35rem 0.5rem; }
   .entry .grow { flex: 1; min-width: 0; line-height: 1.25; }

@@ -128,7 +128,13 @@ export async function reloadLands() {
 
 let stopWatch: (() => void) | null = null;
 export function watchSieges() {
-  stopWatch ??= watchLands('sieges', loadSieges);
+  // v0.40.6: a strike or a repair changes only the walls: the news brings the new number, and nothing is loaded again.
+  stopWatch ??= watchLands('sieges', loadSieges, { wall: (p) => {
+    const s = siege.data?.sieges.find((x) => x.id === Number(p.id));
+    if (!s) return;
+    s.garrison_hp = Number(p.hp);
+    s.sfx = (p.sfx as Siege['sfx']) ?? null;
+  } });
 }
 export function stopSieges() {
   stopWatch?.();
@@ -181,16 +187,35 @@ export async function declareSiege(r: Region) {
   if (await call('siege_declare', { p_region: r.id })) {
     // v0.33.6: a kingdom's capital gets 3 hours' notice instead of 30 minutes.
     const s = siege.data?.sieges.find((x) => x.region === r.id && x.status === 'pending');
-    toast(s ? `Siege declared on ${r.name}. The battle begins in ${countdown(s.ends_at)}.` : `Siege declared on ${r.name}.`);
+    // v0.40.6: only a guild's land has a battle; the walls of any other must fall in time.
+    if (!s) toast(`Siege declared on ${r.name}.`);
+    else if (s.defender_kind === 'guild') toast(`Siege declared on ${r.name}. The battle begins in ${countdown(s.ends_at)}.`);
+    else toast(`Siege declared on ${r.name}. Break its walls within ${countdown(s.ends_at)}.`);
   }
 }
 /** v0.33.2: hires crown soldiers (up to the total given) for one siege of our land. */
 export async function hireCrown(siegeId: number, soldiers: number) {
   if ((await call('siege_crown_hire', { p_siege: siegeId, p_soldiers: soldiers })) !== null) toast('Crown soldiers hired.');
 }
-export async function cancelSiege() {
-  if (await call('siege_cancel')) toast('The siege is called off.');
+/** v0.40.6: what a siege of a land asks for, before it is paid: its walls, your own strike and the time there is. */
+export interface SiegeQuote {
+  region: string;
+  /** A guild holds it: a battle is fought when the time is up, walls or no walls. */
+  battle: boolean;
+  walls: number; hit: number;
+  /** Seconds between two strikes, and from the declaration to the end. */
+  every: number; secs: number;
+  /** Strikes the walls take from you alone, and the most one hero has time for. */
+  strikes: number; most: number;
 }
+export async function siegeQuote(region: string): Promise<SiegeQuote | null> {
+  const { data, error } = await supabase.rpc('siege_quote', { p_region: region });
+  return error ? null : (data as SiegeQuote | null);
+}
+/** Lands our guild took in the past day, still holds and has built nothing in: the next step is told on a card. */
+export const freshLands = (guild: string | null | undefined, built: (region: string) => boolean) =>
+  !guild ? [] : (siege.data?.sieges ?? []).filter((s) => s.status === 'won' && s.attacker === guild
+    && game.regions.some((r) => r.id === s.region && r.owner_kind === 'guild' && r.owner_ref === guild) && !built(s.region));
 type StrikeResult = { side: 'attack' | 'defend'; amount: number; crit: boolean; taken: number; won: boolean; battle?: boolean;
   engine?: 'ram' | 'fire_pot' | 'trebuchet' | null; bastion?: boolean };
 async function strikeDone(r: StrikeResult | null) {
@@ -198,8 +223,8 @@ async function strikeDone(r: StrikeResult | null) {
   if (r.battle) {
     toast('The walls are down! The battle for the land begins in a few minutes. Stay in the land to fight.');
   } else if (r.won) {
-    toast('The garrison breaks! The land is yours.');
     await reloadLands();
+    if (!freshLands(siege.data?.my_guild, () => false).length) toast('The garrison breaks! The land is yours.');   // else the card says it (HelpCards)
   } else if (r.engine === 'trebuchet') {
     toast(`Your trebuchet strikes the garrison for ${r.amount.toLocaleString()}.`);
   } else if (r.side === 'attack') {

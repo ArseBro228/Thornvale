@@ -235,7 +235,8 @@ test('limits: calls per batch, calls and requests per minute', async () => {
   const q = await hero('Calm');
   assert.equal((await play(q, [{ f: 'mail_count' }], { k: null })).r[0].d, 0);
   // and the window opens again after a minute
-  await sql(`update public.play_state set win = now() - interval '61 seconds' where user_id = $1`, [p.userId]);
+  await sql(`with a as (update public.play_state set win = now() - interval '61 seconds' where user_id = $1)
+             update public.play_reads set win = now() - interval '61 seconds' where user_id = $1`, [p.userId]);
   assert.equal((await play(p, [{ f: 'mail_count' }], { k: null })).r[0].d, 0);
 });
 
@@ -253,9 +254,11 @@ test('the state revision only grows, and an unchanged answer is not sent twice',
   const p = await hero('Revvy');
   let last = 0;
   for (let i = 0; i < 5; i++) {
-    const r = await play(p, [{ f: 'mail_count' }], { k: null });
+    const r = await play(p, [{ f: 'sync' }], { k: null });
     assert.ok(r.rev > last, `${r.rev} > ${last}`);
     last = r.rev;
+    // v0.40.7: a batch of questions carries the revision of the last thing that was done
+    assert.equal((await play(p, [{ f: 'mail_count' }], { k: null })).rev, last);
   }
   const a = await play(p, [{ f: 'nearby', h: '' }, { f: 'get_town', h: '' }], { k: null });
   assert.ok(a.r[0].h && a.r[1].h && 'd' in a.r[0]);
@@ -370,7 +373,7 @@ test('pulse: one cheap answer tells which parts of the screen are out of date', 
   const a = await hero('Pulsa');
   const b = await hero('Pulsb');
   const p0 = await a.call('pulse');
-  assert.deepEqual(Object.keys(p0).sort(), ['friends', 'ground', 'mail', 'party', 'pvp', 'trade', 'war']);
+  assert.deepEqual(Object.keys(p0).sort(), ['friends', 'ground', 'guild', 'mail', 'party', 'pvp', 'trade', 'war']);
   assert.deepEqual(await a.call('pulse'), p0);                    // nothing happened: nothing changes
   // a party invitation
   await b.call('party_invite', { p_name: 'Pulsa' });
@@ -414,7 +417,7 @@ test('pulse: one cheap answer tells which parts of the screen are out of date', 
 
 test('nudges: the database tells a hero when something waits, and a failed nudge never blocks the action', async () => {
   const names = (await sql(`select c.relname from pg_trigger t join pg_class c on c.oid = t.tgrelid where t.tgname = 'zz_poke' order by 1`)).map((r) => r.relname);
-  assert.deepEqual(names, ['friend_requests', 'friends', 'mail', 'party_fights', 'party_invites', 'party_members', 'pvp_fights', 'trades']);
+  assert.deepEqual(names, ['friend_requests', 'friends', 'guild_invites', 'guild_members', 'mail', 'party_fights', 'party_invites', 'party_members', 'pvp_fights', 'trades']);
   // catch what would be sent over Realtime
   await sql(`create table public.zz_sent (topic text, event text, payload jsonb)`);
   await sql(`create or replace function public.rt_send(p_topic text, p_event text, p_payload jsonb) returns void
@@ -449,6 +452,26 @@ test('the minute job runs every part, and one failing part does not stop the oth
   for (const role of ['authenticated', 'anon']) {
     assert.equal((await sql(`select has_function_privilege($1, 'public.minute_tick()', 'execute') as x`, [role]))[0].x, false);
   }
+});
+
+test('the record of a batch is written by the batch alone, and an account keeps its newest', async () => {
+  const p = await hero('Recorder');
+  const rows = async () => (await sql('select key, acks from public.play_done where user_id = $1 order by at desc, key', [p.userId]));
+  await p.call('play_end', { p_key: 'made-by-hand-1', p_fp: 'x'.repeat(32), p_acks: '[]' });
+  assert.deepEqual(await rows(), []);
+  await play(p, [{ f: 'allocate_stat', a: { p_stat: 'str', p_amount: 1 } }], { k: 'real-batch-1' });
+  assert.deepEqual((await rows()).map((r) => r.key), ['real-batch-1']);
+  // inside the batch the size still has a limit
+  await sql(`select set_config('play.key', 'big-batch-01', true)`);
+  await p.call('play_end', { p_key: 'big-batch-01', p_fp: 'x'.repeat(32), p_acks: JSON.stringify(['y'.repeat(300001)]) });
+  assert.equal((await rows()).length, 1);
+  await sql(`insert into public.play_done (user_id, key, at, fp, acks) select $1, 'older-' || lpad(g::text, 4, '0'), now() - g * interval '1 second', repeat('x', 32), '[]' from generate_series(1, 70) g`, [p.userId]);
+  const again = await play(p, [{ f: 'allocate_stat', a: { p_stat: 'str', p_amount: 1 } }], { k: 'real-batch-2' });
+  assert.ok(again.r[0]);
+  const left = (await rows()).map((r) => r.key);
+  assert.equal(left.length, 50);
+  assert.ok(left.includes('real-batch-2') && left.includes('older-0001') && !left.includes('older-0060'));
+  assert.equal((await play(p, [{ f: 'allocate_stat', a: { p_stat: 'str', p_amount: 1 } }], { k: 'real-batch-2' })).dup, true, 'a lost answer is still answered from the record');
 });
 
 test('older clients keep working: every call still answers on its own', async () => {

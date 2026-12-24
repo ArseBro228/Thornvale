@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import { lazy } from '../lib/lazy';
   import { store } from '../lib/store';
   import Fold from './Fold.svelte';
@@ -163,8 +164,8 @@
         <section>
           <h4>Attack</h4>
           <div class="rows">
-            <div title={gearAtk ? `${me.stats.atk - gearAtk} (+${gearAtk} from equipment)` : undefined}><span>Attack</span><b>{me.stats.atk}</b></div>
-            <div title="What magic skills strike with"><span>Spell attack</span><b>{me.stats.matk}</b></div>
+            <div title={gearAtk ? `${me.stats.atk - gearAtk} (+${gearAtk} from equipment)` : undefined}><span>Attack</span><b>{num(me.stats.atk)}</b></div>
+            <div title="What magic skills strike with"><span>Spell attack</span><b>{num(me.stats.matk)}</b></div>
             {#if sh}
               <div title="Added to the damage of physical skills"><span>Skill damage</span><b>+{p1(sh.skill_dmg)}</b></div>
               <div title="Added to the damage of magic abilities, on top of Spell attack"><span>Spell damage</span><b>+{p1(sh.spell_dmg)}</b></div>
@@ -181,8 +182,8 @@
         <section>
           <h4>Defence</h4>
           <div class="rows">
-            <div><span>Max HP</span><b>{me.stats.max_hp}</b></div>
-            <div title={gearDef ? `${me.stats.def - gearDef} (+${gearDef} from equipment)` : undefined}><span>Armor</span><b>{me.stats.def}</b></div>
+            <div><span>Max HP</span><b>{num(me.stats.max_hp)}</b></div>
+            <div title={gearDef ? `${me.stats.def - gearDef} (+${gearDef} from equipment)` : undefined}><span>Armor</span><b>{num(me.stats.def)}</b></div>
             <div><span>Dodge</span><b>{p1(me.stats.dodge)}</b></div>
             <div title="Chance to halve a physical blow, with a shield in hand"><span>Block</span><b>{p1(me.stats.block)}</b></div>
             <div title="Weakens bleeding, burning, poison and roars on you; chance to shake off seals and dazes"><span>Tenacity</span><b>{p1(me.stats.tenacity)}</b></div>
@@ -191,10 +192,10 @@
         <section>
           <h4>Recovery</h4>
           <div class="rows">
-            <div><span>Mana</span><b>{me.max_mana}</b></div>
+            <div><span>Mana</span><b>{num(me.max_mana)}</b></div>
             <div title="Health back each turn of a fight"><span>HP recovery</span><b>{p1(me.stats.regen)}/turn</b></div>
             <div title="Mana back each turn of a fight"><span>Mana recovery</span><b>{p1(me.stats.mregen)}/turn</b></div>
-            <div title="Makes your own healing and shield skills stronger"><span>Healing power</span><b>+{p1(me.stats.heal_pow)}</b></div>
+            <div title="Makes your own healing and shield skills stronger"><span>Healing power</span><b>{(me.stats.heal_pow ?? 0) < 0 ? '−' : '+'}{p1(Math.abs(me.stats.heal_pow ?? 0))}</b></div>
           </div>
         </section>
         <section>

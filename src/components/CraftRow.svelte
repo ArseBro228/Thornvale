@@ -194,7 +194,7 @@
   .shop { display: flex; align-items: center; gap: 0.6rem; text-align: left; padding: 0.5rem 0.6rem; border-radius: 10px; min-width: 0; }
   .shop :global(svg) { flex: none; opacity: 0.55; }
   .shop.lit :global(svg) { opacity: 1; }
-  .shop.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .shop.on { border-color: var(--accent); background: var(--chosen); }
   .st { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
   .deal { --gap: 0.5rem; padding: 0.7rem 0.9rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--panel-2); }
   .big { font-size: 1.1rem; }

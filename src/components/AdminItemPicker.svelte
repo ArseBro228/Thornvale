@@ -170,8 +170,6 @@
 <style>
   .picker { gap: 0.5rem; }
   .cats { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.8rem; }
-  .chip.on { border-color: var(--accent); color: var(--accent); background: rgba(226, 194, 122, 0.08); }
   .chip .n { opacity: 0.6; font-size: 0.72rem; }
   .chip.r { color: var(--rc, inherit); }
   .chip.r.trash { --rc: var(--trash); } .chip.r.common { --rc: var(--common); } .chip.r.uncommon { --rc: var(--uncommon); } .chip.r.rare { --rc: var(--rare); }

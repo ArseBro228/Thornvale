@@ -2,6 +2,71 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.41.0 — One Hand (2026-12-24)
+
+- Every shop looks the same now: picture, name, price, and on a phone the buttons side by side under them. What a piece needs is said once, and a button that is off says why.
+- Settings, Pouch, Cooking, Guide, What's new and most other windows have one frame. The name, the ✕ and the tabs stay where they are when you scroll or change the tab.
+- Skills on a phone show their whole name, and their numbers are no longer broken in two.
+- In the kitchen and at the Junk Dealer a long list shows its first rows and a button for all of them, so the pot and the prices are quickly in reach.
+- Gold means one thing: a gold button is what to do here, a gold outline is what you have chosen. Links, checkboxes and sliders are gold too, no longer blue.
+- Horses stand in the same frame as items, in the colour of their metal.
+- Numbers are easier to read: thousands are set apart, the bars on top have larger figures, and nothing is counted twice in one line.
+- The Auto-Battle button in a monster's window works: it opens the settings of Auto-Battle.
+
+## v0.40.9 — First Steps (2026-12-24)
+
+- The first evening is calmer: on Hearthmoor Isle a new hero walks the roads in half the time, and the map shows it.
+- The Next step card gives better advice: how to heal by day and at night, what helps after a defeat, and when Auto-Battle can fight for you.
+- From level 6, when the story waits, the card leads to the tasks of the court, and each capital has two new bounties for the hunting ground at its gate.
+- The steward's quests in other lands are handed in from the quest log as soon as they are done, wherever you stand.
+- Four classes are marked as good for a first hero. All the others can still be chosen at once.
+- With points to spend the skill tree opens right away, and "While you were away" tells you if the dark brought your hero down.
+- On a phone the Fight button and the story button are on the screen as soon as you arrive.
+- Guests on an iPhone are told how to keep their hero before they add the game to the home screen.
+
+## v0.40.8 — Side by Side (2026-12-24)
+
+- Party fights look new on the phone: every hero has a tile with the whole name, health and mana, and your own bar stands on the buttons. Tap a hero, and your heals and shields go there.
+- In a big party you see the five who are worst off at once, and All opens everybody. The picture now shows the whole party, not only four heroes.
+- On a computer the log stands beside the fight, and Attack and Defend are always in sight.
+- A defeat costs you once. In a land under the gloom you wake at its hearth, and the result of the fight says where. In a party you lie where you fell until the fight is over.
+- A party no longer waits for a hero who is away: after two missed turns instinct plays for them at once, until they are back.
+- Heals and shields you give to others now grow with your healing power, as your own always did.
+- The picture never cuts off the coming attack or the distance any more, and skill names are not broken inside a word.
+
+## v0.40.7 — True Worth (2026-12-24)
+
+- The workshop shows what you made: every piece with its make and its bonuses. Tap one to wear it, compare it or take it apart, without leaving the bench.
+- A stake in a party duel is now between the two who agreed to it: the challenger and the hero who accepts. Party members fight for honour; their gold is never touched.
+- Belts are compared by uses per fight and by how much they carry. The bag, the item card and the auction house compare with the same worn piece and name it.
+- Auto-Dismantle's "Possible upgrades" counts every bonus of a piece and keeps it when in doubt.
+- Selling at the auction: on a phone the price comes in a window of its own; on a computer the page brings it into view.
+- New heroes choose their name at once, while the world is still loading, and see how far it is. A device with a wrong clock or a full browser storage stays logged in.
+- When a settlement loses its post, the parcels that waited there move to the nearest city, and a letter says where.
+- What a workshop tool saves is a share of the gold you really paid. Decks, quills and rods come apart into wood.
+
+## v0.40.6 — Firm Guilds (2026-12-24)
+
+- An invite to a guild comes up on your screen at once, wherever you are. For a day you also find it on the Guild page.
+- Before you declare a siege, you see how strong the walls are, how hard you strike and how many heroes it takes. You are warned when the way there is longer than the siege.
+- Sieges now say what decides them: for a ruler's land the walls must fall in time, for a guild's land a battle is fought.
+- On a phone the siege card stands at the top of the open panel, with its button right under the name.
+- When your guild takes a land, a card shows the next steps: the treasury and the list of buildings. The names of your lands on the Guild page open them on the map.
+- Buildings of a guild earn every coin they should: nothing is lost in rounding, however often somebody looks.
+- A guild always has a leader. Guilds that had none got one: the highest rank, then the longest in the guild.
+- Lands and sieges load much faster, and you see the walls fall strike by strike.
+
+## v0.40.5 — Safe Harbours (2026-12-24)
+
+- A planned route now adds up all ship passages and border writs before you set out. If the gold is gone on the way, you stay where you have arrived, and the journal says why.
+- A beaten ship is only towed to Whalefall, the Sunless Coast or Worldsend if it can leave from there again. Otherwise it goes to the nearest port at home.
+- Passage home: a pilot takes you home from the far lands and their ports, even with little gold. Heroes who were stuck there without a ship have been brought home for free.
+- Is the hull too weak to sail on? "Call for a tow" at anchor brings the ship to a port, for the same price as a lost battle.
+- Guests on a ship in open water can wave for a fishing boat when the captain is away. If you turn a boat back, you get your gold again.
+- The result of a sea battle opens by itself, also when you were looking at the map.
+- The hold stays shut during a battle. What you load on somebody else's ship belongs to them, and the hold says so now.
+- A guest who has been away for a day no longer keeps you from sending for your ship. They come to the port with it.
+
 ## v0.40.4 — Steady Watch (2026-12-24)
 
 - "While you were away", the summary of an Auto-Battle run and the patch notes no longer open over a fight, a duel or a battle at sea. They wait until it is over and you have closed its result.

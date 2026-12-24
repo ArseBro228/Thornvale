@@ -89,6 +89,8 @@ export interface LiveFight {
   status: 'active' | 'done';
   kind: PvpFight['kind'];
   stake: number;
+  /** v0.40.7: the two heroes whose gold is at stake (ids); in a fight that began earlier, everybody. */
+  stakers?: string[] | null;
   winner: 'a' | 'b' | 'draw' | null;
   round: number;
   max_rounds: number;

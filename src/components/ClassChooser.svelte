@@ -6,7 +6,7 @@
   import { act, game } from '../lib/game.svelte';
   import { TRAINERS, city } from '../lib/city.svelte';
   import { CLASSES, type ClassId } from '../lib/types';
-  import { ATTR, CLASS_INFO, CLASS_ORDER } from '../lib/classinfo';
+  import { ATTR, CLASS_INFO, CLASS_ORDER, FIRST_CLASSES, FIRST_WAY } from '../lib/classinfo';
   import { goTo, secondsTo } from '../lib/nextstep.svelte';
   import { heroArt } from '../lib/art';
   import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
@@ -33,6 +33,22 @@
   }
 </script>
 
+{#snippet card(cls: ClassId, way?: string)}
+  {@const k = CLASSES[cls]}
+  {@const url = heroArt(c.race, cls, look)}
+  {@const sk = firstSkill(cls)}
+  <button class="cls" class:on={pick === cls} aria-pressed={pick === cls} onclick={() => (pick = cls)}>
+    {#if url}<img src={url} alt="" width="88" height="88" decoding="async" />{:else}<span class="ph" aria-hidden="true">{CLASS_INFO[cls].icon}</span>{/if}
+    <span class="b">
+      <span class="n"><strong>{CLASS_INFO[cls].icon} {k.name}</strong><span class="tag">{ATTR[k.primary] ?? ''}</span></span>
+      {#if way}<span class="small way">{way}</span>{/if}
+      <span class="small">{k.blurb}</span>
+      <span class="small muted">⚔ {CLASS_INFO[cls].gear}</span>
+      {#if sk}<span class="small muted">✦ {__t(sk.name)}: {__t(sk.description)}</span>{/if}
+    </span>
+  </button>
+{/snippet}
+
 <div class="backdrop" role="presentation" onclick={onclose}>
   <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="cc-title" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread top">
@@ -43,20 +59,10 @@
       </span>
     </div>
     <div class="grid">
-      {#each CLASS_ORDER as cls (cls)}
-        {@const k = CLASSES[cls]}
-        {@const url = heroArt(c.race, cls, look)}
-        {@const sk = firstSkill(cls)}
-        <button class="cls" class:on={pick === cls} aria-pressed={pick === cls} onclick={() => (pick = cls)}>
-          {#if url}<img src={url} alt="" width="88" height="88" decoding="async" />{:else}<span class="ph" aria-hidden="true">{CLASS_INFO[cls].icon}</span>{/if}
-          <span class="b">
-            <span class="n"><strong>{CLASS_INFO[cls].icon} {k.name}</strong><span class="tag">{ATTR[k.primary] ?? ''}</span></span>
-            <span class="small">{k.blurb}</span>
-            <span class="small muted">⚔ {CLASS_INFO[cls].gear}</span>
-            {#if sk}<span class="small muted">✦ {__t(sk.name)}: {__t(sk.description)}</span>{/if}
-          </span>
-        </button>
-      {/each}
+      <h3 class="part">Good for a first hero <span class="small muted">One for each way to fight, and none has a rule of its own to learn first.</span></h3>
+      {#each FIRST_CLASSES as cls (cls)}{@render card(cls, FIRST_WAY[cls])}{/each}
+      <h3 class="part">More unusual <span class="small muted">Most fight by a rule of their own. You can take any of them right now too.</span></h3>
+      {#each CLASS_ORDER.filter((x) => !FIRST_CLASSES.includes(x)) as cls (cls)}{@render card(cls)}{/each}
     </div>
     <div class="foot">
       {#if pick}
@@ -78,8 +84,11 @@
   .sheet { width: min(980px, 100%); max-height: 92vh; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.9rem 1rem; }
   .top h2 { margin: 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(400px, 100%), 1fr)); grid-auto-rows: max-content; gap: 0.5rem; overflow-y: auto; min-height: 0; }
+  .part { grid-column: 1 / -1; margin: 0.3rem 0 0; display: grid; gap: 0.1rem; }
+  .part .small { font-weight: normal; font-family: var(--font-body); text-transform: none; letter-spacing: 0; }
+  .way { color: var(--good); }
   .cls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.7rem; align-items: start; text-align: left; padding: 0.55rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: inherit; font-weight: normal; }
-  .cls.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: color-mix(in srgb, var(--accent) 9%, var(--panel-2)); }
+  .cls.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; background: var(--chosen); }
   .cls img, .ph { width: 88px; height: 88px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); object-fit: cover; }
   .ph { display: grid; place-items: center; font-size: 2.4rem; }
   .b { display: grid; gap: 0.2rem; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }

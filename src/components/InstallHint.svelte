@@ -6,7 +6,8 @@
   import { onMount } from 'svelte';
   import { app, dismissHint, hintDismissed, installApp, installable } from '../lib/pwa.svelte';
 
-  let { onsteps }: { onsteps: () => void } = $props();
+  let { onsteps, guest = false, onsave }: { onsteps: () => void; /** not saved yet: an icon on an iPhone would open without the hero */ guest?: boolean; onsave?: () => void } = $props();
+  const first = $derived(guest && !app.canInstall);
 
   const FIRST = 'tv-first-visit';
   let ripe = $state(false);
@@ -26,6 +27,7 @@
     dismissHint();
   }
   async function go() {
+    if (first) { onsave?.(); return; }   // it comes back with the steps once the hero is saved
     if (app.canInstall) await installApp();
     else onsteps();
     close();
@@ -38,12 +40,14 @@
       <strong>Play Thornvale as an app.</strong>
       {#if app.canInstall}
         It opens in its own window, starts faster and keeps more of the game on your device.
+      {:else if first}
+        On iPhone and iPad save your hero first, then log in from the new icon: it starts without the hero you play here.
       {:else}
         On iPhone and iPad: tap Share, then Add to Home Screen.
       {/if}
     </span>
     <span class="btns">
-      <button class="primary" onclick={go}>{app.canInstall ? 'Install' : 'How?'}</button>
+      <button class="primary" onclick={go}>{first ? 'Save' : app.canInstall ? 'Install' : 'How?'}</button>
       <button class="link small" onclick={close}>Not now</button>
     </span>
   </div>

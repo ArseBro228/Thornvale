@@ -5,6 +5,7 @@
   import { game } from '../lib/game.svelte';
   import { saveDue, saveStep } from '../lib/authlink';
   import { store } from '../lib/store';
+  import { app } from '../lib/pwa.svelte';
   import { trade } from '../lib/trade.svelte';
   import SaveHero from './SaveHero.svelte';
 
@@ -15,7 +16,7 @@
   const step = $derived(saveStep(game.session?.user));
   let put = $state(0);      // put away just now
   let form = $state(false);
-  const due = $derived(sail ? (step === 'saved' ? 0 : 1) : saveDue(step, c.level));
+  const due = $derived(sail ? (step === 'saved' ? 0 : 1) : saveDue(step, c.level, app.iosHint));
   const show = $derived(due > Math.max(put, Number(store.get(key)) || 0) && (sail || (game.me?.battle?.status !== 'active' && !trade.current && !trade.offers.length)));
 
   function later() { put = due; store.set(key, String(due)); }
@@ -26,6 +27,7 @@
     <span class="txt">
       <strong>{step === 'password' ? 'Set your password' : 'Save your hero'}</strong>
       <span class="why">{#if step === 'password'}Without a password you cannot log in on another device.
+      {:else if app.iosHint}You play as a guest, and Safari forgets a guest who stays away for a week: {c.name} would be gone. An email and a password keep your hero.
       {:else}You play as a guest: if this browser is cleared or the device is lost, {c.name} is gone. An email and a password keep your hero.{/if}</span>
     </span>
     {#if !form}

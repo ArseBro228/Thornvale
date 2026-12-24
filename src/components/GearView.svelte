@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.39.0: "Gear & bag": the hero on the left, dressed in the drawings of everything that is worn, with every place around; the bag on the right as drawn tiles.
   // A tap opens the card of a piece (GearCard) and the hero tries it on. Before: Paperdoll.svelte and the list in Hero.svelte.
+  import { num } from '../lib/num';
   import { store } from '../lib/store';
   import { confirm } from '../lib/ask.svelte';
   import { atJunk, dismantle, equip, game, lockItem, resText, sellMany, unequip } from '../lib/game.svelte';
@@ -143,7 +144,7 @@
   }
   async function sellPicked() {
     if (!pickedList.length) return;
-    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`, { yes: 'Sell' })) return;
+    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${num(pickedGold)} gold?`, { yes: 'Sell' })) return;
     if (await sellMany(pickedList.map((e) => e.id))) done();
   }
   /** Ready-made picks of the quick sell / dismantle box. */
@@ -185,7 +186,7 @@
       <span class="mt">{@render cell('mount', true)}</span>
       <div class="small muted">
         {#if me.gear}<div>{GRIP_TEXT[gripKey(me)] ?? ''}</div>{/if}
-        {#if totalRepair > 0}<div title="Walk to the Enhancement Center in a city to repair">Repairs at the Enhancement Center: {totalRepair}g</div>{/if}
+        {#if totalRepair > 0}<div title="Walk to the Enhancement Center in a city to repair">Repairs at the Enhancement Center: {num(totalRepair)}g</div>{/if}
       </div>
     </div>
     <Fold id="dolltools" title="Tools" note={`${TOOL_PLACES.filter((s) => worn[s]).length}/${TOOL_PLACES.length}`} plain>
@@ -239,7 +240,7 @@
     {/if}
     {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>
     {:else}
-      <ItemTools view={bagView} items={bag} placeholder="Search the bag">
+      <ItemTools view={bagView} items={bag} placeholder="Search">
         {#snippet extra()}
           <label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>
           <div class="seg" role="group" aria-label="How the bag looks">
@@ -314,7 +315,7 @@
   .bag :global(.strip) { min-height: 40px; padding: 0.25rem 0.7rem; }
   .bag :global(.strip .tx) { flex-flow: row wrap; align-items: baseline; gap: 0 0.6rem; } .bag :global(.strip .tx > .muted) { flex: 1 1 11rem; } .bag :global(.strip .chev) { line-height: 1; }
   /* The kinds are signs with a number; only the open one says its name. */
-  .bag :global(.tools .chip:not(.active):not(:first-child) > span:not(.n)) { display: none; }
+  .bag :global(.tools .chip:not(.on):not(:first-child) > span:not(.n)) { display: none; }
   .bag :global(.adv .chip > span) { display: inline !important; }
   .bag :global(.tools > .chips) { gap: 0.25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .bag :global(.tools > .chips .chip) { padding: 0.2rem 0.42rem; flex: none; }
   .usable { white-space: nowrap; display: flex; gap: 0.3rem; align-items: center; }
@@ -325,7 +326,7 @@
   .quick { background: var(--panel-2); border-radius: 8px; padding: 0.6rem; margin: 0.5rem 0; }
   .salv { margin: 0; }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
-  .item.open, .item.picked { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  .item.open, .item.picked { background: var(--chosen); }
   .t { width: 44px; flex: none; }
   .line { flex: 1; min-width: 0; min-height: 0; padding: 0.15rem 0; background: none; border: 0; text-align: left; display: flex; flex-direction: column; line-height: 1.25; }
   .line .n { overflow-wrap: anywhere; }

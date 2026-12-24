@@ -67,6 +67,9 @@ export interface GuildRequest {
   created_at: string;
 }
 
+/** v0.40.6: guilds that invite this hero. They come with the guild, wherever the hero stands. */
+export interface InviteToGuild { guild_id: string; name: string; tag: string; color: string; motto: string; members: number; by: string; at: string }
+
 export interface MyGuild {
   guild: Guild | null;
   rank?: GuildRank;
@@ -77,6 +80,7 @@ export interface MyGuild {
   requests?: GuildRequest[];
   lands?: { id: string; name: string; since: string | null }[];
   my_requests: { guild_id: string; name: string; tag: string; created_at: string }[];
+  invites?: InviteToGuild[];
   /** v0.20.0: what breaking away costs now (0 while free), and when an independent guild may swear to a kingdom. */
   independence_cost?: number;
   rejoin_at?: string | null;

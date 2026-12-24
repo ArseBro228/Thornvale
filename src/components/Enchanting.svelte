@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import LoadLine from './LoadLine.svelte';
   import { loadInto } from '../lib/loading.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -133,7 +134,7 @@
               {#snippet payRandom()}
               <div class="cost small">
                 <span class:bad={have(matId('essence', i.tier)) < i.cost_random.essence}>{i.cost_random.essence} × {resName(matId('essence', i.tier))} ({have(matId('essence', i.tier))})</span>
-                <span class:bad={me.character.gold < i.cost_random.gold}>{i.cost_random.gold} gold</span>
+                <span class:bad={me.character.gold < i.cost_random.gold}>{num(i.cost_random.gold)} gold</span>
               </div>
               <button class="primary" disabled={game.busy || !costOk(i.cost_random, i.tier)} onclick={() => enchantRandom(i)}>✧ Enchant at random</button>
               {/snippet}

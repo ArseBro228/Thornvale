@@ -31,7 +31,7 @@
     display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 0 0.4rem; padding: 0.35rem 0.5rem 0.45rem 0.35rem; text-align: left; line-height: 1.25; white-space: normal;
     background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
   }
-  button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); box-shadow: 0 0 0 1px var(--accent); }
+  button.on { border-color: var(--accent); background: var(--chosen); box-shadow: 0 0 0 1px var(--accent); }
   button.dim:not(.on) :global(svg), button.dim:not(.on) .n { opacity: 0.55; }
   .n { font-weight: 600; font-size: 0.92em; overflow-wrap: anywhere; }
   .s { grid-column: 1 / -1; padding-left: 0.15rem; font-size: 0.8em; overflow-wrap: anywhere; }

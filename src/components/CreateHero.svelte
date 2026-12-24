@@ -5,12 +5,16 @@
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import Fold from './Fold.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
   import { lazy } from '../lib/lazy';
 
   const AccountData = lazy('AccountData');
 
   let name = $state('');
+  const w = $derived(game.world);
+  const here = $derived(!w.of || w.have >= w.of);
   const valid = $derived(/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name));
+  const sent = $derived(game.busy && valid && !game.authError);
 </script>
 
 <ArtSlot slot="login" mode="backdrop" />
@@ -33,6 +37,13 @@
       <span class="small en-note">Names must be written in English (Latin letters A-Z).</span>
     </label>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>
+    {#if !here}
+      <!-- v0.40.7: the name can be chosen while the world is still coming in. -->
+      <div role="status">
+        <p class="small {sent ? '' : 'muted'}">{sent ? __t('{0} is on the way. The game begins when the whole world is here: {1} of {2} parts.', [name, w.have, w.of]) : __t('The world is still coming in: {0} of {1} parts. You can choose a name meanwhile.', [w.have, w.of])}</p>
+        <div class="bar thin"><div style="width:{(100 * w.have) / w.of}%; background: var(--accent)"></div></div>
+      </div>
+    {/if}
     <p class="small">
       Every hero starts as a <strong>castaway</strong> on Hearthmoor Isle. Its story teaches you the game step by step, up
       to level 6; then a ship takes you to the banner you choose, one way. Next you choose your race. Your class comes in
@@ -63,6 +74,7 @@
   .own { margin-top: 0.75rem; padding: 0.2rem 1rem; }
   .top h1 { margin: 0; }
   label.stack { display: block; }
+  [role='status'] p { margin: 0 0 0.35rem; }
   input { width: 100%; }
   .classes { display: grid; gap: 0.5rem; }
   .cls { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; }

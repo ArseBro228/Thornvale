@@ -1,7 +1,7 @@
 <script lang="ts">
   // v0.12.6: a monster's card on the unified map: stats, your record and what it can drop, with chances
   // worked out from the same loot tables the server rolls on.
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { __t } from '../lib/i18n/index.svelte';
@@ -130,17 +130,22 @@
   let showKinds = $state(false);
 </script>
 
-<div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel modal stack" role="dialog" aria-label="{monster.name}" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
+{#snippet acts()}
+  {#if onfight}<button class="primary grow" onclick={onfight}>⚔ {monster.kind === 'boss' ? 'Challenge' : 'Fight'}</button>{/if}
+  {#if onauto}<button class="grow" onclick={onauto}>⟳ Auto-Battle</button>{/if}
+{/snippet}
+<Window title={monster.name} {onclose} width={640} z={23} foot={onfight || onauto ? acts : undefined}>
+  {#snippet head()}
     <div class="head">
       {#if mobArt(monster.name)}<span class="av pic"><img src={artUrl(mobArt(monster.name)!)} alt="" /></span>{:else}<span class="av">{monsterIcon(monster)}</span>{/if}
       <div class="grow">
         <h2>{monster.name} <span class="muted lv">lv {monster.level}</span>
           {#if monster.kind === 'boss'}<span class="tag boss">boss</span>{:else if monster.kind === 'aggressive'}<span class="tag ag">ambusher</span>{/if}{#if monster.kin}<span class="tag kin" title="What it is says what it leaves behind">{KIN_NAME[monster.kin]}</span>{/if}<Info>⏳ <strong>Stays for {turnLimit(p2 ? 2 : 1, 0, hoarder)} turns.</strong> <span class="muted">If the fight is not won by the end of turn {turnLimit(p2 ? 2 : 1, 0, hoarder)}, it loses interest and slinks away: no XP, gold or loot, and no penalty either.{p2 ? ' A boss with two health bars stays 120 turns, not 80.' : ''}</span></Info></h2>
-        <div class="small muted">{zone?.name}{monster.flavor ? ` · ${monster.flavor}` : ''}</div>
+        <div class="small muted">{zone?.name}</div>
       </div>
-      <button onclick={onclose} aria-label="Close">✕</button>
     </div>
+  {/snippet}
+    {#if monster.flavor}<p class="small muted flav">{monster.flavor}</p>{/if}
     <div class="stats">
       <div>HP<b>{monster.hp.toLocaleString()}{#if vinfo} <span class="sp" title="Each one you meet has a little more or less">{spread(vinfo.hp_spread)}</span>{/if}{#if p2} <span class="p2hp" title="Second bar">+ {Math.round(monster.hp * (p2.hp ?? 1)).toLocaleString()}</span>{/if}</b></div>
       <div>Attack<b>{monster.atk.toLocaleString()}{#if vinfo} <span class="sp" title="Each one you meet hits a little harder or softer">{spread(vinfo.dmg_spread)}</span>{/if}</b></div>
@@ -255,18 +260,9 @@
         {/if}
       </tbody>
     </table>
-    {#if onfight || onauto}
-      <div class="row">
-        {#if onfight}<button class="primary grow" onclick={onfight}>⚔ {monster.kind === 'boss' ? 'Challenge' : 'Fight'}</button>{/if}
-        {#if onauto}<button class="grow" onclick={onauto}>⟳ Auto-Battle</button>{/if}
-      </div>
-    {/if}
-  </div>
-</div>
+</Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 30; padding: 1rem; }
-  .modal { width: min(640px, 100%); min-width: 0; max-height: 90dvh; overflow-y: auto; overflow-x: hidden; }
   .head { display: flex; gap: 0.7rem; align-items: center; }
   .limit { margin: 0; }
   .drop { cursor: pointer; }
@@ -275,7 +271,9 @@
   .dn:hover { color: var(--accent); }
   .caret { font-size: max(0.7rem, var(--fs-min)); }
   .det td { padding: 0.4rem 0.2rem 0.8rem; border-bottom: 1px solid var(--line); }
-  .head h2 { margin: 0; }
+  .head h2 { margin: 0; color: var(--accent); }
+  .head { padding: 0.3rem 0; }
+  .flav { margin: 0; font-style: italic; }
   .lv { font-size: 0.9rem; font-weight: 400; }
   .av.pic { width: 96px; height: 96px; overflow: hidden; padding: 0; }
   .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -328,8 +326,6 @@
   /* v0.22.12: on a phone the table must fit the window: names and "every win" wrap, less padding. */
   td:first-child { overflow-wrap: anywhere; }
   @media (max-width: 500px) {
-    .backdrop { padding: 0.5rem; }
-    .modal { padding: 0.75rem; }
     table { font-size: 0.85rem; }
     td, th { padding: 5px 4px; }
     .pay .n { white-space: normal; }

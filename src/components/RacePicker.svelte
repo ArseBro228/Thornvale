@@ -60,8 +60,8 @@
           <button class="race" class:on={pick === r.id} onclick={() => (pick = r.id)} aria-pressed={pick === r.id}>
             <strong>{trData(r.name)}</strong>
             <span class="small">{trData(r.blurb)}</span>
-            <span class="small good">＋ {trData(r.bonus)}</span>
-            <span class="small bad">－ {trData(r.drawback)}</span>
+            <span class="small good">{trData(r.bonus)}</span>
+            <span class="small bad">{trData(r.drawback)}</span>
           </button>
         {/each}
       </div>

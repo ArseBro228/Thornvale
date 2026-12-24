@@ -27,6 +27,11 @@
     void sc;
     step = 0;
   });
+  // v0.40.9: on a phone the window is lower than the whole prologue: the new part comes into view, and the buttons stay at the foot.
+  let box = $state<HTMLDivElement | null>(null);
+  $effect(() => {
+    if (step > 0) box?.querySelector('.fresh')?.scrollIntoView({ block: 'nearest' });
+  });
   function next() {
     if (step < parts.length - 1) step++;
     else story.scene = null;
@@ -35,7 +40,7 @@
 
 {#if sc}
   <div class="backdrop" role="presentation" onclick={next}>
-    <div class="panel stack scene" role="dialog" aria-label={sc.title} tabindex="-1" {@attach holdFocus}
+    <div class="panel stack scene" role="dialog" aria-label={sc.title} tabindex="-1" bind:this={box} {@attach holdFocus}
       onclick={(e) => { e.stopPropagation(); next(); }} onkeydown={(e) => { if (e.key === 'Escape') story.scene = null; else if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); next(); } }}>
       {#if who}<p class="muted small who">📜 {who}</p>{/if}
       <h2>{sc.title}</h2>
@@ -54,7 +59,7 @@
   .scene h2 { margin: 0; }
   .who { margin: 0; letter-spacing: 0.04em; }
   .scene p { margin: 0.2rem 0; line-height: 1.5; }
-  .fresh { animation: fade 0.5s ease; }
-  .row.end { display: flex; justify-content: flex-end; gap: 0.6rem; align-items: center; }
+  .fresh { animation: fade 0.5s ease; scroll-margin-bottom: 5rem; }
+  .row.end { display: flex; justify-content: flex-end; gap: 0.6rem; align-items: center; position: sticky; bottom: -1rem; margin-bottom: -1rem; padding: 0.6rem 0 1rem; background: var(--panel); }
   @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 </style>

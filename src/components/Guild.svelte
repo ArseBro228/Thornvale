@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import LoadLine from './LoadLine.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import ScreenHead from './ScreenHead.svelte';
   import Info from './Info.svelte';
   import { confirm, prompt } from '../lib/ask.svelte';
-  import { dateLocale, __t } from '../lib/i18n/index.svelte';
+  import { dateLocale, plural, __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { lookAt } from '../lib/herolook.svelte';
@@ -31,6 +32,8 @@
   } from '../lib/guild.svelte';
   import { className, type ClassId } from '../lib/types';
   import { countdown, phase, siege } from '../lib/siege.svelte';
+  import { nearestSpot } from '../lib/nextstep.svelte';
+  import { answerGuild } from '../lib/social.svelte';
   import { donate, settle, storeDonate, storeGive, typeOf } from '../lib/settlement.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import GuildOrders from './GuildOrders.svelte';
@@ -82,7 +85,7 @@
   const otherSide = $derived(g && !g.independent && g.side ? (mine?.members ?? []).filter((m) => m.side !== g.side).length : 0);
   const rejoinLeft = $derived(mine?.rejoin_at ? Math.max(0, Math.ceil((new Date(mine.rejoin_at).getTime() - serverNow()) / 86400e3)) : 0);
   const mySideKind = $derived(sideOf(c.side)?.kind);
-  const hall = $derived(city.spots.find((s) => s.kind === 'guild'));
+  const hall = $derived(nearestSpot((s) => s.kind === 'guild'));   // v0.40.6: here, or else the nearest by road
   const hallHere = $derived(city.spots.find((s) => s.kind === 'guild' && s.city === c.location));
   const atHall = $derived(!!hallHere && c.city_spot === hallHere.id && !c.action);
   const hallCity = $derived(game.zones.find((z) => z.id === hall?.city)?.name ?? 'Hearthmoor');
@@ -110,7 +113,7 @@
   async function doFound(e: SubmitEvent) {
     e.preventDefault();
     if (!mine) return;
-    if (!await confirm(`Found ${fname.trim()} [${ftag.trim().toUpperCase()}] for ${mine.found_cost} gold?`)) return;
+    if (!await confirm(`Found ${fname.trim()} [${ftag.trim().toUpperCase()}] for ${num(mine.found_cost)} gold?`)) return;
     if (await foundGuild(fname.trim(), ftag.trim(), fmotto.trim())) {
       fname = ftag = fmotto = '';
       showFound = false;
@@ -155,6 +158,9 @@
   /** The member whose rank buttons are open. */
   let manage = $state<string | null>(null);
 </script>
+
+<!-- v0.40.6: a land's name opens it on the map, where it is built up. -->
+{#snippet landList()}<span>Lands held:</span> {#each mine?.lands ?? [] as l, i (l.id)}{#if i}, {/if}<button class="link small" style="padding: 0" onclick={() => { game.mapLand = l.id; game.mapOpen = true; game.wantTab = 'adventure'; }}>{l.name}</button>{/each}.{/snippet}
 
 <div class="stack">
   {#if !embedded && !g}<ScreenHead title="Guild" art="scene-guild" />{/if}
@@ -230,7 +236,8 @@
           {#if myRes.length}
             <div class="row small">
               <span class="muted">Give from your bag:</span>
-              <select bind:value={donRes}>
+              <select bind:value={donRes} aria-label="Give from your bag:">
+                <option value="" disabled>Pick a material…</option>
                 {#each myRes as [id, n] (id)}<option value={id}>{game.resources[id]?.name ?? id} ({n})</option>{/each}
               </select>
               <input type="number" min="1" bind:value={donQty} style="width:5rem" />
@@ -251,7 +258,7 @@
         <div class="panel stack">
           <h3>♛ Kingdoms</h3>
           {#if mine.lands?.length}
-            <p>Lands held: {mine.lands.map((l) => l.name).join(', ')}.</p>
+            <p>{@render landList()}</p>
             <p>Eight lands joined by roads and a Royal charter (a Guild Hall upgrade) can become a kingdom of your own.</p>
           {:else}
             <p>Your guild holds no land yet. Take one in a siege: eight lands joined by roads can become a kingdom of your own.</p>
@@ -291,7 +298,7 @@
         {/if}
         <p class="small">
           {#if mine.lands?.length}
-            Lands held: {mine.lands.map((l) => l.name).join(', ')}.
+            {@render landList()}
           {:else}
             Your guild holds no land yet. Officers can declare a siege on a land from the World map.
           {/if}
@@ -387,8 +394,22 @@
     {/if}
   {:else}
     <!-- ======================= No guild ======================= -->
+    {#if mine.invites?.length}
+      <div class="panel stack">
+        <h3>You are invited</h3>
+        {#each mine.invites as i (i.guild_id)}
+          <div class="item">
+            <div class="grow"><span class="tag" style="background:{i.color}">{i.tag}</span> <strong>{i.name}</strong>
+              <div class="small muted">{plural(i.members, 'member', 'members')} · from {i.by}{i.motto ? ` · “${i.motto}”` : ''}</div></div>
+            <button class="primary" disabled={game.busy} onclick={() => answerGuild(i, true)}>Join</button>
+            <button disabled={game.busy} onclick={() => answerGuild(i, false)}>No thanks</button>
+          </div>
+        {/each}
+        <p class="small muted">An invite stands for a day. You can answer it from anywhere.</p>
+      </div>
+    {/if}
     <div class="panel stack">
-      <h2>Guilds<Info>Guilds are companies of adventurers. Members share a guild chat and a storehouse, besiege the lands of the valley, hold them, and raise farms, mines, castles and whole cities in them. An officer who meets you can also invite you from <em>Heroes here</em> on the Adventure tab.</Info></h2>
+      <h2>Guilds<Info>Guilds are companies of adventurers. Members share a guild chat and a storehouse, besiege the lands of the valley, hold them, and raise farms, mines, castles and whole cities in them. An officer who stands where you stand can also invite you: the invite comes to this page, and you can answer it from anywhere.</Info></h2>
       {#if atHall}
         <p class="small good">You are at the {hallHere?.name ?? 'Guild hall'}. Odile Varn has the rolls open.</p>
       {:else}
@@ -418,14 +439,14 @@
             <p class="small en-note">Names must be written in English (Latin letters A-Z).</p>
             <p class="muted small">Costs {mine.found_cost} gold and needs level {mine.found_level}. You become its leader.</p>
             <div class="row">
-              <button class="primary" type="submit" disabled={game.busy || !canFound}>Found for {mine.found_cost}g</button>
+              <button class="primary" type="submit" disabled={game.busy || !canFound}>Found for {num(mine.found_cost)}g</button>
               <button type="button" onclick={() => (showFound = false)}>Cancel</button>
             </div>
             {#if c.level < mine.found_level}<p class="bad small">You need level {mine.found_level}.</p>
-            {:else if c.gold < mine.found_cost}<p class="bad small">You need {mine.found_cost} gold.</p>{/if}
+            {:else if c.gold < mine.found_cost}<p class="bad small">You need {num(mine.found_cost)} gold.</p>{/if}
           </form>
         {:else}
-          <div class="row"><button class="primary" onclick={() => (showFound = true)}>Found a guild ({mine.found_cost}g)</button></div>
+          <div class="row"><button class="primary" onclick={() => (showFound = true)}>Found a guild ({num(mine.found_cost)}g)</button></div>
         {/if}
       {/if}
     </div>

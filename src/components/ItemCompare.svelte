@@ -3,6 +3,7 @@
   // stat by stat, with what you wear in that slot.
   import { __t } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
+  import { against as weaker, wornOf } from '../lib/gearslots';
   import { itemNums, numRows, numText } from '../lib/itemnums';
   import { PROF_LABEL, SLOT_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
@@ -24,7 +25,6 @@
       out.push({ label: `${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`, ok: profLevel(me.profs?.[t.prof]) >= (t.prof_level ?? 0) });
     return out;
   });
-  const canWear = $derived(reqs.every((r) => r.ok));
 
   /** What you wear in the place this item would go (both rings, both hands...). */
   const worn = $derived.by(() => {
@@ -34,7 +34,7 @@
     return same;
   });
   let against = $state<number | null>(null);
-  const vs = $derived(worn.find((w) => w.id === against) ?? worn[0] ?? null);
+  const vs = $derived(worn.find((w) => w.id === against) ?? weaker(wornOf(me.inventory), e)?.on ?? worn[0] ?? null);
   const a = $derived(itemNums(e));
   const b = $derived(vs ? itemNums(vs) : {});
   const rows = $derived(numRows(a, b));
@@ -44,7 +44,6 @@
   <div class="reqs small">
     <span class="muted">Needs</span>
     {#each reqs as r (r.label)}<span class="req" class:ok={r.ok} class:no={!r.ok}>{r.ok ? '✓' : '✗'} {r.label}</span>{/each}
-    {#if !canWear}<span class="bad">· you can't wear it yet</span>{/if}
   </div>
 {:else}
   <div class="reqs small"><span class="good">✓ No requirements</span></div>

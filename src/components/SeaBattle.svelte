@@ -129,7 +129,7 @@
   const place = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.name ?? '';
   const goods = $derived(Object.entries(b?.loot.res ?? {}));
   function put() { if (over) closeSea(); else { seaWin.hidden = true; game.wantTab = 'adventure'; } }
-  function keys(e: KeyboardEvent) { if (e.key === 'Escape' && !(e.target as HTMLElement).matches(':popover-open')) { e.stopPropagation(); put(); } }
+  function keys(e: KeyboardEvent) { if (e.key === 'Escape' && !(e.target as HTMLElement).closest('.info-c')) { e.stopPropagation(); put(); } }
   let win = $state<HTMLDivElement>();
   $effect(() => { if (show && win && !win.contains(document.activeElement)) win.focus(); });
 </script>
@@ -276,7 +276,7 @@
   .os button { display: grid; align-content: center; justify-items: center; gap: 0.1rem; min-height: 3.3rem; padding: 0.25rem 0.2rem; line-height: 1.15; white-space: normal; text-align: center; hyphens: auto; }
   .os .o { font-weight: 600; font-size: max(0.86rem, var(--fs-min)); }
   .os .e { font-size: max(0.74rem, var(--fs-min)); color: var(--muted); }
-  .os button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--panel)); }
+  .os button.on { border-color: var(--accent); background: var(--chosen); }
   .os button.on .e { color: inherit; }
   .os button.on:disabled { opacity: 0.85; }
   .noguns { padding: 0.6rem 0; }

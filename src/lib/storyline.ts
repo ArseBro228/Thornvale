@@ -32,8 +32,9 @@ export const STORY: Record<string, StoryMeta> = trObj({
   story_market: { chapter: 2, main: true, learn: 'Selling', icon: '🪙', tip: 'The Junk Dealer is in the Shops district of Hearthmoor.' },
   story_shop: { chapter: 2, main: true, learn: 'Shops', icon: '🛒', tip: 'Any shop in the Shops district.' },
   story_mill: { chapter: 2, main: true, learn: 'Hunting lands', icon: '🗺', tip: 'Millbrook is a land of its own on the isle: walk there on the map.' },
+  // v0.40.9: a part of the story, right after the five wins that unlock it.
+  story_auto: { chapter: 2, main: true, learn: 'Auto-Battle', icon: '⟳', tip: 'Pell Rooke keeps the Bounty board in the Central Square.' },
   story_teller: { chapter: 2, main: true, learn: 'Levels', icon: '⭐', tip: 'Every win and every quest gives experience.' },
-  story_auto: { chapter: 2, main: false, learn: 'Auto-Battle', icon: '⟳', tip: 'Pell Rooke keeps the Bounty board in the Central Square.' },
   story_points: { chapter: 2, main: false, learn: 'Attributes', icon: '💪', tip: 'Tobin Ashgrove sits by the City gate.' },
   story_salvage: { chapter: 2, main: false, learn: 'Dismantling', icon: '♻', tip: 'Dunmar works at the Enhancement Center.' },
   story_skill: { chapter: 2, main: false, learn: 'Skill tree', icon: '✦', tip: 'Marshal Hedda Strand trains Wardens in the Class Masters district.' },

@@ -48,7 +48,7 @@
 {#if here && list.length}
   <div class="panel stack orders">
     <div class="spread">
-      <h3>📜 Orders of the town{#if !open && ready} <span class="good small">{ready} ready</span>{/if}<Info label="Orders of the town">
+      <h3>📜 Orders of the town{#if !open && ready}<span class="good small rdy">{ready} ready</span>{/if}<Info label="Orders of the town">
         <p>The craftsmen of every city ask you for pieces you know how to make, and pay well above what the Junk Dealer gives. An order waits until the end of the next day. A filled one is replaced the day after.</p>
         <p>The pieces must be made by hand, by you or by another player. Only your own work teaches you the craft. Worn, locked, upgraded, enchanted, socketed and spoiled pieces are never taken, and the plainest one goes first.</p>
         <p>You can fill {here.limit} orders a day in all cities together. The better they know you, the more they pay (10% with every rank) and the more they take in a day (one more with every rank). From the rank "Known" on they also ask for special work.</p></Info></h3>
@@ -77,6 +77,7 @@
 
 <style>
   h3, .hint { margin: 0; }
+  .rdy { margin-left: 0.6rem; letter-spacing: 0; text-transform: none; }
   .rank { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
   .bar { flex: 1 1 6rem; max-width: 16rem; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--accent); }

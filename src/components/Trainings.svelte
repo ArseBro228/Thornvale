@@ -62,7 +62,7 @@
             {#if r >= t.max_rank}
               <span class="small good">Mastered</span>
             {:else}
-              <button class="primary" disabled={game.busy || !!why} onclick={() => void act('train', { p_id: t.id })}>
+              <button disabled={game.busy || !!why} onclick={() => void act('train', { p_id: t.id })}>
                 Train · {trainingCost(t.cost, r + 1).toLocaleString()}g
               </button>
               <span class="small" class:bad={!!why} class:muted={!why}>{why ?? (kind === 'class' ? `level ${need(t)}` : `${PROF_LABEL[master] ?? master} ${need(t)}`)}</span>

@@ -102,8 +102,24 @@
    "guild_request"
   ],
   [
+   "{0} (lv {1}) beat you and you drop {2} gold. You lie where you fell until the fight is over, then you wake at the hearth of {3}.",
+   "hero_beaten"
+  ],
+  [
    "{0} (lv {1}) beat you. You crawl back to safety and drop {2} gold.",
-   "battle_conclude"
+   "hero_beaten"
+  ],
+  [
+   "{0} (lv {1}) beat you. You drop {2} gold and wake at the hearth of {3}.",
+   "hero_beaten"
+  ],
+  [
+   "{0} (lv {1}) beat you. You lie where you fell until the fight is over, then you wake at the hearth of {2}.",
+   "hero_beaten"
+  ],
+  [
+   "{0} (lv {1}) beat you. You wake at the hearth of {2}.",
+   "hero_beaten"
   ],
   [
    "{0} [{1}] and {2} [{3}] are allies now, in the {4}, until {5}.",
@@ -125,11 +141,6 @@
   [
    "{0} [{1}] broke away from {2} and is now independent.",
    "guild_declare_independence",
-   "chat"
-  ],
-  [
-   "{0} [{1}] called off its siege of {2}.",
-   "siege_cancel",
    "chat"
   ],
   [
@@ -162,6 +173,11 @@
   ],
   [
    "{0} [{1}] has declared a siege on {2}, held by {3}. The battle begins in {4} minutes.",
+   "siege_declare",
+   "chat"
+  ],
+  [
+   "{0} [{1}] has declared a siege on {2}, held by {3}. The walls must fall within {4} minutes.",
    "siege_declare",
    "chat"
   ],
@@ -313,6 +329,10 @@
    "pvp_use_skill_v0351"
   ],
   [
+   "{0} and {1} stake {2} gold each. The others fight for honour.",
+   "pvp_accept"
+  ],
+  [
    "{0} answers for {1}: {2}! {3}",
    "pvp_answer"
   ],
@@ -429,11 +449,15 @@
    "pvp_challenge"
   ],
   [
+   "{0} challenges you to a fight! {1} and you stake {2} gold each, the others fight for honour. Answer under \"Heroes here\" within 3 minutes.",
+   "pvp_challenge"
+  ],
+  [
    "{0} challenges you to a fight! Answer under \"Heroes here\" within 3 minutes.",
    "pvp_challenge"
   ],
   [
-   "{0} challenges your party to a fight for {1} gold each! Answer under \"Heroes here\" within 3 minutes.",
+   "{0} challenges your party to a fight! {1} and you stake {2} gold each, the others fight for honour. Answer under \"Heroes here\" within 3 minutes.",
    "pvp_challenge"
   ],
   [
@@ -475,6 +499,10 @@
   [
    "{0} crown soldiers stand with the defenders.",
    "siege_battle"
+  ],
+  [
+   "{0} declared a siege on {1}. Break its walls within {2} minutes, or the siege is lost: go there and strike.",
+   "siege_declare"
   ],
   [
    "{0} declared a siege on {1}. The battle for the land begins in {2} minutes: strike the walls until then.",
@@ -711,7 +739,7 @@
    "city_add_facility"
   ],
   [
-   "{0} invites you to join {1}. Answer under \"Heroes here\" on the Adventure tab.",
+   "{0} invites you to join {1}. Answer on the Guild page, within a day.",
    "guild_invite"
   ],
   [
@@ -1639,6 +1667,10 @@
    "ship_fetch"
   ],
   [
+   "A pilot takes you aboard for the long way home, to {0}, for {1} gold.",
+   "sea_rescue"
+  ],
+  [
    "A player kingdom",
    "kingdom_crown"
   ],
@@ -2127,6 +2159,10 @@
   [
    "fish and ingredients",
    "charter_mats_label"
+  ],
+  [
+   "Fishermen take {0} in tow and bring her to {1}. {2} of the cargo are gone.",
+   "ship_towed"
   ],
   [
    "Flesh Golem",
@@ -3061,6 +3097,10 @@
    "ship_ashore"
   ],
   [
+   "The boat turns back, and you get your {0} gold again.",
+   "cancel_travel"
+  ],
+  [
    "The body of {0} falls. {1} does not.",
    "ghost_fall_p"
   ],
@@ -3232,7 +3272,7 @@
   ],
   [
    "The garrison held.",
-   "siege_tick"
+   "siege_settle"
   ],
   [
    "The Great Work takes the whole sentence with it: {0} Words.",
@@ -3381,6 +3421,14 @@
    "summon_shape"
   ],
   [
+   "The post in {0} is closed. What waited there for you now waits in {1}.",
+   "mail_post_gone"
+  ],
+  [
+   "The pot of {0} gold goes to {1}.",
+   "pvp_finish_v0204"
+  ],
+  [
    "The pot of {0} gold is theirs.",
    "pvp_finish_v0204"
   ],
@@ -3437,10 +3485,6 @@
    "The siege of {0} was called off by the keepers of Thornvale.",
    "admin_siege_cancel",
    "chat"
-  ],
-  [
-   "The siege of {0} was called off.",
-   "siege_cancel"
   ],
   [
    "The small golden fish looks at the water, then at you. \"Salt,\" it says. \"It has to be salt.\" It climbs back into the bag.",
@@ -3818,6 +3862,10 @@
    "road_plunder"
   ],
   [
+   "While you slept, a pilot brought {0} and you to {1}.",
+   "ship_fetch"
+  ],
+  [
    "While you were away the dark beyond the hearth-light took the last of your strength. Lamp-wardens found you and carried you to the hearth of {0}.",
    "gloom_fall"
   ],
@@ -4137,6 +4185,10 @@
   [
    "You founded the guild {0} [{1}] for {2} gold.",
    "guild_found"
+  ],
+  [
+   "You gather {0} {1} from {2}.",
+   "battle_material_drop"
   ],
   [
    "You gather {0} {1} from the {2}.",
@@ -4515,6 +4567,10 @@
    "sea_finish"
   ],
   [
+   "You take {0} from {1}.",
+   "monster_food"
+  ],
+  [
    "You take {0} from the {1}.",
    "monster_food"
   ],
@@ -4721,6 +4777,14 @@
   [
    "Your Resource Bag is full. You stop gathering.",
    "gather_summary"
+  ],
+  [
+   "Your route ends at {0}: the way on to {1} costs {2} gold, and you do not have that much.",
+   "route_next"
+  ],
+  [
+   "Your route ends at {0}: the way on to {1} is closed to you for now.",
+   "route_next"
   ],
   [
    "Your route: {0}.",

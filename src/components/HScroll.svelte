@@ -15,7 +15,7 @@
   function showChosen() {
     const t = el?.querySelector<HTMLElement>('[aria-selected="true"], [aria-pressed="true"]');
     if (!el || !t) return;
-    const a = t.offsetLeft - 28, b = t.offsetLeft + t.offsetWidth + 28;
+    const a = t.offsetLeft - 44, b = t.offsetLeft + t.offsetWidth + 44;   // the arrow is 30 wide, with a rim
     if (a < el.scrollLeft) el.scrollLeft = Math.max(0, a);
     else if (b > el.scrollLeft + el.clientWidth) el.scrollLeft = b - el.clientWidth;
   }

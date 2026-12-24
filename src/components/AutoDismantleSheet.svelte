@@ -201,7 +201,7 @@
           <label class="row-opt"><input type="checkbox" checked={c.keep.enchanted ?? true} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.enchanted = e.currentTarget.checked))} />
             <span><strong>Enchanted items</strong></span></label>
           <label class="row-opt"><input type="checkbox" checked={c.keep.better ?? false} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.better = e.currentTarget.checked))} />
-            <span><strong>Possible upgrades</strong> <span class="muted small">gear you can wear now that beats what you wear (or fills an empty slot); weapons only of the kind you fight with; only the best copy</span></span></label>
+            <span><strong>Possible upgrades</strong> <span class="muted small">gear you can wear now that is better than what you wear, or may be: when in doubt it stays (also what fills an empty slot); weapons only of the kind you fight with; only the best copy</span></span></label>
           <label class="row-opt"><input type="checkbox" checked={c.keep.spikes ?? false} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.spikes = e.currentTarget.checked))} />
             <span><strong>Shields with Spikes</strong></span></label>
           <label class="row-opt sel-opt"><span><strong>Rarity</strong></span>
@@ -216,7 +216,7 @@
             </select></label>
           <div class="row-opt col"><span><strong>Items with any of these bonuses</strong></span>
             <div class="chips">
-              {#each kept as k (k)}<button class="chip sel" onclick={() => edit((n) => (n.keep.bonus_keys = kept.filter((x) => x !== k)))} aria-label="Stop keeping {BONUS_INFO[k as BonusKey]?.label ?? k}">{BONUS_INFO[k as BonusKey]?.label ?? k} ✕</button>{/each}
+              {#each kept as k (k)}<button class="chip on" onclick={() => edit((n) => (n.keep.bonus_keys = kept.filter((x) => x !== k)))} aria-label="Stop keeping {BONUS_INFO[k as BonusKey]?.label ?? k}">{BONUS_INFO[k as BonusKey]?.label ?? k} ✕</button>{/each}
               <select aria-label="Add a bonus to keep" value="" onchange={(e) => { const k = e.currentTarget.value; e.currentTarget.value = ''; if (k) void edit((n) => (n.keep.bonus_keys = [...kept, k])); }}>
                 <option value="">+ Add a bonus…</option>
                 {#each GROUPS as g (g)}
@@ -286,17 +286,15 @@
   .ladder button:first-child { border-left: 0; color: var(--muted); }
   .ladder button.inc { background: color-mix(in srgb, currentColor 16%, var(--panel-2)); }
   .ladder button.sel { box-shadow: inset 0 -3px 0 currentColor; font-weight: 700; }
-  .ladder button:first-child.sel { background: color-mix(in srgb, var(--accent) 14%, var(--panel-2)); color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
+  .ladder button:first-child.sel { background: var(--chosen); color: var(--text); box-shadow: inset 0 -3px 0 var(--accent); }
   .row-opt { display: flex; gap: 0.6rem; align-items: flex-start; min-height: 40px; padding: 0.25rem 0; cursor: pointer; }
-  .row-opt input[type='checkbox'] { flex: none; width: 22px; height: 22px; margin: 0.1rem 0 0; accent-color: var(--accent); }
+  .row-opt input[type='checkbox'] { flex: none; width: 22px; height: 22px; margin: 0.1rem 0 0; }
   .row-opt.sel-opt { align-items: center; justify-content: space-between; }
   .row-opt.col { flex-direction: column; gap: 0.4rem; cursor: default; }
   .row-opt .muted.small { display: block; }
   .warnsel { border-color: var(--bad); color: var(--bad); }
   .warnc { color: var(--accent); }
   .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-  .chip { min-height: 36px; padding: 0 0.8rem; border-radius: 999px; font-size: 0.85rem; }
-  .chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
   .custom { padding: 0.7rem 0.8rem; border: 1px dashed var(--line); border-radius: 10px; }
   .custom p { margin: 0; }
   .rule { display: flex; align-items: center; gap: 0.6rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 0.6rem; }

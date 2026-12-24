@@ -45,7 +45,7 @@
   .scope { display: flex; flex-direction: column; gap: 0.3rem; }
   .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
   .opt { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.4rem 0.3rem; min-height: 56px; border-radius: 8px; }
-  .opt.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
+  .opt.on { border-color: var(--accent); color: var(--accent); background: var(--chosen); }
   .opt:disabled { opacity: 0.45; }
   .ic { font-size: 1.05rem; line-height: 1; }
   .nm { font-size: 0.85rem; }

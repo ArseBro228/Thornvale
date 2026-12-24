@@ -46,7 +46,7 @@
     </div>
     <div class="tabs" role="tablist" aria-label="Разделы руководства">
       {#each TABS as t (t.id)}
-        <button role="tab" aria-selected={tab === t.id} class:on={tab === t.id} onclick={() => pick(t.id)}>
+        <button class="chip" role="tab" aria-selected={tab === t.id} class:on={tab === t.id} onclick={() => pick(t.id)}>
           <span aria-hidden="true">{t.icon}</span> {t.label}
         </button>
       {/each}
@@ -453,8 +453,6 @@
   .head { position: sticky; top: -1rem; background: var(--panel); padding-top: 0.25rem; }
   .head button { min-height: 34px; padding: 0 0.7rem; }
   .tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 0.25rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
-  .tabs button { min-height: 32px; padding: 0 0.6rem; font-size: 0.88rem; border-radius: 999px; }
-  .tabs button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
   section.off { display: none; }
   section { margin: 1rem 0; }
   ul { padding-left: 1.2rem; margin: 0.3rem 0; }

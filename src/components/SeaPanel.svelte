@@ -12,7 +12,7 @@
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { voyage } from '../lib/ships';
   import {
-    atSea, callRescue, chart, chartShip, dockShip, goAshore, haltShip, loadShips, myShip, portsAt, SEA_KIND, SIGHT, sailing, sailShip, salvageWreck, setMood, ships, waterName, waterOf, wayTo, willAttack, windTo, type Leviathan, type Seen, type Ship,
+    atSea, callRescue, chart, chartShip, dockShip, goAshore, haltShip, loadShips, myShip, portsAt, SEA_KIND, SIGHT, sailing, sailShip, salvageWreck, setMood, ships, towShip, waterName, waterOf, wayTo, willAttack, windTo, type Leviathan, type Seen, type Ship,
   } from '../lib/ships.svelte';
   import { attackSea, chance, robShip, seaWin } from '../lib/seabattle.svelte';
   import { loadSails, ROB_NO, robWarning, sails, watchSails, type Sail } from '../lib/sails.svelte';
@@ -86,8 +86,9 @@
     await robShip(s.id);
     void loadSails();
   }
-  async function rescue() {
-    if (st?.stranded && (await confirm(__t('A fishing boat takes you to {0}. It takes 45 minutes and costs {1} gold.', [place(st.stranded.city), st.stranded.gold.toLocaleString()])))) void callRescue();
+  // v0.40.5: a hull that no longer sails is towed from where it lies.
+  async function tow(s: Ship) {
+    if (s.tow && (await confirm(__t('Fishermen tow {0} to {1}. As after a lost battle, about {2}% of the cargo and all rations are gone. Everybody aboard comes along.', [s.name, place(s.tow.city), Math.round(100 * s.tow.part)])))) void towShip(s.id);
   }
   // ---- the Leviathan (v0.38.8) ----
   const lev = $derived(st?.leviathan ?? null), levHere = $derived(!!lev && water?.id === lev.water);
@@ -120,7 +121,7 @@
   <p class="muted small">The lookout climbs the mast…</p>
 {:else if !ship}
   <p class="small">You are at sea without a ship, in a boat that is mostly holes.</p>
-  {#if st.stranded}<div class="row"><button class="primary" disabled={game.busy || !!c.action} onclick={rescue}>🔥 Wave for a fishing boat</button></div>{/if}
+  {#if st.stranded}<div class="row"><button class="primary" disabled={game.busy || !!c.action} onclick={() => void callRescue()}>🔥 Wave for a fishing boat</button></div>{/if}
 {:else}
   <ShipHead {ship} {now} width={116}>
     <div class="small nums"><span class:bad={ship.sailors < ship.spec.sailors / 2}>{ship.sailors}/{ship.spec.sailors} sailors</span> · <span class:bad={ship.sailors > 0 && ship.rations < ship.sailors}>{ship.rations.toLocaleString()} rations</span>{#if ship.hungry}{' '}<span class="bad">· the crew is hungry</span>{/if}</div>
@@ -190,7 +191,12 @@
     </div>
   {/if}
 
-  {#if steer}
+  {#if steer && ship.tow}
+    <div class="box stack">
+      <p class="small"><strong class="bad">The hull would not survive another water.</strong> Without a shipyard nobody can repair it out here, but fishermen can tow the ship to {place(ship.tow.city)}.</p>
+      <div class="row"><button class="primary" disabled={game.busy || !!c.action} onclick={() => void tow(ship)}>⚓ Call for a tow</button></div>
+    </div>
+  {:else if steer}
     <div class="box stack" bind:this={planBox}>
       <div class="spread"><strong>Where to?</strong>
         <select value={chart.dock ?? ''} onchange={(e) => choosePort(e.currentTarget.value)} aria-label="A port"><option value="">To a port…</option>{#each allPorts as p (p.city)}<option value={p.city}>{p.name} ({p.land})</option>{/each}</select></div>
@@ -219,7 +225,8 @@
       {#if ship.state === 'docked'}<p class="small muted">Setting sail takes everybody along who waits aboard{#if ship.aboard.length}: {ship.aboard.map((a) => a.name).join(', ')}{/if}.</p>{/if}
     </div>
   {:else if anchored && !ship.mine}
-    <p class="small muted">{ship.owner} is the captain and chooses the way. You can fish, or go ashore.</p>
+    <p class="small muted">{ship.owner} is the captain and chooses the way. {#if shores.length}You can fish, or go ashore.{:else}You can fish while you wait.{/if}</p>
+    {#if st.stranded}<div class="row"><button disabled={game.busy || !!c.action} onclick={() => void callRescue()}>🔥 Wave for a fishing boat</button><span class="small muted">It takes you to {place(st.stranded.city)}.</span></div>{/if}
   {/if}
 
   {#if near.length || abroad.length}

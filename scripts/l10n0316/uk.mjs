@@ -1,0 +1,73 @@
+// Ukrainian of v0.40.9 (0316): [English, Ukrainian].
+export const UI = [
+  ["Good for a first hero", "Добре для першого героя"],
+  ["One for each way to fight, and none has a rule of its own to learn first.", "По одному на кожен спосіб бою, і жоден не має власного правила, яке треба спершу вивчити."],
+  ["More unusual", "Незвичніші"],
+  ["Most fight by a rule of their own. You can take any of them right now too.", "Більшість б'ється за власним правилом. Будь-який із них теж можна взяти просто зараз."],
+  ["Close up: takes the most blows and hits back.", "Зблизька: витримує найбільше ударів і дає здачі."],
+  ["From afar: shoots before the monster arrives. Needs arrows.", "Здалеку: стріляє, перш ніж ворог підійде. Потрібні стріли."],
+  ["With magic: strikes the hardest, but breaks easily.", "Магією: б'є найсильніше, але сам тендітний."],
+  ["With light: fights and heals, alone or for a party.", "Світлом: б'ється й лікує, сам або в загоні."],
+  ["All right", "Гаразд"],
+  ["You lost no gold, but you need to rest.", "Золота ви не втратили, але вам треба перепочити."],
+  ["<strong>The story of your banner.</strong> The steward has eleven more quests, one for almost every second level from 10 to 30: your subclass and your specialization, lands, dungeon guardians and bosses, a different story for each of the seven sides. A quest that leads into another land is handed in from your quest log, wherever you stand. Three of them pay with a <strong>gift of the crown</strong> made for your class: a ring around level 15, a necklace around 21 and an artifact at 30.",
+    "<strong>Історія вашого стягу.</strong> Намісник має ще одинадцять завдань, майже на кожен другий рівень від 10 до 30: підклас і спеціалізація, краї, вартові підземель і боси, своя історія для кожної із семи сторін. Завдання, що веде в інший край, здають із журналу завдань, хоч би де ви стояли. За три з них платять <strong>дарунком корони</strong>, зробленим для вашого класу: перстень близько 15 рівня, намисто близько 21 й артефакт на 30."],
+  ["<strong>Between lands</strong> you take a long road from the <strong>world map</strong> (tap the land and press Set out). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). On Hearthmoor Isle a newcomer walks the short roads in half the time: a minute and a half at most. It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.",
+    "<strong>Між краями</strong> ведуть довгі дороги з <strong>мапи світу</strong> (торкніться краю й натисніть «Вирушити»). Довга дорога забирає <strong>від 30 до 60 хвилин пішки</strong> і лише кілька хвилин на доброму коні (див. «Коні»). На острові Гартмур новачок долає короткі дороги вдвічі швидше: щонайбільше за півтори хвилини. Дорога приводить до першого місця краю, де на вас може хтось чекати. Оберіть будь-який відомий край, і ви підете найкоротшим відомим шляхом, однією довгою дорогою за іншою, або складіть маршрут із власними зупинками. Обмежень за рівнем немає: іти можна куди завгодно на власний ризик (⚠ позначає краї, набагато сильніші за вас). Повернути назад чи зупинитися в наступному краї можна будь-коли."],
+  ["On iPhone and iPad save your hero first, then log in from the new icon: it starts without the hero you play here.", "На iPhone та iPad спершу збережіть героя, а тоді увійдіть через нову іконку: вона відкривається без героя, яким ви граєте тут."],
+  ["You play as a guest, and Safari forgets a guest who stays away for a week: {0} would be gone. An email and a password keep your hero.", "Ви граєте як гість, а Safari забуває гостя, якого не було тиждень: ваш герой {0} зникне. Пошта й пароль збережуть його."],
+  ["On iPhone and iPad the icon on the home screen starts without the hero you play here. Save your hero first, then add the icon and log in from it.", "На iPhone та iPad іконка на початковому екрані відкривається без героя, яким ви граєте тут. Спершу збережіть героя, а тоді додайте іконку й увійдіть через неї."],
+  ["Open Thornvale from its new icon and log in there.", "Відкрийте Thornvale через нову іконку й увійдіть там."],
+  ["Auto-Battle is running.", "Автобій триває."],
+  ["Stop it", "Зупинити"],
+  ["Your hero fights on alone, also while you are away. Stop it whenever you like.", "Ваш герой б'ється далі сам, навіть коли вас немає. Зупинити можна будь-коли."],
+  ["{0} of {1} wins against {2}: then Auto-Battle fights it for you.", "Перемоги: {0} з {1}, ворог: {2}. Далі з ним за вас битиметься автобій."],
+  ["You are hurt ({0}% HP), and the dark lets no wound close here.", "Ви поранені ({0}% здоров'я), а в темряві тут рани не гояться."],
+  ["Use a bandage or go back to town.", "Накладіть бинт або поверніться до міста."],
+  ["Go back to town.", "Поверніться до міста."],
+  ["🩹 Use a bandage", "🩹 Накласти бинт"],
+  ["🏘 Back to {0}{1}", "🏘 Назад: {0}{1}"],
+  ["You are hurt ({0}% HP). Rest here, about {1}: wounds close by themselves.", "Ви поранені ({0}% здоров'я). Перепочиньте тут, приблизно {1}: рани гояться самі."],
+  ["Go anyway{0}", "Усе одно йти{0}"],
+  ["minute|minutes", "хвилину|хвилини|хвилин|хвилини"],
+  ["Done. You hand this one in from where you stand: a letter goes to the steward.", "Виконано. Це завдання можна здати просто звідси: до намісника піде лист."],
+  ["You hand this one in from where you stand: a letter goes to the steward.", "Це завдання можна здати просто звідси: до намісника піде лист."],
+  ["When it is done, you hand it in right here, wherever you stand.", "Коли його виконано, ви здаєте його просто тут, хоч би де стояли."],
+  ["Spend your points: {0} are left.", "Витратьте свої очки, лишилося: {0}."],
+  ["Put on what lies in your bag.", "Вдягніть те, що лежить у сумці."],
+  ["Use {0}: in a fight your skills have buttons of their own.", "Користуйтеся вмінням «{0}»: у бою вміння мають власні кнопки."],
+  ["Buy bandages: they heal you in the middle of a fight.", "Купіть бинти: вони лікують просто посеред бою."],
+  ["🩹 To the apothecary", "🩹 До аптекаря"],
+  ["Call for help in the fight when it goes badly.", "Кличте в бою на допомогу, коли справи кепські."],
+  ["{0} beat you last time. Before you try again:", "Минулого разу вас здолав ворог: {0}. Перш ніж пробувати знову:"],
+];
+export const CODE = [];
+
+const BY_THE_ROAD = ['Salthithe', 'Greyfell', 'Brightdune', 'Rowanring', 'Greyton', 'Rustpit'];
+const GATE = [["The Paupers' Field", 'Gallows Robber'], ["The Herdsmen's Wells", 'Water Thief'], ["The King's Orchard", 'Orchard Brigand'], ['The Slag Terraces', 'Scrap Robber'],
+  ['The Root Gardens', 'Moss Stag'], ['The Old Slipways', 'Drowned Shipwright'], ['The Winter Folds', 'Snow Lynx']];
+export const CONTENT = [
+  ...BY_THE_ROAD.map((n) => [`"You have outgrown the fields by the wall. ${n} is ours on the map and nobody's at night. Take food, take bandages, take the long road, and show them whose land it is." Win fights anywhere in that land. The road is long: read or talk on the way. When it is done, you hand it in from your quest log, wherever you stand.`,
+    `«Поля під мурами вам уже замалі. Край «{{${n}}}» наш на мапі, а вночі нічий. Беріть їжу, беріть бинти, вирушайте в довгу дорогу й покажіть їм, чия це земля». Перемагайте в боях будь-де в тому краю. Дорога довга: читайте або розмовляйте дорогою. Коли завдання виконано, здайте його з журналу завдань, хоч би де ви стояли.`]),
+  ...['Free City of Ashcross', 'Sunreach Dominion', 'Sylvarran Covenant'].map((n) => [`"Two things every soldier of the ${n} needs: the war board and the mailbox." Open the war board (Hero page, your side line) to see every front, and send a letter or a parcel from any post office so your friends know where you landed.`,
+    `«Кожному, хто служить під стягом «{{${n}}}», потрібні дві речі: воєнна дошка й поштова скринька». Відкрийте воєнну дошку (сторінка героя, рядок вашої сторони), щоб побачити всі фронти, і надішліть листа чи посилку з будь-якої пошти, щоб друзі знали, куди вас занесло.`]),
+  [`"The Watch needs more than another sword arm." In the Class Masters district, every trainer takes one kind of hero, and any of them will take you today. If you have not joined one yet, take a trainer's initiation and become one of them.`,
+    `«Варті потрібна не лише ще одна рука з мечем». У кварталі Майстрів класів кожен тренер бере свій тип героя, і будь-хто з них візьме вас уже сьогодні. Якщо ви ще не приєдналися до жодного, пройдіть посвячення в тренера й станьте одним із них.`],
+  ...GATE.flatMap(([place, foe]) => [
+    [`Bounty: ${place}`, `Винагорода: {{${place}}}`],
+    [`${place} can be seen from the city wall, and so can what lives there. The gate guard pays for fifteen of them, whichever you like.`, `«{{${place}}}»: це місце видно з міського муру, і видно, хто там живе. Варта біля брами платить за п'ятнадцятьох, байдуже яких.`],
+    [`Bounty: ${foe}`, `Винагорода: {{${foe}}}`],
+    [`At the gate they grumble about one kind more than any other: ${foe}. The guard pays for fifteen.`, `Біля брами на одного ворога нарікають більше, ніж на решту: {{${foe}}}. Варта платить за п'ятнадцятьох.`],
+  ]),
+];
+
+export const NOTES = [
+  ["The first evening is calmer: on Hearthmoor Isle a new hero walks the roads in half the time, and the map shows it.", "Перший вечір спокійніший: на острові Гартмур новий герой долає дороги вдвічі швидше, і мапа це показує."],
+  ["The Next step card gives better advice: how to heal by day and at night, what helps after a defeat, and when Auto-Battle can fight for you.", "Картка «Наступний крок» радить краще: як загоїти рани вдень і вночі, що допоможе після поразки й коли за вас може битися автобій."],
+  ["From level 6, when the story waits, the card leads to the tasks of the court, and each capital has two new bounties for the hunting ground at its gate.", "Із 6 рівня, коли історія чекає, картка веде до завдань двору, а кожна столиця має дві нові винагороди за полювання біля своєї брами."],
+  ["The steward's quests in other lands are handed in from the quest log as soon as they are done, wherever you stand.", "Завдання намісника в інших краях можна здати з журналу завдань, щойно їх виконано, хоч би де ви стояли."],
+  ["Four classes are marked as good for a first hero. All the others can still be chosen at once.", "Чотири класи позначено як добрі для першого героя. Решту, як і раніше, можна обрати одразу."],
+  ["With points to spend the skill tree opens right away, and \"While you were away\" tells you if the dark brought your hero down.", "Коли є невитрачені очки, дерево навичок відкривається одразу, а вікно «Поки вас не було» каже, якщо героя здолала темрява."],
+  ["On a phone the Fight button and the story button are on the screen as soon as you arrive.", "На телефоні кнопки бою та історії вже на екрані, щойно ви прибули."],
+  ["Guests on an iPhone are told how to keep their hero before they add the game to the home screen.", "Гостям на iPhone гра пояснює, як зберегти героя, перш ніж додати її на початковий екран."],
+];

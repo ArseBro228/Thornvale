@@ -68,9 +68,9 @@
             {#if m.active}
               <button disabled={game.busy || inFight} onclick={() => setActive(m, false)}>Send back</button>
             {:else}
-              <button class="primary" disabled={game.busy || inFight || activeCount >= st.active_max} onclick={() => setActive(m, true)}>Call to your side</button>
+              <button disabled={game.busy || inFight || activeCount >= st.active_max} onclick={() => setActive(m, true)}>Call to your side</button>
             {/if}
-            <button class:primary={m.points > 0} onclick={() => (openTree = openTree === m.id ? null : m.id)} aria-expanded={openTree === m.id}>
+            <button onclick={() => (openTree = openTree === m.id ? null : m.id)} aria-expanded={openTree === m.id}>
               Tree{m.points > 0 ? ` (${m.points} points)` : ''}
             </button>
             {#if atTavern && m.level < m.train_to}

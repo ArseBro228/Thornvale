@@ -74,7 +74,7 @@
   });
   async function go() {
     if (!e || !l) return;
-    const id = e.id, name = await reforgeItem(id, station, up ? keep : true);
+    const id = e.id, name = await reforgeItem(id, station, up ? keep : true, e.item.id);
     if (name) { pickedId = id; toast(__t('Reforged: {0}.', [name])); }
   }
 </script>

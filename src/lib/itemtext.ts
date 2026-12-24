@@ -1,4 +1,5 @@
 // Shared wording for an item's stats (City smith/auction, Auction house cards).
+import { beltNums } from './itemnums';
 import { isMagic } from './magic';
 import { STAT_NAMES, describeBonus, describeEffect, type BonusKey, type InventoryEntry, type PerkEffect, type StatId } from './types';
 
@@ -18,10 +19,9 @@ export function baseStatList(e: InventoryEntry): string[] {
   if (t.res_capacity) parts.push(`+${Math.round(t.res_capacity * q).toLocaleString()} resource capacity`);
   if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% travel speed`);
   if (t.slot === 'belt') {
-    const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)$/)?.[1] ?? 0);
-    const legend = ['epic', 'legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0;
-    parts.push(`${(t.belt_uses ?? 0) + Math.floor(up / 2) + legend} uses per fight`);
-    parts.push(`carries ${Math.round((t.belt_carry ?? 0) * q) + 4 * up} of each consumable`);
+    const b = beltNums(e);
+    parts.push(`${b.uses} uses per fight`);
+    parts.push(`carries ${b.carry} of each consumable`);
   }
   return parts;
 }

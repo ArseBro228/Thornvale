@@ -114,7 +114,7 @@ export interface Character {
   craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null; /** v0.36.4 */ temper?: string | null; /** v0.37.6 */ heart?: string | null; /** v0.36.5: the grade of the hero's own workshop it is made in */ shop?: number;
     /** v0.31.9: a cooking job: the pot, and the dish name in parts for other languages. */
     cook?: { items: Record<string, number>; method: string; kitchen?: boolean }; name_parts?: { adj: string; ing: string; noun: string } } | null;
-  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null; heart?: string | null } | null;
+  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null; heart?: string | null; /** v0.40.7: the pieces, by the id they have in the bag (at most twenty) */ made?: number[] } | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -1041,6 +1041,11 @@ export interface HState {
   cm?: import('./classmech').ClassMech;
   /** v0.34.6: the answer this hero has ready, and the first turn it can fire again. */
   an?: AnswerState;
+  /** v0.40.8: after a defeat: the place where the hero wakes, and (while the party fights on) the place where they lie. */
+  wake?: string;
+  lie?: string;
+  /** Turns in a row whose time ran out on this hero (party fights). */
+  away?: number;
 }
 
 export interface ZonePath {
@@ -1703,6 +1708,8 @@ export const AUTO_COMBAT_KILLS = 20;
 /** v0.22.15: on Hearthmoor Isle (dungeons excepted) Auto-Battle unlocks after 5 wins. Mirrors auto_unlock_kills(text). */
 export const ISLE_AUTO_KILLS = 5;
 export const ISLE_REGIONS = new Set(['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch']);
+/** v0.40.9: a hero without a side walks the isle's roads and paths in half the time. Mirrors isle_pace(). */
+export const isleMul = (side: string | null | undefined, land: string | null | undefined) => (!side && ISLE_REGIONS.has(land ?? '') ? 0.5 : 1);
 export function autoKills(m: { zone_id: string }, zones: { id: string; region?: string | null; dungeon?: string | null }[]): number {
   const z = zones.find((x) => x.id === m.zone_id);
   return z && !z.dungeon && ISLE_REGIONS.has(z.region ?? '') ? ISLE_AUTO_KILLS : AUTO_COMBAT_KILLS;
@@ -1874,6 +1881,8 @@ export interface PartyHero {
   swings_left: number;
   swings_total: number;
   done: boolean;
+  /** v0.40.8: two turns ran out on them: nobody waits any more, instinct plays */
+  away?: boolean;
   pets?: Pet[];
 }
 
@@ -2075,17 +2084,18 @@ export function handGrip(t: ItemTemplate, types: Record<string, WeaponType>, tit
   return 'one';
 }
 /** Attribute requirements the hero does not meet, e.g. ['20 Strength']. */
+/** v0.41.0: what is not asked for is not missing, also where an attribute stands below 0. */
 export function missingReqs(t: ItemTemplate, s: { str: number; agi: number; intellect: number; dex?: number }, profs?: Record<string, number>): string[] {
   const out: string[] = [];
   if (t.prof && (t.prof_level ?? 0) > 0 && profLevel(profs?.[t.prof]) < (t.prof_level ?? 0)) out.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
-  if ((t.req_str ?? 0) > s.str) out.push(__t('{0} Strength', [t.req_str]));
-  if ((t.req_agi ?? 0) > s.agi) out.push(__t('{0} Agility', [t.req_agi]));
-  if ((t.req_int ?? 0) > s.intellect) out.push(__t('{0} Intellect', [t.req_int]));
-  if ((t.req_dex ?? 0) > (s.dex ?? 0)) out.push(`${t.req_dex} Dexterity`);
+  if (t.req_str && t.req_str > s.str) out.push(__t('{0} Strength', [t.req_str]));
+  if (t.req_agi && t.req_agi > s.agi) out.push(__t('{0} Agility', [t.req_agi]));
+  if (t.req_int && t.req_int > s.intellect) out.push(__t('{0} Intellect', [t.req_int]));
+  if (t.req_dex && t.req_dex > (s.dex ?? 0)) out.push(`${t.req_dex} Dexterity`);
   return out;
 }
-/** Short category line, e.g. 'Two-handed slashing · Str 28' or 'Heavy armor · Str 20'. */
-export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>): string {
+/** Short category line, e.g. 'Two-handed slashing · Str 28' or 'Heavy armor · Str 20'. needs: also what it asks for; false where chips say that (ReqTag). */
+export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>, needs = true): string {
   const parts: string[] = [];
   if (t.wtype && types[t.wtype]) parts.push(types[t.wtype].name);
   else if (t.armor_type) parts.push(ARMOR_INFO[t.armor_type].name);
@@ -2093,7 +2103,7 @@ export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>)
   else if (t.slot === 'arrows') parts.push(__t('Arrows'));
   const req = [t.req_str ? __t('Str {0}', [t.req_str]) : '', t.req_agi ? __t('Agi {0}', [t.req_agi]) : '', t.req_int ? __t('Int {0}', [t.req_int]) : ''].filter(Boolean);
   if (t.prof && t.prof_level) req.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
-  if (req.length) parts.push(__t('needs {0}', [req.join(', ')]));
+  if (needs && req.length) parts.push(__t('needs {0}', [req.join(', ')]));
   return parts.join(' · ');
 }
 

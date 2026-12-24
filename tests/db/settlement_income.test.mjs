@@ -1,7 +1,7 @@
 // v0.30.0: settlement gold grows with the people living there (x1 + x1 per 6 residents, shared out by housing).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useDb, sql } from './helpers.mjs';
+import { useDb, sql, Player } from './helpers.mjs';
 
 useDb();
 
@@ -56,8 +56,12 @@ test('residents are shared by housing and buildings that earn nothing still earn
 });
 
 test('settlement_state reports the multiplier, and players cannot call the helpers', async () => {
-  const [{ src }] = await sql(`select pg_get_functiondef('public.settlement_state()'::regprocedure) src`);
-  assert.match(src, /'pop_mult', public\.settlement_pop_mult\(s\)/);
+  const [v, camp] = await village('rotmire', 1, [['camp', 1]]);
+  await sql(`update public.land_economy set population = 75, updated_at = now() where region = 'rotmire'`);
+  const p = await Player.create('Tallyman');
+  const st = Object.fromEntries((await p.call('settlement_state')).settlements.map((x) => [x.id, x]));
+  assert.deepEqual([st[v].pop_mult, st[v].residents, st[v].gold_hour], [11, 60, 330]);
+  assert.deepEqual([st[camp].pop_mult, st[camp].residents, st[camp].gold_hour], [3.5, 15, 140]);
   const [{ ok }] = await sql(`select has_function_privilege('authenticated', 'public.settlement_gold_hour(public.settlements)', 'execute') ok`);
   assert.equal(ok, false);
 });

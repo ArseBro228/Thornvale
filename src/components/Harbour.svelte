@@ -11,7 +11,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { softUp } from '../lib/softcap';
-  import { boardShip, buyRations, chart, fetchShip, goAshore, hireSailors, loadCatalog, loadShips, loadWaters, ships, type Ship } from '../lib/ships.svelte';
+  import { boardShip, buyRations, callRescue, chart, fetchShip, goAshore, hireSailors, loadCatalog, loadShips, loadWaters, ships, type Ship } from '../lib/ships.svelte';
 
   onMount(() => { void loadShips(); void loadCatalog(); void loadWaters(); });
   const c = $derived(game.me!.character), gold = $derived(c.gold);
@@ -94,6 +94,14 @@
     {/each}
   {/if}
 
+  {#if st.stranded?.far}
+    <div class="panel stack">
+      <h3>Passage home</h3>
+      <p class="small">No road leads away from here. A pilot takes heroes without a ship to {game.zones.find((z) => z.id === st.stranded!.city)?.name ?? ''}, the nearest port at home: {fmtDur(st.stranded.secs ?? 5400)}, {st.stranded.gold.toLocaleString()} gold. If you have less, he takes what there is.</p>
+      <div class="row"><button disabled={game.busy || !!c.action} onclick={() => void callRescue()}>⛵ Take the passage home</button></div>
+    </div>
+  {/if}
+
   {#if galleon}
     <div class="panel stack"><h3>{__t('The galleon of your guild')}</h3><ShipHead ship={galleon} {now} width={96} /><GalleonActs ship={galleon} /></div>
   {/if}
@@ -103,7 +111,7 @@
       <h3>Your ships elsewhere</h3>
       {#each away as s (s.id)}
         <ShipHead ship={s} {now} width={76}>
-          {#if s.fetch}<div class="row"><button class="small" disabled={game.busy || gold < s.fetch.gold || s.aboard.length > 0} onclick={() => void send(s)}>Send a pilot for it</button><span class="small muted">{s.fetch.gold.toLocaleString()} gold, {fmtDur(s.fetch.secs)}</span></div>{/if}
+          {#if s.fetch}<div class="row"><button class="small" disabled={game.busy || gold < s.fetch.gold || (s.held ?? s.aboard.length > 0)} onclick={() => void send(s)}>Send a pilot for it</button><span class="small muted">{s.fetch.gold.toLocaleString()} gold, {fmtDur(s.fetch.secs)}</span></div>{#if s.held}<p class="small muted">Somebody is still aboard and was in the game today. A pilot comes once they have been away for a day.</p>{/if}{/if}
         </ShipHead>
       {/each}
     </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
@@ -50,12 +50,11 @@
   const gearHere = $derived(Object.entries(c?.camp_gear ?? {}).filter(([k]) => k in CAMP_INFO) as [CampKind, number][]);
 </script>
 
-<div class="backdrop" role="presentation" onclick={close}>
-  <div class="panel stack modal" role="dialog" aria-label="The sky" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
-    <ArtSlot slot={c?.night ? 'scene-sky-night' : 'scene-sky-day'} />
-    <div class="spread"><h2>{c?.night ? '🌙' : '☀'} The sky<Info><p>A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.</p><p>The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.</p></Info></h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
-    <Tabs label="The sky" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
-      { id: 'now', label: 'Now' }, { id: 'dark', label: 'Hearths and the dark' }, { id: 'year', label: 'The year' }, { id: 'weather', label: 'Weather' }]} />
+<Window title="The sky" onclose={close} width={620} at={view}>
+  {#snippet info()}<Info><p>A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.</p><p>The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.</p></Info>{/snippet}
+  {#snippet tabs()}<Tabs label="The sky" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
+      { id: 'now', label: 'Now' }, { id: 'dark', label: 'Hearths and the dark' }, { id: 'year', label: 'The year' }, { id: 'weather', label: 'Weather' }]} />{/snippet}
+    <div><ArtSlot slot={c?.night ? 'scene-sky-night' : 'scene-sky-day'} /></div>
     {#if !c}
       <p class="muted small">The sky is quiet.</p>
     {:else if view === 'now'}
@@ -162,14 +161,9 @@
         </div>
       {/each}
     {/if}
-  </div>
-</div>
+</Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; }
-  .x { background: transparent; border: none; font-size: 1.1rem; }
-  h2 { margin: 0; }
   .card { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.55rem; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid transparent; }
   .card.night { background: rgba(90, 110, 190, 0.12); }
   .card.danger { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }

@@ -71,10 +71,10 @@
 
 <div class="tools">
   <div class="chips">
-    <button class="chip small" class:active={view.cat === 'all'} onclick={() => view.setCat('all')}>All <span class="n">{total}</span></button>
+    <button class="chip small" class:on={view.cat === 'all'} onclick={() => view.setCat('all')}>All <span class="n">{total}</span></button>
     {#each CATEGORIES as k (k.id)}
       {#if counts[k.id] || view.cat === k.id}
-        <button class="chip small" class:active={view.cat === k.id} onclick={() => view.setCat(k.id)} title={k.label}>
+        <button class="chip small" class:on={view.cat === k.id} onclick={() => view.setCat(k.id)} title={k.label}>
           <SlotIcon kind={k.icon} size={15} /><span>{k.label}</span><span class="n">{counts[k.id] ?? 0}</span>
         </button>
       {/if}
@@ -99,11 +99,11 @@
   {#if open}
     <div class="adv small">
       <div class="fg"><span class="fl">Rarity</span>
-        {#each rarities as r (r)}<button class="chip small {r}" class:active={view.adv.rarity.includes(r)} onclick={() => view.toggle('rarity', r)}>{rarityName(r)}</button>{/each}
+        {#each rarities as r (r)}<button class="chip small {r}" class:on={view.adv.rarity.includes(r)} onclick={() => view.toggle('rarity', r)}>{rarityName(r)}</button>{/each}
       </div>
       {#if slots.length > 1}
       <div class="fg"><span class="fl">Slot</span>
-        {#each slots as sl (sl)}<button class="chip small" class:active={view.adv.slot.includes(sl)} onclick={() => view.toggle('slot', sl)}>{SLOT_LABEL[sl as keyof typeof SLOT_LABEL] ?? sl}</button>{/each}
+        {#each slots as sl (sl)}<button class="chip small" class:on={view.adv.slot.includes(sl)} onclick={() => view.toggle('slot', sl)}>{SLOT_LABEL[sl as keyof typeof SLOT_LABEL] ?? sl}</button>{/each}
       </div>
       {/if}
       <div class="fg"><span class="fl">Level</span>
@@ -113,7 +113,7 @@
       </div>
       {#if qualities.length > 1}
       <div class="fg"><span class="fl">Quality</span>
-        {#each qualities as q (q)}<button class="chip small" class:active={view.adv.quality?.includes(q)} onclick={() => view.toggle('quality', q)}>{q[0].toUpperCase() + q.slice(1)}</button>{/each}
+        {#each qualities as q (q)}<button class="chip small" class:on={view.adv.quality?.includes(q)} onclick={() => view.toggle('quality', q)}>{q[0].toUpperCase() + q.slice(1)}</button>{/each}
       </div>
       {/if}
       {#if hasValue}
@@ -126,11 +126,11 @@
       {/if}
       {#if statsHere.length}
       <div class="fg"><span class="fl" title="Shows items that have every stat you pick">Has stats</span>
-        {#each statsHere as st (st.id)}<button class="chip small" class:active={view.adv.stat.includes(st.id)} onclick={() => view.toggle('stat', st.id)}>{st.label}</button>{/each}
+        {#each statsHere as st (st.id)}<button class="chip small" class:on={view.adv.stat.includes(st.id)} onclick={() => view.toggle('stat', st.id)}>{st.label}</button>{/each}
       </div>
       {/if}
       <div class="fg"><span class="fl">Other</span>
-        {#each flagsHere as f (f.id)}<button class="chip small" class:active={view.adv.flag.includes(f.id)} title={f.title} onclick={() => view.toggle('flag', f.id)}>{f.label}</button>{/each}
+        {#each flagsHere as f (f.id)}<button class="chip small" class:on={view.adv.flag.includes(f.id)} title={f.title} onclick={() => view.toggle('flag', f.id)}>{f.label}</button>{/each}
       </div>
       <div class="fg spread"><span class="muted">Showing {shown} of {items.length}. Pick several in a row to see any of them; rows narrow each other down.</span>
         {#if view.advCount}<button class="small" onclick={() => view.clearAdv()}>Clear filters</button>{/if}
@@ -149,8 +149,6 @@
   .lv { width: 4.5rem; }
   .tools { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.3rem 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .chip { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 999px; min-height: 0; }
-  .chip.active { border-color: var(--accent); color: var(--accent); }
   .chip .n { color: var(--muted); font-size: 0.85em; }
   .line { gap: 0.4rem; flex-wrap: wrap; align-items: center; }
   .q { flex: 1; min-width: 8rem; }

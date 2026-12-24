@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import ArtSlot from './ArtSlot.svelte';
@@ -38,17 +38,15 @@
   function close() { news.open = false; }
 </script>
 
+{#snippet views()}<Tabs label="World news" value={view} onpick={(v) => (view = v as typeof view)} tabs={[{ id: 'events', label: 'Events' }, { id: 'crowns', label: 'Kingdom prices' }]} />{/snippet}
 {#snippet body()}
-  <ArtSlot slot="scene-world-news" />
-  {#if modal}
-    <div class="spread"><h2>📰 World news<Info><p>Droughts, plagues, festivals and royal decrees move prices at the trade posts they touch, for some hours or a few days. A trader who hears the news first sells where goods are dear and buys where they are cheap.</p><p>Every crown has its own price level for each kind of goods. It drifts a little every 6 hours and is always pulled back towards the usual. Shown: the dearest and cheapest goods in each realm, against the middle price.</p></Info></h2><button class="x" onclick={close} aria-label="Close">✕</button></div>
-  {/if}
-  <Tabs label="World news" value={view} onpick={(v) => (view = v as typeof view)} tabs={[{ id: 'events', label: 'Events' }, { id: 'crowns', label: 'Kingdom prices' }]} />
+  <div><ArtSlot slot="scene-world-news" /></div>
+  {#if !modal}{@render views()}{/if}
   {#if !d}
     <p class="muted small">Loading…</p>
   {:else if view === 'events'}
     {#each sections as s (s.id)}
-      <div class="small muted head">{s.label}</div>
+      <h5 class="sub">{s.label}</h5>
       {#each s.list as e (e.id)}
         <div class="ev" class:here={!!myRegion && e.region === myRegion}>
           <span class="icon" aria-hidden="true">{e.icon}</span>
@@ -63,7 +61,7 @@
       <p class="small muted">All quiet on the roads.</p>
     {/each}
     {#if d.past.length}
-      <div class="small muted head">Just over</div>
+      <h5 class="sub">Just over</h5>
       {#each d.past as e (e.id)}
         <div class="small muted">{e.icon} {trData(e.name)} · {where(e)}</div>
       {/each}
@@ -80,27 +78,21 @@
 {/snippet}
 
 {#if modal}
-  <div class="backdrop" role="presentation" onclick={close}>
-    <div class="panel stack modal" role="dialog" aria-label="World news" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
-      {@render body()}
-    </div>
-  </div>
+  <Window title="World news" onclose={close} width={620} z={23} at={view} tabs={views}>
+    {#snippet info()}<Info><p>Droughts, plagues, festivals and royal decrees move prices at the trade posts they touch, for some hours or a few days. A trader who hears the news first sells where goods are dear and buys where they are cheap.</p><p>Every crown has its own price level for each kind of goods. It drifts a little every 6 hours and is always pulled back towards the usual. Shown: the dearest and cheapest goods in each realm, against the middle price.</p></Info>{/snippet}
+    {@render body()}
+  </Window>
 {:else}
   <div class="stack">{@render body()}</div>
 {/if}
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; }
-  .x { background: transparent; border: none; font-size: 1.1rem; }
-  .head { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
   .ev { display: flex; gap: 0.55rem; align-items: flex-start; padding: 0.4rem 0.45rem; border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
   .ev.here { outline: 1px solid rgba(201, 162, 39, 0.55); }
   .icon { font-size: 1.3rem; line-height: 1.2; }
   .grow { flex: 1; min-width: 0; display: grid; gap: 0.15rem; }
   .eff { color: #8fc27a; white-space: nowrap; }
   .ev .eff { display: inline-block; margin-right: 0.45rem; }
-  h2 { margin: 0; }
   .eff.up { color: #e0906a; }
   .crown { display: grid; gap: 0.1rem; padding: 0.35rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
 </style>

@@ -3,9 +3,7 @@
   import ShipHead from './ShipHead.svelte';
   import ShipHold from './ShipHold.svelte';
   import Fold from './Fold.svelte';
-  import { confirm } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';
-  import { __t } from '../lib/i18n/index.svelte';
   import { boardShip, callRescue, loadWaters, ships } from '../lib/ships.svelte';
 
   const c = $derived(game.me!.character);
@@ -14,9 +12,6 @@
   $effect(() => { if (off.length) void loadWaters(); });
   const fire = $derived(!off.some((s) => s.mine) && c.action !== 'travel' ? (st?.stranded ?? null) : null);
   const port = $derived(game.zones.find((z) => z.id === fire?.city)?.name ?? '');
-  async function light() {
-    if (fire && (await confirm(__t('A fishing boat takes you to {0}. It takes 45 minutes and costs {1} gold.', [port, fire.gold.toLocaleString()])))) void callRescue();
-  }
 </script>
 
 {#each off as s (s.id)}
@@ -29,7 +24,7 @@
 {#if fire}
   <div class="row-card fire">
     <span class="small">No ship of yours lies off this beach. A signal fire brings a fishing boat, which takes you to {port}.</span>
-    <button class="small" disabled={game.busy || !!c.action || !!c.auto_monster} onclick={() => void light()}>🔥 Light a signal fire</button>
+    <button class="small" disabled={game.busy || !!c.action || !!c.auto_monster} onclick={() => void callRescue()}>🔥 Light a signal fire</button>
   </div>
 {/if}
 

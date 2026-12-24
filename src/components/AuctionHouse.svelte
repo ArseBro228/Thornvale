@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { num } from '../lib/num';
+  import { tick } from 'svelte';
   import { store } from '../lib/store';
   import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
@@ -12,15 +14,19 @@
   // v0.8.9: the auction house, redrawn as a market board: tabs for buying, selling and your own
   // listings, item cards tinted by rarity, slot chips with icons, quick prices and a clear payout.
   import ItemIcon from './ItemIcon.svelte';
-  import ReqTag from './ReqTag.svelte';
   import ItemCompare from './ItemCompare.svelte';
   import MaterialMarket from './MaterialMarket.svelte';
+  import PhoneBar from './PhoneBar.svelte';
+  import PhoneSheet from './PhoneSheet.svelte';
+  import { screen } from '../lib/screen.svelte';
   import AuctionScope from './AuctionScope.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, cancelListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
+  import { against, wornOf } from '../lib/gearslots';
+  import { itemNums, numRows, numText } from '../lib/itemnums';
   import { baseStatList, bonusList, grandLine } from '../lib/itemtext';
-  import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, wearLevel, rarityName, type InventoryEntry, type Slot } from '../lib/types';
+  import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type Slot } from '../lib/types';
   import type { AhFilters, AhScope } from '../lib/city.svelte';
   import { sideOf } from '../lib/sides.svelte';
 
@@ -44,6 +50,7 @@
   let sort = $state('new');
   let page = $state(0);
   let sellId = $state<number | null>(null);
+  let form = $state<HTMLElement>();
   let comparing = $state<number | null>(null);
   let sellPrice = $state(0);
   let sellScope = $state<AhScope>((store.get('tv-ah-scope') as AhScope) || 'global');
@@ -119,6 +126,8 @@
   function pick(e: InventoryEntry) {
     sellId = e.id;
     sellPrice = Math.max(1, e.value * 2);
+    // v0.40.7: on a phone the terms come in a window of their own; elsewhere the page brings them into view.
+    if (!screen.phone) void tick().then(() => { form?.scrollIntoView({ block: 'nearest' }); [...(form?.querySelectorAll('.sellform > .row') ?? [])].at(-1)?.scrollIntoView({ block: 'nearest' }); });
   }
   async function confirmSell() {
     if (sellId === null || sellPrice < 1) return;
@@ -145,19 +154,22 @@
     Math.max(0, Math.min(1, (new Date(l.expires_at).getTime() - now) / Math.max(1, new Date(l.expires_at).getTime() - new Date(l.created_at).getTime())));
 
   const rarityOf = (e: InventoryEntry) => e.rarity ?? e.item.rarity;
-  const worn = (s: Slot) => me.inventory.filter((e) => e.equipped && e.item.slot === s);
-  /** Attack/armor next to what you wear in that slot (best worn piece). */
+  const wearing = $derived(wornOf(me.inventory));
+  const VERSUS: Record<string, (n: string, name: string) => string> = {
+    atk: (n, o) => __t('{0} attack vs {1}', [n, o]), def: (n, o) => __t('{0} armor vs {1}', [n, o]), spell_power: (n, o) => __t('{0} spell power vs {1}', [n, o]),
+    belt_uses: (n, o) => __t('{0} uses per fight vs {1}', [n, o]), belt_carry: (n, o) => __t('{0} carried of each vs {1}', [n, o]),
+    capacity: (n, o) => __t('{0} bag slots vs {1}', [n, o]),
+  };
+  /** The main numbers next to those of the piece you wear (v0.40.7: the same piece that the bag compares with, and named). */
   function versus(e: InventoryEntry): { text: string; up: boolean }[] {
-    const w = worn(e.item.slot);
-    if (!w.length) return [];
-    const out: { text: string; up: boolean }[] = [];
-    for (const [k, label] of [['atk', 'attack'], ['def', 'armor']] as const) {
-      if (!e.item[k]) continue;
-      const mine = Math.max(...w.map((x) => Math.round((x.item[k] ?? 0) * (x.quality_mult ?? 1))));
-      const d = Math.round(e.item[k] * (e.quality_mult ?? 1)) - mine;
-      if (d !== 0) out.push({ text: `${d > 0 ? '▲' : '▼'} ${Math.abs(d)} ${label} vs worn`, up: d > 0 });
-    }
-    return out;
+    const o = against(wearing, e);
+    if (!o) return [];
+    const a = itemNums(e), b = itemNums(o.on), name = o.on.name ?? o.on.item.name;
+    const on = o.at === 'hand1' ? __t('{0} (main hand)', [name]) : o.at === 'hand2' ? __t('{0} (off hand)', [name]) : name;
+    return numRows(a, b).filter((r) => r.key in VERSUS && Math.abs((a[r.key] ?? 0) - (b[r.key] ?? 0)) > 1e-6).map((r) => {
+      const d = (a[r.key] ?? 0) - (b[r.key] ?? 0);
+      return { text: `${d > 0 ? '▲' : '▼'} ${VERSUS[r.key](numText(r, Math.abs(d)), on)}`, up: d > 0 };
+    });
   }
   const CHIPS = $derived<string[]>(['', ...SLOTS, 'tome']);
   const chipLabel = (s: string) => (s ? (SLOT_LABEL[s as Slot] ?? s) : 'All');
@@ -173,8 +185,6 @@
         <span class="rtag {r}">{rarityName(r)}</span>
         {SLOT_LABEL[e.item.slot] ?? e.item.slot}
         · <Metal t={itemTier(e.item)} of={e.item} />
-        {#if e.item.min_level > 1 && wearLevel(e.item.min_level) <= c.level}<span> · lv {e.item.min_level}</span>{/if}
-        <ReqTag item={e.item} short />
       </span>
     </div>
   </div>
@@ -191,6 +201,30 @@
   {#if e.max_durability}
     <div class="small muted" class:bad={e.durability !== null && e.durability <= 0}>Durability {e.durability}/{e.max_durability}</div>
   {/if}
+{/snippet}
+
+{#snippet terms(e: InventoryEntry)}
+            <label class="small muted" for="ah-price">Your price</label>
+            <div class="row">
+              <input id="ah-price" type="number" inputmode="numeric" min="1" max="100000000" bind:value={sellPrice} style="width:9rem" />
+              <button class="small" onclick={() => (sellPrice = Math.max(1, e.value))}>Shop value</button>
+              <button class="small" onclick={() => (sellPrice = Math.max(1, e.value * 2))}>×2</button>
+              <button class="small" onclick={() => (sellPrice = Math.max(1, e.value * 5))}>×5</button>
+            </div>
+            <AuctionScope bind:scope={sellScope} price={sellPrice} />
+            {#if sellPrice >= 1}
+              <div class="sum small">
+                <span>Listing fee now</span><span class="bad">−{num(fee(sellPrice))}g</span>
+                <span>House cut when sold</span><span class="bad">−{num(auctionCut(sellPrice))}g</span>
+                <span><strong>You get when sold</strong></span><span class="good"><strong>{(sellPrice - auctionCut(sellPrice)).toLocaleString()}g</strong></span>
+              </div>
+            {/if}
+            {#if openListings >= cs.auction_max_listings}<p class="small bad">You already have {cs.auction_max_listings} listings up.</p>{/if}
+{/snippet}
+{#snippet put()}
+              <button class="primary" disabled={game.busy || sellPrice < 1 || gold < fee(sellPrice || 1) || openListings >= cs.auction_max_listings} onclick={confirmSell}>
+                List for {Math.floor(sellPrice || 0).toLocaleString()}g
+              </button>
 {/snippet}
 
 <div class="ah stack">
@@ -284,7 +318,7 @@
                 <strong class="gold">◉ {l.price.toLocaleString()}</strong>
                 <span class="small muted">{#if l.scope && l.scope !== 'global'}<span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]} {l.scope === 'guild' ? 'Guild' : 'Kingdom'}</span>{" "}{/if}{mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
               </div>
-              <button class="primary" disabled={game.busy || mine || gold < l.price}
+              <button disabled={game.busy || mine || gold < l.price}
                 title={gold < l.price ? `You need ${(l.price - gold).toLocaleString()} more gold` : undefined}
                 onclick={async () => { if (await confirm(`Buy ${l.entry.name} for ${l.price.toLocaleString()} gold?`, { yes: 'Buy' })) void buyListing(l.id); }}>
                 {mine ? 'Yours' : gold < l.price ? 'Too dear' : 'Buy'}
@@ -304,36 +338,26 @@
     </div>
   {:else if tab === 'sell'}
     <div class="panel stack">
-      {#if picked}
-        <article class="card big {rarityOf(picked)}">
+      {#if picked && !screen.phone}
+        <article class="card big {rarityOf(picked)}" bind:this={form}>
           {@render card(picked)}
           <div class="sellform">
-            <label class="small muted" for="ah-price">Your price</label>
+            {@render terms(picked)}
             <div class="row">
-              <input id="ah-price" type="number" min="1" max="100000000" bind:value={sellPrice} style="width:9rem" />
-              <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.value))}>Shop value</button>
-              <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.value * 2))}>×2</button>
-              <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.value * 5))}>×5</button>
-            </div>
-            <AuctionScope bind:scope={sellScope} price={sellPrice} />
-            {#if sellPrice >= 1}
-              <div class="sum small">
-                <span>Listing fee now</span><span class="bad">−{fee(sellPrice)}g</span>
-                <span>House cut when sold</span><span class="bad">−{auctionCut(sellPrice)}g</span>
-                <span><strong>You get when sold</strong></span><span class="good"><strong>{(sellPrice - auctionCut(sellPrice)).toLocaleString()}g</strong></span>
-              </div>
-            {/if}
-            <div class="row">
-              <button class="primary" disabled={game.busy || sellPrice < 1 || gold < fee(sellPrice || 1) || openListings >= cs.auction_max_listings} onclick={confirmSell}>
-                List for {Math.floor(sellPrice || 0).toLocaleString()}g
-              </button>
+              {@render put()}
               <button onclick={() => (sellId = null)}>Cancel</button>
             </div>
-            {#if openListings >= cs.auction_max_listings}<p class="small bad">You already have {cs.auction_max_listings} listings up.</p>{/if}
           </div>
         </article>
       {:else}
         <p class="small">Pick an item from your bag.<Info>The fee (2%, at least 1g; half for your guild only, one and a half times for everyone) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</Info></p>
+      {/if}
+      {#if picked && screen.phone}
+        <PhoneSheet title={__t('Sell at the auction')} at={String(picked.id)} onclose={() => (sellId = null)}>
+          <article class="card {rarityOf(picked)}">{@render card(picked)}</article>
+          <div class="sellform sheet">{@render terms(picked)}</div>
+          <PhoneBar>{@render put()}</PhoneBar>
+        </PhoneSheet>
       {/if}
       {#if sellable.length === 0}<p class="empty muted">Nothing in your bag can be listed.</p>{:else}<ItemTools view={sellView} items={sellable} placeholder="Filter your bag" />{/if}
       {#each sellGroups as g (g.key)}
@@ -400,15 +424,13 @@
   .lock { font-size: 1.6rem; }
   .icon { padding: 0.5rem 0.7rem; }
   .slotchips { display: flex; gap: 0.3rem; overflow-x: auto; padding-bottom: 0.2rem; scrollbar-width: thin; }
-  .chip { display: inline-flex; align-items: center; gap: 0.3rem; flex: none; min-height: 32px; padding: 0.2rem 0.65rem; font-size: 0.82rem; border-radius: 999px; }
-  .chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
   .empty { text-align: center; padding: 1.5rem 0; margin: 0; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.6rem; transition: opacity 0.2s; }
   .grid.dim { opacity: 0.5; }
   .card { --rc: var(--common); color: var(--text); position: relative; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.75rem;
     border-radius: 10px; border: 1px solid color-mix(in srgb, var(--rc) 35%, var(--line)); border-left: 4px solid var(--rc);
     background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 8%, var(--panel-2)), var(--panel) 60%); }
-  .card.big { max-width: 34rem; }
+  .card.big { max-width: 34rem; scroll-margin: 4rem 0 1rem; }
   .trash { --rc: var(--trash); } .common { --rc: var(--common); } .uncommon { --rc: var(--uncommon); } .rare { --rc: var(--rare); }
   .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); }
   .top { display: flex; gap: 0.6rem; align-items: center; }
@@ -436,6 +458,7 @@
   .timebar { height: 4px; border-radius: 2px; background: var(--bg); overflow: hidden; }
   .timebar i { display: block; height: 100%; background: var(--accent); }
   .sellform { display: flex; flex-direction: column; gap: 0.45rem; border-top: 1px dashed var(--line); padding-top: 0.55rem; }
+  .sellform.sheet { border: 0; padding: 0.7rem 0 0.9rem; }
   .sum { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; max-width: 20rem; }
   .bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.2rem, 1fr)); gap: 0.4rem; }
   .bagitem { color: var(--text); display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.5rem 0.3rem; min-width: 0;
@@ -457,5 +480,4 @@
   .adv .fl { min-width: 4.4rem; color: var(--muted); }
   .adv .fl2 { color: var(--muted); margin-left: 0.6rem; }
   .adv .lv { width: 4.5rem; } .adv .lv.wide { width: 6.5rem; }
-  .adv .chip.on { border-color: var(--accent); color: var(--accent); }
 </style>

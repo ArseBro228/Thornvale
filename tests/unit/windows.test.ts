@@ -13,10 +13,13 @@ test('every role="dialog" has the shared attachment', () => {
     n++;
     if (!m[0].includes('{@attach holdFocus}')) bad.push(p);
   }
-  assert.ok(n > 25, `found only ${n} windows: the pattern no longer fits`);
-  // PhoneSheet moves itself into the page first and calls it by hand.
-  assert.deepEqual(bad.filter((p) => !p.endsWith('/PhoneSheet.svelte')), []);
-  assert.match(files.find((f) => f.p.endsWith('/PhoneSheet.svelte'))!.src, /holdFocus\(/);
+  assert.ok(n > 12, `found only ${n} windows: the pattern no longer fits`);
+  // v0.41.0: most windows are the shared frame.
+  assert.ok(files.filter((f) => /<Window\b/.test(f.src)).length > 12);
+  // PhoneSheet and Window move themselves into the page first and call it by hand.
+  const own = ['/PhoneSheet.svelte', '/Window.svelte'];
+  assert.deepEqual(bad.filter((p) => !own.some((o) => p.endsWith(o))), []);
+  for (const o of own) assert.match(files.find((f) => f.p.endsWith(o))!.src, /holdFocus\(/);
 });
 
 test('no window listens for Escape on the whole page', () => {

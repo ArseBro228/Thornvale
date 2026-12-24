@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.13.8: pick a subclass (level 10): two per class, each a role with its own strengths, costs, four
   // skills for levels 10 to 19 and the specializations that open under it at level 20.
+  import { num } from '../lib/num';
   import Info from './Info.svelte';
   import SkillFacts from './SkillFacts.svelte';
   import { __t } from '../lib/i18n/index.svelte';
@@ -19,7 +20,7 @@
 </script>
 
 <div class="panel stack">
-  <h3>{ready ? 'Choose your subclass' : `Subclasses open at level ${at}`}<Info>Every {className(c.class)} takes one of two paths at level {at}. A subclass is a role: it changes your stat sheet for good or ill, opens four skills of its own, and decides which specializations you can pick at level {specAt}. {ready ? `Your class trainer can change it later (${me.switch_spec_cost ?? c.level * 10} gold).` : `You are level ${c.level}.`}</Info></h3>
+  <h3>{ready ? 'Choose your subclass' : `Subclasses open at level ${at}`}<Info>Every {className(c.class)} takes one of two paths at level {at}. A subclass is a role: it changes your stat sheet for good or ill, opens four skills of its own, and decides which specializations you can pick at level {specAt}. {ready ? `Your class trainer can change it later (${num(me.switch_spec_cost ?? c.level * 10)} gold).` : `You are level ${c.level}.`}</Info></h3>
   <div class="roles">
     {#each roles as r (r.id)}
       <div class="role">

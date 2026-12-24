@@ -1,7 +1,7 @@
 <script lang="ts">
   // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
   // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import { store } from '../lib/store';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
@@ -69,12 +69,8 @@
   }
 </script>
 
-<div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel modal stack" role="dialog" aria-label="Consumables" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
-    <div class="spread">
-      <h2>🧪 Consumables<Info>Outside a fight, Use takes medicine, healing potions and mana potions straight from here, one every 20 seconds. In a fight, the Items panel (key I) uses anything here; B and M use the belt's two quick slots, and auto-combat uses them too. Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.</Info></h2>
-      <button class="x" onclick={onclose} aria-label="Close">✕</button>
-    </div>
+<Window title="Consumables" {onclose} width={520} steady>
+  {#snippet info()}<Info>Outside a fight, Use takes medicine, healing potions and mana potions straight from here, one every 20 seconds. In a fight, the Items panel (key I) uses anything here; B and M use the belt's two quick slots, and auto-combat uses them too. Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.</Info>{/snippet}
 
     {#if !cs}
       <p class="muted small">Loading…</p>
@@ -125,9 +121,9 @@
       {/if}
 
       <div class="chips" role="tablist" aria-label="Consumable groups">
-        <button role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
+        <button class="chip small" role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
         {#each CONSUMABLE_CATS.filter((x) => countIn(x.id) > 0 || cat === x.id) as g (g.id)}
-          <button role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{g.name} <span class="n">{countIn(g.id)}</span></button>
+          <button class="chip small" role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{g.name} <span class="n">{countIn(g.id)}</span></button>
         {/each}
       </div>
 
@@ -168,27 +164,19 @@
       {/if}
     {/if}
     <!-- v0.21.8: dishes to eat anywhere; v0.30.5: the pot and water everywhere. v0.33.9: in the Cooking & camp window. -->
-    <div class="row cookrow">
+  {#snippet foot()}
       <button class="primary" onclick={() => { game.cookTab = 'eat'; game.cookOpen = true; onclose(); }}>🍲 Cook and eat</button>
       <button onclick={() => { game.cookTab = 'camp'; game.cookOpen = true; onclose(); }}>⛺ Camp</button>
-    </div>
-  </div>
-</div>
+  {/snippet}
+</Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 520px; width: 100%; max-height: 88vh; overflow: auto; }
-  h2 { margin: 0; }
-  .x { min-width: 38px; }
-  .cookrow { flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .belt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   .slot { border: 1px solid var(--line); border-radius: 10px; padding: 0.45rem 0.6rem; display: grid; gap: 0.3rem; min-height: 4rem;
     background: color-mix(in srgb, var(--accent) 5%, transparent); }
   .slot .row { gap: 0.45rem; align-items: center; flex-wrap: nowrap; min-width: 0; }
   .slot strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .chips button { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; border-radius: 999px; }
-  .chips button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
   .chips .n { opacity: 0.7; font-size: max(0.78rem, var(--fs-min)); }
   .list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
   .list li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem; border: 1px solid var(--line); border-radius: 10px; }

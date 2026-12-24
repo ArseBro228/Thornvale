@@ -24,6 +24,7 @@ const REAL = /\/(nextstep|sides|i18n\/index)\.svelte\.ts$|\/(i18n\/english)\.ts$
 const world = globalThis as unknown as { __w: Record<string, unknown> };
 world.__w = {
   store: { get: (k: string) => (k === 'tv-lang' ? 'ru' : null), json: (_: string, d: unknown) => d, setJson() {}, set() {}, del() {} },
+  visit: { get: () => null, set() {}, del() {} },
   supabase: { rpc: async (fn: string) => ({ data: fn === 'tr_dict' ? { rev: 1, ui: { x: 'y' }, content: RU, code: {} } : [{ code: 'ru', rev: 1 }], error: null }) },
   setResponseHook() {}, keptAnywhere: async () => null, keepAnywhere: async () => {}, forget: async () => {},
   game: { me: { character: { side: 'sunreach', location: 'aurelis', city_spot: null } }, zones: [], regions: [], roads: [] },

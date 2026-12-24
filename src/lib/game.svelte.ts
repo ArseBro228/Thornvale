@@ -88,6 +88,8 @@ let busy_n = $state(0);
 // One shared reactive store for the whole client.
 export const game = $state({
   ready: false,
+  /** v0.40.7: how many of the world's tables are in (loadContent). */
+  world: { have: 0, of: 0 },
   session: null as Session | null,
   me: null as MyState | null,
   get zones(): Zone[] { return raw_zones; },
@@ -203,6 +205,8 @@ export const game = $state({
   fightShow: 0,
   /** v0.18.2: set (to 1) to have the map open the land and area you stand in, with its panel; the map clears it. */
   mapHere: 0,
+  /** v0.40.6: set to a land to have the map show it with its panel; the map clears it. */
+  mapLand: null as string | null,
   /** v0.18.2: set to open the Hero tab on a view ('gear', 'materials'...); Hero clears it. */
   heroView: null as string | null,
   /** Which part of the Skills page is open: the loadout, the tree or the Combo book. */
@@ -378,13 +382,17 @@ async function afterLogin() {
   // v0.31.1: which calls may share a request. Known from the last visit already; asked again without waiting.
   if (net.on) void loadPlayRules();
   else await loadPlayRules();
-  let [world, ok] = await Promise.all([loadContent(), refresh(true), checkAdmin()]);
+  const world = loadContent(), admin = checkAdmin();
+  let ok = await refresh(true);
+  // v0.40.7: nobody waits for the whole world to be asked for a name: the form needs none of it. The rest comes in behind it (createHero waits).
+  if (ok && !game.me && !game.banned) game.ready = true;
+  const [came] = await Promise.all([world, admin]);
   // v0.26.5: a busy server once left players on the loading screen for good. Ask again a few times before giving up.
   for (let i = 1; !ok && !game.banned && i <= 3; i++) {
     await new Promise((r) => setTimeout(r, 1500 * i));
     ok = await refresh(i < 3);
   }
-  if (!world && !game.banned) { game.me = null; ok = false; }
+  if (!came && !game.banned) { game.me = null; ok = false; }
   game.loadFailed = !ok && !game.banned;
   if (game.banned || !ok) return;
   await Promise.all([loadChat(), loadBoss(), loadChatStatus()]);
@@ -660,13 +668,15 @@ async function loadContent(): Promise<boolean> {
   // v0.22.4: and each one only if it changed since this device last saw it (see contentcache.ts).
   void contentRevs(true);
   let ok = true;
+  game.world = { have: 0, of: 0 };
   // v0.39.8: a table that did not come is asked for twice more; what is there already stays. It used to become an empty
   // list, and the map, the skills or the item names were gone until the next visit.
   async function get<T>(table: string, set: (rows: T[]) => void, order?: string[], load?: () => Promise<T[] | null>) {
+    game.world.of++;
     for (let i = 0; i < 3; i++) {
       if (i) await new Promise((r) => setTimeout(r, 1200 * i));
       const rows = await (load ? load() : keptRows<T>(table, table, (en) => fetchRows<T>(table, order, '*', undefined, en)));
-      if (rows) return set(rows);
+      if (rows) { game.world.have++; return set(rows); }
     }
     if (NEEDED.has(table)) ok = false;
   }
@@ -1054,6 +1064,7 @@ export async function createHero(name: string) {
   try {
     const { error } = await supabase.rpc('create_character', { p_name: name, p_class: null });
     if (error) { game.authError = errText(error); return; }   // v0.40.3: a taken name is said under the field, not over the title
+    if (entering) { await entering; if (game.loadFailed) return; }   // v0.40.7: the world is still on its way; when it does not come, that screen says so
     await refresh();
     // v0.39.8: everything the live connection brings, also the hero's own channel. Only the online list was joined here,
     // so a new hero heard of invites, trades and letters late until the next visit.
@@ -1280,7 +1291,7 @@ export const temperItem = (id: number, temper: string, station: string) => act<s
 /** v0.37.6: sets a heart into a piece you have, at the same workshops. */
 export const heartItem = (id: number, heart: string, station: string) => act<string>('heart_item', { p_inv: id, p_heart: heart, p_station: station });
 /** v0.37.8: takes a piece one tier up, at the gear workshops (jewelry at the Jewelry Workshop). keep = false leaves its +N behind. */
-export const reforgeItem = (id: number, station: string, keep: boolean) => act<string>('reforge_item', { p_inv: id, p_station: station, p_keep: keep });
+export const reforgeItem = (id: number, station: string, keep: boolean, from: string) => act<string>('reforge_item', { p_inv: id, p_station: station, p_keep: keep, p_from: from });
 export const sellResource = (id: string, qty: number) => act('sell_resource', { p_res: id, p_qty: qty });
 /** v0.17.4: one sale for everything picked at the Junk Dealer: bag items, any amount of each material and consumable. */
 export async function sellBulk(items: number[], res: Record<string, number>, cons: Record<string, number>) {
@@ -1377,7 +1388,19 @@ export async function refreshParty() {
   const f = p?.fight;
   const mine = game.me?.battle;
   if (!f || !game.me) return;
-  if (f.status === 'active') {
+  if (f.mine && f.mine.status !== 'active') {
+    // v0.40.8: I fell or got away. Said once, and it stays on the screen while the others fight on.
+    if (mine?.id === f.mine.id && !game.busy) {
+      game.lastBattle = f.mine;
+      await refresh();
+      const loot = lootName(f.mine);
+      if (loot) toast(`Loot: ${loot}`);
+    } else if (f.status !== 'active' && had?.id === f.id && had.status === 'active') {
+      // It is over for them too: whoever lay there has been brought home.
+      if (game.lastBattle?.id === f.mine.id) game.lastBattle = f.mine;
+      await refresh();
+    }
+  } else if (f.status === 'active') {
     if (!mine || mine.id !== f.mine?.id) {
       // The leader just pulled us into a fight.
       game.lastBattle = null;
@@ -1386,11 +1409,8 @@ export async function refreshParty() {
       game.me.battle = f.mine;
     }
   } else if (mine && mine.group_id === f.id) {
-    // The fight ended on someone else's action.
     game.lastBattle = f.mine;
     await refresh();
-    const loot = f.mine ? lootName(f.mine) : null;
-    if (loot) toast(`Loot: ${loot}`);
   }
 }
 

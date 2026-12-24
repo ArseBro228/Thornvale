@@ -27,7 +27,8 @@ The full reports are kept outside this public repository, with the owner.
 2. **Tidy rules, no dead ends, a small download**: done, v0.39.9 to v0.40.1 (0307 and 0308).
 3. **Account and data**: done, v0.40.2 (0309). The owner still names the operator, a contact and a minimum age.
 4. **Screens and accessibility**: done, v0.40.3 (0310): fights and trades on phones, windows and keyboard, screen readers.
-5. **Later, when somebody is near**: the rows marked "open" in TASKS.md.
+5. **Second audit**: done, v0.40.5 to v0.41.0 (0312 to 0317): travel, guilds, items, party fights, first hours, one look.
+6. **Later, when somebody is near**: the rows marked "open" in TASKS.md.
 
 A version that is done here is on the players' site only after a release: [../RELEASES.md](../RELEASES.md).
 

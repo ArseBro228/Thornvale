@@ -60,7 +60,7 @@
                 <span class="muted">{!m.active && run.status === 'active' ? GROUP_END[m.end_reason ?? ''] ?? 'out' : r.name}</span>
               </div>
               <Meter value={m.hp} max={m.max_hp} kind={m.id === me.character.id ? 'hp' : 'ally'} size={run.members.length >= CROWD ? 'xs' : 'md'} floaters={false} />
-              <div class="small gain">+{m.xp.toLocaleString()} XP · +{m.gold.toLocaleString()} gold · {m.items} {plural(m.items, 'drop', 'drops')}</div>
+              <div class="small gain">+{m.xp.toLocaleString()} XP · +{m.gold.toLocaleString()} gold · {plural(m.items, 'drop', 'drops')}</div>
             </div>
           {/each}
         </div>
@@ -128,7 +128,7 @@
   .gain { color: var(--good); }
   .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr)); gap: 0.4rem; }
   .role { display: grid; gap: 0.15rem; text-align: left; padding: 0.45rem 0.55rem; height: auto; white-space: normal; }
-  .role.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .role.sel { border-color: var(--accent); background: var(--chosen); }
   .log { max-height: 220px; overflow-y: auto; padding: 0.4rem 0.5rem; border-radius: 8px; background: var(--panel-2); border: 1px solid var(--line); display: grid; gap: 0.1rem; }
   .log .monster { color: #e0a0a0; }
   .log .info { color: var(--muted); }

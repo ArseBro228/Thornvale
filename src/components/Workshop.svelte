@@ -19,6 +19,7 @@
   import CraftOdds from './CraftOdds.svelte';
   import Forge from './Forge.svelte';
   import HScroll from './HScroll.svelte';
+  import MadePieces from './MadePieces.svelte';
   import PhoneSheet from './PhoneSheet.svelte';
   import { screen } from '../lib/screen.svelte';
   import ReforgeBench from './ReforgeBench.svelte';
@@ -168,6 +169,7 @@
         <div><strong>{last.name}</strong>: the work came to nothing. <span class="muted">{last.error}</span></div>
       {:else}
         <div><strong>{last.name}</strong>{#if last.aim} <span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart} <span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk} <span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
+        {#if last.made?.length}<MadePieces made={last.made} count={(last.units ?? 0) + (last.junk ?? 0)} />{/if}
       {/if}
       {#if last.prof}<ProfProgress prof={last.prof} />{/if}
     </div>
@@ -201,8 +203,8 @@
     {#key tab + station}<Forge {station} kind={tab} working={!!job} />{/key}
   {:else if screen.phone}
     <div class="chips">
-      {#if groupsAll.length > 1}<HScroll role="group" label="Type"><button class="chip" class:sel={!group} aria-pressed={!group} onclick={() => (group = '')}>All</button>{#each groupsAll as g (g.key)}<button class="chip" class:sel={group === g.key} aria-pressed={group === g.key} onclick={() => (group = g.key)}>{g.label}</button>{/each}</HScroll>{/if}
-      <div class="row"><button class="chip" class:sel={onlyCan} aria-pressed={onlyCan} onclick={() => (onlyCan = !onlyCan)}>{onlyCan ? '✓ ' : ''}{__t('Only what I can make')}</button>
+      {#if groupsAll.length > 1}<HScroll role="group" label="Type"><button class="chip" class:on={!group} aria-pressed={!group} onclick={() => (group = '')}>All</button>{#each groupsAll as g (g.key)}<button class="chip" class:on={group === g.key} aria-pressed={group === g.key} onclick={() => (group = g.key)}>{g.label}</button>{/each}</HScroll>{/if}
+      <div class="row"><button class="chip" class:on={onlyCan} aria-pressed={onlyCan} onclick={() => (onlyCan = !onlyCan)}>{onlyCan ? '✓ ' : ''}{__t('Only what I can make')}</button>
         <select bind:value={tier} aria-label="Tier"><option value={0}>Every tier</option>{#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}</select></div>
     </div>
     {#if !shownCount}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
@@ -323,8 +325,6 @@
   .ways button:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .was { flex: none; margin-bottom: 0.6rem; }
   .chips { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
-  .chip { flex: none; min-height: 2.6rem; padding: 0 0.95rem; border-radius: 999px; }
-  .chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
   .chips select { flex: 1; min-width: 8rem; }
   .lines { display: grid; gap: 0.35rem; margin-top: 0.4rem; }
   .line { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 3.5rem; padding: 0.35rem 0.6rem; border-radius: 10px; text-align: left; line-height: 1.3; white-space: normal; }
