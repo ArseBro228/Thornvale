@@ -3,7 +3,7 @@
 import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
-import { watchTable } from './realtime';
+import { watchLands } from './realtime';
 import { game, refresh, reloadPlaces, toast, serverNow } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import type { Battle } from './types';
@@ -159,7 +159,7 @@ function takeSettlements(s: SettlementState) {
 
 let stopWatch: (() => void) | null = null;
 export function watchSettlements() {
-  stopWatch ??= watchTable('settlements', loadSettlements);
+  stopWatch ??= watchLands('settlements', loadSettlements);
 }
 export function stopSettlements() {
   stopWatch?.();

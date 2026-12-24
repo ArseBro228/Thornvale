@@ -1,8 +1,9 @@
 // v0.15.0: live PvP. One fight at a time: the server keeps the whole state, we poll it while the
-// ring is open (and nudge the other side over a realtime channel so they do not wait for the poll).
+// ring is open (and the server tells the other side at once, so they do not wait for the poll).
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
+import { listen, unlisten } from './realtime';
 import { onPulse, setHot } from './pulse';
 import { game, refresh, toast } from './game.svelte';
 import type { ClassId } from './types';
@@ -145,22 +146,19 @@ export const pvp = $state({
 
 let channel: RealtimeChannel | null = null;
 let channelId = 0;
-function listen(id: number) {
+/** v0.39.9: the server tells of every move, on a topic of its own that only those hear who may see the fight. (Tabs from before
+ *  told each other; they still hear from the server through their hero's own topic.) */
+function follow(id: number) {
   if (channelId === id) return;
   hangUp();
   channelId = id;
-  channel = supabase
-    .channel(`pvp-${id}`, { config: { broadcast: { self: false } } })
-    .on('broadcast', { event: 'move' }, () => void loadFight(id))
-    .subscribe();
+  const look = () => void loadFight(id);
+  channel = listen(`tv:pvp:${id}`, { move: (m) => { if (!(Number(m.seq) <= (pvp.fight?.seq ?? -1))) look(); } }, look);
 }
 function hangUp() {
-  if (channel) void supabase.removeChannel(channel);
+  unlisten(channel);
   channel = null;
   channelId = 0;
-}
-function nudge() {
-  if (channel) void channel.send({ type: 'broadcast', event: 'move', payload: {} });
 }
 
 function take(f: LiveFight | null) {
@@ -170,7 +168,7 @@ function take(f: LiveFight | null) {
   const ended = pvp.fight?.id === f.id && pvp.fight.status === 'active' && f.status === 'done';
   pvp.fight = f;
   pvp.fetchedAt = Date.now();
-  if (f.status === 'active') listen(f.id);
+  if (f.status === 'active') follow(f.id);
   else hangUp();
   if (ended || (f.status === 'done' && f.me)) void refresh();
 }
@@ -215,7 +213,6 @@ export async function pvpAct(action: string, target: number | null = null) {
       return;
     }
     take(data as LiveFight);
-    nudge();
   } finally {
     pvp.acting = false;
   }
@@ -262,7 +259,8 @@ let tick = 0;
  */
 export function startPvpWatch(): () => void {
   if (timer) return () => {};
-  const off = onPulse('pvp', () => void poll());
+  // In a fight every move also nudges the fighters' own topic (for tabs from before v0.39.9): it was just loaded then.
+  const off = onPulse('pvp', () => { if (pvp.fight?.status !== 'active' || Date.now() - pvp.fetchedAt > 1000) void poll(); });
   timer = setInterval(() => {
     tick++;
     if (document.visibilityState !== 'visible') return;

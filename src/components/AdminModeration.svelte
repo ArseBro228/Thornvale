@@ -107,7 +107,7 @@
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '');
   const until = (iso: string | null) => (!iso ? '' : new Date(iso).getFullYear() > 9000 ? 'for good' : `until ${when(iso)}`);
   const active = (iso: string | null) => !!iso && new Date(iso).getTime() > Date.now();
-  const CH: Record<string, string> = { global: '🌍 Global', guild: '🛡 Guild', party: '⚔ Party', place: '📍 Location', book: '📖 Guest book' };
+  const CH: Record<string, string> = { global: '🌍 Global', guild: '🛡 Guild', party: '⚔ Party', place: '📍 Location', book: '📖 Guest book', mail: '✉ Letter' };
   let view = $state<'reports' | 'find' | 'active' | 'rules'>('reports');
 </script>
 

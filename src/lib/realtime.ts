@@ -1,5 +1,6 @@
 // v0.20.1: Realtime Broadcast. The database sends chat lines and world boss news as Broadcast messages on
-// private topics (see migration 0138): tv:world, tv:guild:<id>, tv:party:<id>, tv:admin, tv:me:<hero>.
+// private topics (see migration 0138): tv:world, tv:guild:<id>, tv:party:<id>, tv:admin, tv:me:<hero>,
+// tv:pvp:<fight>, tv:settlements, tv:sieges (0307).
 // Who may listen is checked by the server once, when the channel joins. Only the database can send.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
@@ -39,20 +40,13 @@ export function unlisten(ch: RealtimeChannel | null) {
 }
 
 /**
- * v0.39.8: runs `load` when rows of `table` change (once a second at most), and when changes may have been missed: the
+ * v0.39.8: runs `load` when something about them changes (once a second at most), and when news may have been missed: the
  * connection came back, or the page was hidden for more than a minute. Returns the way to stop.
  */
-export function watchTable(table: string, load: () => unknown): () => void {
-  let soon: ReturnType<typeof setTimeout> | null = null, joined = false, hiddenAt = 0;
+export function watchLands(what: 'settlements' | 'sieges', load: () => unknown): () => void {
+  let soon: ReturnType<typeof setTimeout> | null = null, hiddenAt = 0;
   const look = () => { soon ??= setTimeout(() => { soon = null; void load(); }, 1000); };
-  const ch = supabase
-    .channel(table)
-    .on('postgres_changes', { event: '*', schema: 'public', table }, look)
-    .subscribe((status) => {
-      if (status !== 'SUBSCRIBED') return;
-      if (joined) look();
-      joined = true;
-    });
+  const ch = listen(`tv:${what}`, { news: look }, look);
   const vis = () => {
     if (document.hidden) hiddenAt = Date.now();
     else if (hiddenAt && Date.now() - hiddenAt > 60_000) look();
@@ -61,6 +55,6 @@ export function watchTable(table: string, load: () => unknown): () => void {
   return () => {
     if (soon) clearTimeout(soon);
     document.removeEventListener('visibilitychange', vis);
-    void supabase.removeChannel(ch);
+    unlisten(ch);
   };
 }
