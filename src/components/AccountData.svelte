@@ -31,17 +31,18 @@
         </div>
       </form>
     {:else}
-      <button onclick={() => (asking = true)}>Change email</button>
+      <div><button onclick={() => (asking = true)}>Change email</button></div>
     {/if}
   {/if}
-  <button disabled={game.busy} onclick={() => void takeData()}>Download my data</button>
+  <div><button disabled={game.busy} onclick={() => void takeData()}>Download my data</button></div>
   <p class="small muted">A file with everything the game keeps about you.</p>
-  <button class="danger" disabled={game.busy} onclick={() => void deleteAccount()}>Delete my account</button>
+  <div><button class="danger" disabled={game.busy} onclick={() => void deleteAccount()}>Delete my account</button></div>
   <p class="small links"><a href={legal('privacy', i18n.lang)} target="_blank" rel="noopener">Privacy</a> · <a href={legal('terms', i18n.lang)} target="_blank" rel="noopener">Terms</a></p>
 </Fold>
 
 <style>
   p { margin: 0; }
+  div:not(.row) { padding-top: 0.5rem; }
   form input { width: 100%; }
   button { min-height: 2.75rem; }
   .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }

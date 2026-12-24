@@ -456,12 +456,13 @@ export function passwordProblem(pw: string): string | null {
 }
 
 export function authErrText(e: unknown): string {
+  // The login service says this with status 500, which errText takes for a busy server.
+  if (/error sending|not authorized/i.test(String((e as { message?: unknown } | null)?.message ?? ''))) return 'The letter could not be sent, so nothing was changed. Try again later, or ask us on Discord.';
   const msg = errText(e);
   if (/invalid login credentials/i.test(msg)) return 'Wrong name or password.';
   if (/already (been )?registered|already exists/i.test(msg)) return 'That email already has an account. Log in instead.';
   if (/email not confirmed/i.test(msg)) return 'Confirm your email first: open the link we sent you.';
   if (/rate limit|too many|for security purposes/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
-  if (/error sending|not authorized/i.test(msg)) return 'The letter could not be sent, so nothing was changed. Try again later, or ask us on Discord.';
   return msg;
 }
 
