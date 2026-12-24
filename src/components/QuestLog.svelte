@@ -32,9 +32,11 @@
   import { court, loadCourt } from '../lib/court.svelte';
   import OrderCard from './OrderCard.svelte';
   import Fold from './Fold.svelte';
-  import RoyalCourt from './RoyalCourt.svelte';
+  import { lazy } from '../lib/lazy';
   import { SHOP_KINDS } from '../lib/homes.svelte';
   import { loadTownOrders, townOrders } from '../lib/townorders.svelte';
+
+  const RoyalCourt = lazy('RoyalCourt');
 
   onMount(() => {
     void loadCity();
