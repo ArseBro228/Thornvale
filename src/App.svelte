@@ -1,9 +1,10 @@
 <script lang="ts">
   import { DISCORD } from './lib/contact';
-  import { store } from './lib/store';
+  import { store, visit } from './lib/store';
+  import { holdFocus } from './lib/modal';
   import Safe from './components/Safe.svelte';
   import { ahead, lazy } from './lib/lazy';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
   const TradeWindow = lazy('TradeWindow');
@@ -236,8 +237,21 @@
   // label is readable and the bar is one row. Wide screens keep the row of text tabs.
   const TAB_ICON: Record<Tab, NavIconName> = { adventure: 'map', quests: 'quests', hero: 'hero', perks: 'skills', guild: 'guild', friends: 'social', boss: 'boss', chat: 'chat', admin: 'admin' };
   const MAIN_TABS: Tab[] = ['adventure', 'quests', 'hero', 'perks'];
+  // v0.40.3: a reload comes back to the screen it left. A fight is a window of the Adventure screen, so it wins.
+  let tabFor = '';
+  $effect.pre(() => {
+    const id = game.me?.character.id;
+    if (!id) return;
+    if (tabFor !== id) {
+      tabFor = id;
+      const [who, t] = (visit.get('tv-tab') ?? '').split(':');
+      if (who === id && t in TAB_ICON && (t !== 'admin' || game.isAdmin) && !untrack(() => game.me?.battle || game.wantTab)) tab = t as Tab;
+    }
+    visit.set('tv-tab', `${id}:${tab}`);
+  });
   let moreOpen = $state(false);
   let navH = $state(56);
+  let headH = $state(0);
   const tabDot = (id: Tab) =>
     (id === 'quests' && questsReady) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
     (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
@@ -336,7 +350,7 @@
   <CreateHero />
 {:else}
   <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
-    <header>
+    <header bind:offsetHeight={headH}>
       <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)} /></Safe>
     </header>
     {#if narrow}
@@ -402,7 +416,7 @@
     {#if moreOpen && narrow}
       <!-- v0.22.17: everything that is not one of the four main screens, as big tiles above the tab bar. -->
       <div class="more-back" style="bottom:{navH}px" role="presentation" onclick={() => (moreOpen = false)}>
-        <div class="more" role="dialog" aria-label="More" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (moreOpen = false)}>
+        <div class="more" role="dialog" aria-label="More" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (moreOpen = false)}>
           <div class="tiles">
             {#each moreTabs as t (t.id)}
               <button class="tile" class:active={tab === t.id} onclick={() => openTab(t.id)}>
@@ -456,8 +470,9 @@
   <Safe what="Secret found" window><SecretFound /></Safe>
   <Safe what="Calls for help"><HelpCards /></Safe>
   <NewVersion />
-  {#if !notesOpen}
-    <SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} /></SaveCard>
+  <!-- v0.40.3: on a phone these cards lay over the line where you write: not in the chat, and not while you type. -->
+  {#if !notesOpen && !(narrow && tab === 'chat')}
+    <div class="cards"><SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} /></SaveCard></div>
   {/if}
 {/if}
 
@@ -503,9 +518,12 @@
   </div>
 {/if}
 
-{#if game.toast}
-  <button class="toast {game.toast.kind}" role={game.toast.kind === 'error' ? 'alert' : 'status'} onclick={() => (game.toast = null)} title="Dismiss">{game.toast.kind === 'error' ? '⚠ ' : ''}{game.toast.text}</button>
-{/if}
+<!-- v0.40.3: the two places that are read out stand here from the start; one that comes together with its text is often not read. -->
+{#snippet toastOf(kind: 'error' | 'ok')}
+  {#if game.toast?.kind === kind}<button class="toast {kind}" style:--header="{headH}px" onclick={() => (game.toast = null)} title="Dismiss">{kind === 'error' ? '⚠ ' : ''}{game.toast.text}</button>{/if}
+{/snippet}
+<div role="status" aria-live="polite">{@render toastOf('ok')}</div>
+<div role="alert">{@render toastOf('error')}</div>
 
 <style>
   /* v0.34.0: menu | screen | chat, the same frame on every screen, so nothing jumps when you change tabs. */
@@ -621,8 +639,11 @@
     min-height: 0; text-align: center; color: inherit; font-size: 0.95rem;
   }
   .toast.error { border: 2px solid var(--bad); color: #f3c2b8; font-weight: 600; }
-  /* v0.22.17: on phones the toast sits at the top, clear of the tab bar and of the fight buttons. */
-  @media (max-width: 860px) { .toast { bottom: auto; top: 0.6rem; width: max-content; max-width: 94vw; } }
+  /* v0.22.17: on phones the toast sits at the top, clear of the tab bar and of the fight buttons. v0.40.3: under the hero bar, which it covered. */
+  @media (max-width: 860px) {
+    .toast { bottom: auto; top: calc(var(--header, 0px) + 0.4rem); width: max-content; max-width: 94vw; }
+    :global(body:has(input:focus:not([type='checkbox']):not([type='radio']):not([type='range']), textarea:focus)) .cards { display: none; }
+  }
   .banned { max-width: 32rem; margin: 20vh auto 0; text-align: center; }
   .banned .row { justify-content: center; }
 </style>
