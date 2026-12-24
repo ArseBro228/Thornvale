@@ -11,6 +11,10 @@
   import { duelCannot, duelHarm, duelMended, duelNext, duelVolley } from '../lib/seaduel';
   import { closeSea, DIST, DIST_S, DUEL_END, DUEL_ORDER, DUEL_PLAN, END, giveOrders, loadSea, MAW_END, ORDER, PLAN, POST, seaFight, seaWin, secsLeft, startSea, takePost, WHY_NOT } from '../lib/seabattle.svelte';
   import { myShip, ships, waterName } from '../lib/ships.svelte';
+  import { sky } from '../lib/clime.svelte';
+  import { figureOf, loadFigures } from '../lib/figures.svelte';
+  import { outfit, wornOf } from '../lib/gearslots';
+  import { heroUrl } from '../lib/stage';
   import type { BattleLine } from '../lib/types';
 
   const b = $derived(seaFight.now), st = $derived(b?.st);
@@ -109,6 +113,11 @@
   const mineNow = $derived(duel && st?.load && dNext <= 3 ? `−${Math.round(duelVolley(st, orders.helm, st.load, dNext, sk))} ${part(st.load)}` : '');
   const faster = $derived(!duel || !st ? '' : st.pace >= 1.06 ? __t('Your ship is faster.') : st.pace <= 0.94 ? __t('Their ship is faster.') : __t('Both ships are equally fast.'));
 
+  // v0.39.5: whoever stands at a post stands on the deck, too, in the gear they wear.
+  const myFigure = $derived(game.me ? heroUrl({ race: c.race, look: c.portrait }, outfit(wornOf(game.me.inventory))) : null);
+  $effect(() => { if (b) void loadFigures(POSTS.map((p) => b.posts[p]).filter((h) => h && h.id !== c.id).map((h) => h!.name)); });
+  const onPosts = $derived(POSTS.flatMap((post) => { const h = b?.posts[post], url = !h ? null : h.id === c.id ? myFigure : figureOf(h.name); return url ? [{ post, url }] : []; }));
+
   const bars = $derived(!st || !b ? [] : [
     { who: b.ship_name, rows: [[__t('Hull'), st.mh, 100], [__t('Sails'), st.ms, 100], [__t('Crew'), st.mc, st.m0]] as [string, number, number][] },
     { who: b.foe.name, rows: [[beast ? __t('Body') : __t('Hull'), st.fh, st.xh], [beast ? b.foe.limb : __t('Sails'), st.fs, st.xs], [beast ? __t('Rage') : __t('Crew'), st.fc, st.xc]] as [string, number, number][] },
@@ -145,7 +154,7 @@
         <button class="small" onclick={put}>{over ? __t('Close') : screen.phone ? __t('Map') : __t('Look at the map')}</button>
       </div>
 
-      <div class="scene" class:short={over}><SeaScene {st} {ship} foe={duel && b.foe.hull ? { hull: b.foe.hull, build: b.foe.build!, parts: b.foe.parts! } : null} night={ships.state?.night} {fx} />
+      <div class="scene" class:short={over}><SeaScene {st} {ship} foe={duel && b.foe.hull ? { hull: b.foe.hull, build: b.foe.build!, parts: b.foe.parts! } : null} night={ships.state?.night} rain={['rain', 'storm'].includes(sky()?.weather ?? '')} {fx} heroes={onPosts} />
         <span class="gauge" title={DIST[st.d]}><span aria-hidden="true">{#each [0, 1, 2, 3] as d (d)}<i class:on={d <= st.d}></i>{/each}</span> {DIST[st.d]}</span></div>
 
       <div class="vs" class:huge={!!b.leviathan}>

@@ -574,6 +574,8 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - Other heroes: `lib/figures.svelte.ts` asks `hero_look()` once in ten minutes for a name, three heroes of a party at most.
 - The row of skills is `SkillBar.svelte`. Its tiles and the list under "Skills ▾" must agree on when a skill can be used: a new reason goes into both.
 - On phones the clock, the skills and the buttons (`.dock`) stay at the bottom of the screen. Everything above them has to fit into about 500 pixels, so chips are one line that slides, and a class with a card of its own (`.carded`) gets a lower scene.
+- The world boss (v0.39.5) is part of his painting: `painted` says how far to the right he sits. There the two health bars tell nothing, because everybody strikes the same king: `Boss.svelte` hands over every blow as a `Blow`, its own from the answer of `attack_boss()`, those of the others from the new sums on the board.
+- Battles at sea keep `SeaScene.svelte` with the drawn ships and beasts, which show every wound. Their sky and water are `assets/stage/sea-*.webp`, cut out of our own paintings by `scripts/art/seas.py`. Heroes at a post stand on the deck at `POST_X`.
 
 ## How a piece looks, the mannequin and the bag (v0.39.0)
 

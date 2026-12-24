@@ -1278,6 +1278,7 @@ export async function attackBoss(skill?: string) {
         : `${how}${r.crit ? ' (critical!)' : ''}.${r.healed ? ` You recover ${r.healed} HP.` : ''} ${back}`,
     );
   }
+  return r;
 }
 
 export async function sendChat(body: string) {

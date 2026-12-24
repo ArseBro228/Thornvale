@@ -2,7 +2,7 @@
   import type { Skill } from '../lib/types';
   export interface Tile {
     skill: Skill;
-    /** turns until it is ready */ wait: number;
+    /** turns until it is ready */ wait: number; /** the same as a time, where no turns are counted */ clock?: string;
     /** why it cannot be used now, '' when it can */ why: string;
     /** it would close a combo or meet the foe's move: its color and sign */ glow?: string; sign?: string;
   }
@@ -12,7 +12,7 @@
   // v0.39.4: the skills of a fight as one row of pictures, a tap away. What each one does is under "Skills ▾".
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
-  let { tiles, busy, onuse }: { tiles: Tile[]; busy: boolean; onuse: (s: Skill) => void } = $props();
+  let { tiles, busy, keys = true, onuse }: { tiles: Tile[]; busy: boolean; /** 1 to 0 on the keyboard use them */ keys?: boolean; onuse: (s: Skill) => void } = $props();
 </script>
 
 <div class="sbar" role="group" aria-label={__t('Your skills')}>
@@ -22,10 +22,10 @@
       title="{name}{t.why ? ` (${t.why})` : ''}. {__t(t.skill.description)}" aria-label={t.why ? `${name}, ${t.why}` : name}>
       <span class="pic">
         <SkillIcon skill={t.skill} size={46} dim={!!t.why} />
-        {#if t.wait > 0}<b class="wait">{t.wait}</b>{/if}
+        {#if t.wait > 0}<b class="wait" class:clock={!!t.clock}>{t.clock ?? t.wait}</b>{/if}
         {#if t.skill.mana}<i class="mana">{t.skill.mana}</i>{/if}
         {#if t.sign && !t.why}<i class="sign">{t.sign}</i>{/if}
-        {#if i < 10}<i class="key">{(i + 1) % 10}</i>{/if}
+        {#if keys && i < 10}<i class="key">{(i + 1) % 10}</i>{/if}
       </span>
       <span class="name">{name}</span>
     </button>
@@ -41,6 +41,7 @@
   .name { width: 100%; font-size: max(0.72rem, var(--fs-min)); text-align: center; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
   .lit { border-color: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 0 1px var(--c); }
   .wait { position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.35rem/1 var(--font-title); color: #fff; text-shadow: 0 0 4px #000, 0 1px 3px #000; }
+  .clock { font-size: 0.95rem; }
   .mana, .sign, .key { position: absolute; font-style: normal; line-height: 1; }
   .mana { right: -5px; bottom: -3px; min-width: 1.1rem; padding: 0.14rem 0.25rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; text-align: center; color: #d9ecff; background: #24527f; border: 1px solid #14304d; }
   .off .mana { background: #35414d; color: #a9b4be; }

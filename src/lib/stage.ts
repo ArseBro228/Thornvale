@@ -9,6 +9,9 @@ const files = import.meta.glob('../assets/stage/*.webp', { eager: true, query: '
 const CUT: Record<string, string> = {};
 for (const [path, url] of Object.entries(files)) CUT[path.slice(path.lastIndexOf('/') + 1, -'.webp'.length)] = url;
 
+/** v0.39.5: the painted sea (scripts/art/seas.py): `day` or `night` with the sky over it, and `water`, a strip that can be repeated. */
+export const seaArt = (part: 'day' | 'night' | 'water'): string => CUT[`sea-${part}`] ?? '';
+
 /** How much of the scene's height a beast of this family takes (1 = all of it), whether it hangs in the air, and which
  *  pictures look away from the hero and are turned around. */
 const TALL: Record<string, number> = {
