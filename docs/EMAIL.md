@@ -2,7 +2,7 @@
 
 The game already asks Supabase to send three letters: **confirm your email**
 (new accounts), **set a new password** (Forgot your password?) and **confirm
-a new email** (saving a guest hero). Supabase's own sender only delivers to
+a new email** (saving a guest hero, or changing the address in Settings, Account). Supabase's own sender only delivers to
 the project team, about 2 letters an hour, so both databases need a real
 sender (SMTP) before players get these letters.
 
@@ -52,3 +52,5 @@ letter, you land in the game logged in. Log out, Forgot your password?, press
 the button in the letter, set a new password, log in with it.
 Then play as a guest and save that hero in Settings, Account: the letter comes, the button in it leads back to the game, and the game asks for the
 password. Until it is set, the account remembers that it has none (`no_password`) and Settings keeps its red dot.
+Last, change the address of that account in Settings, Account. With **Secure email change** on (Sign In / Providers > Email) a letter goes to
+both addresses and both links have to be opened; leave it on, so that somebody at a borrowed device cannot take an account away with one click.

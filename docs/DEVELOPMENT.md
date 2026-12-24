@@ -731,6 +731,46 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - The picture for shared links is `public/og.jpg`, made by `scripts/og-image.py`. The address of the game stands in full in `index.html`, because link previews do not follow relative ones.
 - The Discord invite is one constant in `src/lib/contact.ts`.
 
+## Your account and data (v0.40.2, migration 0309)
+
+Settings, Account: a fold with the file of one's data, another e-mail address and deleting the account (`AccountData.svelte`,
+`src/lib/account.ts`). The same fold stands where there are no Settings: before a hero is made and on the ban screen.
+
+**Deleting.** `delete_my_account(name)` takes no id: it can only mean the caller. The hero's name is typed as the confirmation.
+`hero_leaves` settles what others have a share in, then the hero's row goes (its tables follow by foreign key), then the row in
+`auth.users` (logins, sessions and identities follow). It refuses with a code while others wait: a fight (`e_leave_fight`; a fight
+alone that runs by itself is no reason), a battle at sea (`e_leave_sea`), a trade both are in (`e_leave_trade`), the assault of a siege when
+the hero is the last of the guild (`e_leave_siege`), and for admins (`e_leave_admin`).
+
+| What | What happens |
+| --- | --- |
+| Hero, bags, skills, quests, journal, bank, homes, camps, own ships, own lots, court, deeds, days | go with the hero (cascade). A loan is written off |
+| Guild | led by the next in rank, then the longest in it; without anybody it ends like when its last member leaves. The galleon is handed on |
+| Party | goes on under another leader; `party_tidy` ends one of a single hero |
+| People aboard a ship of the hero | are brought to the nearest harbour, free |
+| Parcels to the hero nobody collected | go back to the sender |
+| Letters by the hero, chat lines | stay with the others as long as any line does, by "a hero who left" |
+| Highest bid at the Junk Dealer | the lot is free again |
+| Finished duels | go for both sides |
+| Maker's name on pieces of others | `farewell_run` (every minute, twenty heroes at a time) writes "a hero who left" |
+| First to find a dish, combo, rune word or secret, lamps, the admins' log | the entry stays without the name |
+| Reports by the hero | stay without the writer; those about the hero go |
+| A running ban | `banned_mails`: a keyed hash of the address and the end. The next hero of that address takes the ban over |
+
+`tests/db/your_account.test.mjs` fails when a new column names a hero and nobody has decided what happens: a foreign key to
+`characters` needs `on delete cascade` or `set null`, an id without one a line in `LOOSE`, and a table of the hero belongs into
+`export_tables()` or `NOT_EXPORTED`. Text columns with a name in them are not found by the test: think of `hero_leaves`.
+
+**The file.** `export_my_data()`: three times in 24 hours. Ids of others are left out; names stand only where the player sees them anyway.
+
+**Another e-mail address.** `supabase.auth.updateUser`. A saved account always gets letters, also where new players need none.
+With "Secure email change" on, both the old and the new address have to be confirmed. Where no letter can be sent nothing changes,
+and the player is told so.
+
+**Privacy and terms.** `public/privacy.html`, `public/terms.html` and `-uk`: no scripts, not part of the game's pages in the service worker.
+They name how long things are kept. Whoever changes `retention_sweep`, the length of a chat or the journal, `login_email` or
+`report_error`, or stores something new about players, changes these pages too, with their date.
+
 ## The scene of a fight (v0.39.4)
 
 - `BattleStage.svelte` draws a fight: the painting of the place (`sceneOf()`), the heroes in their gear, the monster, what the last turn did. It has no rules and no state of the server: `Fight.svelte` and `PvpArena.svelte` give it numbers, and blows are the differences between two of them. A new `foeKey` means somebody else stands in front, so nothing flies up.

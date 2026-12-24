@@ -76,6 +76,18 @@ Look once, first on the test project:
   switch off **Realtime → Settings → Allow public access**, and in a later migration take `settlements` and `sieges` out of the publication
   `supabase_realtime`.
 
+## After 0309 (v0.40.2)
+
+Once on the test project, with accounts made for it (never with a real player's):
+
+- Delete an account under Settings, Account. Then `select count(*) from auth.users where id = '...';` answers 0, and the same for
+  `auth.identities` and `auth.sessions` by `user_id`. The function runs as `postgres`, which may delete from `auth.users` on the local
+  Supabase; on a hosted one this is the first thing to look at.
+- `select * from public.tick_log where part = 'farewell';` has run in the last two minutes and has no `last_error`.
+- Change the e-mail address of a saved account: which letters come, and does the link bring the player back? See docs/EMAIL.md for the
+  sender and "Secure email change". The address must be among the redirect addresses.
+- `/privacy`, `/privacy-uk`, `/terms` and `/terms-uk` open on the site, also in a browser that had the game open before.
+
 ## Security headers
 
 `public/_headers` tells the browser what a page of the site may do. The build works out the content security policy (`scripts/headers.mjs`) and
