@@ -185,8 +185,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // v0.30.9: the /watch page is fetched as it is, never kept as the game's page.
-  if (req.mode === 'navigate' && !url.pathname.startsWith('/watch')) {
+  // v0.30.9: the /watch page is fetched as it is, never kept as the game's page. v0.40.2: so are the pages about privacy and terms.
+  if (req.mode === 'navigate' && !/^\/(watch|privacy|terms)/.test(url.pathname)) {
     e.respondWith(page(e));
     return;
   }
