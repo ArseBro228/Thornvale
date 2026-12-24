@@ -21,7 +21,7 @@
   .strip.on { border-color: color-mix(in srgb, var(--good) 55%, var(--line)); }
   .ic { font-size: 1.2rem; }
   .tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-  .tx .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tx .muted { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .st { font-size: max(0.75rem, var(--fs-min)); font-weight: 700; letter-spacing: 0.06em; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--line); color: var(--muted); }
   .strip.on .st { background: color-mix(in srgb, var(--good) 25%, transparent); color: var(--good); }
   .chev { color: var(--muted); font-size: 1.4rem; }

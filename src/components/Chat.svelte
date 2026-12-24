@@ -177,8 +177,9 @@
       {#if onhide}<button class="hide" title="Hide the chat (the game gets the whole width)" aria-label="Hide chat" onclick={onhide}>⟩</button>{/if}
     </div>
   </div>
-  <div class="channels" role="tablist" aria-label="Chat channels">
-    {#each talk as c (c.id)}{@render chan(c)}{/each}
+  <div class="channels">
+    <!-- v0.40.3: only the channels are tabs; "News" opens a second row of them. -->
+    <div class="list" role="tablist" aria-label="Chat channels">{#each talk as c (c.id)}{@render chan(c)}{/each}</div>
     <button class="chan more" class:on={restShown} aria-expanded={restShown} title="News channels: System, your guild's news"
       onclick={() => { if (restShown) { restOpen = false; if (!TALK.includes(ch)) openChannel('global'); } else restOpen = true; }}>
       <span class="cl">News</span> <span aria-hidden="true">{restShown ? '▴' : '▾'}</span>{#if !restShown && restUnread > 0}<span class="unread">{restUnread > 99 ? '99+' : restUnread}</span>{/if}
@@ -276,6 +277,7 @@
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .hide { min-height: 30px; padding: 0 0.6rem; font-size: 1rem; }
   .channels { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .channels .list { display: contents; }
   .here { margin: 0; }
   .chan { --c: var(--text); position: relative; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 30px; padding: 0.15rem 0.42rem;
     font-size: 0.8rem; border-radius: 999px; border-color: color-mix(in srgb, var(--c) 25%, var(--line)); }

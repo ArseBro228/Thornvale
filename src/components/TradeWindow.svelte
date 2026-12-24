@@ -7,13 +7,15 @@
   import { serverNow, game } from '../lib/game.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
-  import { acceptTrade, answerTrade, cancelTrade, setGoods, setOffer, trade, type TradeGood } from '../lib/trade.svelte';
+  import { acceptTrade, answerTrade, cancelTrade, setGoods, setOffer, trade, type Trade, type TradeGood } from '../lib/trade.svelte';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { rarityName, type InventoryEntry } from '../lib/types';
   import ItemCompare from './ItemCompare.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
+  import PhoneBar from './PhoneBar.svelte';
+  import { screen } from '../lib/screen.svelte';
 
   const t = $derived(trade.current);
   const me = $derived(game.me);
@@ -95,6 +97,15 @@
   const errLine = (e: string) =>
     e.replace(/\.?$/, '.') + (trade.bagFull ? ' Both bags need room for the items coming in; free some slots and accept again.' : '');
   const s = (n: number) => (n === 1 ? '' : 's');
+  /** v0.40.3: one side of the swap in a few words: "3 + 500 gold". */
+  const sum = (n: number, g: number) => [n ? n.toLocaleString() : '', g ? __t('{0} gold', [g.toLocaleString()]) : ''].filter(Boolean).join(' + ') || __t('nothing');
+  const nothing = $derived(!!t && !t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length);
+  let bagOpen = $state(!screen.phone), goodsOpen = $state(false);
+  $effect(() => { if (!screen.phone && t?.my_goods?.length) goodsOpen = true; });
+  async function sendAll() {
+    if (dirty) { await setOffer([...draft], gold); if (trade.error) return; }
+    if (goodsDirty) await sendGoods();
+  }
   const left = $derived(t ? Math.max(0, Math.round((new Date(t.expires_at).getTime() - now) / 1000)) : 0);
 </script>
 
@@ -112,6 +123,89 @@
   </div>
 {/if}
 
+<!-- v0.40.3: on a phone the two offers come first and Accept stays in sight with what changes hands; your bag is folded below them. -->
+{#snippet add(t: Trade)}
+  <details class="pickbox" bind:open={bagOpen}>
+    <summary class="small">Add from your bag ({draft.size}/12)</summary>
+    <ItemTools {view} items={bag} placeholder="Search your bag" />
+    <div class="grid">
+      {#each shown as e (e.id)}
+        <button class="cell {e.rarity ?? e.item.rarity}" class:on={draft.has(e.id)} onclick={() => toggle(e.id)} title="{e.name ?? e.item.name} · {e.value}g">
+          <ItemIcon e={e} size={30} />
+          <span class="nm">{e.name ?? e.item.name}</span>
+        </button>
+      {/each}
+    </div>
+  </details>
+  {#if !screen.phone}<div class="row">
+    <button disabled={game.busy || !dirty} class:primary={dirty} onclick={() => setOffer([...draft], gold)}>Update offer</button>
+    {#if dirty}<span class="small warn">Not sent yet</span>{/if}
+  </div>{/if}
+  <details class="pickbox" bind:open={goodsOpen}>
+    <summary class="small">Materials and dishes ({kinds}/12 kinds)</summary>
+    {#if mats.length || larder.length}
+      <ul class="mats">
+        {#each mats as r (r.key)}
+          <li><span>{r.name} <span class="muted small"><MatMark r={{ id: r.key, tier: r.tier }} /> {r.n.toLocaleString()}</span></span>
+            <input type="number" min="0" max={r.n} value={goods[r.key] ?? 0} aria-label="How many {r.name}"
+              oninput={(ev) => setQty(r.key, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
+        {/each}
+        {#each larder as d (d.id)}
+          <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} · {/if}{d.qty} · Larder</span></span>
+            <input type="number" min="0" max={d.qty} value={goods['dish:' + d.id] ?? 0} aria-label="How many {dishName(d)}"
+              oninput={(ev) => setQty('dish:' + d.id, Number((ev.currentTarget as HTMLInputElement).value), d.qty ?? 0)} /></li>
+        {/each}
+      </ul>
+    {:else}<p class="muted small">Your Resource Bag and Larder are empty.</p>{/if}
+    {#if !screen.phone}<div class="row">
+      <button disabled={game.busy || !goodsDirty} class:primary={goodsDirty} onclick={sendGoods}>Update goods</button>
+      {#if goodsDirty}<span class="small warn">Not sent yet</span>{/if}
+    </div>{/if}
+  </details>
+{/snippet}
+
+{#snippet stacks(list: TradeGood[] | undefined, get: boolean)}
+  {#if list?.length}
+    <ul class="items">
+      {#each list as g (g.key)}
+        <li><span>{g.kind === 'dish' ? (g.drink ? '🥤' : '🍲') : '📦'}</span><span>{goodName(g)}</span>
+          <span class="muted small">×{g.qty.toLocaleString()}{#if g.kind === 'res'}{' '}<Metal t={g.tier} coin />{:else if get}{' '}· to your Larder{/if}</span></li>
+      {/each}
+    </ul>
+  {/if}
+{/snippet}
+
+{#snippet room_(t: Trade)}
+  {#if t.joined && room > 0}
+    <div class="alert warn" role="alert">
+      <span class="ai">🎒</span>
+      <span><strong>Your bag is too full for this trade.</strong> You would get {t.their_items.length} item{s(t.their_items.length)} but have only {Math.max(0, free)} free slot{s(free)} after giving yours. Free {room} more slot{s(room)} (sell, dismantle or drop items), or ask {t.other.name} to offer fewer items.</span>
+    </div>
+  {/if}
+  {#if t.joined && resIn - resOut > resFree}
+    <div class="alert warn" role="alert">
+      <span class="ai">📦</span>
+      <span><strong>Your Resource Bag is too full for this trade.</strong> {__t('You would get {0} units of materials but have room for {1}.', [resIn, Math.max(0, resFree + resOut)])}</span>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet refused()}
+  {#if trade.error}
+    <div class="alert bad" role="alert">
+      <span class="ai">⚠</span>
+      <span><strong>The trade did not go through.</strong> {errLine(trade.error)}</span>
+      <button class="link small" onclick={() => (trade.error = null)} aria-label="Dismiss">✕</button>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet accept(t: Trade)}
+  <button class="primary" disabled={game.busy || resting || dirty || goodsDirty || t.my_ok || nothing} onclick={acceptTrade}>
+    {t.my_ok ? 'Waiting for them…' : t.their_ok ? 'Accept and trade' : 'Accept'}
+  </button>
+{/snippet}
+
 {#if t && !trade.open}
   <button class="pill" onclick={() => (trade.open = true)}>🤝 Trade with {t.other.name}{t.their_ok ? ' · they accepted' : ''}</button>
 {/if}
@@ -127,6 +221,7 @@
         <p class="muted">Waiting for {t.other.name} to accept your request… (they see it under Heroes here and as a card on their screen)</p>
       {:else}
         <p class="small muted">Closes in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} without changes.</p>
+        {#if screen.phone}{@render room_(t)}{/if}
         <div class="sides">
           <section class="side">
             <h3>You give {#if t.my_ok}<span class="good small">✓ accepted</span>{/if}</h3>
@@ -139,43 +234,8 @@
                   <button class="link small" onclick={() => toggle(e.id)} aria-label="Take back">✕</button></li>
               {:else}<li class="muted small">No items yet. Pick some below.</li>{/each}
             </ul>
-            <details class="pickbox" open>
-              <summary class="small">Add from your bag ({draft.size}/12)</summary>
-              <ItemTools {view} items={bag} placeholder="Search your bag" />
-              <div class="grid">
-                {#each shown as e (e.id)}
-                  <button class="cell {e.rarity ?? e.item.rarity}" class:on={draft.has(e.id)} onclick={() => toggle(e.id)} title="{e.name ?? e.item.name} · {e.value}g">
-                    <ItemIcon e={e} size={30} />
-                    <span class="nm">{e.name ?? e.item.name}</span>
-                  </button>
-                {/each}
-              </div>
-            </details>
-            <div class="row">
-              <button disabled={game.busy || !dirty} class:primary={dirty} onclick={() => setOffer([...draft], gold)}>Update offer</button>
-              {#if dirty}<span class="small warn">Not sent yet</span>{/if}
-            </div>
-            <details class="pickbox" open={(t.my_goods ?? []).length > 0}>
-              <summary class="small">Materials and dishes ({kinds}/12 kinds)</summary>
-              {#if mats.length || larder.length}
-                <ul class="mats">
-                  {#each mats as r (r.key)}
-                    <li><span>{r.name} <span class="muted small"><MatMark r={{ id: r.key, tier: r.tier }} /> {r.n.toLocaleString()}</span></span>
-                      <input type="number" min="0" max={r.n} value={goods[r.key] ?? 0} aria-label="How many {r.name}"
-                        oninput={(ev) => setQty(r.key, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
-                  {/each}
-                  {#each larder as d (d.id)}
-                    <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} · {/if}{d.qty} · Larder</span></span>
-                      <input type="number" min="0" max={d.qty} value={goods['dish:' + d.id] ?? 0} aria-label="How many {dishName(d)}"
-                        oninput={(ev) => setQty('dish:' + d.id, Number((ev.currentTarget as HTMLInputElement).value), d.qty ?? 0)} /></li>
-                  {/each}
-                </ul>
-              {:else}<p class="muted small">Your Resource Bag and Larder are empty.</p>{/if}
-              <div class="row">
-                <button disabled={game.busy || !goodsDirty} class:primary={goodsDirty} onclick={sendGoods}>Update goods</button>
-                {#if goodsDirty}<span class="small warn">Not sent yet</span>{/if}
-              </div>
-            </details>
+            {@render stacks(t.my_goods, false)}
+            {#if !screen.phone}{@render add(t)}{/if}
           </section>
           <section class="side">
             <h3>{t.other.name} gives {#if t.their_ok}<span class="good small">✓ accepted</span>{/if}</h3>
@@ -191,48 +251,28 @@
                 </li>
               {:else}<li class="muted small">{t.their_gold > 0 ? 'No items, only gold.' : 'Nothing yet.'}</li>{/each}
             </ul>
-            {#if (t.their_goods ?? []).length}
-              <ul class="items">
-                {#each t.their_goods ?? [] as g (g.key)}
-                  <li><span>{g.kind === 'dish' ? (g.drink ? '🥤' : '🍲') : '📦'}</span><span>{goodName(g)}</span>
-                    <span class="muted small">×{g.qty.toLocaleString()}{#if g.kind === 'res'}{' '}<Metal t={g.tier} coin />{:else}{' '}· to your Larder{/if}</span></li>
-                {/each}
-              </ul>
-            {/if}
-            {#if (t.my_goods ?? []).length}
-              <p class="small muted">You give: {(t.my_goods ?? []).map((g) => `${goodName(g)} ×${g.qty}`).join(', ')}.</p>
-            {/if}
+            {@render stacks(t.their_goods, true)}
             <p class="small muted">Shop value: you give {val(t.my_items).toLocaleString()}g in items, you get {val(t.their_items).toLocaleString()}g in items.</p>
           </section>
+          {#if screen.phone}<section class="side">{@render add(t)}</section>{/if}
         </div>
       {/if}
-      {#if t.joined && room > 0}
-        <div class="alert warn" role="alert">
-          <span class="ai">🎒</span>
-          <span><strong>Your bag is too full for this trade.</strong> You would get {t.their_items.length} item{s(t.their_items.length)} but have only {Math.max(0, free)} free slot{s(free)} after giving yours. Free {room} more slot{s(room)} (sell, dismantle or drop items), or ask {t.other.name} to offer fewer items.</span>
+      {#if !screen.phone}{@render room_(t)}{@render refused()}{/if}
+      {#if screen.phone && t.joined}
+        <PhoneBar>
+          {@render refused()}
+          <p class="small sum">{__t('You give: {0}', [sum(draft.size + kinds, gold)])} · {__t('you get: {0}', [sum(t.their_items.length + (t.their_goods?.length ?? 0), t.their_gold)])}{#if dirty || goodsDirty}{' · '}<span class="warn">Not sent yet</span>{/if}</p>
+          <div class="row two">
+            <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
+            {#if dirty || goodsDirty}<button class="primary" disabled={game.busy} onclick={sendAll}>Update offer</button>{:else}{@render accept(t)}{/if}
+          </div>
+        </PhoneBar>
+      {:else}
+        <div class="row end">
+          <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
+          {#if t.joined}{@render accept(t)}{/if}
         </div>
       {/if}
-      {#if t.joined && resIn - resOut > resFree}
-        <div class="alert warn" role="alert">
-          <span class="ai">📦</span>
-          <span><strong>Your Resource Bag is too full for this trade.</strong> {__t('You would get {0} units of materials but have room for {1}.', [resIn, Math.max(0, resFree + resOut)])}</span>
-        </div>
-      {/if}
-      {#if trade.error}
-        <div class="alert bad" role="alert">
-          <span class="ai">⚠</span>
-          <span><strong>The trade did not go through.</strong> {errLine(trade.error)}</span>
-          <button class="link small" onclick={() => (trade.error = null)} aria-label="Dismiss">✕</button>
-        </div>
-      {/if}
-      <div class="row end">
-        <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
-        {#if t.joined}
-          <button class="primary" disabled={game.busy || resting || dirty || goodsDirty || t.my_ok || (!t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length)} onclick={acceptTrade}>
-            {t.my_ok ? 'Waiting for them…' : t.their_ok ? 'Accept and trade' : 'Accept'}
-          </button>
-        {/if}
-      </div>
     </div>
   </div>
 {/if}
@@ -250,7 +290,18 @@
   .win { width: min(980px, 100%); max-height: 92vh; overflow-y: auto; margin: 0; }
   h2 { margin: 0; font-size: 1.15rem; } h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
-  @media (max-width: 760px) { .sides { grid-template-columns: 1fr; } }
+  .sum { margin: 0; text-align: center; }
+  .two > button { flex: 1; }
+  @media (max-width: 860px) {
+    .offers, .pill { bottom: calc(4.9rem + env(safe-area-inset-bottom)); }   /* above the tab bar */
+    .backdrop { padding: 0; align-items: flex-end; }
+    .win { padding: 0.9rem 0.9rem 0; border-radius: 14px 14px 0 0; }
+    .sides { grid-template-columns: minmax(0, 1fr); }
+    .win .grid, .win .mats { max-height: none; }   /* one part that scrolls, not two */
+    .pickbox summary { min-height: 2.6rem; display: flex; align-items: center; }
+    .pickbox summary::before { content: '▸'; width: 1.2rem; color: var(--muted); }
+    .pickbox[open] summary::before { content: '▾'; }
+  }
   .side { border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
   .side input[type='number'] { width: 7rem; }
   .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }

@@ -89,10 +89,9 @@
   function setOpen(sec: Element, on: boolean) {
     sec.classList.toggle('open', on);
     const h = sec.querySelector('h2');
-    if (h) { h.setAttribute('aria-expanded', String(on)); if (on) opened.add(h.id); else opened.delete(h.id); }
+    if (h) { h.firstElementChild?.setAttribute('aria-expanded', String(on)); if (on) opened.add(h.id); else opened.delete(h.id); }
   }
-  function headTap(e: MouseEvent | KeyboardEvent) {
-    if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return;
+  function headTap(e: MouseEvent) {
     const h = (e.target as HTMLElement).closest?.('section > h2');
     if (!h) return;
     e.preventDefault();
@@ -107,10 +106,14 @@
       const hit = words.length > 0 && words.every((w) => (sec.textContent ?? '').toLowerCase().includes(w));
       sec.classList.toggle('hit', hit);
       const h = sec.querySelector('h2');
-      if (h && h.getAttribute('role') !== 'button') {
+      if (h && h.firstElementChild?.className !== 'hb') {
         if (!h.id) h.id = 'guide-h-' + i;
-        h.setAttribute('role', 'button');
-        h.tabIndex = 0;
+        // v0.40.3: a button inside the heading: as a button itself it was no heading any more to those who listen to the page.
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hb';
+        b.append(...h.childNodes);
+        h.append(b);
         // Everything starts closed, but for the welcome and the categories that are one page.
         setOpen(sec, opened.has(h.id) || i === 0 || modal!.querySelectorAll(`section[data-tab="${sec.dataset.tab}"]`).length === 1);
       }
@@ -220,8 +223,8 @@
           {/each}
         </div>
       </nav>
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="pane" bind:this={pane} onclick={headTap} onkeydown={headTap}>
+      <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+      <div class="pane" bind:this={pane} onclick={headTap}>
         {#if searching}
           <div class="intro">
             <h2 class="ititle">🔍 “{gq.trim()}”</h2>
@@ -2819,13 +2822,14 @@
   section.off { display: none; }
   .searching section { display: none; }
   .searching :global(section.hit) { display: block; }
-  section :global(> h2) { display: flex; align-items: center; gap: 0.5rem; min-height: 2.9rem; margin: 0; padding: 0.3rem 0; font-size: 1.08rem; scroll-margin-top: 0.6rem; cursor: pointer; }
-  section :global(> h2)::after { content: '▾'; margin-left: auto; color: var(--muted); font-size: 0.9rem; transition: transform 0.15s; }
+  section :global(> h2) { margin: 0; font-size: 1.08rem; scroll-margin-top: 0.6rem; }
+  section :global(> h2 > .hb) { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.9rem; padding: 0.3rem 0; background: none; border: 0; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; }
+  section :global(> h2 > .hb)::after { content: '▾'; margin-left: auto; color: var(--muted); font-size: 0.9rem; transition: transform 0.15s; }
   section :global(> h2):hover { color: var(--accent); }
   section:not(:global(.open)) > :global(:not(h2)) { display: none; }
   section:global(.open) { padding-bottom: 1rem; }
   section:global(.open) > :global(h2) { margin-bottom: 0.5rem; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--accent); }
-  section:global(.open) > :global(h2)::after { transform: rotate(180deg); }
+  section:global(.open) > :global(h2 > .hb)::after { transform: rotate(180deg); }
   .searching :global(section.hit > *) { display: revert; }
   h3 { margin: 0.9rem 0 0.25rem; font-size: 0.98rem; color: var(--accent); }
   ol { padding-left: 1.3rem; margin: 0.3rem 0; }

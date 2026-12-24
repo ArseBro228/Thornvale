@@ -5,7 +5,7 @@
 // now, and leads the hero there: road, path and street, one after another, with one button. NextStep.svelte shows it.
 import { store } from './store';
 import { allocate, craft, equip, game, gather, liveHp, planRoute, planWalk, startAuto, startFight, ISLE_REGIONS, serverNow, toast } from './game.svelte';
-import { acceptQuest, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, trialLevel, upgradeItem, walkSeconds, walkTo, type Quest } from './city.svelte';
+import { acceptQuest, chestWorn, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, trialLevel, upgradeItem, walkSeconds, walkTo, wearAgain, type Quest } from './city.svelte';
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
@@ -360,8 +360,11 @@ function doing(q: Quest): Step {
   }
   const at = (spot: string, text: string, act?: StepAct, alts?: StepAct[]): Step => ({ ...base, text, target: { zone: cityWith(spot), spot }, act, alts });
   switch (q.target) {
-    case 'equip':
+    case 'equip': {
+      const worn = chestWorn();
+      if (worn) return { ...base, text: __t('You wear it already: put it on once more, and the quest is done.'), act: { label: __t('🛠 Equip: {0}', [worn.name]), disabled: game.busy, run: () => { void wearAgain(); } } };
       return { ...base, text: __t('On the Hero page, tap the empty Chest slot (or a piece in your bag, below) and press Equip.'), act: { tab: 'hero', label: __t('Open the Hero page'), run: () => { game.heroView = 'gear'; game.wantTab = 'hero'; } } };
+    }
     case 'talk': {
       const c = game.me!.character;
       const list = TOWNSFOLK.filter((p) => p.spot && cityWith(p.spot) === 'hearthmoor' && !met.ids.includes(p.id));

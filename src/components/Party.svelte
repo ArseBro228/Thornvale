@@ -7,10 +7,12 @@
   import { PARTY_MAX, className } from '../lib/types';
   import { CROWD, PARTY, partyHp, partyShare } from '../lib/bigparty';
   import Meter from './Meter.svelte';
+  import NavIcon from './NavIcon.svelte';
   import GroupAuto from './GroupAuto.svelte';
 
   // v0.34.0: with no party, no invitation and no run the panel draws nothing, unless it is the place to form one (`form`).
-  let { form = false }: { form?: boolean } = $props();
+  // v0.40.3: `brief` is for phones, where a place has little room: one line for an invitation, one for the party; that one opens the rest (`onmore`).
+  let { form = false, brief = false, onmore }: { form?: boolean; brief?: boolean; onmore?: () => void } = $props();
 
   const me = $derived(game.me!);
   const st = $derived(game.party);
@@ -47,7 +49,16 @@
   }
 </script>
 
-{#if st && (form || party || st.invites.length || st.auto?.run)}
+{#if st && brief && !st.auto?.run}
+  {#each st.invites as inv (inv.party_id)}
+    <div class="invite one">
+      <span class="grow small"><strong>{inv.from}</strong> invites you to their party ({inv.size}/{PARTY_MAX}).</span>
+      <button class="primary" disabled={game.busy} onclick={() => partyAccept(inv.party_id)}>Join</button>
+      <button disabled={game.busy} onclick={() => partyDecline(inv.party_id)} aria-label="No thanks" title="No thanks">✕</button>
+    </div>
+  {/each}
+  {#if party}<button class="line" onclick={onmore}><NavIcon name="social" size={18} /><strong>Party ({party.members.length}/{PARTY_MAX})</strong><span class="small muted">{party.members.filter((m) => m.id !== me.character.id).map((m) => m.name).join(', ')}</span><span aria-hidden="true">›</span></button>{/if}
+{:else if st && (form || party || st.invites.length || st.auto?.run)}
   <div class="panel stack party" class:slim={!party && !open && !st.invites.length}>
     <div class="spread">
       <h3>Party{party ? ` (${party.members.length}/${PARTY_MAX})` : ''}{#if party}<Info>{#if leader}You lead. Press <strong>Fight together</strong> next to a monster: everyone in the party who is here and free joins.{:else}The leader starts party fights. Stay in the same place and keep free (no travel or auto-combat) to be pulled in.{/if} The monster gets +75% HP per extra hero and strikes twice a turn with 3 or more. Everyone gets full XP and 75% of the gold. <strong>Past four heroes</strong> every further one gives the monster +150% HP and harder blows, and takes 5% off everybody's XP, gold, materials and finds. {#if leader}<strong>👥⟳</strong> next to a regular monster starts Group Auto-Battle: the party keeps fighting it by itself, each hero in their own role.{/if}</Info>{/if}</h3>
@@ -112,6 +123,8 @@
   .party.slim h3 { margin: 0; }
   .invite { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(201, 161, 74, 0.1); border: 1px solid rgba(201, 161, 74, 0.35); }
   .grow { flex: 1; min-width: 12rem; }
+  .invite.one { flex-wrap: nowrap; } .one .grow { min-width: 0; } .one button { flex: none; }
+  .line { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; } .line .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .members { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0.5rem; }
   .member { min-width: 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
   .member.me { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }

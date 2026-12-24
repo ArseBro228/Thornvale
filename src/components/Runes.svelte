@@ -171,7 +171,7 @@
     <span class="small cost">
       <span class:bad={have('essence_1') < st.inscribe.essence}>{st.inscribe.essence} × {resName('essence_1')} ({have('essence_1')})</span>
       <span class:bad={have('cutgem_1') < st.inscribe.cutgem}>{st.inscribe.cutgem} × {resName('cutgem_1')} ({have('cutgem_1')})</span>
-      <span class:bad={me.character.gold < st.inscribe.gold}>{st.inscribe.gold} gold</span>
+      <span class:bad={me.character.gold < st.inscribe.gold}>{st.inscribe.gold.toLocaleString()} gold</span>
     </span>
     <button class="primary" disabled={game.busy || !canInscribe} onclick={() => run('rune_inscribe', { p_kind: newKind }, 'Rune inscribed.')}>ᚱ Inscribe</button>
   </div>

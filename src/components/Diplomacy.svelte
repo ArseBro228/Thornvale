@@ -96,7 +96,7 @@
   const cost = $derived(quote ? warCost(quote, claims) : 0);
   async function declare(x: DiploGuild) {
     if (!quote || !claims.length) return;
-    const msg = `Declare war on ${x.name} [${x.tag}]? It costs ${cost} gold from the treasury and opens in ${hours} hours.` +
+    const msg = `Declare war on ${x.name} [${x.tag}]? It costs ${cost.toLocaleString()} gold from the treasury and opens in ${hours} hours.` +
       (quote.pact ? ' This breaks your pact: Standing -25 and you are marked Oathbreaker.' : '');
     if (!(await confirm(msg))) return;
     if ((await declareWar(x.id, claims, hours, breakPact)) !== null) warOn = null;
@@ -309,7 +309,7 @@
                 <label class="bad"><input type="checkbox" bind:checked={breakPact} /> Break our pact with them (Standing -25, Oathbreaker)</label>
               {/if}
               <div class="row">
-                <strong>Cost: {cost} gold</strong> <span class="muted">· treasury {quote.treasury}</span>
+                <strong>Cost: {cost.toLocaleString()} gold</strong> <span class="muted">· treasury {quote.treasury.toLocaleString()}</span>
                 <button class="small danger" disabled={game.busy || !claims.length || cost > quote.treasury || (quote.pact && !breakPact)}
                   onclick={() => declare(x)}>Declare war</button>
               </div>

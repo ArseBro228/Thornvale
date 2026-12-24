@@ -246,6 +246,14 @@
     {:else if guildView.tab === 'hall'}
       <GuildHall />
 
+      {#if !mine.lands?.length}
+        <!-- v0.40.3: without land this page was nearly empty and did not say why. -->
+        <div class="panel stack">
+          <h3>♛ Kingdoms</h3>
+          <p>Your guild holds no land yet. Take one in a siege: eight lands joined by roads can become a kingdom of your own.</p>
+          <div class="row"><button onclick={() => { game.mapOpen = true; game.wantTab = 'adventure'; }}>🗺 World map</button></div>
+        </div>
+      {/if}
       <KingdomPanel />
     {:else}
       <div class="panel stack banner" style="--gc:{g.color}">

@@ -11,7 +11,7 @@
 </script>
 
 <ArtSlot slot="login" mode="backdrop" />
-<div class="wrap">
+<main class="wrap">
   <form
     class="panel stack"
     onsubmit={(e) => {
@@ -49,7 +49,7 @@
       <button class="link small" type="button" onclick={signOut}>Log out</button>
     </div>
   </form>
-</div>
+</main>
 
 <style>
   .wrap { position: relative; z-index: 1; max-width: 560px; margin: 6vh auto; padding: 1rem; }

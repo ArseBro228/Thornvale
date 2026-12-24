@@ -181,7 +181,7 @@
               <div class="cost small">
                 <span class:bad={have(matId('essence', i.tier)) < tc.essence}>{tc.essence} × {resName(matId('essence', i.tier))} ({have(matId('essence', i.tier))})</span>
                 <span class:bad={have(matId('cutgem', i.tier)) < tc.cutgem}>{tc.cutgem} × {resName(matId('cutgem', i.tier))} ({have(matId('cutgem', i.tier))})</span>
-                <span class:bad={me.character.gold < tc.gold}>{tc.gold} gold</span>
+                <span class:bad={me.character.gold < tc.gold}>{tc.gold.toLocaleString()} gold</span>
               </div>
               <button class="primary" disabled={game.busy || !picks.length || !costOk(tc, i.tier)} onclick={() => enchantTarget(i)}>✧ Enchant {picks.map((k) => STAT[k]).join(', ') || '…'}</button>
               {/snippet}
