@@ -24,7 +24,7 @@
   const wname = (id: string) => game.weaponTypes[id]?.name ?? id;
 
   async function close() {
-    if (editing && !await confirm('Leave without saving this rule?')) return;
+    if (editing && !await confirm('Leave without saving this rule?', { yes: 'Leave', danger: true })) return;
     editing = null;
     salv.open = false;
   }
@@ -102,7 +102,7 @@
   let running = $state(false);
   async function runNow() {
     const ids = going.map((x) => x.v.id);
-    if (!ids.length || !await confirm(`Dismantle these ${ids.length} item${ids.length === 1 ? '' : 's'} from your bag now, into ${resText(yieldOf)}? This can't be undone.`)) return;
+    if (!ids.length || !await confirm(`Dismantle these ${ids.length} item${ids.length === 1 ? '' : 's'} from your bag now, into ${resText(yieldOf)}? This can't be undone.`, { yes: 'Dismantle', danger: true })) return;
     running = true;
     await dismantle(ids);
     running = false;

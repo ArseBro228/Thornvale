@@ -493,7 +493,7 @@
     <p class="small banner warn" class:hurry={turnsLeft <= 3}>⏳ {turnsLeft === 0 ? `Last turn: ${battle.monster_name} slinks away after it, and you get nothing.` : `${battle.monster_name} is losing interest: it slinks away in ${turnsLeft} more turn${turnsLeft === 1 ? '' : 's'}, and you get nothing.`}</p>
   {/if}
   {#if justWon}
-    <p class="small banner good">Victory over {justWon.monster_name}: +{justWon.xp} XP, +{justWon.gold} gold. But the noise drew something else.</p>
+    <p class="small banner good">Victory over {justWon.monster_name}: +{justWon.xp.toLocaleString()} XP, +{justWon.gold.toLocaleString()} gold. But the noise drew something else.</p>
   {/if}
   {#if battle.ambush && active}
     <p class="bad small banner">Ambush! It struck first{battle.turn <= 1 ? ', but a first strike never knocks you out' : ''}. Fight, or try to flee.</p>
@@ -827,9 +827,9 @@
   {:else}
     <div class="result {battle.status}">
       {#if battle.status === 'won'}
-        <strong>Victory</strong> in {battle.turn} turns. +{battle.xp} XP, +{battle.gold} gold{#if loot}, {#if game.itemBrief[battle.loot_item!]}<ItemIcon of={game.itemBrief[battle.loot_item!]} size={20} />{' '}{/if}{loot}{/if}.
+        <strong>Victory</strong> in {battle.turn} turns. +{battle.xp.toLocaleString()} XP, +{battle.gold.toLocaleString()} gold{#if loot}, {#if game.itemBrief[battle.loot_item!]}<ItemIcon of={game.itemBrief[battle.loot_item!]} size={20} />{' '}{/if}{loot}{/if}.
       {:else if battle.status === 'lost'}
-        <strong>Defeat.</strong> You lost {-battle.gold} gold and need to rest.
+        <strong>Defeat.</strong> You lost {(-battle.gold).toLocaleString()} gold and need to rest.
       {:else}
         <strong>The fight ends</strong> without a winner.{#if battle.turn > turnMax} The {turnMax} turns ran out and {battle.monster_name} slunk away. Hit harder or bring a faster build next time.{/if}
       {/if}

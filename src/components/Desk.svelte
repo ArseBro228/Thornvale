@@ -44,7 +44,7 @@
   function pick(s: Skill) {
     if (slot === s.id) { slot = null; return; }
     const p = book.pages[s.id];
-    slot = s.id; step = 1; a = p?.a ?? null; b = p?.b ?? null; ink = p?.ink ?? null; name = p && !DRAFTS.includes(p.name) ? p.name : ''; sure = false; seen = null;
+    slot = s.id; step = 1; a = p?.a ?? null; b = p?.b ?? null; ink = p?.ink ?? null; name = p && !DRAFTS.some((d) => p.name === d || p.name === __t(d)) ? p.name : ''; sure = false; seen = null;
   }
   function choose(id: string) {
     if (step === 1) { a = id; if (!b) step = 2; } else b = id;

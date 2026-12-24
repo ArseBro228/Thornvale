@@ -11,6 +11,7 @@ import { trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 import { loadLarder } from './cooking.svelte';
 import { artUrl } from './art';
+import { confirm } from './ask.svelte';
 
 export interface Consumable {
   id: string;
@@ -373,10 +374,19 @@ export const PROLOGUE = {
   npc: '',
   intro: 'Forty years ago the Empire of Vael ruled the world from the Heartstone, a crystal the size of a hill at its heart. Then the stone cracked, and thorns poured out of it like blood from a wound. They call it the Thornfall. Six great houses fled outward and each crowned itself: Kaldmark in the frozen north, Duskmere on the drowned coast, the Sunreach Dominion, Varnholt under the mountains, the Sylvarran Covenant of the groves and Valdremar of the oath-knights. The Accord of Ashes gave the crater to no one, and the Free City of Ashcross rose on its rim. The crowns have fought over the corpse of the empire ever since. Now the thorns are waking again, and in the southern wild something that calls itself the Briar King stirs. You were aboard the Gull, a refugee ship running for Hearthmoor Isle, the one harbour in the south the wars had not reached, when a thorn storm broke her apart. The sea gave back only you. You wake on wet shingle with salt in your mouth, among the ribs of the Gull, and someone is hauling you up by the collar.',
 };
+/** The piece on the hero's chest, if there is one. */
+export const chestWorn = () => game.me?.inventory.find((e) => e.equipped && e.item.slot === 'chest');
+/** Puts it on once more (the server takes that as putting it on). */
+export async function wearAgain() {
+  const e = chestWorn();
+  if (e) await call('equip_item', { p_inventory_id: e.id, p_slot: e.equip_slot ?? 'chest' });
+}
 /** v0.22.15: `quiet` when the giver has already told the story in a conversation (no scene after). */
 export async function acceptQuest(id: string, quiet = false) {
   const q = city.state?.quests?.find((x) => x.id === id);
   const r = await call('accept_quest', { p_id: id }, 'Quest accepted.');
+  // v0.40.3: "Dry clothes" for a hero who has put the found vest on already: the vest is worn once more, which is what counts.
+  if (r !== null && q?.kind === 'do' && q.target === 'equip') await wearAgain();
   if (r !== null && q && !quiet && (id.startsWith('story_') || id.startsWith('first_'))) story.scene = { title: q.title, npc: q.npc, intro: q.intro };
   return r;
 }
@@ -384,6 +394,13 @@ export async function acceptQuest(id: string, quiet = false) {
 /** v0.34.2: `quest` opens the conversation right at that quest. */
 export const dialogue = $state<{ with: string | null; quest: string | null }>({ with: null, quest: null });
 export const abandonQuest = (id: string) => call('abandon_quest', { p_id: id });
+/** v0.40.3: the one question before a quest is dropped, wherever its button stands. Null when the player keeps it (or the server refused). */
+export async function askAbandon(q: { id: string; title: string; npc: string; status: string | null; repeatable?: boolean }) {
+  const back = !q.repeatable || q.npc in TRAINERS;
+  const text = q.status === 'ready' ? __t('Give up {0}? It is finished: its reward would be lost.', [q.title])
+    : back ? `Abandon ${q.title}? Your progress is lost, but you can take it again from ${questGiver(q.npc)}.` : `Abandon ${q.title}? Your progress is lost.`;
+  return (await confirm(text, { yes: 'Abandon', danger: true })) ? abandonQuest(q.id) : null;
+}
 export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
 export const listItem = (id: number, price: number, scope: AhScope = 'global') =>
   call('auction_list', { p_inventory_id: id, p_price: price, p_scope: scope }, 'Listed on the auction house.');
@@ -693,7 +710,7 @@ export async function loadFallen() {
 }
 
 export function questRewards(q: Quest, cls?: string): string {
-  const r = [`${q.reward_gold} gold`, `${q.reward_xp} XP`];
+  const r = [`${q.reward_gold.toLocaleString()} gold`, `${q.reward_xp.toLocaleString()} XP`];
   if (cls) r.unshift(`become ${cls}`);
   if (q.reward_item) r.push(q.reward_item);
   if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);

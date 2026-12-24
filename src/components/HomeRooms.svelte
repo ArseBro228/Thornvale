@@ -62,7 +62,7 @@
   const back = $derived(Math.floor((mine?.paid ?? 0) * st.refund));
   async function remove() {
     const t = cur.kind === 'garden' && more.beds.length ? __t('Take this room out? You get {0} gold back. What grows in the garden is lost.', [back.toLocaleString()]) : __t('Take this room out? You get {0} gold back.', [back.toLocaleString()]);
-    if (await confirm(t)) void removeRoom(cur.kind);
+    if (await confirm(t, { yes: 'Tear down', danger: true })) void removeRoom(cur.kind);
   }
 
   // ---- the Garden ----

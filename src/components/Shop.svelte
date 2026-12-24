@@ -44,7 +44,7 @@
   }
   async function buy(s: ShopItem, n: number) {
     const total = s.price * n;
-    if (total > 500 && !await confirm(`Buy ${n > 1 ? `${n} x ` : ''}${s.item.name} for ${total.toLocaleString()} gold?`)) return;
+    if (total > 500 && !await confirm(`Buy ${n > 1 ? `${n} x ` : ''}${s.item.name} for ${total.toLocaleString()} gold?`, { yes: 'Buy' })) return;
     void buyItem(s.item_id, n);
   }
 </script>

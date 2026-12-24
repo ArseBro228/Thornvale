@@ -139,7 +139,7 @@
   }
   async function take(p: Perk) {
     const name = startName(p);
-    if (!(await confirm(__t('Leave your class and become {0}? Your class skills are forgotten and their skill points come back. All your attribute points and passive points come back too, and your tree begins again at this crest. Level, gear and gold stay. It costs nothing, and a trainer will take you back for the usual price.', [name])))) return;
+    if (!(await confirm(__t('Leave your class and become {0}? Your class skills are forgotten and their skill points come back. All your attribute points and passive points come back too, and your tree begins again at this crest. Level, gear and gold stay. It costs nothing, and a trainer will take you back for the usual price.', [name]), { yes: 'Change class', danger: true }))) return;
     await takeCrest(p.id, p.start_class!, name);
   }
   // The window that tells of a new crest sends the hero here.

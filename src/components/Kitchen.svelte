@@ -156,7 +156,7 @@
       {#each Object.entries(pot) as [id, q] (id)}
         <div class="potrow small"><span class="ic" aria-hidden="true">{iconOf(id)}</span><span class="grow">{game.resources[id]?.name}</span><button class="small" onclick={() => less(id)} aria-label="One less">−</button><strong>{q}</strong><button class="small" onclick={() => add(id)} aria-label="One more">+</button></div>
       {:else}
-        <p class="small muted">Empty. Click ingredients to add them.</p>
+        <p class="small muted">Empty. Tap the ingredients to add them.</p>
       {/each}
       {#if herbs.length && Object.keys(all).length}
         <div class="small">Extra herb<Info>One herb can go into a pot, on top of its ingredients. It adds a little of its own nature: what it gives stands in the preview. It counts as no ingredient, changes neither the taste nor the discovery, and one is enough for the whole pot.</Info></div>

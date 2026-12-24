@@ -15,6 +15,7 @@ import { forget, keepAnywhere, keptAnywhere } from '../localstore';
 import catalog from '../textcodes.json';
 import { SHAPES, WORDS } from '../shapesdata';
 import { FORMS, HERBS, STEMS } from '../brewsdata';
+import { wayBack } from './english';
 
 export type Lang = string;
 export interface LangInfo { code: string; name: string; native: string; published: boolean; rev: number }
@@ -35,7 +36,7 @@ export const i18n = $state<{ lang: Lang; rev: number; loading: boolean }>({
   rev: 0,
   loading: false,
 });
-if (typeof document !== 'undefined') document.documentElement.lang = i18n.lang;
+if (typeof document !== 'undefined') document.documentElement.lang = localeOf(i18n.lang);
 
 let UI: Dict | null = null;
 let CONTENT: Dict | null = null;
@@ -235,15 +236,12 @@ export function trData<T extends string | null | undefined>(s: T, ctx?: string):
 }
 
 // v0.38.2: the way back. Pictures of monsters are picked by words of their English names, and in another language no monster had one.
-let back: { of: Dict | null; map: Map<string, string> } = { of: null, map: new Map() };
+let back: { of: Dict; to: (shown: string) => string } | null = null;
 /** The English of a name from the game's data that is shown in the player's language (itself when it is not one). */
 export function englishOf(s: string): string {
   if (!CONTENT) return s;
-  if (back.of !== CONTENT) {
-    back = { of: CONTENT, map: new Map() };
-    for (const en in CONTENT) if (en.length < 60 && !back.map.has(CONTENT[en])) back.map.set(CONTENT[en], en);
-  }
-  return back.map.get(s) ?? s;
+  if (back?.of !== CONTENT) back = { of: CONTENT, to: wayBack(CONTENT) };
+  return back.to(s);
 }
 
 // v0.19.3: every string in a server answer is looked up, whatever its field is called (belt_item, monster_name,

@@ -21,7 +21,7 @@
 
   async function buy(m: Mount) {
     const where = riding ? 'It goes into your bag; equip it in your Mount slot on the Hero tab.' : 'You saddle it straight away.';
-    if (await confirm(`Buy the ${m.name} for ${m.price.toLocaleString()} gold? ${where}`)) void buyMount(m.id, m.name);
+    if (await confirm(`Buy the ${m.name} for ${m.price.toLocaleString()} gold? ${where}`, { yes: 'Buy' })) void buyMount(m.id, m.name);
   }
 </script>
 

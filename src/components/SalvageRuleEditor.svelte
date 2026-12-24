@@ -100,7 +100,7 @@
   });
 
   async function back() {
-    if (dirty && !await confirm('Discard your changes to this rule?')) return;
+    if (dirty && !await confirm('Discard your changes to this rule?', { yes: 'Discard', danger: true })) return;
     onback();
   }
   function save() {
@@ -110,7 +110,7 @@
     onsave(o);
   }
   async function del() {
-    if (await confirm('Delete this rule?')) ondelete();
+    if (await confirm('Delete this rule?', { yes: 'Delete', danger: true })) ondelete();
   }
 </script>
 

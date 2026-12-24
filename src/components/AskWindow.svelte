@@ -6,11 +6,12 @@
   const top = $derived(asks.list.at(-1) ?? null);
   let input = $state<HTMLInputElement | null>(null);
   let yes = $state<HTMLButtonElement | null>(null);
+  let nay = $state<HTMLButtonElement | null>(null);
 
   $effect(() => {
     if (!top) return;
-    // Focus the answer so Enter and Escape work at once.
-    queueMicrotask(() => (top.kind === 'prompt' ? input?.select() : yes?.focus()));
+    // Focus the answer so Enter and Escape work at once. v0.40.3: where something is lost for good that answer is No.
+    queueMicrotask(() => (top.kind === 'prompt' ? input?.select() : (top.danger ? nay : yes)?.focus()));
   });
 
   const no = (a: Ask) => a.done(a.kind === 'confirm' ? false : null);
@@ -35,8 +36,8 @@
         {#if a.kind === 'alert'}
           <button class="primary" bind:this={yes} onclick={() => ok(a)}>OK</button>
         {:else}
-          <button onclick={() => no(a)}>{a.kind === 'confirm' ? 'No' : 'Cancel'}</button>
-          <button class="primary" bind:this={yes} onclick={() => ok(a)}>{a.kind === 'confirm' ? 'Yes' : 'OK'}</button>
+          <button bind:this={nay} onclick={() => no(a)}>{a.kind === 'confirm' ? 'No' : 'Cancel'}</button>
+          <button class={a.danger ? 'danger' : 'primary'} bind:this={yes} onclick={() => ok(a)}>{#if a.yes}{a.yes}{:else}{a.kind === 'confirm' ? 'Yes' : 'OK'}{/if}</button>
         {/if}
       </div>
     </div>
@@ -50,4 +51,5 @@
   input { width: 100%; box-sizing: border-box; }
   .row { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
   .row button { min-width: 5.5rem; }
+  .danger { border-color: var(--bad); color: var(--bad); }
 </style>

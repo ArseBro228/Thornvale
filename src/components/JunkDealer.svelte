@@ -74,7 +74,7 @@
   const amountOf = (o: JunkOffer) => Math.max(o.min_bid, amounts[lotKey(o)] ?? 0);
   async function bid(o: JunkOffer) {
     const a = amountOf(o);
-    if (a >= 10000 && !await confirm(`Bid ${a.toLocaleString()} gold on ${o.qty > 1 ? `${o.qty} × ` : ''}${o.name}? The gold is held until someone outbids you.`)) return;
+    if (a >= 10000 && !await confirm(`Bid ${a.toLocaleString()} gold on ${o.qty > 1 ? `${o.qty} × ` : ''}${o.name}? The gold is held until someone outbids you.`, { yes: 'Bid' })) return;
     await bidJunk(o, a);
     delete amounts[lotKey(o)];
   }
@@ -135,14 +135,14 @@
   ].filter(Boolean).join(' + '));
   async function sellPicked() {
     if (!pickedCount) return;
-    if (!await confirm(`Sell ${pickedWhat} for ${totalGold.toLocaleString()} gold?`)) return;
+    if (!await confirm(`Sell ${pickedWhat} for ${totalGold.toLocaleString()} gold?`, { yes: 'Sell' })) return;
     if (await sellBulk(pickedList.map((e) => e.id), resPicked, consPicked)) {
       picked = new Set(); resPick = {}; consPick = {};
       void loadCity();
     }
   }
   async function sellOne(e: InventoryEntry) {
-    if ((prefs.confirmSell || (prefs.confirmGood && precious(e))) && !await confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
+    if ((prefs.confirmSell || (prefs.confirmGood && precious(e))) && !await confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`, { yes: 'Sell' })) return;
     void sell(e.id);
   }
   const mats = $derived(

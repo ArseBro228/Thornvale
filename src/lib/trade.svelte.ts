@@ -1,6 +1,7 @@
 // v0.13.1: trading between two heroes standing in the same place (see 0085).
 import { supabase } from './supabase';
 import { errText } from './logtext.svelte';
+import { errorCode } from './textcodes';
 import { game, refresh, toast } from './game.svelte';
 import type { InventoryEntry } from './types';
 
@@ -39,6 +40,8 @@ export const trade = $state({
   open: false,
   /** v0.18.0: the last refusal (e.g. a full bag), shown inside the trade window where it can't be missed. */
   error: null as string | null,
+  /** v0.40.3: that refusal is about a full bag (by its code: the words are in the player's language). */
+  bagFull: false,
   /** v0.39.6: Accept rests until this moment (ms): their offer has just changed, and a thumb may already be on its way. */
   restUntil: 0,
 });
@@ -51,6 +54,11 @@ function show(t: Trade | null) {
   const was = trade.current;
   if (t && (!was || theirs(was) !== theirs(t))) trade.restUntil = Date.now() + REST;
   trade.current = t;
+}
+
+function refuse(e: unknown) {
+  trade.error = errText(e);
+  trade.bagFull = errorCode(e) === 'e_bag_too_full';
 }
 
 let lastDone = 0;
@@ -79,10 +87,9 @@ async function call(fn: string, args: Record<string, unknown>): Promise<Trade | 
   try {
     const { data, error } = await supabase.rpc(fn, args);
     if (error) {
-      const text = errText(error);
       // The trade window covers the screen, so the reason also shows inside it.
-      if (trade.current && trade.open) trade.error = text;
-      else toast(text, 'error');
+      if (trade.current && trade.open) refuse(error);
+      else toast(errText(error), 'error');
       return undefined;
     }
     trade.error = null;
@@ -128,7 +135,7 @@ export async function acceptTrade() {
   if (t === undefined) { const why = trade.error; await loadTrade(); trade.error ??= why; }
   if (t) {
     show(t.status === 'open' ? t : null);
-    if (t.refused) trade.error = errText(t.refused);
+    if (t.refused) refuse(t.refused);
     if (t.status === 'done') {
       lastDone = t.id;
       toast(`Trade with ${t.other.name} done.`);

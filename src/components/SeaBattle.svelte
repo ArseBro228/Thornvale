@@ -306,11 +306,13 @@
     .ttl h2 { font-size: 1.1rem; line-height: 1.2; }
     .wn, .help { display: none; }
     .helpi { display: block; margin-left: auto; }
-    .m { grid-template-columns: 5.4em 1fr 1.9em; gap: 0.3rem; line-height: 1.2; }
+    /* v0.40.3: with the biggest text the names had left no room for the bars. */
+    .m { grid-template-columns: calc(5.4em / var(--fs-scale, 1)) minmax(1.2rem, 1fr) 2.1em; gap: 0.3rem; line-height: 1.2; }
     .huge .m { grid-template-columns: 4.6em 1fr 2.5em; }
     .ph { min-height: 0; height: 1.5rem; }
     .os button { padding: 0.15rem 0.1rem; }
     .os .o { font-size: max(0.8rem, var(--fs-min)); }
+    .give { gap: 0.5rem; } .give button { min-width: min(11rem, 52vw); } .give > .muted { white-space: nowrap; }
     .posts { grid-template-columns: 1fr; gap: 0.2rem; }
     .post { gap: 0.1rem; }
     .os button { min-height: 2.7rem; }

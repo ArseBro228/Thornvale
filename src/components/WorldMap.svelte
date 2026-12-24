@@ -31,7 +31,7 @@
   import { bboxOf, cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, seedOf, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
   import { FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
-  import { loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
+  import { capitalId, loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
   import { TileStore } from '../lib/maptiles';
@@ -407,7 +407,7 @@
       (v) => v, (v) => (Array.isArray(v) && v.length === sides.length ? (v as string[]) : null));
     return sides.map((side, i) => {
       const s = sideOf(side);
-      const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === s?.capital?.toLowerCase())
+      const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === capitalId(s))
         ?? game.regions.find((r) => r.side === side && r.owner_ref === side);
       // The name sits on the outer part of the wedge, beyond the capital (the Free City's above the crater).
       const k = side === 'ashcross' ? 0 : 1.4;
@@ -979,7 +979,9 @@
   function visibleH() {
     return narrow ? cam.h * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : cam.h;
   }
+  /** Out of an opened land to the lands around it; from there (v0.40.3) to the whole world. */
   function toWorld() {
+    if (!focus) return fitAll();
     const id = focus;
     focus = null;
     centreOn(id ?? hereRegion, narrow ? 0.8 : 1);
@@ -1617,7 +1619,7 @@
         {/if}
       </div>
       <div class="ov crumbs">
-        <button class="link" onclick={toWorld} disabled={!focus}>🌍 World</button>
+        <button class="link" onclick={toWorld} title={focus ? undefined : 'Show the whole map'}>🌍 World</button>
         {#if focus}<span class="muted">›</span><button class="link" onclick={() => pickLand(focus!)}>{byId[focus]?.name}</button>{/if}
         {#if focus && pickedArea && pickedArea.area.land === focus}<span class="muted">›</span><span>{pickedArea.area.name}</span>{/if}
         {#if !focus}<span class="muted small hint">{seaOn ? (narrow ? 'tap a water to sail there' : 'click a water to plan the way there') : narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
@@ -1855,7 +1857,6 @@
   .ov.crumbs { left: 0.6rem; top: 0.6rem; display: flex; gap: 0.45rem; align-items: center; padding: 0.35rem 0.7rem;
     background: rgba(29, 26, 22, 0.94); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); max-width: calc(100% - 5rem); }
   .ov.crumbs button, .ov.crumbs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ov.crumbs button:disabled { color: var(--text); opacity: 1; cursor: default; }
   .ov.tools { right: 0.6rem; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 0.35rem; }
   .ov.tools button { width: 2.3rem; height: 2.3rem; padding: 0; background: rgba(29, 26, 22, 0.94); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
   .ov.floats { left: 0.6rem; top: 3.4rem; width: min(360px, calc(100% - 4.5rem)); display: flex; flex-direction: column; gap: 0.4rem; pointer-events: none; }
@@ -1892,7 +1893,7 @@
   /* v0.22.17: on phones you zoom with two fingers, so the + and - buttons go and the map is clearer. */
   .umap.narrow .ov.tools .zoomb { display: none; }
   .umap.narrow .ov.crumbs { font-size: 0.9rem; padding: 0.1rem 0.4rem; }
-  .umap.narrow.folded .ov.tools { bottom: 4rem; }
+  .umap.narrow.folded .ov.tools { bottom: 5.1rem; }   /* v0.40.3: clear of the folded sheet */
   .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* areas */
   /* Lines keep their width on screen at any zoom (the stage is scaled, so widths are divided by the zoom: --k). */

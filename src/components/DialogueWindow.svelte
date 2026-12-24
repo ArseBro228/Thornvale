@@ -1,13 +1,12 @@
 <script lang="ts">
   import { holdFocus } from '../lib/modal';
-  import { confirm } from '../lib/ask.svelte';
   // v0.22.15: the conversation window. One person at a time: their portrait, what has been said, and what you can
   // say back: their quests (new ones, ones to hand in, ones in progress) and the things you can ask them about.
   import { artUrl } from '../lib/art';
   import { game, serverNow } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import {
-    abandonQuest, acceptQuest, city, claimQuest, dialogue, loadCity, questGoal, questPlace, questRewards, refreshQuests,
+    acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, questGoal, questPlace, questRewards, refreshQuests,
     type Quest,
   } from '../lib/city.svelte';
   import { TOWNSFOLK, greetingFor, heard, loadHeard, markHeard, openTopics, type Topic } from '../lib/townsfolk.svelte';
@@ -132,8 +131,7 @@
     }
   }
   async function drop(q: Quest) {
-    if (!await confirm(`Abandon ${q.title}? Your progress is lost, but you can take it again.`)) return;
-    const r = await abandonQuest(q.id);
+    const r = await askAbandon(q);
     if (r !== null) { focus = null; say({ who: 'them', text: 'Another time, then.' }); }
   }
   function close() {
@@ -289,6 +287,7 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
   .choices { border-top: 1px solid var(--line); padding: 0.55rem 0.7rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; max-height: 42vh; overflow-y: auto; background: color-mix(in srgb, var(--bg) 60%, var(--panel)); }
   .choices.tight { max-height: 27vh; }
+  .choices > :global(*) { flex: none; }   /* v0.40.3: they scroll; squeezed, a long line lay under the next answer */
   .answer { display: grid; gap: 0.3rem; padding: 0.15rem 0.9rem 0.6rem; }
   .answer:not(:has(button, p)) { display: none; }
   .answer button.primary { flex: 1 1 auto; }

@@ -393,6 +393,7 @@
     </nav>
     {/if}
     <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
+      <h1 class="sr">{tabs.find((t) => t.id === tab)?.label}</h1>
       <Safe what="The {tab} screen">
       <!-- v0.26.4: the map is built once and kept: other tabs only hide it, so coming back to Adventure is instant
            instead of rebuilding the whole map (it took 1-2 s). -->
@@ -546,6 +547,7 @@
   .layout.mapmode aside:not(.folded) { position: fixed; left: 6rem; bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }
   main.mapmain > :global(*) { flex: 1; min-height: 0; }
+  main > .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .advhost { display: flex; flex-direction: column; min-height: 0; }
   .advhost > :global(*) { flex: 1; min-height: 0; }
   .advhost.off { display: none; }

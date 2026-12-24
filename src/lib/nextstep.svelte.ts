@@ -5,12 +5,12 @@
 // now, and leads the hero there: road, path and street, one after another, with one button. NextStep.svelte shows it.
 import { store } from './store';
 import { allocate, craft, equip, game, gather, liveHp, planRoute, planWalk, startAuto, startFight, ISLE_REGIONS, serverNow, toast } from './game.svelte';
-import { acceptQuest, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, trialLevel, upgradeItem, walkSeconds, walkTo, type Quest } from './city.svelte';
+import { acceptQuest, chestWorn, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, trialLevel, upgradeItem, walkSeconds, walkTo, wearAgain, type Quest } from './city.svelte';
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
 import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, mountMul, mountRoadMul, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
-import { sideOf } from './sides.svelte';
+import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
 import { claimTask, court } from './court.svelte';
 import { trData, __t } from './i18n/index.svelte';
@@ -201,7 +201,7 @@ export function giverTarget(q: { id: string; npc: string }): Target | undefined 
     const s = nearestSpot((x) => x.npc === q.npc && x.city !== 'hearthmoor');
     if (s) return { zone: s.city, spot: s.id };
   }
-  const home = q.npc === 'steward' ? sideOf(game.me?.character.side)?.capital?.toLowerCase() : 'hearthmoor';
+  const home = q.npc === 'steward' ? capitalId(sideOf(game.me?.character.side)) : 'hearthmoor';
   const s = city.spots.find((x) => x.npc === q.npc && x.city === home);
   return s && { zone: s.city, spot: s.id };
 }
@@ -360,8 +360,11 @@ function doing(q: Quest): Step {
   }
   const at = (spot: string, text: string, act?: StepAct, alts?: StepAct[]): Step => ({ ...base, text, target: { zone: cityWith(spot), spot }, act, alts });
   switch (q.target) {
-    case 'equip':
+    case 'equip': {
+      const worn = chestWorn();
+      if (worn) return { ...base, text: __t('You wear it already: put it on once more, and the quest is done.'), act: { label: __t('🛠 Equip: {0}', [worn.name]), disabled: game.busy, run: () => { void wearAgain(); } } };
       return { ...base, text: __t('On the Hero page, tap the empty Chest slot (or a piece in your bag, below) and press Equip.'), act: { tab: 'hero', label: __t('Open the Hero page'), run: () => { game.heroView = 'gear'; game.wantTab = 'hero'; } } };
+    }
     case 'talk': {
       const c = game.me!.character;
       const list = TOWNSFOLK.filter((p) => p.spot && cityWith(p.spot) === 'hearthmoor' && !met.ids.includes(p.id));
@@ -506,7 +509,9 @@ function getReady(s: Step | null): Step | null {
 
 /** What to do now: first the hero's own points and gear, then the story. */
 export function nextStep(): Step | null {
-  const s = storyStep();
+  let s = storyStep();
+  // v0.40.3: on a slow line the kingdoms come after the quests: until then nobody knows where the steward stands, and "Accept" would only be refused.
+  if (s && !s.target && /^(in|new):/.test(s.key)) s = null;
   return game.me && !game.me.battle && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL) ? getReady(s) ?? s : s;
 }
 

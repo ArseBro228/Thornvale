@@ -109,7 +109,7 @@
   async function doDeclare() {
     if (!d) return;
     const who = land.owner_name ?? 'its holders';
-    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The battle for the land begins in ${capital ? d.crown_notice_min ?? 180 : d.notice_min ?? 30} minutes: until then strike the walls, because what is left of them shields the defenders. ${d.min_members > 1 ? __t('Your guild needs {0}+ members.', [d.min_members]) : ''}`))
+    if (await confirm(`Declare a siege on ${land.name} for ${d.cost.toLocaleString()} gold? ${who} will be warned. The battle for the land begins in ${capital ? d.crown_notice_min ?? 180 : d.notice_min ?? 30} minutes: until then strike the walls, because what is left of them shields the defenders. ${d.min_members > 1 ? __t('Your guild needs {0}+ members.', [d.min_members]) : ''}`, { yes: 'Declare it' }))
       void declareSiege(land);
   }
 </script>
@@ -149,7 +149,7 @@
             {ourSide === 'attack' ? 'Members strike the walls until the battle for the land begins.' : 'Members repair the walls until the battle for the land begins: what is left of them shields you.'}
           </p>
           {#if mySide === 'attack' && officer && !compact}
-            <div class="row"><button class="small" disabled={game.busy} onclick={async () => { if (await confirm('Call off the siege? The gold is not refunded.')) void cancelSiege(); }}>Call it off</button></div>
+            <div class="row"><button class="small" disabled={game.busy} onclick={async () => { if (await confirm('Call off the siege? The gold is not refunded.', { yes: 'Call it off', danger: true })) void cancelSiege(); }}>Call it off</button></div>
           {/if}
         {/if}
       {:else if !compact}

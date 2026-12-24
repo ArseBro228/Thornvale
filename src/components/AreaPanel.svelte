@@ -38,6 +38,7 @@
   import { ground, loadGround } from '../lib/ground.svelte';
   import { onPulse } from '../lib/pulse';
   import Party from './Party.svelte';
+  import { screen } from '../lib/screen.svelte';
   const City = lazy('City');
   import PeopleHere from './PeopleHere.svelte';
   import { SEA_KIND, ships, waterOf } from '../lib/ships.svelte';
@@ -93,7 +94,24 @@
   // v0.34.2: another place or building starts at its top, not where the last one was scrolled to.
   let body = $state<HTMLDivElement | null>(null);
   const spotKey = $derived(`${z.id}|${here ? c.city_spot : ''}`);
-  $effect(() => { void spotKey; body?.scrollTo({ top: 0 }); });
+  // v0.40.3: inside a building on a phone what you came for is on the screen: the painting moves up as far as the building needs, and no further.
+  $effect(() => {
+    void spotKey;
+    const el = body;
+    if (!el) return;
+    el.scrollTo({ top: 0 });
+    if (!screen.phone || !here || !c.city_spot || c.action) return;
+    let top = 0;
+    const show = () => {
+      const strip = el.querySelector('.strip');
+      if (!strip || Math.abs(el.scrollTop - top) > 2) return;   // the player scrolls by hand
+      const box = el.getBoundingClientRect(), s = strip.getBoundingClientRect(), at = s.top - box.top + el.scrollTop;
+      el.scrollTo({ top: Math.max(0, Math.min(at - 8, at + s.height - box.height * 0.45)) });
+      top = el.scrollTop;
+    };
+    const waits = [60, 400, 1000].map((ms) => setTimeout(show, ms));   // the picture, the sheet that grows and the shop itself come one after the other
+    return () => waits.forEach(clearTimeout);
+  });
   const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === (city.town?.spot ?? c.city_spot)) : undefined);
   const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
   const land = $derived(game.regions.find((r) => r.id === area.land));
@@ -387,7 +405,7 @@
     <Safe what="The place panel">
     {#if tab === 'main'}
       {#if here && land?.continent === 'sunless' && !z.city && !z.dungeon}<LampCard />{/if}
-      {#if here && !me.battle}<Party />{/if}
+      {#if here && !me.battle}<Party brief={screen.phone} onmore={() => (tab = 'here')} />{/if}
       {#if here && land && !z.city}<SeaShore />{/if}
       {#if area.type === 'sea'}<SeaPanel />
       {:else if area.type === 'settlement' && area.settlement != null}

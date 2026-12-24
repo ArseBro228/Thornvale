@@ -67,16 +67,16 @@
   async function wear(x: InventoryEntry, s?: EquipSlot) { await equip(x.id, s); const now = mine(x.id); if (!now || now.equipped) onclose(); }
   async function takeOff(x: InventoryEntry) { await unequip(x.id); if (!mine(x.id)?.equipped) onclose(); }
   async function sellIt(x: InventoryEntry) {
-    if ((prefs.confirmSell || (prefs.confirmGood && precious(x))) && !await confirm(`Sell ${nameOf(x)} for ${valueOf(x)} gold?`)) return;
+    if ((prefs.confirmSell || (prefs.confirmGood && precious(x))) && !await confirm(`Sell ${nameOf(x)} for ${valueOf(x)} gold?`, { yes: 'Sell' })) return;
     void sell(x.id); onclose();
   }
   async function breakIt(x: InventoryEntry) {
-    if (prefs.confirmDismantle && !await confirm(`Dismantle ${nameOf(x)} into ${resText(x.salvage)}?`)) return;
+    if (prefs.confirmDismantle && !await confirm(`Dismantle ${nameOf(x)} into ${resText(x.salvage)}?`, { yes: 'Dismantle', danger: true })) return;
     void dismantle([x.id]); onclose();
   }
   // v0.11.4: anyone here can pick it up for 30 minutes.
   async function dropIt(x: InventoryEntry) {
-    if (!await confirm(`Drop ${nameOf(x)} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`)) return;
+    if (!await confirm(`Drop ${nameOf(x)} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`, { yes: 'Drop', danger: true })) return;
     void dropItem(x.id, nameOf(x)); onclose();
   }
 </script>

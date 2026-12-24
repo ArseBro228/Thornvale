@@ -27,7 +27,7 @@
     type ShopNpc,
     NPCS,
     TRAINERS,
-    abandonQuest,
+    askAbandon,
     questGoal,
     questPlace,
     acceptQuest,
@@ -480,7 +480,7 @@
                 {switching ? `Switch class (${town?.class_switch_cost.toLocaleString()}g)` : `Become ${aClass(trainer)}`}
               </button>
             {:else if q.status === 'active'}
-              <button class="small" disabled={game.busy} onclick={() => abandonQuest(q.id)}>Abandon</button>
+              <button class="small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
             {:else}
               <button class="primary" disabled={game.busy || activeCount >= cs.quest_max_active} onclick={() => acceptQuest(q.id)}>Accept</button>
             {/if}
@@ -528,7 +528,7 @@
                 <div class="switch-row">
                   {#each game.roles.filter((x) => x.class === c.class && x.id !== c.role) as x (x.id)}
                     <button class="small" disabled={game.busy || gold < spendCost}
-                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? __t('old path')} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`)) void switchRole(x.id); }}>{x.name} ({x.role})</button>
+                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? __t('old path')} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`, { yes: 'Change path', danger: true })) void switchRole(x.id); }}>{x.name} ({x.role})</button>
                   {/each}
                 </div>
               </div>
@@ -629,7 +629,7 @@
               {#if q.status === 'ready'}
                 <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>
               {:else if q.status === 'active'}
-                <button class="small" disabled={game.busy} onclick={() => abandonQuest(q.id)}>Abandon</button>
+                <button class="small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
               {:else if wait}
                 <span class="muted small">Done{q.times_done > 1 ? ` ${q.times_done} times` : ''}. New bounty in {wait}.</span>
               {:else}

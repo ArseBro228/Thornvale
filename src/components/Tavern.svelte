@@ -27,7 +27,7 @@
   const mats = $derived(Object.entries(st?.mats ?? {}).filter(([, q]) => q > 0));
 
   async function doHire(r: Recruit) {
-    if (await confirm(`Hire ${r.name} (${rarityName(r.rarity)} ${clsName(r.cls)}) for ${r.cost.toLocaleString()} gold? They join at level ${r.level}.`)) void hireRecruit(r);
+    if (await confirm(`Hire ${r.name} (${rarityName(r.rarity)} ${clsName(r.cls)}) for ${r.cost.toLocaleString()} gold? They join at level ${r.level}.`, { yes: 'Hire' })) void hireRecruit(r);
   }
   async function doReroll() {
     if (st && await confirm(`Call new recruits for ${st.reroll_cost.toLocaleString()} gold?`)) void rerollBoard();

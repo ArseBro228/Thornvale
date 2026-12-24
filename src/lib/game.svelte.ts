@@ -189,6 +189,8 @@ export const game = $state({
   passwordRecovery: false,
   /** v0.30.8: an email that still has to be confirmed (after signing up or a refused login). */
   unconfirmedEmail: null as string | null,
+  /** v0.40.3: why the login page's form was not accepted; it stands in the form until it is sent again or another one is opened. */
+  authError: null as string | null,
   /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
   party: null as PartyState | null,
   /** Set to switch the main tab (e.g. 'city' from the Adventure tab); App clears it. */
@@ -474,6 +476,7 @@ export async function logIn(login: string, password: string): Promise<boolean> {
   login = login.trim();
   let email = login;
   if (!(await mayReplace())) return false;
+  game.authError = null;
   game.busy = true;
   try {
     if (!login.includes('@')) {
@@ -481,7 +484,7 @@ export async function logIn(login: string, password: string): Promise<boolean> {
       if (error) throw error;
       const r = data as { email?: string; error?: string };
       if (!r.email) {
-        toast(r.error ?? 'Wrong name or password.', 'error');
+        game.authError = r.error ?? __t('Wrong name or password.');
         return false;
       }
       email = r.email;
@@ -494,7 +497,7 @@ export async function logIn(login: string, password: string): Promise<boolean> {
     game.unconfirmedEmail = null;
     return true;
   } catch (e) {
-    toast(authErrText(e), 'error');
+    game.authError = authErrText(e);
     return false;
   } finally {
     game.busy = false;
@@ -505,10 +508,11 @@ export async function logIn(login: string, password: string): Promise<boolean> {
 export async function signUp(email: string, password: string): Promise<boolean> {
   const bad = passwordProblem(password);
   if (bad) {
-    toast(bad, 'error');
+    game.authError = bad;
     return false;
   }
   if (!(await mayReplace())) return false;
+  game.authError = null;
   game.busy = true;
   try {
     const { data, error } = await supabase.auth.signUp({
@@ -523,7 +527,7 @@ export async function signUp(email: string, password: string): Promise<boolean> 
     }
     return true;
   } catch (e) {
-    toast(authErrText(e), 'error');
+    game.authError = authErrText(e);
     return false;
   } finally {
     game.busy = false;
@@ -541,10 +545,11 @@ export async function resendConfirmation(email: string) {
 
 /** Emails a link to set a new password. */
 export async function sendPasswordReset(email: string) {
+  game.authError = null;
   game.busy = true;
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
   game.busy = false;
-  if (error) toast(authErrText(error), 'error');
+  if (error) game.authError = authErrText(error);
   else toast('If that email has an account, a link to set a new password is on its way. Check your spam folder too.');
 }
 
@@ -601,8 +606,8 @@ export async function checkLetter() {
 /** "Log out", which asks first when there is no way back in. */
 export async function leave() {
   const k = kept();
-  if (k?.guest && !(await confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.'))) return;
-  if (k?.step === 'password' && !(await confirm('This hero has no password yet. Without one you can only get back in with a letter to your email (Forgot your password?). Log out anyway?'))) return;
+  if (k?.guest && !(await confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.', { yes: 'Log out', danger: true }))) return;
+  if (k?.step === 'password' && !(await confirm('This hero has no password yet. Without one you can only get back in with a letter to your email (Forgot your password?). Log out anyway?', { yes: 'Log out', danger: true }))) return;
   await signOut();
 }
 
@@ -1038,12 +1043,17 @@ export async function act<T>(fn: string, args?: Record<string, unknown>, reload 
 
 /** Every hero starts classless (v0.3.5); trainers in the class hall hand out classes. */
 export async function createHero(name: string) {
-  const id = await act<string>('create_character', { p_name: name, p_class: null });
-  if (id) {
+  game.authError = null;
+  game.busy = true;
+  try {
+    const { error } = await supabase.rpc('create_character', { p_name: name, p_class: null });
+    if (error) { game.authError = errText(error); return; }   // v0.40.3: a taken name is said under the field, not over the title
+    await refresh();
     // v0.39.8: everything the live connection brings, also the hero's own channel. Only the online list was joined here,
     // so a new hero heard of invites, trades and letters late until the next visit.
-    startRealtime();
-    toast(`Welcome to Thornvale, ${name}.`);
+    startRealtime();   // v0.40.3: and no "Welcome" on top of the window that now asks for the race
+  } finally {
+    game.busy = false;
   }
 }
 
