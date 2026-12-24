@@ -160,3 +160,4 @@ State on 24 December 2026. "done" names the version that holds it: tested, in th
 | UX-23 to 29 | Contrast, small numbers, smaller things | P3 | S | done, v0.40.3 |
 | UX-30 | Party fights: tighter rows on a 360 px phone | P3 | S | open |
 | UX-31 | Duels: keep the keyboard focus when the skill bar changes | P3 | XS | open |
+| UX-32 | Windows that open by themselves wait until a fight is over | P2 | XS | done, v0.40.4 |

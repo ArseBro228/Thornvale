@@ -73,3 +73,9 @@ the files on the device and goes on by itself about 3 seconds after the connecti
 156 server test files with 1,177 tests, 121 unit tests, 11 browser tests (2 more are for other sizes and skip themselves),
 `svelte-check` 0 errors. Two reviewers who had not written the code read all of it and tried it; what they found is fixed or
 stands open in TASKS.md (UX-30, UX-31). Updating a filled database from 0306 to 0310 took 1.5 seconds with 56 heroes.
+
+## v0.40.4 "Steady Watch" (0311, Ukrainian texts only)
+
+"While you were away", the summary of an Auto-Battle run and the patch notes could open over a running fight. They wait now
+until no fight is on and its result is closed (`src/lib/greeting.ts`). Tried in the browser against v0.40.3 with a battle at
+sea and a fight on land; the duel is covered by the unit test `greeting` only.

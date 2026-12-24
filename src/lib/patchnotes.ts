@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.40.4',
+    date: '2026-12-24',
+    title: 'Steady Watch',
+    changes: [
+      "\"While you were away\", the summary of an Auto-Battle run and the patch notes no longer open over a fight, a duel or a battle at sea. They wait until it is over and you have closed its result.",
+    ],
+  },
+  {
     version: '0.40.3',
     date: '2026-12-24',
     title: 'Clear View',

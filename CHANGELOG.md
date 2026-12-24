@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.40.4 — Steady Watch (2026-12-24)
+
+- "While you were away", the summary of an Auto-Battle run and the patch notes no longer open over a fight, a duel or a battle at sea. They wait until it is over and you have closed its result.
+
 ## v0.40.3 — Clear View (2026-12-24)
 
 - On a phone your own health and mana now stay in sight in every fight: they stand right above the skill bar.

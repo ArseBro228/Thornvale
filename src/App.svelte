@@ -19,6 +19,7 @@
   import HelpCards from './components/HelpCards.svelte';
   import { loadHelp } from './lib/social.svelte';
   import { autoS } from './lib/auto.svelte';
+  import { fighting, mustWait } from './lib/greeting';
   import AutoSummary from './components/AutoSummary.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import InstallHint from './components/InstallHint.svelte';
@@ -29,7 +30,7 @@
   import { trade } from './lib/trade.svelte';
   import { loadWars } from './lib/guildwar.svelte';
   import { onPulse } from './lib/pulse';
-  import { resetShips, ships, startShips } from './lib/ships.svelte';
+  import { myShip, resetShips, ships, startShips } from './lib/ships.svelte';
   import { resetSea, seaFight } from './lib/seabattle.svelte';
   import { configured, kept } from './lib/supabase';
   import { line } from './lib/line.svelte';
@@ -314,8 +315,12 @@
     return () => { stop(); resetShips(); resetSea(); };
   });
   $effect(() => { noticeOnline([...game.online]); });
-  // v0.40.0: what happened while you were away waits until the patch notes are read.
-  $effect(() => { autoS.hold = notesOpen; });
+  // v0.40.0: what happened while you were away waits until the patch notes are read. v0.40.4: and until a fight is over.
+  const seaOn = $derived(seaFight.open || myShip()?.state === 'battle' || (game.me?.character.action === 'sail' && !game.me.character.action_ends_at));
+  const inFight = $derived(fighting({ battle: game.me?.battle, last: game.lastBattle, duel: pvp.fight, sea: seaOn }));
+  $effect(() => { autoS.hold = mustWait(notesOpen, autoS.showing, inFight); });
+  /** The patch notes after an update wait too (first for the hero, to know of a fight); whoever asks for them gets them. */
+  const notesNow = $derived(notesOpen && (allNotes || (game.ready && !inFight)));
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -484,7 +489,7 @@
 
 <AskWindow />
 
-{#if notesOpen}
+{#if notesNow}
   <WhatsNew all={allNotes} onclose={() => (notesOpen = false)} />
 {/if}
 
