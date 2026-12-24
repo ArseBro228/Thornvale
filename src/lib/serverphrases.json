@@ -829,7 +829,7 @@
   ],
   [
    "{0} joined the party.",
-   "party_members_note"
+   "hero_leaves"
   ],
   [
    "{0} joins the party.",
@@ -886,7 +886,7 @@
   ],
   [
    "{0} left the party.",
-   "party_members_note"
+   "hero_leaves"
   ],
   [
    "{0} lines from the last {1} h",
@@ -1559,6 +1559,10 @@
    "siege_engines_home"
   ],
   [
+   "A ban of the account that was deleted goes on",
+   "ban_follow"
+  ],
+  [
    "A blow that {0} left for later hits",
    "cm_apply_p"
   ],
@@ -1597,6 +1601,10 @@
   [
    "A fishing boat answers your signal fire and takes you to {0} for {1} gold.",
    "sea_rescue"
+  ],
+  [
+   "a hero who left",
+   "gone_name"
   ],
   [
    "A kingdom founded by {0} [{1}], crowned in {2}.",
@@ -2250,6 +2258,10 @@
    "summon_shape"
   ],
   [
+   "guest book",
+   "export_my_data"
+  ],
+  [
    "Half buried where you worked, you find a forgotten tool: {0}.",
    "tool_find_gather"
   ],
@@ -2414,6 +2426,10 @@
    "omen_true"
   ],
   [
+   "kept only as a hash",
+   "export_my_data"
+  ],
+  [
    "knows it now",
    "admin_secret"
   ],
@@ -2551,8 +2567,16 @@
    "cm_apply"
   ],
   [
+   "One of the party has left Thornvale for good.",
+   "hero_leaves"
+  ],
+  [
    "One of their candles goes out, and its light goes into the blow.",
    "cm_pre_skill"
+  ],
+  [
+   "One of us has left Thornvale for good.",
+   "hero_leaves"
   ],
   [
    "One of your candles goes out, and its light goes into the blow.",

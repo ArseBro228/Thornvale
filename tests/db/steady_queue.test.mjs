@@ -26,6 +26,7 @@ after(async () => {
   await q(`delete from public.guilds where id in (select g.guild_id from public.guild_members g join public.characters c on c.id = g.character_id where c.user_id = any($1))`, [users]);
   await q(`delete from public.auction_listings where seller_id in (select id from public.characters where user_id = any($1))`, [users]);
   await q(`delete from auth.users where id = any($1)`, [users]);
+  await q(`delete from public.farewells where user_id = any($1)`, [users]);
   assert.equal(Number(await one(`select count(*) from public.characters where user_id = any($1)`, [users])), 0);
   await root.end();
 });
@@ -266,4 +267,66 @@ test('a request that waits too long, or finds the queue full, gets the game\'s o
     assert.ok(w.ms > 4500 && w.ms < 7000, `${w.ms} ms`);
   }
   for (const c of cs) { await c.query('rollback'); await c.end(); }
+});
+
+// ---- v0.40.2: somebody deletes the account while others deal with that hero ----
+const total = async (hs) => Number(await one(`select (select coalesce(sum(gold), 0) from public.characters where id = any($1)) + (select coalesce(sum(gold), 0) from public.mail where to_id = any($1) and collected_at is null)`, [hs.map((h) => h.id)]));
+const there = async (h) => Number(await one('select count(*) from public.characters where id = $1', [h.id]));
+const bye = (h) => [h, 'delete_my_account', { p_name: h.name }];
+
+test('a lot is sold or goes with its seller, never both', async () => {
+  for (const first of ['buyer', 'leaver']) {
+    const a = await hero('Sell'), b = await hero('Buy');
+    await at(b, 'auction');
+    const i = await item(a);
+    const lot = await one(`insert into public.auction_listings (seller_id, seller_name, item, item_id, name, slot, rarity, min_level, price, status, expires_at)
+      select $1::uuid, $2, to_jsonb(v), v.item_id, 'x', 'chest', 'rare', 1, 500, 'open', now() + interval '1 day' from public.inventory v where v.id = $3 returning id`, [a.id, a.name, i]);
+    await q('delete from public.inventory where id = $1', [i]);
+    const buy = [b, 'auction_buy', { p_listing: lot }];
+    const r = await together(...(first === 'buyer' ? [buy, bye(a)] : [bye(a), buy]));
+    assert.equal(await there(a), 0);
+    const got = await places(i), g = await gold(b);
+    if (first === 'buyer') { assert.deepEqual(got, ['bag']); assert.equal(g, 99500); }
+    else { assert.equal(r.b.ok, false); assert.deepEqual(got, []); assert.equal(g, 100000); }
+  }
+});
+
+test('a parcel on its way to a hero who leaves comes back, or is never sent', async () => {
+  const a = await hero('Addr'), b = await hero('Send');
+  await at(b, 'junk');
+  const i = await item(b);
+  await together([b, 'mail_send', { p_to: a.name, p_subject: 'x', p_body: '', p_post: 'hearthmoor', p_items: [i], p_gold: 700 }], bye(a));
+  assert.deepEqual(await places(i), ['parcel']);
+  assert.equal(await one('select to_id from public.mail where to_id = $1', [b.id]), b.id);
+  const c = await hero('Addr'), j = await item(b), before = await total([b]);
+  // (this one is refused by the database itself: the reader is gone at the last moment)
+  const A = await conn(), B = await conn();
+  const x = await run(A, ...bye(c)), late = run(B, b, 'mail_send', { p_to: c.name, p_subject: 'x', p_body: '', p_post: 'hearthmoor', p_items: [j], p_gold: 700 });
+  await new Promise((r) => setTimeout(r, 120));
+  await A.query('commit');
+  assert.ok(x.ok, x.error);
+  const y = await late;
+  await B.query(y.ok ? 'commit' : 'rollback');
+  await A.end(); await B.end();
+  assert.equal(y.ok, false);
+  assert.deepEqual(await places(j), ['bag']);
+  assert.equal(await total([b]), before);
+});
+
+test('the leader and the next in rank leave together: the guild has one leader', async () => {
+  const [a, b, c] = [await hero('Lead'), await hero('Offi'), await hero('Memb')];
+  const tag = Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 4).toUpperCase().padEnd(4, 'X');
+  const g = await one(`insert into public.guilds (name, tag) values ($1, $2) returning id`, [`Leaving ${tag}`, tag]);
+  for (const [h, r] of [[a, 'leader'], [b, 'officer'], [c, 'member']]) await q('insert into public.guild_members (character_id, guild_id, rank) values ($1, $2, $3)', [h.id, g, r]);
+  const r = await together(bye(a), bye(b));
+  if (!r.b.ok) assert.ok((await call(...bye(b))).ok, 'asked again, it works');
+  assert.deepEqual(await q('select character_id, rank from public.guild_members where guild_id = $1', [g]), [{ character_id: c.id, rank: 'leader' }]);
+  await q('delete from public.guilds where id = $1', [g]);
+});
+
+test('pressed twice, the account goes once', async () => {
+  const a = await hero('Twice');
+  const { b } = await together(bye(a), bye(a));
+  assert.equal(b.ok, false);
+  assert.equal(await there(a), 0);
 });

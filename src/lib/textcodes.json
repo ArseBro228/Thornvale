@@ -1137,6 +1137,10 @@
    "kind": "err",
    "text": "Everyone on your side needs {0} gold for that stake"
   },
+  "e_export_limit": {
+   "kind": "err",
+   "text": "You can take your data {0} times a day. Try again tomorrow"
+  },
   "e_feast_alone": {
    "kind": "err",
    "text": "A feast needs someone to share it with"
@@ -1753,13 +1757,37 @@
    "kind": "err",
    "text": "Language code must look like de, pt-br or uk"
   },
+  "e_leave_admin": {
+   "kind": "err",
+   "text": "Admins cannot delete their account. Give back the admin rights first"
+  },
+  "e_leave_fight": {
+   "kind": "err",
+   "text": "You are in a fight. Finish it or flee, then come back here"
+  },
   "e_leave_guild_first": {
    "kind": "err",
    "text": "Leave your guild first"
   },
+  "e_leave_name": {
+   "kind": "err",
+   "text": "That is not the name of your hero"
+  },
   "e_leave_party_first": {
    "kind": "err",
    "text": "Leave your party first"
+  },
+  "e_leave_sea": {
+   "kind": "err",
+   "text": "Your ship is in a battle. Wait for its end, then come back here"
+  },
+  "e_leave_siege": {
+   "kind": "err",
+   "text": "You are the last of your guild, and it stands in a siege until {0} (UTC). Wait for its end"
+  },
+  "e_leave_trade": {
+   "kind": "err",
+   "text": "You have an open trade. Finish or cancel it first"
   },
   "e_lesson_costs_gold_have": {
    "kind": "err",
