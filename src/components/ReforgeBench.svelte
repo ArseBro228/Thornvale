@@ -11,9 +11,13 @@
   import { itemNums, numRows, numText } from '../lib/itemnums';
   import { artColors, matColor, temperFamily, temperOf } from '../lib/temper';
   import { itemTier, PROF_LABEL, profLevel, wearLevel, type InventoryEntry, type ItemTemplate, type Station } from '../lib/types';
+  import { screen } from '../lib/screen.svelte';
   import ForgeArt from './ForgeArt.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import Metal from './Metal.svelte';
+  import PhoneBar from './PhoneBar.svelte';
+  import PhoneSheet from './PhoneSheet.svelte';
+  import PickRow from './PickRow.svelte';
   import TemperMark from './TemperMark.svelte';
 
   let { station }: { station: Station } = $props();
@@ -26,6 +30,8 @@
   let pickedId = $state<number | null>(null);
   const e = $derived(pieces.find((x) => x.id === pickedId) ?? pieces[0]);
   let keep = $state(true);
+  /** v0.39.3: phones: the sheet with the pieces is open. */
+  let choosing = $state(false);
   const up = $derived(e?.upgrade ?? 0);
 
   interface Look {
@@ -80,19 +86,42 @@
   {:else}<ItemIcon e={x} size={84} />{/if}
 {/snippet}
 
-<p class="small muted">Reforging takes a piece one tier up. It never fails, and everything on the piece stays: rarity, quality, bonuses, enchantments, runes, temper and heart.</p>
-{#if !pieces.length}
-  <p class="small muted">{wornN ? 'Everything that could be reforged here is worn. Take a piece off first.' : 'There is nothing in your bag that could be reforged here.'}</p>
-{:else}
-  {#if wornN}<p class="small muted">What you wear is not listed. Take a piece off to reforge it.</p>{/if}
+{#snippet price(l: Look)}
+          <div class="small cost">
+            {#each mats as [k, n] (k)}<span class:bad={have(k) < n} class:good={have(k) >= n}>{n} × {game.resources[k]?.name ?? k} <span class="muted">({have(k).toLocaleString()})</span></span>{/each}
+            <span class:bad={me.character.gold < total}>{total.toLocaleString()} gold</span>
+            {#if l.need > 0}<span class:bad={l.have < l.need} class:muted={l.have >= l.need}>{PROF_LABEL[l.prof] ?? l.prof} {l.need} (you: {l.have})</span>{/if}
+            {#if above}<span class="bad">needs a better workshop</span>{/if}
+          </div>
+          <button class="primary go" disabled={game.busy || !able} onclick={go}>Reforge it</button>
+{/snippet}
+{#snippet list()}
   <div class="list">
     {#each pieces as x (x.id)}
-      <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => (pickedId = x.id)}>
+      <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => { pickedId = x.id; choosing = false; }}>
         <ItemIcon e={x} size={36} />
         <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted"><Metal t={itemTier(x.item)} /> · lv {x.item.min_level}</span></span>
       </button>
     {/each}
   </div>
+{/snippet}
+
+<p class="small muted">Reforging takes a piece one tier up. It never fails, and everything on the piece stays: rarity, quality, bonuses, enchantments, runes, temper and heart.</p>
+{#if !pieces.length}
+  <p class="small muted">{wornN ? 'Everything that could be reforged here is worn. Take a piece off first.' : 'There is nothing in your bag that could be reforged here.'}</p>
+{:else}
+  {#if wornN && !screen.phone}<p class="small muted">What you wear is not listed. Take a piece off to reforge it.</p>{/if}
+  {#if screen.phone && e}
+    <PickRow label={__t('Piece')} value={e.name} sub={__t('level {0}', [e.item.min_level])} right={__t('{0} in the bag', [pieces.length])} onclick={() => (choosing = true)}>
+      {#snippet icon()}<ItemIcon {e} size={38} />{/snippet}
+    </PickRow>
+    {#if choosing}
+      <PhoneSheet title={__t('What do you reforge?')} onclose={() => (choosing = false)}>
+        {#if wornN}<p class="small muted">What you wear is not listed. Take a piece off to reforge it.</p>{/if}
+        {@render list()}
+      </PhoneSheet>
+    {/if}
+  {:else}{@render list()}{/if}
   {#if e}
     <div class="wrap"><div class="bench">
       <div class="art">
@@ -122,13 +151,7 @@
           {#if up}
             <label class="small keep"><input type="checkbox" bind:checked={keep} /><span>Keep the +{up} of the smith{#if keep && l.smith}: {l.smith.toLocaleString()} gold of the price{/if}</span></label>
           {/if}
-          <div class="small cost">
-            {#each mats as [k, n] (k)}<span class:bad={have(k) < n} class:good={have(k) >= n}>{n} × {game.resources[k]?.name ?? k} <span class="muted">({have(k).toLocaleString()})</span></span>{/each}
-            <span class:bad={me.character.gold < total}>{total.toLocaleString()} gold</span>
-            {#if l.need > 0}<span class:bad={l.have < l.need} class:muted={l.have >= l.need}>{PROF_LABEL[l.prof] ?? l.prof} {l.need} (you: {l.have})</span>{/if}
-            {#if above}<span class="bad">needs a better workshop</span>{/if}
-          </div>
-          <button class="primary" disabled={game.busy || !able} onclick={go}>Reforge it</button>
+          {#if screen.phone}<PhoneBar>{@render price(l)}</PhoneBar>{:else}{@render price(l)}{/if}
         {/if}
       </div>
     </div></div>
@@ -156,5 +179,13 @@
   .hd { font-size: max(0.72rem, var(--fs-min)); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
   .lb { color: var(--muted); }
   .keep { display: flex; gap: 0.4rem; align-items: center; }
+  /* v0.39.3: phones */
+  @media (max-width: 860px) {
+    .bench { margin-top: 0.6rem; }
+    .list { grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; }
+    .list button { min-height: 3.6rem; }
+    .cols { min-width: 100%; gap: 0.2rem 0.8rem; font-size: 0.95rem; }
+    .go { min-height: 3.1rem; font-size: 1.05rem; }
+  }
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
 </style>

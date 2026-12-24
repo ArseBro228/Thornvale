@@ -9,6 +9,7 @@
   import PlaceIcon from './PlaceIcon.svelte';
   import Tabs from './Tabs.svelte';
   import Workshop from './Workshop.svelte';
+  import { screen } from '../lib/screen.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
@@ -126,6 +127,8 @@
         </button>
       {/each}
     </div>
+    <!-- v0.39.3: on a phone the bench of a finished workshop stands right under the plots: that is what the hero came for. -->
+    {#if grade && screen.phone}<Workshop npc={null} station={cur} />{/if}
     <div class="deal stack">
       <div class="spread">
         <span><strong class="big">{SHOP_KINDS[cur].name}</strong> <span class="muted small">{grade ? grade.name : SHOP_KINDS[cur].makes}</span></span>
@@ -166,7 +169,7 @@
       {/if}
     </div>
   </div>
-  {#if grade}
+  {#if grade && !screen.phone}
     <Workshop npc={null} station={cur} />
   {/if}
   {#if st.elsewhere.length}

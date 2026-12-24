@@ -35,5 +35,13 @@
   button.dim:not(.on) :global(svg), button.dim:not(.on) .n { opacity: 0.55; }
   .n { font-weight: 600; font-size: 0.92em; overflow-wrap: anywhere; }
   .s { grid-column: 1 / -1; padding-left: 0.15rem; font-size: 0.8em; overflow-wrap: anywhere; }
+  /* v0.39.3: phones: one under the other, a bigger drawing, the plus and the minus beside it. */
+  @media (max-width: 860px) {
+    .shapes { grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+    button { grid-template-columns: 58px minmax(0, 1fr); gap: 0 0.7rem; align-content: center; padding: 0.4rem 0.6rem; }
+    button :global(svg) { grid-area: 1 / 1 / 9 / 2; width: 58px; height: 58px; }
+    .n { grid-column: 2; font-size: 1rem; }
+    .s { grid-column: 2; padding: 0; font-size: 0.87rem; }
+  }
   .good { color: var(--good); } .bad { color: var(--bad); }
 </style>

@@ -10,6 +10,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { fmtDur } from '../lib/i18n/index.svelte';
   import { fillTownOrder, loadTownOrders, orderLine, RANKS, recipeOf, toldFirst, townOrders, type TownOrder } from '../lib/townorders.svelte';
+  import { screen } from '../lib/screen.svelte';
   import type { Station } from '../lib/types';
   let { station, onmake }: { station: Station; onmake: (o: TownOrder) => void } = $props();
 
@@ -27,8 +28,10 @@
   const full = $derived(!!here && here.today >= here.limit);
   const left = $derived(here ? fmtDur(Math.max(60, Math.round((new Date(here.day_ends).getTime() - serverNow()) / 60000) * 60)) : '');
 
-  let open = $state(localStorage.getItem('tv-town-orders') !== 'closed');
-  $effect(() => localStorage.setItem('tv-town-orders', open ? 'open' : 'closed'));
+  // v0.39.3: a phone begins with them folded (the bench is what you came for), and remembers its own choice.
+  const KEEP = screen.phone ? 'tv-town-orders-phone' : 'tv-town-orders';
+  let open = $state(screen.phone ? localStorage.getItem(KEEP) === 'open' : localStorage.getItem(KEEP) !== 'closed');
+  $effect(() => localStorage.setItem(KEEP, open ? 'open' : 'closed'));
 
   async function hand(o: TownOrder) {
     const say = toldFirst(o);

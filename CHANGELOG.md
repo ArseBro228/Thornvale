@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.39.3 — Room at the Bench (2026-12-24)
+
+- The workshops are made anew for phones. A bench has the whole screen, and a piece fits on it: the drawing on top, one line for every choice, and the Craft button always under your thumb. Until today making one sword took twelve screens of scrolling.
+- Tap a line (what you make, shape, body, temper, heart, rarity) and only its list opens. The piece and its numbers stay in sight and change with every tap. What you can use now comes first, the rest stands below it.
+- If something is missing, the bench says what and how much, right above the button.
+- The alchemy bench, tempering, reforging, enchanting and runes work the same way on a phone.
+- Materials are a tidy list: pick a type, show only what you can make, and tap a line to make it.
+- The orders of the town wait folded under the bench, so the bench comes first. The Back button closes one window at a time.
+- On a computer the workshops stay as they were.
+
 ## v0.39.1 — Clear Waters (2026-12-24)
 
 - Fixed: the waters of the sea did not load on the map, so a captain sailed without a chart.
