@@ -1,7 +1,7 @@
 {
   "name": "thornvale",
   "private": true,
-  "version": "0.39.8",
+  "version": "0.40.1",
   "type": "module",
   "engines": {
     "node": ">=22.18"

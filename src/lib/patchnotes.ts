@@ -10,6 +10,50 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.40.1',
+    date: '2026-12-24',
+    title: 'Light Boots',
+    changes: [
+      "The very first start downloads less than half of what it did. Every other screen comes quietly while you play, or at the moment you open it.",
+      "From the next update on, a new version downloads only the parts that changed, not the whole game again.",
+      "If you play in another language, a corrected translation no longer makes the game download its whole world again.",
+      "The patch notes open with the latest versions. The older ones come when you ask for them.",
+      "The map keeps the shapes of its seas and lands on your device, so it is ready sooner when you start the game again.",
+    ],
+  },
+  {
+    version: '0.40.0',
+    date: '2026-12-24',
+    title: 'The Road Goes On',
+    changes: [
+      "Your hero always knows what comes next. After the first thirty levels too, the card \"Next step\" names a dungeon you have not beaten, a task of the court or a place for your level.",
+      "Leaving Hearthmoor Isle leaves nothing hanging: the ship pays the quests you have finished and strikes out the rest, and tells you so before you sail. Heroes who are already across get the same, once.",
+      "You can join a class on the mainland. For a trainer's trial every win counts over a monster at most five levels below you, wherever you fight.",
+      "Ten quests that nobody could take now hang on the boards of the mainland.",
+      "The Briar King measures himself by those who fought him in the last three days, so he can be beaten again. His gold, XP and finds follow your level; nobody gets less than before.",
+      "While you were away: one window at the start tells you what was sold, which letters came, what was finished, and what waits for you.",
+      "The Journal has a page \"News\" of its own, so a long hunt no longer pushes your sales, letters and guild news out.",
+      "A call for help reaches your party, your guild and your friends wherever they are. A card says where you fight and leads them there.",
+      "The tasks of the court stand in your Quest log, wherever you are.",
+      "The game asks before you sell a rare, upgraded or enchanted item. You can switch this off in Settings.",
+      "Three forests in Worldthorn, for woodcutters and hunters of level 70 to 74.",
+      "Statements of the Guide that no longer fitted the game are put right.",
+      "Questions, trouble or ideas? The way to our Discord is on the login page, in the Guide and in Settings.",
+    ],
+  },
+  {
+    version: '0.39.9',
+    date: '2026-12-24',
+    title: 'House Rules',
+    changes: [
+      "In fights between heroes every move is told by the server itself, so the other side's turn shows at once, also to those who watch.",
+      "A letter can be reported now, like a line in the chat: open it and press 🚩 Report. The rules of the chat hold for letters too: whoever is muted cannot write them. A parcel without words may always travel.",
+      "Friend requests, invites, trades and challenges from the same hero leave one line in your log every ten minutes, not one for every try.",
+      "The list of who is online comes from the server now. A hero whose player closed the game leaves it after about four minutes.",
+      "Logging in with the name of your hero: on a connection you have used before, only your own wrong tries count.",
+    ],
+  },
+  {
     version: '0.39.8',
     date: '2026-12-24',
     title: 'Safe Roads',

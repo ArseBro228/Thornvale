@@ -720,10 +720,16 @@ do $$ begin
 end $$;
 
 -- ---- Ukrainian (written by scripts/l10n0307/gen.mjs) ----
--- Interface, patch notes and journal lines (2)
+-- Interface, patch notes and journal lines (8)
 with t(k, uk, src) as (values
   ('🚩 Report', '🚩 Поскаржитися', '🚩 Report'),
-  ('✉ Letter', '✉ Лист', '✉ Letter')
+  ('✉ Letter', '✉ Лист', '✉ Letter'),
+  ('House Rules', 'Домашні правила', 'House Rules'),
+  ('In fights between heroes every move is told by the server itself, so the other side''s turn shows at once, also to those who watch.', 'У боях між героями про кожен хід повідомляє сам сервер, тож хід суперника видно одразу, зокрема й тим, хто спостерігає.', 'In fights between heroes every move is told by the server itself, so the other side''s turn shows at once, also to those who watch.'),
+  ('A letter can be reported now, like a line in the chat: open it and press 🚩 Report. The rules of the chat hold for letters too: whoever is muted cannot write them. A parcel without words may always travel.', 'Тепер можна поскаржитися на лист, як і на рядок у чаті: відкрийте його й натисніть «🚩 Поскаржитися». Правила чату діють і для листів: кому заборонено писати в чаті, той не пише й листів. Посилку без слів можна надіслати завжди.', 'A letter can be reported now, like a line in the chat: open it and press 🚩 Report. The rules of the chat hold for letters too: whoever is muted cannot write them. A parcel without words may always travel.'),
+  ('Friend requests, invites, trades and challenges from the same hero leave one line in your log every ten minutes, not one for every try.', 'Запити в друзі, запрошення, пропозиції обміну й виклики від того самого героя залишають у вашому журналі один рядок на десять хвилин, а не рядок за кожну спробу.', 'Friend requests, invites, trades and challenges from the same hero leave one line in your log every ten minutes, not one for every try.'),
+  ('The list of who is online comes from the server now. A hero whose player closed the game leaves it after about four minutes.', 'Список тих, хто в грі, тепер веде сервер. Герой, чий гравець закрив гру, зникає з нього приблизно за чотири хвилини.', 'The list of who is online comes from the server now. A hero whose player closed the game leaves it after about four minutes.'),
+  ('Logging in with the name of your hero: on a connection you have used before, only your own wrong tries count.', 'Вхід за іменем героя: якщо ви вже входили з цього з''єднання, рахуються лише ваші власні хибні спроби.', 'Logging in with the name of your hero: on a connection you have used before, only your own wrong tries count.')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
