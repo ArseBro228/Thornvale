@@ -2258,10 +2258,6 @@
    "summon_shape"
   ],
   [
-   "guest book",
-   "export_my_data"
-  ],
-  [
    "Half buried where you worked, you find a forgotten tool: {0}.",
    "tool_find_gather"
   ],
@@ -2424,10 +2420,6 @@
   [
    "Just as foretold, it hits",
    "omen_true"
-  ],
-  [
-   "kept only as a hash",
-   "export_my_data"
   ],
   [
    "knows it now",

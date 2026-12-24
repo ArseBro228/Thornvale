@@ -396,4 +396,86 @@ revoke all on function public.gone_name(), public.hero_leaves(uuid), public.mail
   public.delete_my_account(text), public.export_my_data() from public, anon, authenticated;
 grant execute on function public.delete_my_account(text), public.export_my_data() to authenticated;
 
+-- ---- Ukrainian (written by scripts/l10n0309/gen.mjs) ----
+drop function if exists pg_temp.names(text, text);
+create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
+declare m text;
+begin
+  for m in select distinct x[1] from regexp_matches(t, '\{\{([^}]+)\}\}', 'g') x loop
+    t := replace(t, '{{' || m || '}}', coalesce((select tr.text from public.translations tr
+           where tr.lang = p_lang and tr.section = 'content' and tr.key = m and tr.text <> ''), m));
+  end loop;
+  return t;
+end $$;
+
+-- Interface, patch notes and journal lines (29)
+with t(k, uk, src) as (values
+  ('Your account and data', 'Ваш обліковий запис і дані', 'Your account and data'),
+  ('Change email', 'Змінити пошту', 'Change email'),
+  ('New email', 'Нова пошта', 'New email'),
+  ('Save the new address', 'Зберегти нову адресу', 'Save the new address'),
+  ('That is your address already.', 'Це і є ваша теперішня адреса.', 'That is your address already.'),
+  ('Your new address is saved.', 'Нову адресу збережено.', 'Your new address is saved.'),
+  ('Letters are on their way. Your old address holds until you open the links in them.', 'Листи вже в дорозі. Стара адреса діє, доки ви не відкриєте посилання в них.', 'Letters are on their way. Your old address holds until you open the links in them.'),
+  ('We sent letters to', 'Ми надіслали листи на', 'We sent letters to'),
+  ('. Open the link in each one you get. Until then your old address holds.', '. Відкрийте посилання в кожному, який отримаєте. Доти діє стара адреса.', '. Open the link in each one you get. Until then your old address holds.'),
+  ('I opened the links', 'Посилання відкрито', 'I opened the links'),
+  ('Send them again', 'Надіслати ще раз', 'Send them again'),
+  ('A link was not opened yet. Look in both mailboxes; a letter can take a few minutes.', 'Якесь посилання ще не відкрито. Зазирніть в обидві скриньки; лист може йти кілька хвилин.', 'A link was not opened yet. Look in both mailboxes; a letter can take a few minutes.'),
+  ('One letter is done. Now open the link in the other one, in your other mailbox.', 'Один лист підтверджено. Тепер відкрийте посилання в другому, в іншій вашій скриньці.', 'One letter is done. Now open the link in the other one, in your other mailbox.'),
+  ('The letter could not be sent, so nothing was changed. Try again later, or ask us on Discord.', 'Лист не вдалося надіслати, тож нічого не змінилося. Спробуйте пізніше або запитайте нас у Discord.', 'The letter could not be sent, so nothing was changed. Try again later, or ask us on Discord.'),
+  ('Download my data', 'Завантажити мої дані', 'Download my data'),
+  ('A file with everything the game keeps about you.', 'Файл з усім, що гра про вас зберігає.', 'A file with everything the game keeps about you.'),
+  ('Your file is ready. Look in your downloads.', 'Файл готовий. Шукайте його серед завантажень.', 'Your file is ready. Look in your downloads.'),
+  ('Delete my account', 'Видалити обліковий запис', 'Delete my account'),
+  ('Your hero, everything they own and your account are deleted at once and for good. Nobody can bring them back. Type the name of your hero to go on.', 'Ваш герой, усе його майно й обліковий запис зникнуть одразу й назавжди. Повернути їх не зможе ніхто. Щоб продовжити, введіть ім''я свого героя.', 'Your hero, everything they own and your account are deleted at once and for good. Nobody can bring them back. Type the name of your hero to go on.'),
+  ('Your account is deleted at once and for good. Go on?', 'Обліковий запис зникне одразу й назавжди. Продовжити?', 'Your account is deleted at once and for good. Go on?'),
+  ('Your account is deleted. Farewell, and thank you for playing.', 'Обліковий запис видалено. Прощавайте, і дякуємо за гру.', 'Your account is deleted. Farewell, and thank you for playing.'),
+  ('Privacy', 'Приватність', 'Privacy'),
+  ('Terms', 'Правила гри', 'Terms'),
+  ('a hero who left', 'герой, який пішов', 'a hero who left'),
+  ('One of the party has left Thornvale for good.', 'Хтось із загону назавжди покинув Thornvale.', 'One of the party has left Thornvale for good.'),
+  ('One of us has left Thornvale for good.', 'Хтось із нас назавжди покинув Thornvale.', 'One of us has left Thornvale for good.'),
+  ('A ban of the account that was deleted goes on', 'Блокування видаленого облікового запису триває', 'A ban of the account that was deleted goes on'),
+  ('guest book', 'гостьова книга', 'guest book'),
+  ('kept only as a hash', 'зберігається лише як хеш', 'kept only as a hash')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, 'v0.40.2 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+-- Error codes (7)
+with t(k, uk, src) as (values
+  ('e_export_limit', 'Завантажити свої дані можна {0} рази на добу. Спробуйте завтра', 'You can take your data {0} times a day. Try again tomorrow'),
+  ('e_leave_admin', 'Адміністратор не може видалити свій обліковий запис. Спершу відмовтеся від прав адміністратора', 'Admins cannot delete their account. Give back the admin rights first'),
+  ('e_leave_fight', 'Ви в бою. Завершіть його або втечіть і поверніться сюди', 'You are in a fight. Finish it or flee, then come back here'),
+  ('e_leave_name', 'Вашого героя звати інакше', 'That is not the name of your hero'),
+  ('e_leave_sea', 'Ваш корабель у бою. Дочекайтеся кінця бою й поверніться сюди', 'Your ship is in a battle. Wait for its end, then come back here'),
+  ('e_leave_siege', 'Ви останні у своїй гільдії, а її облога триває до {0} (UTC). Дочекайтеся її кінця', 'You are the last of your guild, and it stands in a siege until {0} (UTC). Wait for its end'),
+  ('e_leave_trade', 'У вас відкрито обмін. Спершу завершіть або скасуйте його', 'You have an open trade. Finish or cancel it first')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'code', t.k, pg_temp.names(l.code, t.uk), t.src, 'v0.40.2 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
 notify pgrst, 'reload schema';
