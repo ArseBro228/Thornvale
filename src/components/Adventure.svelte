@@ -4,7 +4,7 @@
   import { cancelTravel, continueRoute, stopRoute, game, loadBattles, serverNow, stopAuto } from '../lib/game.svelte';
   import { PARTY_MAX, type Battle } from '../lib/types';
   import { callForHelp } from '../lib/social.svelte';
-  import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen } from '../lib/auto.svelte';
+  import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen, welcomeBack } from '../lib/auto.svelte';
   import AutoSummary from './AutoSummary.svelte';
   import AutoDrops from './AutoDrops.svelte';
   import Fight from './Fight.svelte';
@@ -75,7 +75,7 @@
   const autoNow = $derived(c.auto_monster);
   $effect(() => {
     const now = autoNow;
-    if (wasAuto === undefined || (wasAuto && now !== wasAuto)) void loadAutoSessions().then(() => showLatestUnseen());
+    if (wasAuto === undefined || (wasAuto && now !== wasAuto)) void (wasAuto === undefined ? welcomeBack() : loadAutoSessions().then(() => showLatestUnseen()));
     wasAuto = now;
   });
   const autoTally = $derived.by(() => {
@@ -172,7 +172,7 @@
     </div>
   </div>
 {/if}
-{#if autoS.showing}<AutoSummary />{/if}
+{#if (autoS.showing || autoS.away) && !autoS.hold}<AutoSummary />{/if}
 {#if me.battle && fightHidden}
   <button class="fight-pill" onclick={() => (fightHidden = false)}>⚔ Back to the fight: {me.battle.monster_name}</button>
 {/if}

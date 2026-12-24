@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DISCORD } from './lib/contact';
   import { store } from './lib/store';
   import Safe from './components/Safe.svelte';
   import { lazy } from './lib/lazy';
@@ -14,6 +15,9 @@
   import PvpArena from './components/PvpArena.svelte';
   import SeaBattle from './components/SeaBattle.svelte';
   import SecretFound from './components/SecretFound.svelte';
+  import HelpCards from './components/HelpCards.svelte';
+  import { loadHelp } from './lib/social.svelte';
+  import { autoS } from './lib/auto.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import InstallHint from './components/InstallHint.svelte';
   import SaveCard from './components/SaveCard.svelte';
@@ -274,7 +278,8 @@
     const f = onPulse('friends', () => (game.me ? loadFriends() : undefined));
     const m = onPulse('mail', () => (game.me ? countMail() : undefined));
     const w = onPulse('war', () => (game.me ? loadWars() : undefined));   // v0.33.3: the war badge
-    return () => { f(); m(); w(); };
+    const h = onPulse('help', () => (game.me ? loadHelp() : undefined));   // v0.40.0: somebody of mine calls for help
+    return () => { f(); m(); w(); h(); };
   });
   // v0.37.2: a ship somebody else commands sets sail or comes into port while you are aboard.
   $effect(() => {
@@ -283,6 +288,8 @@
     return () => { stop(); resetShips(); resetSea(); };
   });
   $effect(() => { noticeOnline([...game.online]); });
+  // v0.40.0: what happened while you were away waits until the patch notes are read.
+  $effect(() => { autoS.hold = notesOpen; });
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -313,7 +320,7 @@
   <div class="panel stack banned">
     <h2>⛔ Banned</h2>
     <p>{game.banned}</p>
-    <p class="small muted">If you think this is a mistake, contact the admins.</p>
+    <p class="small muted">If you think this is a mistake, write to the admins on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
     <div class="row"><button onclick={() => void refresh()}>Check again</button><button onclick={() => void leave()}>Log out</button></div>
   </div>
 {:else if !game.me}
@@ -437,6 +444,7 @@
   <Safe what="Duel" window><PvpArena /></Safe>
   <Safe what="Sea battle" window><SeaBattle /></Safe>
   <Safe what="Secret found" window><SecretFound /></Safe>
+  <Safe what="Calls for help"><HelpCards /></Safe>
   <NewVersion />
   {#if !notesOpen}
     <SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} /></SaveCard>
