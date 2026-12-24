@@ -43,7 +43,7 @@ export const autoS = $state({
   showing: null as AutoSession | null,
   /** v0.40.0: what happened while the player was away, in the same window. */
   away: null as Away | null,
-  /** Another window (the patch notes) goes first. */
+  /** Something else goes first: the patch notes, a fight (greeting.ts). */
   hold: false,
 });
 
