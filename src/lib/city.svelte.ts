@@ -277,10 +277,10 @@ export async function loadTown() {
     // v0.22.4: read page by page (there are more than 1,000 places now, and one answer holds at most 1,000: the
     // last ones were missing), and kept on the device while nothing changed. A reload asked for by reloadSpots()
     // (a guild just built something) asks the server for its change counts again first.
-    const data = await keptRows<CitySpot>('city_spots', 'city_spots', async () => {
+    const data = await keptRows<CitySpot>('city_spots', 'city_spots', async (en) => {
       const out: CitySpot[] = [];
       for (let from = 0; ; from += 1000) {
-        const { data: page, error } = await supabase.from('city_spots').select('*').order('sort').order('id').range(from, from + 999);
+        const { data: page, error } = await en(supabase.from('city_spots').select('*').order('sort').order('id').range(from, from + 999));
         if (error || !page) return null;
         out.push(...(page as CitySpot[]));
         if (page.length < 1000) return out;
