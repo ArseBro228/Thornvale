@@ -40,6 +40,23 @@
       .filter((x) => x.g && x.r && x.qty > 0)
       .sort((a, b) => a.r.tier - b.r.tier || a.r.name.localeCompare(b.r.name)),
   );
+  // v0.39.4: ingredients by kind, each with a sign of its own.
+  const KINDS: { id: string; icon: string; name: string; of: string[] }[] = [
+    { id: 'meat', icon: '🥩', name: __t('Meat'), of: ['meat', 'fat', 'bone', 'venom'] },
+    { id: 'fish', icon: '🐟', name: __t('Fish'), of: ['fish', 'shellfish', 'roe', 'seaweed'] },
+    { id: 'green', icon: '🥕', name: __t('Vegetables'), of: ['veg', 'greens', 'legume', 'mushroom'] },
+    { id: 'sweet', icon: '🍓', name: __t('Fruit and nuts'), of: ['fruit', 'nut', 'honey', 'sap'] },
+    { id: 'grain', icon: '🌾', name: __t('Grain, milk, eggs'), of: ['grain', 'dairy', 'egg'] },
+    { id: 'spice', icon: '🧂', name: __t('Salt and spice'), of: ['salt', 'spice'] },
+    { id: 'water', icon: '💧', name: __t('Water'), of: ['water'] },
+  ];
+  const FAMILY_ICON: Record<string, string> = { fat: '🧈', bone: '🦴', venom: '🧪', shellfish: '🦪', roe: '🟠', seaweed: '🌿', greens: '🥬', legume: '🫘', mushroom: '🍄', nut: '🌰', honey: '🍯', sap: '🍁', dairy: '🥛', egg: '🥚', spice: '🌶' };
+  const kindFor = (family: string) => KINDS.find((k) => k.of.includes(family));
+  const iconOf = (id: string) => { const fam = game.ingredients[id]?.family ?? ''; return FAMILY_ICON[fam] ?? kindFor(fam)?.icon ?? '🍽'; };
+  let kind = $state('');
+  const kindsHere = $derived(KINDS.map((k) => ({ ...k, n: have.filter((x) => k.of.includes(x.g.family)).length })).filter((k) => k.n > 0));
+  const picked = $derived(kindsHere.find((k) => k.id === kind));
+  const listed = $derived(picked ? have.filter((x) => picked.of.includes(x.g.family)) : have);
   let pot = $state<Record<string, number>>({});
   /** v0.38.7: one extra herb for the whole pot. It is not one of the ingredients. */
   let herb = $state('');
@@ -117,10 +134,17 @@
   <div class="cols">
     <div class="stack">
       <h5>Your ingredients</h5>
+      {#if kindsHere.length > 1 && have.length > 8}
+        <div class="methods" role="group" aria-label={__t('Kinds of ingredients')}>
+          <button class="chip" class:on={!picked} aria-pressed={!picked} onclick={() => (kind = '')}>All <span class="muted">{have.length}</span></button>
+          {#each kindsHere as k (k.id)}<button class="chip" class:on={picked?.id === k.id} aria-pressed={picked?.id === k.id} title={k.name} aria-label="{k.name}: {k.n}" onclick={() => (kind = kind === k.id ? '' : k.id)}>{k.icon} <span class="muted">{k.n}</span></button>{/each}
+        </div>
+      {/if}
       <div class="ings">
-      {#each have as x (x.id)}
+      {#each listed as x (x.id)}
         <button class="ing" class:on={!!pot[x.id]} onclick={() => add(x.id)} title={`${virtues(x.id)} · ${tastes(x.id)}`}>
-          {x.r.name} <span class="muted small"><Metal t={x.r.tier} coin /> × {x.qty}</span>
+          <span class="ic" aria-hidden="true">{iconOf(x.id)}{#if pot[x.id]}<b>{pot[x.id]}</b>{/if}</span>
+          <span class="nm">{x.r.name}<span class="muted small"><Metal t={x.r.tier} coin /> × {x.qty}</span></span>
         </button>
       {:else}
         <p class="small muted">No ingredients in your Resource Bag. Fish, hunt beasts, gather, or visit the Grocer.</p>
@@ -130,7 +154,7 @@
     <div class="stack">
       <h5>The pot<Info>{#if campfire}A campfire cooks anything a Kitchen does, wherever you are.{/if} Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it. Cooking {L?.skill ?? 0}. Meals help in fights; drinks help gathering, crafting and travel. Your skill, a Chef's pot and a city Kitchen make better dishes: Good, Fine, even Masterwork (up to ×1.5 strength).</Info></h5>
       {#each Object.entries(pot) as [id, q] (id)}
-        <div class="potrow small"><button class="small" onclick={() => less(id)} aria-label="One less">−</button><span class="grow">{q} × {game.resources[id]?.name}</span><button class="small" onclick={() => add(id)} aria-label="One more">+</button></div>
+        <div class="potrow small"><span class="ic" aria-hidden="true">{iconOf(id)}</span><span class="grow">{game.resources[id]?.name}</span><button class="small" onclick={() => less(id)} aria-label="One less">−</button><strong>{q}</strong><button class="small" onclick={() => add(id)} aria-label="One more">+</button></div>
       {:else}
         <p class="small muted">Empty. Click ingredients to add them.</p>
       {/each}
@@ -253,11 +277,18 @@
   .dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; margin-right: 0.35em; }
   .cols { display: grid; gap: 0.75rem; }
   .water { display: grid; gap: 0.2rem; }
-  .ings { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .ing { display: inline-flex; gap: 0.35rem; align-items: baseline; padding: 0.2rem 0.5rem; font-size: 0.85rem; }
-  .potrow { display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap; }
-  .potrow button { min-width: 1.8rem; padding: 0.1rem 0.3rem; }
-  .ing.on { outline: 1px solid var(--accent, #c9a46a); }
+  /* The bag has a height of its own, so the pot below it stays close. */
+  .ings { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.8rem, 1fr)); gap: 0.35rem; max-height: 16.5rem; overflow-y: auto; overscroll-behavior: contain; padding: 1px; }
+  .ings > p { grid-column: 1 / -1; }
+  .ing { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.5rem; font-size: 0.88rem; line-height: 1.2; text-align: left; }
+  .ing.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .ic { position: relative; flex: none; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; font-size: 1.15rem; border-radius: 8px; background: var(--bg); }
+  .ic b { position: absolute; right: -0.35rem; top: -0.35rem; min-width: 1.15rem; padding: 0.1rem 0.2rem; border-radius: 999px; font-size: 0.72rem; line-height: 1; text-align: center; color: #1a1408; background: var(--accent); }
+  .nm { min-width: 0; display: grid; overflow-wrap: anywhere; }
+  .potrow { display: flex; align-items: center; gap: 0.5rem; flex-wrap: nowrap; }
+  .potrow .grow { flex: 1; min-width: 0; }
+  .potrow button { min-width: 2.4rem; padding: 0.1rem 0.3rem; }
+  .potrow strong { min-width: 1.1rem; text-align: center; }
   .methods { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .methods .chip { min-height: 34px; padding: 0 0.7rem; border-radius: 999px; font-size: 0.85rem; }
   .methods .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }

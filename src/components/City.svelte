@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { said } from '../lib/said';
   import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -456,7 +457,7 @@
         {@const switching = !!c.class}
         <div class="quest" class:ready={q.status === 'ready'}>
           <strong>Initiation: {q.title}</strong>
-          <p class="small story">“{q.intro}”</p>
+          <p class="small story">{said(q.intro)}</p>
           <div class="small">{goal(q)}</div>
           {#if q.status}
             <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
@@ -617,7 +618,7 @@
               <strong>{q.title}</strong>
               {#if q.min_level > c.level}<span class="muted small">needs lv {q.min_level}</span>{/if}
             </div>
-            <p class="small story">“{q.intro}”</p>
+            <p class="small story">{said(q.intro)}</p>
             <div class="small">{goal(q)}{#if npc === 'board'}{@const road = noticeSeconds(q)}{#if road}<span class="muted">{' '}· 🚶 {fmtDur(road)}</span>{/if}{/if}</div>
             {#if q.status === 'active' || q.status === 'ready'}
               <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>

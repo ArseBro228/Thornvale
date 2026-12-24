@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { said } from '../lib/said';
   import ScreenHead from './ScreenHead.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -195,7 +196,7 @@
       <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : q.npc === 'board' ? ', in any city' : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
     <StoryTag id={q.id} tip={q.status === 'active'} />
-    <p class="small story">“{q.intro}”</p>
+    <p class="small story">{said(q.intro)}</p>
     <div class="row">
       {#if q.status === 'ready' && tl}
         {@const t = giverTarget(q)}

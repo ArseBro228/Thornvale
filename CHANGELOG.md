@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.39.4 — Face to Face (2026-12-24)
+
+- A fight is a scene now. Behind you is the painting of the land, on the left stands your hero in the gear you really wear, on the right the monster, as near or as far as the steps between you. Blows shake whoever takes them, numbers fly up, critical hits are golden, and the words above the monster say what it is about to do.
+- The monsters at your flank stand in the scene too, each with its health: tap one to turn on it. In a party your friends stand beside you in their own gear.
+- Your skills are one tap away: a row of pictures above Attack, with their mana, the turns until they are ready, and a glow when one would close a combo or meet the monster's move. Skills ▾ still tells what each of them does.
+- On a phone the skills, Attack and Defend are always in sight, whatever stands above them.
+- Duels have the same scene: both heroes stand in the ring in their full gear.
+- Cooking: your ingredients have pictures and are sorted by kind, and the pot stays close to them.
+- Smaller things: tidy checkboxes in Settings, no empty groups in the pouch, no doubled quotation marks in quests, and “An Ash Rider” instead of “A Ash Rider”.
+
 ## v0.39.1 — Clear Waters (2026-12-24)
 
 - Fixed: the waters of the sea did not load on the map, so a captain sailed without a chart.

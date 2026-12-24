@@ -1,5 +1,9 @@
 <script lang="ts">
   import ArtSlot from './ArtSlot.svelte';
+  import BattleStage from './BattleStage.svelte';
+  import { heroUrl } from '../lib/stage';
+  import { outfit, wornOf } from '../lib/gearslots';
+  import { figureOf, loadFigures } from '../lib/figures.svelte';
   // v0.15.0: the ring. A live, turn-by-turn fight between heroes: both sides, the distance
   // between duellists, the turn clock, your actions, and the log as it is written.
   import { effSkill, game } from '../lib/game.svelte';
@@ -7,7 +11,7 @@
   import { KIND_TEXT } from '../lib/social.svelte';
   import { mechChips } from '../lib/classmech';
   import { echoOf, fullLikeness, isEcho, isGreat, plainEcho } from '../lib/echoes';
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, plural } from '../lib/i18n/index.svelte';
   import { ringText } from '../lib/ringtext';
   import { hasBoiler, isVent, mixOf, mixReady } from '../lib/boiler';
   import Boiler from './Boiler.svelte';
@@ -223,6 +227,11 @@
     return f.winner === mySide ? { title: 'Victory!', cls: 'win' } : { title: 'Defeat', cls: 'loss' };
   });
   const siege = $derived(f?.siege ?? null);
+  // v0.39.4: the scene of a duel (BattleStage).
+  const place = $derived(siege ? 'scene-siege-battle' : f?.sea ? 'scene-harbour-departure' : 'scene-pvp-arena');
+  const myFigure = $derived(game.me ? heroUrl({ race: game.me.character.race, look: game.me.character.portrait }, outfit(wornOf(game.me.inventory))) : null);
+  const figure = (x: LiveFighter) => (x.i === meI ? myFigure : figureOf(x.name));
+  $effect(() => { if (f?.duel) void loadFigures(f.fighters.filter((x) => x.i !== meI).map((x) => x.name)); });
   const sideName = (s: 'a' | 'b') => (siege ? (s === 'a' ? `${siege.attacker} (besiegers)` : `${siege.defender ?? 'Defenders'} (defenders)`) : s === 'a' ? f?.side_a : f?.side_b);
   const men = (x: LiveFighter) => Math.min(x.men ?? 1, Math.ceil(x.hp / Math.max(1, x.shp ?? 1)));
   const myRating = $derived(f?.rating && !watching ? (mySide === 'a' ? { d: f.rating.a, now: f.rating.a_now } : { d: f.rating.b, now: f.rating.b_now }) : null);
@@ -284,7 +293,13 @@
 {#if f}
   <div class="ring-backdrop" role="presentation">
     <div class="panel ring" role="dialog" aria-label="Fight between heroes" aria-modal="true">
-      <ArtSlot slot={siege ? 'scene-siege-battle' : f.sea ? 'scene-harbour-departure' : 'scene-pvp-arena'} />
+      {#if f.duel && left[0] && right[0]}
+        {@const l = left[0]}{@const o = right[0]}
+        <!-- v0.39.4: the two of them stand in the ring, in the gear they wear. -->
+        <BattleStage scene={place} hero={{ key: `${l.i}`, name: l.name, url: figure(l), out: !!l.out }} heroHp={l.hp} foe={{ key: `${o.i}`, name: o.name, url: figure(o), out: !!o.out }} foeHp={o.hp} foeKey={`${f.id}`}
+          pets={l.pets.map((p) => ({ icon: p.part ? '⚙' : '🐾', name: p.name, down: false }))} {dist} reach={l.reach} foeReach={o.reach} guarding={!!l.guard} stunned={o.stun > 0}
+          caption={active ? __t('{0} apart · reach {1} and {2}', [plural(dist, 'step', 'steps'), l.reach, o.reach]) + (mine ? ' · ' + (inReach ? __t('you can strike') : __t('out of your reach')) : '') : ''} />
+      {:else}<ArtSlot slot={place} />{/if}
       <div class="spread head">
         <h2>⚔ {siege ? `The battle for ${siege.land}` : f.sea ? __t('The fight on the deck') : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
         <span class="muted small">
@@ -348,19 +363,6 @@
         {/each}
       </div>
 
-      {#if f.duel && active && mine && right[0]}
-        <div class="range" aria-label="Distance">
-          <div class="cells">
-            {#each { length: 9 } as _, i}
-              <span class="cell" class:me={i === 0} class:foe={i === dist} class:mine={i > 0 && i <= mine.reach && i < dist} class:theirs={i < dist && i >= dist - right[0].reach && i > 0}></span>
-            {/each}
-          </div>
-          <span class="small muted">
-            {dist} step{dist === 1 ? '' : 's'} apart · your reach {mine.reach}, theirs {right[0].reach}.
-            {inReach ? 'You can strike.' : 'Out of your reach: advance, or use a spell (reach 6).'}
-          </span>
-        </div>
-      {/if}
 
       <ol class="log" bind:this={logBox} aria-live="polite">
         {#each f.log as l, i (f.log_from + i)}
@@ -519,13 +521,6 @@
   .chip.state { --c: var(--accent); } .chip.danger { --c: var(--bad); } .chip.good { --c: var(--good); } .chip.combo { --c: #f0c860; }
   .skill.lit { border-color: var(--c); box-shadow: inset 3px 0 0 var(--c); }
   .cbl { color: var(--c); font-weight: 600; }
-  .range { display: grid; gap: 0.25rem; justify-items: center; }
-  .cells { display: flex; gap: 3px; }
-  .cell { width: 26px; height: 10px; border-radius: 3px; background: rgba(255, 255, 255, 0.06); }
-  .cell.mine { background: color-mix(in srgb, var(--good) 40%, transparent); }
-  .cell.theirs { background: color-mix(in srgb, var(--bad) 40%, transparent); }
-  .cell.mine.theirs { background: linear-gradient(90deg, color-mix(in srgb, var(--good) 45%, transparent), color-mix(in srgb, var(--bad) 45%, transparent)); }
-  .cell.me { background: var(--good); } .cell.foe { background: var(--bad); }
   .log { list-style: none; margin: 0; padding: 0.4rem 0.6rem; height: clamp(110px, 24vh, 230px); overflow: auto; background: var(--bg); border-radius: 8px; font-size: 0.9rem; }
   .log li { padding: 0.1rem 0; }
   .log .rnd { color: var(--muted); font-size: max(0.72rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
@@ -555,7 +550,6 @@
     .card { padding: 0.35rem 0.4rem; }
     /* v0.27.8: names and the damage dealt wrap inside the card instead of pushing the second column past the screen edge. */
     .card > .spread { flex-wrap: wrap; row-gap: 0; }
-    .cell { width: 22px; }
     .log { height: clamp(90px, 20dvh, 170px); }
     .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .actions button { min-width: 0; padding: 0.45rem 0.3rem; line-height: 1.2; overflow-wrap: anywhere; }

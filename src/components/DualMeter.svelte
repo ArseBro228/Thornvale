@@ -17,6 +17,7 @@
     size = 'md',
     label = '',
     floaters = true,
+    hits = true,
     labels = true,
   }: {
     hp: number;
@@ -28,6 +29,7 @@
     size?: 'lg' | 'md' | 'sm' | 'xs';
     label?: string;
     floaters?: boolean;
+    /** false = the changes of health are shown somewhere else (the battle scene) */ hits?: boolean;
     labels?: boolean;
   } = $props();
 
@@ -54,7 +56,7 @@
   let prevMp: number | null = null;
   $effect(() => {
     const v = hp;
-    if (prevHp !== null && v !== prevHp && floaters) pop('hp', v - prevHp);
+    if (prevHp !== null && v !== prevHp && floaters && hits) pop('hp', v - prevHp);
     prevHp = v;
   });
   $effect(() => {
