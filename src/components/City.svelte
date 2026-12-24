@@ -256,7 +256,7 @@
   const manaQty = $derived(cs && cs.belt_mana ? (cs.pouch[cs.belt_mana] ?? 0) : 0);
   // ---- quests ----
   // v0.15.7: the goal and the place in the map's own words (land bounties, boss lairs, far lands).
-  const goal = (q: Pick<Quest, 'kind' | 'need' | 'target'>) => {
+  const goal = (q: Pick<Quest, 'kind' | 'need' | 'target'> & { id?: string }) => {
     const where = questPlace(q);
     return questGoal(q) + (where && q.kind !== 'land' ? ` · ${q.kind === 'kill' ? 'at' : 'in'} ${where}` : '');
   };

@@ -3,11 +3,12 @@
   // v0.20.0: choose a kingdom or the neutral Free City of Ashcross. Shown once to every hero after the race
   // picker; the Hero tab opens it again (mode 'change') to change sides for gold.
   import { onMount } from 'svelte';
-  import { game, onIsle } from '../lib/game.svelte';
+  import { game, ISLE_REGIONS, onIsle } from '../lib/game.svelte';
   import { sides, loadSides, openSides, chooseSide, changeSide, sideChangeCost, sideName, type Side } from '../lib/sides.svelte';
   import { kingdom, loadKingdom } from '../lib/kingdom.svelte';
   import { loadRaces, raceName } from '../lib/races.svelte';
-  import { trData, __t } from '../lib/i18n/index.svelte';
+  import { fmtDur, trData, __t } from '../lib/i18n/index.svelte';
+  import { myQuests, TRAINERS, type Quest } from '../lib/city.svelte';
   import SaveCard from './SaveCard.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
@@ -25,10 +26,21 @@
 
   onMount(() => { void loadSides().then(loadKingdom); void loadRaces(); });
 
+  /** v0.40.0: what the ship does with the quests of the isle: the finished ones are paid, the others stay behind. */
+  function goodbye(): string {
+    const isle = myQuests().filter((q) => q.id !== 'story_banner' && !(q.npc in TRAINERS) && q.npc !== 'steward' && (q.npc !== 'board' || isleDeed(q)));
+    const names = (list: Quest[]) => list.map((q) => q.title).join(', ');
+    const paid = names(isle.filter((q) => q.status === 'ready' && q.npc !== 'board')), left = names(isle.filter((q) => q.status === 'active'));
+    return (paid ? ' ' + __t('Your finished quests are paid as you leave: {0}.', [paid]) : '') + (left ? ' ' + __t('These stay behind unfinished: {0}.', [left]) : '');
+  }
+  const isleDeed = (q: Quest) => ISLE_REGIONS.has((q.kind === 'land' ? q.target : game.zones.find((z) => z.id === (q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id))?.region) ?? '');
+  /** Minutes of road on foot, one way, over the whole story of the steward (measured on the map, v0.39.8). */
+  const STORY_ROAD: Record<string, number> = { sunreach: 653, duskmere: 652, kaldmark: 532, sylvarran: 726, valdremar: 774, varnholt: 614, ashcross: 0 };
+
   async function confirm() {
     if (!chosen) return;
     if (mode === 'first') {
-      if (onIsle() && !await askConfirm(__t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]))) return;
+      if (onIsle() && !await askConfirm(__t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]) + goodbye())) return;
       await chooseSide(chosen.id);
       if (game.me?.character.side) onclose?.();
     } else {
@@ -82,6 +94,9 @@
           {#if chosen.kind === 'crown'}<p>A kingdom of players: it lives as long as its guilds hold their lands. If it falls, its heroes choose a new side once for free.</p>{:else}<p>{trData(chosen.lore)}</p>{/if}
           <p class="muted">Capital: {trData(chosen.capital)} {#if chosen.towns}· towns: {trData(chosen.towns)}{/if} {#if chosen.home_race}· home of the {raceName(chosen.home_race)}{/if}</p>
           {#if chosen.later}<p class="muted">⏳ {trData(chosen.later)}</p>{/if}
+          {#if mode === 'first' && chosen.id in STORY_ROAD}
+            <p class="muted">🚶 {STORY_ROAD[chosen.id] ? __t("The steward's tasks lead far into the land: about {0} on foot for all of them together. A horse makes it shorter.", [fmtDur(STORY_ROAD[chosen.id] * 60)]) : __t("The steward's tasks all lie close to the city.")}</p>
+          {/if}
           {#if mode === 'first' && onIsle()}
             <p class="muted">⛵ The ship sails at once and lands you at the docks of {trData(chosen.capital)}. No ship comes back to the isle. The lands of the other crowns ask a border writ of {borderFee.toLocaleString()} gold at your level for each 24 hours you spend in them.</p>
           {/if}
