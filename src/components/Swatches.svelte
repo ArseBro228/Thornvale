@@ -16,18 +16,24 @@
 </script>
 
 <script lang="ts">
+  import { screen } from '../lib/screen.svelte';
   // v0.36.4: materials to pick from, each with its color: round for the body of a piece, a diamond for its temper.
   let { list, value, onpick, label, gem = false, long = false, glow = false }: { list: Swatch[]; value: string; onpick: (id: string) => void; label: string; gem?: boolean; long?: boolean; /** v0.37.6: hearts, a spark instead of a diamond */ glow?: boolean } = $props();
+  // v0.39.3: on phones what you can use now comes first, and the rest under a line of its own. The body keeps its order: that is the tiers.
+  const parts = $derived(screen.phone && gem && list.some((s) => s.dim) ? [list.filter((s) => !s.dim), list.filter((s) => s.dim)] : [list]);
 </script>
 
 <div class="sw" class:gem class:long class:glow role="group" aria-label={label}>
-  {#each list as s (s.id)}
+  {#each parts as part, i (i)}
+  {#if i}<p class="rest small muted">Not enough material or skill yet</p>{/if}
+  {#each part as s (s.id)}
     <button class:on={value === s.id} class:dim={s.dim} aria-pressed={value === s.id} title={s.title} onclick={() => onpick(s.id)} style:--c={s.color ?? '#4a4038'}>
       <i aria-hidden="true" class:none={!s.color}></i>
       <span class="n">{s.name}</span>
       {#if s.sub}<span class="s">{s.sub}</span>{/if}
       {#if s.note}<span class="k" class:good={s.ok === true} class:bad={s.ok === false}>{s.note}</span>{/if}
     </button>
+  {/each}
   {/each}
 </div>
 
@@ -54,5 +60,19 @@
   .gem .n { font-size: 0.95em; }
   .s, .k { grid-column: 1 / -1; font-size: 0.8em; color: var(--muted); overflow-wrap: anywhere; }
   .gem .s { color: var(--text); }
+  .rest { grid-column: 1 / -1; margin: 0.5rem 0 0; }
+  /* v0.39.3: phones: tiers two in a row, everything with a nature of its own one under the other: the name and what it gives on the left, how much of it you have on the right. */
+  @media (max-width: 860px) {
+    .sw { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+    .gem { grid-template-columns: minmax(0, 1fr); }
+    button { min-height: 3.4rem; padding: 0.5rem 0.65rem; }
+    .n { font-size: 0.95rem; }
+    .s, .k { font-size: 0.85rem; }
+    .gem button { grid-template-columns: auto minmax(0, 1fr) minmax(0, auto); column-gap: 0.65rem; }
+    .gem i { grid-area: 1 / 1 / 3 / 2; }
+    .gem .n { grid-area: 1 / 2; font-size: 1rem; }
+    .gem .s { grid-area: 2 / 2; }
+    .gem .k { grid-area: 1 / 3 / 3 / 4; max-width: 7.5rem; text-align: right; }
+  }
   .k.good { color: var(--good); } .k.bad { color: var(--bad); }
 </style>

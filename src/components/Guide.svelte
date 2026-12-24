@@ -459,7 +459,7 @@
       <ul>
         <li><strong>⚙ Settings</strong> (in the menu; under More on a phone) has three pages. <strong>Display</strong>: language, text size, flavor text, a question before selling or dismantling a single item, and hiding the chat on wide screens. <strong>Account</strong>: save a guest hero with an email and password, change the password, log out. <strong>App</strong>: install the game on your phone or computer.</li>
         <li><strong>New version</strong>: when an update is released while the game is open, a bar at the bottom of the screen offers <strong>Reload</strong>. Your hero is saved on the server at every step, so reloading loses nothing.</li>
-        <li><strong>Phones:</strong> everything works on a phone. Area panels are sheets you drag up and down, the skill tree has a bar under it for the node you picked, and the fight window fills the screen.</li>
+        <li><strong>Phones:</strong> everything works on a phone. Area panels are sheets you drag up and down, the skill tree has a bar under it for the node you picked, and the fight window fills the screen. A workbench fills it too: one line for every choice, and the button to make the piece stays at the bottom.</li>
         <li><strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the pouch, K the Cooking &amp; camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits.</li>
       </ul>
     </section>

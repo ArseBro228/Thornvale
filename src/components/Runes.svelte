@@ -4,6 +4,8 @@
   import { __t } from '../lib/i18n/index.svelte';
   // Rune crafting at the Workshop (v0.7.6): inscribe, combine, refine and socket runes. v0.34.8: letters, rune words
   // and Sigils bound from two runes.
+  import { screen } from '../lib/screen.svelte';
+  import PhoneSheet from './PhoneSheet.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { ROMAN, magicKind, wordText, type RuneWord } from '../lib/magic';
@@ -107,42 +109,8 @@
   const canInscribe = $derived(!!st && have('essence_1') >= st.inscribe.essence && have('cutgem_1') >= st.inscribe.cutgem && me.character.gold >= st.inscribe.gold);
 </script>
 
-{#if st}
-  <p class="small muted">
-    Runecrafting <strong>{st.level}</strong><Info>Combine 3 identical loose runes into the next rank (each rank about 2.2× stronger, up to {roman(st.max_rank)}; rank N needs Runecrafting (N − 1) × 8).
-    Refine without limit, +10% each. Set runes into gear here at the Enhancement Center: no socket on junk, 1 on common and uncommon gear, 2 on rare, 3 on epic and better. Three runes in the right order spell a rune word.</Info>
-  </p>
-
-  <div class="inscribe">
-    <label class="small">Inscribe a rank I rune
-      <select bind:value={newKind}>
-        {#each kinds as k (k.id)}<option value={k.id}>{k.glyph} {k.name}{k.letter ? ` (${k.letter})` : ''} · {k.blurb}</option>{/each}
-      </select>
-    </label>
-    <span class="small cost">
-      <span class:bad={have('essence_1') < st.inscribe.essence}>{st.inscribe.essence} × {resName('essence_1')} ({have('essence_1')})</span>
-      <span class:bad={have('cutgem_1') < st.inscribe.cutgem}>{st.inscribe.cutgem} × {resName('cutgem_1')} ({have('cutgem_1')})</span>
-      <span class:bad={me.character.gold < st.inscribe.gold}>{st.inscribe.gold} gold</span>
-    </span>
-    <button class="primary" disabled={game.busy || !canInscribe} onclick={() => run('rune_inscribe', { p_kind: newKind }, 'Rune inscribed.')}>ᚱ Inscribe</button>
-  </div>
-
-  <h4>Rune pouch <span class="muted small">({loose.length} loose, {set.length} set in gear)</span></h4>
-  {#if !st.runes.length}<p class="small muted">No runes yet. Inscribe one, or beat bosses: they sometimes leave one.</p>{/if}
-  <div class="runes">
-    {#each st.runes as r (r.id)}
-      {@const k = kindOf(r.kind)}
-      <button class="rune" class:on={sel === r.id} class:set={r.socketed_in !== null} onclick={() => (sel = sel === r.id ? null : r.id)}>
-        <span class="glyph" style:--rk={r.rank}>{k?.glyph ?? '?'}</span>
-        <span class="small"><strong>{k?.name} {roman(r.rank)}</strong>{r.refine ? ` +${r.refine}` : ''}</span>
-        {#if k?.letter}<span class="small means">{k.letter} · {k.means}</span>{/if}
-        <span class="small muted">{valText(r, r.value)}</span>
-        {#if r.socketed_in !== null}<span class="small in">in {itemName(r.socketed_in)}</span>{/if}
-      </button>
-    {/each}
-  </div>
-
-  {#if rune}
+<!-- What can be done with one rune: under the pouch on a PC, a sheet of its own on a phone (v0.39.3). -->
+{#snippet work(rune: Rune, st: State)}
     {@const k = kindOf(rune.kind)}
     {@const t = twins(rune)}
     <div class="box stack">
@@ -185,6 +153,45 @@
         </div>
       {/if}
     </div>
+{/snippet}
+
+{#if st}
+  <p class="small muted">
+    Runecrafting <strong>{st.level}</strong><Info>Combine 3 identical loose runes into the next rank (each rank about 2.2× stronger, up to {roman(st.max_rank)}; rank N needs Runecrafting (N − 1) × 8).
+    Refine without limit, +10% each. Set runes into gear here at the Enhancement Center: no socket on junk, 1 on common and uncommon gear, 2 on rare, 3 on epic and better. Three runes in the right order spell a rune word.</Info>
+  </p>
+
+  <div class="inscribe">
+    <label class="small">Inscribe a rank I rune
+      <select bind:value={newKind}>
+        {#each kinds as k (k.id)}<option value={k.id}>{k.glyph} {k.name}{k.letter ? ` (${k.letter})` : ''} · {k.blurb}</option>{/each}
+      </select>
+    </label>
+    <span class="small cost">
+      <span class:bad={have('essence_1') < st.inscribe.essence}>{st.inscribe.essence} × {resName('essence_1')} ({have('essence_1')})</span>
+      <span class:bad={have('cutgem_1') < st.inscribe.cutgem}>{st.inscribe.cutgem} × {resName('cutgem_1')} ({have('cutgem_1')})</span>
+      <span class:bad={me.character.gold < st.inscribe.gold}>{st.inscribe.gold} gold</span>
+    </span>
+    <button class="primary" disabled={game.busy || !canInscribe} onclick={() => run('rune_inscribe', { p_kind: newKind }, 'Rune inscribed.')}>ᚱ Inscribe</button>
+  </div>
+
+  <h4>Rune pouch <span class="muted small">({loose.length} loose, {set.length} set in gear)</span></h4>
+  {#if !st.runes.length}<p class="small muted">No runes yet. Inscribe one, or beat bosses: they sometimes leave one.</p>{/if}
+  <div class="runes">
+    {#each st.runes as r (r.id)}
+      {@const k = kindOf(r.kind)}
+      <button class="rune" class:on={sel === r.id} class:set={r.socketed_in !== null} onclick={() => (sel = sel === r.id ? null : r.id)}>
+        <span class="glyph" style:--rk={r.rank}>{k?.glyph ?? '?'}</span>
+        <span class="small"><strong>{k?.name} {roman(r.rank)}</strong>{r.refine ? ` +${r.refine}` : ''}</span>
+        {#if k?.letter}<span class="small means">{k.letter} · {k.means}</span>{/if}
+        <span class="small muted">{valText(r, r.value)}</span>
+        {#if r.socketed_in !== null}<span class="small in">in {itemName(r.socketed_in)}</span>{/if}
+      </button>
+    {/each}
+  </div>
+
+  {#if rune}
+    {#if screen.phone}<PhoneSheet title={__t('Rune')} onclose={() => (sel = null)}>{@render work(rune, st)}</PhoneSheet>{:else}{@render work(rune, st)}{/if}
   {/if}
 
   {#if words.length}
@@ -278,4 +285,14 @@
   .lt b { font-size: 1.35rem; font-weight: 400; line-height: 1.15; }
   .lt i { font-style: normal; font-size: max(0.72rem, var(--fs-min)); }
   .lt.have { color: #e0c26a; }
+  /* v0.39.3: phones */
+  @media (max-width: 860px) {
+    .inscribe label { flex-basis: 100%; min-width: 0; }
+    .inscribe select { display: block; width: 100%; margin: 0.3rem 0 0; }
+    .inscribe .primary { flex: 1 1 100%; min-height: 3rem; }
+    .runes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .box { padding: 0; border: 0; gap: 1rem; }
+    .act button { flex: 1 1 100%; min-height: 3rem; white-space: normal; }
+    .items { flex: 1 1 100%; }
+  }
 </style>
