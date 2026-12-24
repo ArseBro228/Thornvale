@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
+  import { screen } from '../lib/screen.svelte';
   import { pvp } from '../lib/pvp.svelte';
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { line } from '../lib/line.svelte';
@@ -239,6 +241,11 @@
     ...(me.bank?.late ? [{ icon: '🏦', text: 'Overdue debt', title: 'Your loan at the bank is overdue: the bank keeps half of all gold you get until it is paid.', view: '' }]
       : loanLeft !== null && loanLeft < 86400 ? [{ icon: '🏦', text: 'Loan due today', title: 'Your loan at the bank is due within a day. On that day the bank takes the gold from your account.', view: '' }] : []),
   ]);
+  // v0.40.3: on a narrow phone a full bag and a full resource bag are one sign: two of them left "U…" of the name.
+  const signs = $derived.by(() => {
+    const full = warns.filter((w) => w.view);
+    return screen.tight && full.length > 1 ? [{ ...full[0], text: full.map((w) => w.text).join(', '), title: full.map((w) => w.title).join('\n') }, ...warns.filter((w) => !w.view)] : warns;
+  });
   // v0.14.9: offline auto-combat still being replayed in the background.
   const replayPct = $derived(game.catchup ? Math.max(1, Math.min(99, Math.round((1 - game.catchup.behind / Math.max(1, game.catchup.total)) * 100))) : 0);
   const replayLeft = $derived(game.catchup ? fmtDur(Math.ceil(game.catchup.behind / 60000) * 60) : '');
@@ -271,9 +278,6 @@
   $effect(() => {
     if (!cardOpen) return;
     loadRaces();
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') cardOpen = false; };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
   });
   // v0.27.1: the sky chip (night or day, season, weather) and the warning when the night or the gloom is on you.
   const cl = $derived(sky());
@@ -324,7 +328,7 @@
       <span class="tools">
         {#if line.off}<span class="pwarn off" role="status" title="No connection to the server. The game goes on by itself when it is back." aria-label="Offline">⚡</span>{/if}
         {#if warBadge}<button class="pwarn pwar" title={`${warBadge.text}. ${warBadge.title}`} aria-label={warBadge.text} onclick={openWar}>{warBadge.icon}<i></i></button>{/if}
-        {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => openWarn(w.view)}>{w.icon}<i></i></button>{/each}
+        {#each signs as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => openWarn(w.view)}>{w.icon}<i></i></button>{/each}
         {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcon}</button>{/if}
         <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={19} /></button>
       </span>
@@ -348,7 +352,7 @@
   {/if}
   {#if cardOpen}
     <div class="card-back" role="presentation" onclick={() => (cardOpen = false)}></div>
-    <div class="card" role="dialog" aria-label={c.name}>
+    <div class="card" role="dialog" aria-label={c.name} tabindex="-1" {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && (cardOpen = false)}>
       <div class="ch">
         <HeroPortrait {c} size={64} />
         <span class="lvl big" style="--x:{xpPct}%"><b>{c.level}</b></span>
@@ -543,6 +547,17 @@
   .card .go button { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; min-height: 3.4rem; padding: 0.35rem 0.15rem; border-radius: 10px; font-size: max(0.8rem, var(--fs-min)); }
   .card .go button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .card .go button :global(svg) { color: var(--accent); }
+  /* v0.40.3: the name always keeps room for some letters; at Biggest text the reputation is on the hero card only. */
+  @media (max-width: 480px) {
+    .ptop .id { min-width: 4.5rem; }
+    :global(html[data-text='xlarge']) .purse .rep { display: none; }
+  }
+  @media (max-width: 399px) {
+    .ptop, .pright { gap: 0.35rem; }
+    .me { gap: 0.4rem; padding-right: 0; }
+    .ptop .lvl { width: calc(2.5rem / var(--fs-scale)); height: calc(2.5rem / var(--fs-scale)); }
+    .tools > button, .tools > .pwarn { width: calc(2.2rem / var(--fs-scale)); }
+  }
   .phone .pmeters { margin-top: 0.45rem; }
   .phone .lines { display: flex; gap: 0.35rem; align-items: stretch; margin-top: 0.4rem; }
   .phone .lines { flex-wrap: wrap; }

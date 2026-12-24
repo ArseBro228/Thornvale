@@ -1,5 +1,6 @@
 <!-- i18n:rich -->
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { DISCORD } from '../lib/contact';
   // "How to play" guide. Numbers here mirror the server rules in supabase/migrations (char_stats_calc,
   // battle_act, attack_boss...): keep them in sync when balance changes. Class, subclass and
@@ -195,7 +196,7 @@
     bind:this={modal}
     role="dialog"
     aria-label="How to play"
-    tabindex="-1"
+    tabindex="-1" {@attach holdFocus}
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.key === 'Escape' && onclose()}
   >

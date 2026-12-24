@@ -56,3 +56,13 @@ export const store = {
     store.set(key, JSON.stringify(value));
   },
 };
+
+/** v0.40.3: the same for one visit: this browser tab, until it is closed. A reload keeps it. */
+export const visit = {
+  get(key: string): string | null {
+    try { return globalThis.sessionStorage?.getItem(key) ?? null; } catch { return null; }
+  },
+  set(key: string, value: string) {
+    try { globalThis.sessionStorage?.setItem(key, value); } catch { /* refused: a reload starts at the map */ }
+  },
+};

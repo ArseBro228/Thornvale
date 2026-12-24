@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.39.0: the card of a piece or of a place on the hero. It opens beside what you tapped; on phones it slides up from the bottom and shows the hero trying the piece on.
+  import { onBack } from '../lib/modal';
   import { untrack } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
   import type { Figure, Outfit } from '../lib/dollart';
@@ -80,7 +81,7 @@
   }
 </script>
 
-<aside class="gearcard" bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" aria-label={e ? nameOf(e) : place ? PLACE_LABEL[place] : undefined}>
+<aside class="gearcard" {@attach onBack} bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" aria-label={e ? nameOf(e) : place ? PLACE_LABEL[place] : undefined}>
   <header>
     {#if e}
       <ItemIcon {e} size={72} />

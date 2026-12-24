@@ -8,12 +8,12 @@
     names = {},
     me = '',
   }: { lines: BattleLine[]; live?: boolean; names?: Record<string, string>; me?: string } = $props();
-  let box: HTMLOListElement | undefined = $state();
+  let box: HTMLElement | undefined = $state();
 
-  // Keep the newest line in view while fighting.
+  // Keep the newest line in view, also when the log opens with the fight already over (v0.40.3: it stood at turn 1 again).
   $effect(() => {
     void lines.length;
-    if (live && box) box.scrollTop = box.scrollHeight;
+    if (box) box.scrollTop = box.scrollHeight;
   });
 
   /** In party fights, lines like "Firebolt hits for 40" get a tag saying whose it was. */
@@ -24,7 +24,10 @@
   }
 </script>
 
-<ol class="blog" bind:this={box}>
+<!-- v0.40.3: what happens in a fight is read out; the box can be scrolled with the keyboard. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="blog" bind:this={box} tabindex="0" role={live ? 'log' : 'region'} aria-label="Fight log" aria-live={live ? 'polite' : 'off'} aria-relevant="additions">
+<ol>
   {#each lines as l, i (i)}
     {#if i === 0 || lines[i - 1].t !== l.t}<li class="turn">{l.t === 0 ? 'Ambush' : `Turn ${l.t}`}</li>{/if}
     {@const text = partyLine(l, names, me)}
@@ -32,9 +35,11 @@
     <li class={l.w} class:ally={!!l.n && l.n !== me && l.w === 'hero'}>{#if who}<span class="who">{who}</span>{/if}{text}</li>
   {/each}
 </ol>
+</div>
 
 <style>
-  .blog { list-style: none; margin: 0; padding: 0.4rem 0.6rem; max-height: 32vh; overflow: auto; background: var(--bg); border-radius: 8px; font-size: 0.9rem; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  .blog { padding: 0.4rem 0.6rem; max-height: 32vh; overflow: auto; background: var(--bg); border-radius: 8px; font-size: 0.9rem; }
   .blog li { padding: 0.12rem 0; }
   .turn { color: var(--muted); font-size: max(0.75rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
   .hero { color: var(--text); }

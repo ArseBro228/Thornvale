@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import { adrift, holdFocus } from '../lib/modal';
   import { lazy } from '../lib/lazy';
   import { screen } from '../lib/screen.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
@@ -93,6 +95,13 @@
     void game.fightShow; // v0.18.2: the status line brings the fight back
     fightHidden = false;
   });
+  /** Escape and Back: the fight waits behind its button on the map, the result is put away. */
+  let pill = $state<HTMLButtonElement>();
+  const away = () => {
+    if (!me.battle) { game.lastBattle = null; return; }
+    fightHidden = true;
+    void tick().then(() => { if (adrift()) pill?.focus({ preventScroll: true }); });   // the button that opened the fight is off while it lasts
+  };
   // v0.12.8: Call for help (once per fight; others in the area can join from "Here now").
   let helpAsked = $state<number | null>(null);
   const canCall = $derived(
@@ -167,15 +176,15 @@
 
 {#if (me.battle || (game.lastBattle && game.lastBattle.mode === 'manual')) && !fightHidden}
   <div class="fight-backdrop" role="presentation">
-    <div class="fight-window" role="dialog" aria-label="Fight" tabindex="-1">
+    <div class="fight-window" role="dialog" aria-label="Fight" tabindex="-1" {@attach holdFocus}>
       {#if me.battle}<div class="fight-bar">{#if canCall}<button class="small" disabled={game.busy} onclick={askHelp} title="Heroes standing in this area can join you. The monster grows with each hero; everyone gets full XP and 75% gold, a little less with more than four heroes.">📣 Call for help</button>{:else if helpAsked === me.battle.id}<span class="small muted">📣 Help called: heroes here can join</span>{/if}<button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">▁ Hide to map</button></div>{/if}
-      {#if me.battle}<Fight battle={me.battle} />{:else if game.lastBattle}<Fight battle={game.lastBattle} />{/if}
+      {#if me.battle}<Fight battle={me.battle} onaway={away} />{:else if game.lastBattle}<Fight battle={game.lastBattle} onaway={away} />{/if}
     </div>
   </div>
 {/if}
 {#if (autoS.showing || autoS.away) && !autoS.hold}<AutoSummary />{/if}
 {#if me.battle && fightHidden}
-  <button class="fight-pill" onclick={() => (fightHidden = false)}>⚔ Back to the fight: {me.battle.monster_name}</button>
+  <button class="fight-pill" bind:this={pill} onclick={() => (fightHidden = false)}>⚔ Back to the fight: {me.battle.monster_name}</button>
 {/if}
 
 <style>
@@ -199,8 +208,8 @@
   @media (max-width: 860px) {
     .fight-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
     .fight-window { width: 100%; height: 100dvh; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
-    .fight-bar { margin: 0; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 2.9rem; }
-    .fight-bar button { min-height: 2.2rem; }
+    .fight-bar { margin: 0; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: calc(2.9rem / var(--fs-scale)); }
+    .fight-bar button { min-height: calc(2.2rem / var(--fs-scale)); padding-block: 0.3rem; font-size: calc(1rem / var(--fs-scale)); }
     .fight-window :global(.fight) { flex: 1; min-height: 0; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; padding: 0.7rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom)); }
   }
 </style>

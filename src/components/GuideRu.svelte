@@ -4,6 +4,7 @@
   // "How to play" guide. Numbers here mirror the server rules in
   // supabase/migrations (char_stats, battle_act, attack_boss):
   // keep them in sync when balance changes.
+  import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
   import { AUTO_COMBAT_KILLS } from '../lib/types';
   let { onclose }: { onclose: () => void } = $props();
@@ -35,7 +36,7 @@
     bind:this={modal}
     role="dialog"
     aria-label="Как играть"
-    tabindex="-1"
+    tabindex="-1" {@attach holdFocus}
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.key === 'Escape' && onclose()}
   >

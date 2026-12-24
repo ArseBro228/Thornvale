@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.30.0: the game's own Yes/No, notice and number windows (see lib/ask.svelte.ts).
+  import { holdFocus } from '../lib/modal';
   import { asks, type Ask } from '../lib/ask.svelte';
 
   const top = $derived(asks.list.at(-1) ?? null);
@@ -24,7 +25,7 @@
 {#if top}
   {@const a = top}
   <div class="ask-back" role="presentation" onclick={() => no(a)}>
-    <div class="panel ask" role="dialog" aria-modal="true" aria-label="Question" tabindex="-1"
+    <div class="panel ask" role="dialog" aria-modal="true" aria-label="Question" tabindex="-1" {@attach holdFocus}
       onclick={(e) => e.stopPropagation()} onkeydown={(e) => key(e, a)}>
       <p class="txt">{a.text}</p>
       {#if a.kind === 'prompt'}

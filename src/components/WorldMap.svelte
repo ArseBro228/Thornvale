@@ -1872,8 +1872,8 @@
   .area-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
   .area-chips .chip { font-size: max(0.78rem, var(--fs-min)); padding: 0.15rem 0.55rem; border-radius: 999px; }
   .grab-row { position: relative; flex: none; }
-  .grab { display: block; width: 100%; background: none; border: none; padding: 0.55rem 0 0.35rem; touch-action: none; min-height: 0; }
-  .grow-btn { position: absolute; right: 0.7rem; top: 0.15rem; font-size: 1rem; }
+  .grab { display: block; width: 100%; background: none; border: none; padding: 0.75rem 0 0.55rem; touch-action: none; min-height: 0; }
+  .grow-btn { position: absolute; z-index: 1; right: 0; top: 0; min-width: 44px; height: 44px; margin-bottom: -44px; font-size: 1.15rem; }   /* v0.40.3: it was 9 by 24 */
   .grab i { display: block; width: 44px; height: 5px; border-radius: 3px; background: #4a4236; margin: 0 auto; }
   .umap.narrow { flex-direction: column; gap: 0; position: relative; }
   .umap.narrow .side { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 62%; z-index: 5; border-radius: 16px 16px 0 0;
@@ -1891,7 +1891,7 @@
   .umap.narrow .ov.tools button { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; }
   /* v0.22.17: on phones you zoom with two fingers, so the + and - buttons go and the map is clearer. */
   .umap.narrow .ov.tools .zoomb { display: none; }
-  .umap.narrow .ov.crumbs { font-size: 0.9rem; padding: 0.35rem 0.6rem; }
+  .umap.narrow .ov.crumbs { font-size: 0.9rem; padding: 0.1rem 0.4rem; }
   .umap.narrow.folded .ov.tools { bottom: 4rem; }
   .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* areas */

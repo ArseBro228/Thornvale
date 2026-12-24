@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import Info from './Info.svelte';
   import ArtSlot from './ArtSlot.svelte';
   // v0.15.0: the duel ladder: the best twenty by duel rating.
@@ -11,7 +12,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={close}>
-  <div class="panel stack modal" role="dialog" aria-label="Duel ladder" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
+  <div class="panel stack modal" role="dialog" aria-label="Duel ladder" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
     <ArtSlot slot="scene-pvp-ladder" />
     <div class="spread">
       <h2>🏆 Duel ladder<Info>Every hero starts at 1000. A live one-on-one fight moves rating from the loser to the winner: more for beating a stronger duellist, less each time you fight the same hero again within a day. Party fights do not count.</Info></h2>

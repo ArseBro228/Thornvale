@@ -92,6 +92,7 @@
   .t { overflow-wrap: anywhere; }
   .pr { color: var(--accent); font-variant-numeric: tabular-nums; }
   .chev { color: var(--accent); padding: 0 0.3rem; min-height: 0; }
+  button.chev { min-width: 44px; min-height: 44px; margin: -0.6rem -0.55rem -0.6rem 0; }   /* v0.40.3: for a finger; it was 19 by 24 */
   .pts { gap: 0.2rem 0.6rem; }
   .pts button { min-height: 0; padding: 0.1rem 0; }
   .do.none { display: none; }

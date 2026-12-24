@@ -69,10 +69,11 @@
 </div>
 
 <style>
-  .meter { --h: 14px; --c1: #6aa858; --c2: #9bd07f; --trail: rgba(255, 236, 200, 0.55); position: relative; }
+  /* v0.40.3: as DualMeter: no number under 11 pixels. */
+  .meter { --h: calc(4px + 12px * var(--fs-scale)); --c1: #6aa858; --c2: #9bd07f; --trail: rgba(255, 236, 200, 0.55); position: relative; }
   .meter.lg { --h: 22px; }
   .meter.sm { --h: 8px; }
-  .meter.xs { --h: 13px; }
+  .meter.xs { --h: calc(4px + 11px * var(--fs-scale)); }
   .meter.enemy { --c1: #9e3b2c; --c2: #dd6a52; }
   .meter.mana { --c1: #2f6db0; --c2: #6fb0ef; --trail: rgba(190, 220, 255, 0.45); }
   .meter.xp { --c1: #9c7a2c; --c2: #e0b95a; }
@@ -127,8 +128,8 @@
   .txt .of { opacity: 0.75; font-weight: 400; }
   .txt .sh { color: #cfe6ff; }
   .txt .name { font-weight: 600; letter-spacing: 0.02em; }
-  .md .txt { font-size: 10px; }
-  .xs .txt { font-size: 9px; padding: 0 0.6em; }
+  .md .txt { font-size: calc(12px * var(--fs-scale)); }
+  .xs .txt { font-size: calc(11px * var(--fs-scale)); padding: 0 0.6em; }
   .txt { gap: 0.45em; }
   .txt .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .sm .txt { display: none; }

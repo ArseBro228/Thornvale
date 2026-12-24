@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.13.1: trading with a hero standing in the same place. Both sides put in items and gold;
   // the swap happens when both accept the same offer (any change clears both accepts).
+  import { holdFocus } from '../lib/modal';
   import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
@@ -118,7 +119,7 @@
 
 {#if t && trade.open}
   <div class="backdrop" role="presentation">
-    <div class="panel win stack" role="dialog" aria-label="Trade" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && (trade.open = false)}>
+    <div class="panel win stack" role="dialog" aria-label="Trade" tabindex="-1" {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && (trade.open = false)}>
       <div class="spread">
         <h2>🤝 Trade with {t.other.name} <span class="muted small">lv {t.other.level}</span><Info>Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. When their offer changes, Accept rests for two seconds, so that you can look first.</Info></h2>
         <button class="link" onclick={() => (trade.open = false)} title="Hide (the trade stays open)" aria-label="Hide">▁</button>

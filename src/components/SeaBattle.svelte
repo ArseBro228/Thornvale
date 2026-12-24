@@ -1,6 +1,7 @@
 <script lang="ts">
   // "Battles at Sea": the window of a battle between the ship the hero is on and corsairs, a beast, or (duel) a ship of other players. What the other side is about to do stands in the middle;
   // every post gets one order a turn: the hero's own post, and for the captain every post that nobody has. It opens by itself on every page of the game, and can be put away to look at the map.
+  import { holdFocus } from '../lib/modal';
   import Info from './Info.svelte';
   import SeaScene, { type SeaFx } from './SeaScene.svelte';
   import { game, serverNow } from '../lib/game.svelte';
@@ -136,7 +137,7 @@
 {#if show && b && st}
   <div class="sea-backdrop" role="presentation">
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <div class="panel seawin" role="dialog" aria-modal="true" aria-label="A battle at sea" tabindex="-1" bind:this={win} onkeydown={keys}>
+    <div class="panel seawin" role="dialog" aria-modal="true" aria-label="A battle at sea" tabindex="-1" {@attach holdFocus} bind:this={win} onkeydown={keys}>
       <div class="head">
         <div class="ttl"><h2>{b.foe.name}</h2><span class="small muted">{#if duel}{b.foe.title}, captain {b.foe.captain}, lv {b.foe.level}{#if b.foe.guild}{' '}[{b.foe.guild}]{/if}{:else}{b.foe.title === b.foe.name ? '' : `${b.foe.title}, `}lv {b.level}{/if}{' · '}{waterName(b.water)}</span></div>
         {#if !over && duel}<Info label="How a battle works">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import AutoDrops from './AutoDrops.svelte';
@@ -133,7 +134,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel win" role="dialog" aria-modal="true" aria-label={TITLE[kind]} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={onKey}>
+  <div class="panel win" role="dialog" aria-modal="true" aria-label={TITLE[kind]} tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={onKey}>
     <div class="top">
       <span class="kicker small">{TITLE[kind]}</span>
       <button class="x" onclick={onclose} aria-label="Close">✕</button>

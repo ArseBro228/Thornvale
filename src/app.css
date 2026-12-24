@@ -12,7 +12,7 @@
   --uncommon: #6fbf73;
   --rare: #5b9bd5;
   --epic: #b07cd8;
-  --trash: #7d776d;
+  --trash: #8f897e;
   --legendary: #e8973a;
   --mythical: #ef5a5a;
   color-scheme: dark;
@@ -25,7 +25,7 @@
   /* The smallest text a screen may show. 0 on wide screens (sizes stay as written); phones raise it. */
   --fs-min: 0px;
   font-family: var(--font-body);
-  font-size: calc(16px * var(--fs-scale));
+  font-size: calc(100% * var(--fs-scale));   /* v0.40.3: of the size set in the browser (16px unless somebody changed it) */
   line-height: 1.45;
   color: var(--text);
   background: var(--bg);
@@ -64,9 +64,14 @@ button {
 }
 /* Only where there is a mouse: a finger leaves the hover on the last button it tapped, and that looked like a choice. */
 @media (hover: hover) { button:hover:not(:disabled) { border-color: var(--accent); } }
-button:disabled { opacity: 0.45; cursor: default; }
+/* aria-disabled: switched off for a moment, and still holding the keyboard focus (the fight). */
+button:disabled, button[aria-disabled='true'] { opacity: 0.45; cursor: default; }
+/* A window takes the focus when it opens (lib/modal.ts); the ring belongs to what is inside. */
+[role='dialog']:focus { outline: none; }
 button.primary { background: var(--accent); color: #1a1408; border-color: var(--accent); font-weight: 600; }
 button.link { background: none; border: none; color: var(--accent); padding: 0; min-height: 0; }
+/* v0.40.3: a finger needs more than a line of text. Links inside a sentence stay in it. */
+@media (pointer: coarse) { button.link:not(p button, li button, button.inline) { min-height: 36px; padding-inline: 0.4rem; } }
 button.hname { background: none; border: 0; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; } button.hname:hover { color: var(--accent); }
 input, select {
   font: inherit;
@@ -113,7 +118,7 @@ html[data-text='xlarge'] { --fs-scale: 1.25; }
   :root {
     --muted: #b9b09e;
     --fs-min: 0.8rem;
-    font-size: calc(17px * var(--fs-scale));
+    font-size: calc(106.25% * var(--fs-scale));   /* 17px */
     line-height: 1.4;
   }
   .small { font-size: 0.875rem; }

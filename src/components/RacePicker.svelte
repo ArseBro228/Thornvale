@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.19.6: every hero picks a race once. New heroes see this right after naming their hero,
   // heroes from before the races see it on their next login.
+  import { holdFocus } from '../lib/modal';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { races, loadRaces, chooseRace } from '../lib/races.svelte';
@@ -27,7 +28,7 @@
 </script>
 
 <div class="backdrop">
-  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="race-title">
+  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="race-title" data-stays {@attach holdFocus}>
     <ArtSlot slot="race-picker" />
     <h2 id="race-title">Choose your race</h2>
     {#if veteran}
