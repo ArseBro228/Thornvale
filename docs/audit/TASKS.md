@@ -1,7 +1,7 @@
 # Tasks
 
-State on 24 December 2026. "built" means finished and tested on its own branch, waiting for the joined version;
-"done" means in the pull request of that version. Effort and priority are explained in [README.md](README.md).
+State on 24 December 2026. "done" names the version that holds it: tested, in the pull request of that round.
+"open" is free to take. Effort and priority are explained in [README.md](README.md).
 
 ## Trades, items and gold
 
@@ -94,67 +94,69 @@ State on 24 December 2026. "built" means finished and tested on its own branch, 
 
 | Id | What | Priority | Effort | State |
 | --- | --- | --- | --- | --- |
-| PERF-01, 02 | Screens are loaded when opened; a release changes few files | P1 | M | built, v0.40.1 |
+| PERF-01, 02 | Screens are loaded when opened; a release changes few files | P1 | M | done, v0.40.1 |
 | PERF-03 | Timer bars do not repaint the page | P1 | XS | done, v0.39.8; last one v0.40.1 |
 | PERF-04 to 06 | Map pictures, old tabs, service worker and icons | P2 | S | done, v0.39.8 |
-| PERF-07 | World tables stay when a translation is corrected | P2 | M | built, v0.40.1 |
-| PERF-08 | Map shapes are kept on the device | P3 | M | built, v0.40.1 |
-| PERF-09, 10 | Old patch notes and server phrases on demand | P3 | S | built, v0.40.1 |
+| PERF-07 | World tables stay when a translation is corrected | P2 | M | done, v0.40.1 |
+| PERF-08 | Map shapes are kept on the device | P3 | M | done, v0.40.1 |
+| PERF-09, 10 | Old patch notes and server phrases on demand | P3 | S | done, v0.40.1 |
 
 ## Access and conduct
 
 | Id | What | Priority | Effort | State |
 | --- | --- | --- | --- | --- |
-| SEC-01, 11 | Each player reads their own hero and guild, not others' | P1 | S | built, v0.39.9 |
+| SEC-01, 11 | Each player reads their own hero and guild, not others' | P1 | S | done, v0.39.9 |
 | SEC-02 | The weather is worked out once for everybody | P1 | S | done, v0.39.7 |
-| SEC-03 | Limits for every kind of writing call | P2 | M | built, v0.39.9 |
-| SEC-04, 08 | Requests to other players and letters follow the rules of the chat | P2 | S | built, v0.39.9 |
+| SEC-03 | Limits for every kind of writing call | P2 | M | done, v0.39.9 |
+| SEC-04, 08 | Requests to other players and letters follow the rules of the chat | P2 | S | done, v0.39.9 |
 | SEC-05 | Links from e-mails ask before they change the account | P2 | S | done, v0.39.8 |
-| SEC-06 | Live news comes from the server only | P2 | M | built, v0.39.9 |
-| SEC-07 | New functions are closed until opened | P2 | S | built, v0.39.9 |
-| SEC-09 | Log in by name: fairer limits | P2 | S | built, v0.39.9 |
-| SEC-10 | Security headers; the content policy only reports at first | P2 | S | built, v0.39.9 |
+| SEC-06 | Live news comes from the server only | P2 | M | done, v0.39.9 |
+| SEC-07 | New functions are closed until opened | P2 | S | done, v0.39.9 |
+| SEC-09 | Log in by name: fairer limits | P2 | S | done, v0.39.9 |
+| SEC-10 | Security headers; the content policy only reports at first | P2 | S | done, v0.39.9 |
 | SEC-12 | Settings for guests and sign-ups | P3 | S | owner, steps in RELEASES.md |
-| SEC-13 | Small hardening | P4 | XS | built, v0.39.9 |
+| SEC-13 | Small hardening | P4 | XS | done, v0.39.9 |
 
 ## Product
 
 | Id | What | Priority | Effort | State |
 | --- | --- | --- | --- | --- |
-| PROD-01 | Isle quests are settled when a hero sails | P1 | S | built, v0.40.0 |
-| PROD-02 | Classes can be learned after the isle | P1 | S | built, v0.40.0 |
-| PROD-03 | Privacy page, terms, deleting an account, taking the data along | P1 before launch | M | open, next |
+| PROD-01 | Isle quests are settled when a hero sails | P1 | S | done, v0.40.0 |
+| PROD-02 | Classes can be learned after the isle | P1 | S | done, v0.40.0 |
+| PROD-03 | Privacy page, terms, deleting an account, taking the data along | P1 before launch | M | done, v0.40.2; the owner fills in name, contact and minimum age |
 | PROD-04, 05, 15 | Guests save their hero, crashes, password after the e-mail | P1 | S | done, v0.39.8 |
-| PROD-06 | Numbers for the owner: return, story, gold | P1 | S | built, v0.40.0 |
-| PROD-07 | Journal in two parts, "While you were away" | P1 | M | built, v0.40.0 |
-| PROD-08 | Ten isle quests nobody could finish | P2 | S | built, v0.40.0 |
-| PROD-09 | The Briar King fits those who fight him | P2 | S | built, v0.40.0 |
-| PROD-10, 11 | Next step after level 30, wrong guide lines | P2 | S | built, v0.40.0 |
-| PROD-12, 13 | A way to reach us, a picture for shared links | P2 | XS | built, v0.40.0 |
-| PROD-14 | A call for help reaches party, guild and friends | P2 | S | built, v0.40.0 |
-| PROD-16 | Court tasks show in the quest log | P2 | S | built, v0.40.0 |
-| PROD-17, 18 | A question before selling good pieces, forests for tier 15 | P3 | S | built, v0.40.0 |
-| O-02 | How far the first quests of each side are | idea | XS | built, v0.40.0 |
+| PROD-06 | Numbers for the owner: return, story, gold | P1 | S | done, v0.40.0 |
+| PROD-07 | Journal in two parts, "While you were away" | P1 | M | done, v0.40.0 |
+| PROD-08 | Ten isle quests nobody could finish | P2 | S | done, v0.40.0 |
+| PROD-09 | The Briar King fits those who fight him | P2 | S | done, v0.40.0 |
+| PROD-10, 11 | Next step after level 30, wrong guide lines | P2 | S | done, v0.40.0 |
+| PROD-12, 13 | A way to reach us, a picture for shared links | P2 | XS | done, v0.40.0 |
+| PROD-14 | A call for help reaches party, guild and friends | P2 | S | done, v0.40.0 |
+| PROD-16 | Court tasks show in the quest log | P2 | S | done, v0.40.0 |
+| PROD-17, 18 | A question before selling good pieces, forests for tier 15 | P3 | S | done, v0.40.0 |
+| O-02 | How far the first quests of each side are | idea | XS | done, v0.40.0 |
 | O-01, O-03 to O-12 | Ideas (shorter first walk, push news, achievements, gear sets...) | idea | S to L | owner chooses |
 
 ## Screens and accessibility
 
 | Id | What | Priority | Effort | State |
 | --- | --- | --- | --- | --- |
-| UX-01 | Your own health stays in sight on phones | P1 | S | open, next |
-| UX-02 | The steward's next step in every language | P1 | XS | open, next |
-| UX-03 | Screen readers hear the fight and its end | P1 | S | open, next |
-| UX-04, 05 | Keyboard focus in fights and windows | P2 | M | open, next |
-| UX-06 | Browser Back closes a window | P2 | S | open, next |
-| UX-07 | Cards do not cover the chat | P2 | XS | open, next |
-| UX-08 | The hero's name on narrow phones | P2 | S | open, next |
-| UX-09, 10 | Cut answers, broken words | P2 | XS | open, next |
-| UX-11, 12 | Questions before losing something, clear buttons | P2 | XS | open, next |
-| UX-13 | The end of a fight in sight | P2 | S | open, next |
-| UX-14 | City buildings open in sight | P2 | S | open, next |
-| UX-15, 16 | Race picker and the World button | P2 | XS | open, next |
-| UX-17, 18 | Text boxes, the language mark | P2 | XS | open, next |
-| UX-19 | Duels on phones like other fights | P2 | M | open, next |
-| UX-20 | Trades on phones: both offers first | P2 | S | open, next |
-| UX-21, 22 | Larger touch targets, announcements | P2 | XS | open, next |
-| UX-23 to 29 | Contrast, small numbers, smaller things | P3 | S | open, next |
+| UX-01 | Your own health stays in sight on phones | P1 | S | done, v0.40.3 |
+| UX-02 | The steward's next step in every language | P1 | XS | done, v0.40.3 |
+| UX-03 | Screen readers hear the fight and its end | P1 | S | done, v0.40.3 |
+| UX-04, 05 | Keyboard focus in fights and windows | P2 | M | done, v0.40.3 |
+| UX-06 | Browser Back closes a window | P2 | S | done, v0.40.3 |
+| UX-07 | Cards do not cover the chat | P2 | XS | done, v0.40.3 |
+| UX-08 | The hero's name on narrow phones | P2 | S | done, v0.40.3 |
+| UX-09, 10 | Cut answers, broken words | P2 | XS | done, v0.40.3 |
+| UX-11, 12 | Questions before losing something, clear buttons | P2 | XS | done, v0.40.3 |
+| UX-13 | The end of a fight in sight | P2 | S | done, v0.40.3 |
+| UX-14 | City buildings open in sight | P2 | S | done, v0.40.3 |
+| UX-15, 16 | Race picker and the World button | P2 | XS | done, v0.40.3 |
+| UX-17, 18 | Text boxes, the language mark | P2 | XS | done, v0.40.3 |
+| UX-19 | Duels on phones like other fights | P2 | M | done, v0.40.3 |
+| UX-20 | Trades on phones: both offers first | P2 | S | done, v0.40.3 |
+| UX-21, 22 | Larger touch targets, announcements | P2 | XS | done, v0.40.3 |
+| UX-23 to 29 | Contrast, small numbers, smaller things | P3 | S | done, v0.40.3 |
+| UX-30 | Party fights: tighter rows on a 360 px phone | P3 | S | open |
+| UX-31 | Duels: keep the keyboard focus when the skill bar changes | P3 | XS | open |

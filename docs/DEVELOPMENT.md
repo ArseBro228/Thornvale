@@ -204,8 +204,8 @@ Migration 0307. The rule everywhere: closed, until a migration opens it by name.
 - **Realtime.** Private topics only, sent by the database (`rt_send`), and `rt_can_listen()` says who may join: `tv:world`, `tv:me:<hero>`, `tv:guild:<id>`,
   `tv:party:<id>`, `tv:place:<zone>`, `tv:admin`, `tv:pvp:<fight>` (fighters and who stands there), `tv:settlements`, `tv:sieges`. The client listens with
   `listen()` or `watchLands()`, never with `supabase.channel()`. Who is online is `online_now()`: whose game sent a batch in the last four minutes.
-- **Login by hero name** (`login_email`). Wrong passwords in 15 minutes: 5 for a name from one address, 30 from one address, 30 for a name in all; an
-  address the account has logged in from before answers only for its own 5. The address comes from `cf-connecting-ip` or the first `x-forwarded-for`,
+- **Login by hero name** (`login_email`). Wrong passwords are counted for a name, for an address and for both together; an address the account has
+  logged in from before answers only for its own. The numbers stand in the function. The address comes from `cf-connecting-ip` or the first `x-forwarded-for`,
   and is kept as a keyed hash. Without either header everybody counts as one address.
 
 ## What a request costs (v0.39.7)

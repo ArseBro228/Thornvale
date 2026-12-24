@@ -169,7 +169,8 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/assets/')) {
     e.respondWith(
       caches.open(ASSETS).then(async (c) => {
-        const hit = await c.match(req, { ignoreSearch: true });
+        // ignoreVary: the copy was fetched by this worker, the page asks with other headers; a file name always means the same file.
+        const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
         if (hit) return hit;
         const made = await remade(url.pathname, c).catch(() => null);
         if (made) {
@@ -195,7 +196,7 @@ self.addEventListener('fetch', (e) => {
     // The copy on the device at once, refreshed in the background.
     e.respondWith(
       caches.open(PAGES).then(async (c) => {
-        const hit = await c.match(req, { ignoreSearch: true });
+        const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
         const fresh = fetch(req).then((res) => {
           if (res.ok) void c.put(url.pathname, res.clone());
           return res;

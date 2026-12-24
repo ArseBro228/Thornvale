@@ -169,3 +169,17 @@ test('the notes about a release go with its files', async () => {
   for (let i = 1; i <= 7; i++) await real(d, `1.${i}`, A);
   assert.deepEqual(d.paths('thornvale-assets').filter((p) => p.includes('parts')), [3, 4, 5, 6, 7].map((i) => `/__sw/parts/1.${i}`));
 });
+
+test('a kept file is used without a connection, whatever headers the page asks with', async () => {
+  let answer: Promise<Response> | null = null;
+  const on: Record<string, (e: object) => void> = {};
+  // Like a browser: a copy whose server said "Vary: Origin" fits only a request with the same Origin, unless told otherwise.
+  const kept = { match: async (_: unknown, o?: { ignoreVary?: boolean }) => (o?.ignoreVary ? new Response('kept') : undefined), put: async () => {} };
+  vm.runInNewContext(SRC.replace("'__VERSION__'", '"1"').replace('__FILES__', '[]').replace('__LATER__', '[]'), {
+    self: { location: { origin: ORIGIN }, addEventListener: (k: string, f: never) => { on[k] = f; }, clients: {} },
+    caches: { open: async () => kept, keys: async () => [] }, fetch: async () => { throw new TypeError('no connection'); },
+    Response, URL, setTimeout, clearTimeout, console, crypto, TextEncoder,
+  });
+  on.fetch({ request: { method: 'GET', url: `${ORIGIN}/assets/App-1.js`, mode: 'cors' }, respondWith: (p: Promise<Response>) => { answer = p; }, waitUntil: () => {} });
+  assert.equal(await (await answer!).text(), 'kept');
+});

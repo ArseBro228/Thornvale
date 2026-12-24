@@ -7,6 +7,7 @@ listed. These pages hold the state of that work, so that anybody can pick it up 
 | --- | --- |
 | [TASKS.md](TASKS.md) | Every finding with its id, priority, effort and state |
 | [LOG.md](LOG.md) | What was changed, version by version, with the measurements and the tests |
+| [REPORT.md](REPORT.md) | The summary: what is better, what was tested, what was not, what is next |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The map of the project: parts, numbers, how a tap reaches the database |
 
 How it was done: nine reports by separate reviewers (code, database, client, economy, speed, product, tests,
@@ -22,11 +23,13 @@ The full reports are kept outside this public repository, with the owner.
 
 ## Roadmap
 
-1. **Nothing is lost, nothing stands still** (v0.39.6 to v0.39.8, migrations 0304 to 0306, checks on every change).
-2. **Tidy rules, no dead ends, a small download** (v0.39.9 to v0.40.1, migrations 0307 and 0308).
-3. **Screens and accessibility** (after it): fights and trades on phones, windows and keyboard, screen readers.
-4. **Before a public launch**: privacy page and terms, deleting an account, taking one's data along (PROD-03).
+1. **Nothing is lost, nothing stands still**: done, v0.39.6 to v0.39.8 (0304 to 0306, checks on every change).
+2. **Tidy rules, no dead ends, a small download**: done, v0.39.9 to v0.40.1 (0307 and 0308).
+3. **Account and data**: done, v0.40.2 (0309). The owner still names the operator, a contact and a minimum age.
+4. **Screens and accessibility**: done, v0.40.3 (0310): fights and trades on phones, windows and keyboard, screen readers.
 5. **Later, when somebody is near**: the rows marked "open" in TASKS.md.
+
+A version that is done here is on the players' site only after a release: [../RELEASES.md](../RELEASES.md).
 
 ## Picking the work up again
 

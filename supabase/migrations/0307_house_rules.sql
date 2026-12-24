@@ -287,8 +287,8 @@ begin
 exception when others then return null;
 end $$;
 
--- Wrong passwords in 15 minutes: five for a name from one address, thirty from one address, thirty for a name from everywhere.
--- An address from which the account has logged in before answers only for its own five: the player's own connection keeps working.
+-- Wrong passwords are counted for a name, for an address and for both together. An address from which the account has logged in
+-- before answers only for its own: the player's own connection keeps working.
 -- Without an address everybody counts as one, as before this version.
 create or replace function public.login_email(p_name text, p_password text) returns json
 language plpgsql security definer set search_path = public, extensions set lock_timeout = '3s' as $$
