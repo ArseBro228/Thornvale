@@ -402,9 +402,11 @@
     .tile.locked { display: none; }
     .loadout { position: static; }
     .tile { padding: 0.35rem 0.4rem; gap: 0.35rem; }
+    /* v0.40.3: two tiles a row leave little: the name keeps its words whole at every text size. */
+    .tile .tx strong { font-size: calc(0.86rem / var(--fs-scale)); }
   }
   /* v0.26.2: narrow tiles cut a skill name to "Тяжёл…"; names and the line under them take up to two lines. */
-  .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+  .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .filt { display: flex; flex-direction: column; gap: 0.4rem; }
   .filt p { margin: 0; }
   .chip { border-radius: 999px; padding: 0.15rem 0.7rem; min-height: 34px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }

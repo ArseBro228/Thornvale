@@ -18,7 +18,7 @@
 <div class="sbar" role="group" aria-label={__t('Your skills')}>
   {#each tiles as t, i (t.skill.id)}
     {@const name = __t(t.skill.name)}
-    <button class="tile" class:off={!!t.why} class:lit={!!t.glow && !t.why} style:--c={t.glow} disabled={busy || !!t.why} onclick={() => onuse(t.skill)}
+    <button class="tile" class:off={!!t.why} class:lit={!!t.glow && !t.why} style:--c={t.glow} aria-disabled={busy || !!t.why} onclick={() => { if (!busy && !t.why) onuse(t.skill); }}
       title="{name}{t.why ? ` (${t.why})` : ''}. {__t(t.skill.description)}" aria-label={t.why ? `${name}, ${t.why}` : name}>
       <span class="pic">
         <SkillIcon skill={t.skill} size={46} dim={!!t.why} />
@@ -35,10 +35,10 @@
 <style>
   .sbar { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .tile { flex: 0 1 5.4rem; min-width: 0; min-height: 0; display: grid; justify-items: center; align-content: start; gap: 0.2rem; padding: 0.35rem 0.2rem 0.3rem; border-radius: 10px; line-height: 1.12; }
-  .tile:disabled { opacity: 1; }
+  .tile[aria-disabled='true'] { opacity: 1; }   /* not `disabled`: the keyboard keeps its place when a skill needs its rest */
   .off .name { color: var(--muted); }
   .pic { position: relative; display: block; }
-  .name { width: 100%; font-size: max(0.72rem, var(--fs-min)); text-align: center; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+  .name { width: 100%; font-size: max(0.72rem, var(--fs-min)); text-align: center; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; hyphens: auto; }
   .lit { border-color: var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 0 1px var(--c); }
   .wait { position: absolute; inset: 0; display: grid; place-items: center; font: 700 1.35rem/1 var(--font-title); color: #fff; text-shadow: 0 0 4px #000, 0 1px 3px #000; }
   .clock { font-size: 0.95rem; }

@@ -113,18 +113,21 @@
 </div>
 
 <style>
+  /* v0.40.3: the numbers in the bars were 10 and 9 pixels; the bars grow with them. */
   .dm {
-    --h: 16px;
+    --h: calc(6px + 12px * var(--fs-scale));
     --hp1: #5f9e4e; --hp2: #98cf7c;
     --mp1: #2c66a8; --mp2: #6aaeee;
     --trail-hp: rgba(255, 236, 200, 0.55);
     --trail-mp: rgba(190, 220, 255, 0.5);
     min-width: 0;
   }
-  .dmbar { position: relative; }
+  .dmbar { position: relative; container-type: inline-size; }
+  /* Two halves on a small card: what there is, without "of how much". */
+  @container (max-width: 8rem) { .half .of { display: none; } }
   .dm.lg { --h: 22px; }
   .dm.sm { --h: 10px; }
-  .dm.xs { --h: 13px; }
+  .dm.xs { --h: calc(4px + 11px * var(--fs-scale)); }
   .dm.ally { --hp1: #55904a; --hp2: #86bf72; }
   .dm.low { --hp1: #a8452f; --hp2: #e07b4f; }
 
@@ -187,8 +190,8 @@
   .hp .txt { justify-content: flex-start; }
   .mp .txt { justify-content: flex-end; }
   .solo .hp .txt { justify-content: space-between; }
-  .md .txt { font-size: 10px; }
-  .xs .txt { font-size: 9px; padding: 0 0.6em; }
+  .md .txt { font-size: calc(12px * var(--fs-scale)); }
+  .xs .txt { font-size: calc(11px * var(--fs-scale)); padding: 0 0.6em; }
   .name { font-weight: 600; letter-spacing: 0.03em; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .num { flex: none; }
   .sm .txt { display: none; }

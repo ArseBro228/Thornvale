@@ -1,5 +1,9 @@
 <script lang="ts">
   import ArtSlot from './ArtSlot.svelte';
+  import Info from './Info.svelte';
+  import SkillBar, { type Tile } from './SkillBar.svelte';
+  import { adrift, holdFocus, topWindow } from '../lib/modal';
+  import { screen } from '../lib/screen.svelte';
   import BattleStage from './BattleStage.svelte';
   import { heroUrl } from '../lib/stage';
   import { outfit, wornOf } from '../lib/gearslots';
@@ -35,7 +39,7 @@
   import OmenCard from './OmenCard.svelte';
   import PlanTick from './PlanTick.svelte';
   import {
-    pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFighter, type LiveKitItem,
+    pvp, pvpAct, closeFight, turnLeft, turnElapsed, acceptLive, refuseLive, rematch, type LiveFight, type LiveFighter, type LiveKitItem,
   } from '../lib/pvp.svelte';
   import DualMeter from './DualMeter.svelte';
   import SkillIcon from './SkillIcon.svelte';
@@ -80,6 +84,13 @@
 
   let itemsOpen = $state(false);
   let confirmYield = $state(false);
+  /** v0.40.3: phones: what every skill does, under "Skills ▾"; the row of pictures is on the dock. */
+  let skillsOpen = $state(false);
+  let root = $state<HTMLElement>();
+  /** The clock stands with the buttons there. */
+  const docked = $derived(screen.phone && !!active && !!mine && !mine.out);
+  // The keyboard keeps its place: when your turn begins, Attack has it.
+  $effect(() => { if (myTurn && !settling && !pvp.acting && (adrift() || document.activeElement === root) && topWindow() === root) root?.querySelector<HTMLElement>('.actions .big')?.focus({ preventScroll: true }); });
   let logBox: HTMLOListElement | undefined = $state();
   $effect(() => {
     void f?.log.length;
@@ -175,6 +186,13 @@
     if (soulLocked(mine?.cm, s.sk, f?.round ?? 0)) return soulOf(s.sk) === 'n' ? 'only the Night can do it' : 'only the Day can do it';
     return '';
   }
+  /** v0.40.3: the row of skills of a phone, as in Fight.svelte. */
+  const bar = $derived<Tile[]>(skills.map((s) => {
+    const sk = effSkill(s.sk), why = skillWhy(s);
+    const cb = forOne(sk) || !target ? null : closes(target.cs, sk, f?.round ?? 0);
+    const meets = !!target?.lmv?.mv && target.lmv.r >= (f?.round ?? 0) - 1 && !!echoOf(sk) && (echoOf(sk) === target.lmv.mv || fullLikeness(mine?.cm));
+    return { skill: sk, wait: s.cd, why: why ? __t(why) : '', glow: meets ? '#d66aa8' : cb ? stateLook(cb).color : undefined, sign: breaks(`skill:${s.id}`, sk) ? '✗' : meets ? '💥' : cb ? '🔗' : undefined };
+  }));
   function itemText(k: LiveKitItem): string {
     const bits: string[] = [];
     if (k.heal_pct > 0) bits.push(`heals ${Math.round(k.heal_pct * 100 * (f?.heal_scale ?? 0.5))}% HP`);
@@ -272,6 +290,16 @@
   {#if cb}<span class="small cbl" style="--c:{stateLook(cb).color}" title={STATE_TEXT[cb].text}>🔗 {stateLook(cb).icon} {STATE_TEXT[cb].name}</span>{:else}<ComboTag skill={sk} short />{/if}
 {/snippet}
 
+{#snippet clockRow(f: LiveFight)}
+  {#if actor}
+    <div class="clock" class:mine={myTurn} class:low={secs <= 8}>
+      <span class="who">{myTurn ? 'Your turn' : `${actor.name}'s turn`}</span>
+      <span class="track"><span class="fill" style:transform="scaleX({Math.max(0, Math.min(1, secs / f.turn_secs))})"></span></span>
+      <span class="secs">{secs}s</span>
+    </div>
+  {/if}
+{/snippet}
+
 <svelte:window onkeydown={onKey} />
 
 <!-- Challenges reach you wherever you are in the game. -->
@@ -290,7 +318,7 @@
 
 {#if f}
   <div class="ring-backdrop" role="presentation">
-    <div class="panel ring" role="dialog" aria-label="Fight between heroes" aria-modal="true">
+    <div class="panel ring" role="dialog" aria-label="Fight between heroes" aria-modal="true" tabindex="-1" data-stays={active && mine ? true : undefined} bind:this={root} {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && closeFight()}>
       {#if f.duel && left[0] && right[0]}
         {@const l = left[0]}{@const o = right[0]}
         <!-- v0.39.4: the two of them stand in the ring, in the gear they wear. -->
@@ -305,12 +333,7 @@
         </span>
       </div>
 
-      {#if active && actor}
-        <div class="clock" class:mine={myTurn} class:low={secs <= 8}>
-          <span class="who">{myTurn ? 'Your turn' : `${actor.name}'s turn`}</span>
-          <span class="track"><span class="fill" style:transform="scaleX({Math.max(0, Math.min(1, secs / f.turn_secs))})"></span></span>
-          <span class="secs">{secs}s</span>
-        </div>
+      {#if active && actor}{#if !docked}{@render clockRow(f)}{/if}
       {:else if outcome}
         <div class="outcome {outcome.cls}">
           <strong>{outcome.title}</strong>
@@ -370,22 +393,32 @@
       </ol>
 
       {#if active && mine && !mine.out}
+        {#if myTurn && settling && !docked}<p class="small muted ready">⏱ Get ready…</p>{/if}
+        <!-- v0.40.3: on phones as in every other fight: the clock, the skills and the buttons stay at the bottom, whatever stands above. -->
+        <div class="dock">
+          {#if docked}{@render clockRow(f)}{/if}
+          {#if myTurn}
+            {#if screen.phone && bar.length && !cards && !skillsOpen}<SkillBar tiles={bar} busy={pvp.acting || settling} onuse={(k) => { const s = skills.find((x) => x.id === k.id); if (s) useSkill(s); }} />{/if}
+            <div class="actions">
+              <button class="primary big" disabled={pvp.acting || settling} onclick={() => act('attack')}
+                title={f.me?.noatk ? 'Your hands are full: gather 12% mana instead. Ends your turn.' : inReach ? 'A basic attack (key A). You get one for each point of attack speed.' : 'Out of reach: step closer. Ends your turn.'}>
+                {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} />
+              </button>
+              {#if debtor}{@const wait = Math.max(0, f.round - debtor.cm!.db![0])}<button class="owed" disabled={pvp.acting || settling} onclick={() => act('call')} title="They have borrowed a turn, and it is yours to take: you act once more this turn. Every round you wait makes that turn 12% stronger. After 3 rounds it comes to you by itself.">⌛ Take their turn{wait > 0 ? ` (+${12 * wait}%)` : ''}</button>{/if}
+              {#if seers.length}<p class="small seen">☽ {__t('{0} has foretold what you do first in this turn: an attack, a skill or neither. Only {0} knows which.', [seers[0].name])}</p>{/if}
+              <button class="guard" disabled={pvp.acting || settling || out} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
+              {#if f.duel}
+                <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}{#if breaks('retreat')}<OathCrack />{/if}</button>
+              {/if}
+              {#if screen.phone && skills.length && !cards}<button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} onclick={() => { skillsOpen = !skillsOpen; itemsOpen = false; }}>Skills <span aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span></button>{/if}
+              <button class="drop" class:open={itemsOpen} disabled={pvp.acting || settling || out || !kit.length} aria-expanded={itemsOpen} onclick={() => { itemsOpen = !itemsOpen; skillsOpen = false; }} title="What you carry on your belt. Using one ends your turn, and it is really used up.">Items ({kit.reduce((n, k) => n + (k.left > 0 ? k.qty : 0), 0)})</button>
+              <button disabled={pvp.acting || settling} onclick={() => act('skip')} title="End your turn without acting">Wait{#if breaks('skip')}<OathCrack />{/if}</button>
+            </div>
+          {:else}
+            <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… {#if docked}<Info label="How a fight works"><p>{siege ? `Each hero has ${f.turn_secs} seconds this round (20 s + 3 s for each hero playing, shared out). A hero who lets the clock run out is played by the server for that turn and keeps command. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</p></Info>{:else}<span class="muted">{siege ? `Each hero has ${f.turn_secs} seconds this round (20 s + 3 s for each hero playing, shared out). A hero who lets the clock run out is played by the server for that turn and keeps command. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</span>{/if}</p>
+          {/if}
+        </div>
         {#if myTurn}
-          {#if settling}<p class="small muted ready">⏱ Get ready…</p>{/if}
-          <div class="actions">
-            <button class="primary big" disabled={pvp.acting || settling} onclick={() => act('attack')}
-              title={f.me?.noatk ? 'Your hands are full: gather 12% mana instead. Ends your turn.' : inReach ? 'A basic attack (key A). You get one for each point of attack speed.' : 'Out of reach: step closer. Ends your turn.'}>
-              {f.me?.noatk ? 'Channel' : inReach ? `Attack${foes.length > 1 && target ? ` ${target.name}` : ''}` : 'Advance'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} />
-            </button>
-            {#if debtor}{@const wait = Math.max(0, f.round - debtor.cm!.db![0])}<button class="owed" disabled={pvp.acting || settling} onclick={() => act('call')} title="They have borrowed a turn, and it is yours to take: you act once more this turn. Every round you wait makes that turn 12% stronger. After 3 rounds it comes to you by itself.">⌛ Take their turn{wait > 0 ? ` (+${12 * wait}%)` : ''}</button>{/if}
-            {#if seers.length}<p class="small seen">☽ {__t('{0} has foretold what you do first in this turn: an attack, a skill or neither. Only {0} knows which.', [seers[0].name])}</p>{/if}
-            <button disabled={pvp.acting || settling || out} onclick={() => act('guard')} title="End your turn. Every blow against you is halved until your next turn (key D).">Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
-            {#if f.duel}
-              <button disabled={pvp.acting || settling || dist >= 8 || fbLeft > 0} onclick={() => act('retreat')} title="Step back {f.me?.move ?? 1}; ends your turn. Once every 4 rounds.">Fall back{fbLeft > 0 ? ` (${fbLeft})` : ''}{#if breaks('retreat')}<OathCrack />{/if}</button>
-            {/if}
-            <button class="drop" class:open={itemsOpen} disabled={pvp.acting || settling || out || !kit.length} aria-expanded={itemsOpen} onclick={() => (itemsOpen = !itemsOpen)} title="What you carry on your belt. Using one ends your turn, and it is really used up.">Items ({kit.reduce((n, k) => n + (k.left > 0 ? k.qty : 0), 0)})</button>
-            <button disabled={pvp.acting || settling} onclick={() => act('skip')} title="End your turn without acting">Wait{#if breaks('skip')}<OathCrack />{/if}</button>
-          </div>
           {#if itemsOpen && !out}
             <div class="kit">
               {#each kit as k (k.id)}
@@ -404,7 +437,7 @@
           {#if cmd}<CommandCard cm={mine.cm!} turn={f.round} level={mine.level} banner={ba} mine={baMine} pets={follow} allies={f.fighters.filter((x) => x.side === mine.side && x.i !== mine.i && !x.out && !x.company && x.id).map((x) => ({ id: x.id!, name: x.name }))} focus={target?.fo ?? null} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
           {#if hours}<HourCard cm={mine.cm!} turn={f.round} level={mine.level} hp={mine.hp} max={mine.max} healPow={game.me?.stats.heal_pow ?? 0} ring kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} busy={pvp.acting || settling} onact={act} />{/if}
           {#if cards}<OmenCard cm={mine.cm!} turn={f.round} level={mine.level} mana={mine.mana} foe={target?.name ?? ''} ring hand={skills.map((s) => effSkill(s.sk))} all={deck.map((s) => effSkill(s.sk))} kit={bench.map((s) => s.sk)} cd={(id) => bench.find((x) => x.id === id)?.cd ?? 0} why={(k) => { const s = skills.find((x) => x.id === k.id); return s ? skillWhy(s) : ''; }} notes={cardNotes} busy={pvp.acting || settling} onplay={(k) => { const s = skills.find((x) => x.id === k.id); if (s) useSkill(s); }} onact={act} />{/if}
-          {#if skills.length && !cards}
+          {#if skills.length && !cards && (!screen.phone || skillsOpen)}
             <div class="skills">
               {#each skills as s, n (s.id)}
                 {@const why = skillWhy(s)}
@@ -421,7 +454,7 @@
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">
                     <span class="t">{#if souls && soulOf(s.sk)}<SoulMark soul={soulOf(s.sk)!} size={15} />{' '}{/if}{isEcho(s.sk) && !isGreat(s.sk) ? `👥 ${plainEcho(s.sk.name)}` : s.sk.name}<PlanTick fits={fits(`skill:${s.id}`, s.sk)} />{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
-                    <span class="small muted">{why || `${s.sk.mana} mana${n < 9 ? ` · key ${n + 1}` : ''}`} {#if !cb && !meets}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
+                    <span class="small muted">{why || `${s.sk.mana} mana`}{#if !why && n < 9}<span class="keyh">{` · key ${n + 1}`}</span>{/if} {#if !cb && !meets}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
                     {#if breaks(`skill:${s.id}`, effSkill(s.sk))}<span class="small cbl" style="--c:#d0544a">✗ Breaks your oath</span>{/if}
                     {#if nt && nt.k !== 'swears'}<span class="small cbl" style="--c:#d9c07a">⚖ {__t('+{0}% of attack', [nt.n])}</span>{/if}
                     {#if gn}<span class="small cbl" style="--c:#b7c9a2">👻 {__t('+{0}% of attack', [gn.n])}{gn.k === 'snuff' ? ', ' + __t('and a candle goes out') : ''}</span>{/if}
@@ -438,8 +471,6 @@
               {/each}
             </div>
           {/if}
-        {:else}
-          <p class="waiting small">Waiting for <strong>{actor?.name}</strong>… <span class="muted">{siege ? `Each hero has ${f.turn_secs} seconds this round (20 s + 3 s for each hero playing, shared out). A hero who lets the clock run out is played by the server for that turn and keeps command. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</span></p>
         {/if}
         <div class="foot">
           {#if confirmYield}
@@ -533,25 +564,36 @@
   .skill { display: flex; align-items: center; gap: 0.5rem; text-align: left; padding: 0.35rem 0.5rem; min-height: 46px; }
   .sn { display: grid; min-width: 0; line-height: 1.2; }
   .sn .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  @media (hover: none) { .keyh { display: none; } }
   .waiting { margin: 0; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(91, 155, 213, 0.1); }
   .foot { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
   .foot .muted { margin-right: auto; }
   .danger { border-color: var(--bad); color: var(--bad); }
-  @media (max-width: 640px) {
+  @media (max-width: 860px) {
     .ring-backdrop { padding: 0; align-items: stretch; }
     /* v0.27.6: one column that scrolls as a whole. The old fixed grid rows squeezed the fighter list to a sliver
-       when a hero had many skills, so on your turn you could not see who you were fighting. */
-    .ring { max-height: 100dvh; height: 100dvh; border-radius: 0; border: none; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
-    .ring > * { flex-shrink: 0; }
+       when a hero had many skills, so on your turn you could not see who you were fighting.
+       v0.40.3: laid out as every other fight on a phone (Fight.svelte): the log takes the room that is left, the dock is always in sight. */
+    .ring { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border: none; padding: calc(0.6rem + env(safe-area-inset-top)) 0.75rem calc(0.6rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 0.5rem; }
+    .ring > :global(*) { flex-shrink: 0; }
+    .head h2 { font-size: 1.1rem; }
     .sides { gap: 0.35rem; }
     .sides.big { max-height: 40dvh; }
     .card { padding: 0.35rem 0.4rem; }
     /* v0.27.8: names and the damage dealt wrap inside the card instead of pushing the second column past the screen edge. */
     .card > .spread { flex-wrap: wrap; row-gap: 0; }
-    .log { height: clamp(90px, 20dvh, 170px); }
-    .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .actions button { min-width: 0; padding: 0.45rem 0.3rem; line-height: 1.2; overflow-wrap: anywhere; }
-    .kit, .skills { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .log { flex: 1 1 3.6rem; min-height: 3.6rem; height: auto; }
+    .dock { order: 2; position: sticky; bottom: calc(-0.6rem - env(safe-area-inset-bottom)); z-index: 8; margin-inline: -0.75rem; padding: 0.35rem 0.75rem; background: var(--panel); }
+    .foot { order: 3; }
+    .kit, .skills { order: 1; max-height: 40dvh; overflow-y: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; }
+    .ring > :global(:is(.boiler, .oath, .souls, .ghosts, .tides, .verses, .command, .hours, .omens)) { order: 1; }
+    .sn .t { white-space: normal; overflow-wrap: break-word; }
+    .actions { display: flex; flex-wrap: wrap; }
+    .actions > * { flex: 1 1 100%; }
+    .actions button:not(.owed) { flex: 1 1 calc(20% - 0.4rem); min-width: 0; min-height: calc(2.75rem / var(--fs-scale)); padding: 0.4rem 0.2rem; font-size: calc(0.86rem / var(--fs-scale)); line-height: 1.15; overflow-wrap: break-word; }
+    .actions .big.big { flex: 1 1 55%; min-height: calc(3.2rem / var(--fs-scale)); font-size: 1.15rem; }
+    .actions .guard.guard { flex: 1 1 30%; min-height: calc(3.2rem / var(--fs-scale)); font-size: 1rem; }
     .skill { min-height: 44px; }
   }
   .card.helped { outline: 2px solid var(--good, #5c5); outline-offset: -2px; }
