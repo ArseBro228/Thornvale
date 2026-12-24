@@ -1,65 +1,19 @@
 <script lang="ts">
   import { screen } from '../lib/screen.svelte';
-  import ItemIcon from './ItemIcon.svelte';
-  import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
-  import {
-    cancelTravel,
-    gather,
-    gatherStop,
-    continueRoute,
-    stopRoute,
-    catchUp,
-    game,
-    liveHp,
-    loadBattles,
-    partyFight,
-    serverNow,
-    startFight,
-    stopAuto,
-    travel,
-  } from '../lib/game.svelte';
-  import {
-    AUTO_COMBAT_KILLS,
-    BOSS_COOLDOWN_MIN,
-    DEFAULT_AUTO_STYLE,
-    DMG_INFO,
-    GATHER_INFO,
-    GATHER_PROF,
-    PROF_LABEL,
-    profLevel,
-    TIER_LEVELS,
-    mountMul,
-    OFFLINE_HOURS,
-    resistList,
-    PARTY_MAX,
-    xpGap,
-    type Battle,
-    type Monster,
-  } from '../lib/types';
-  import { questsFor, questZones } from '../lib/city.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
+  import { cancelTravel, continueRoute, stopRoute, game, loadBattles, serverNow, stopAuto } from '../lib/game.svelte';
+  import { PARTY_MAX, type Battle } from '../lib/types';
   import { callForHelp } from '../lib/social.svelte';
   import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen } from '../lib/auto.svelte';
   import AutoSummary from './AutoSummary.svelte';
   import AutoDrops from './AutoDrops.svelte';
   import Fight from './Fight.svelte';
-  import AutoSetup from './AutoSetup.svelte';
   import BattleLog from './BattleLog.svelte';
-  import Party from './Party.svelte';
-  import HeroesHere from './HeroesHere.svelte';
-  import Ground from './Ground.svelte';
-  import City from './City.svelte';
   import WorldMap from './WorldMap.svelte';
   import SiegePanel from './SiegePanel.svelte';
-  import SettlementsPanel from './SettlementsPanel.svelte';
-  import { settlementsIn } from '../lib/settlement.svelte';
   import { activeSiege } from '../lib/siege.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
-  function xpTag(monsterLevel: number): string {
-    const g = xpGap(game.me?.character.level ?? 1, monsterLevel);
-    if (g === 1) return '';
-    return g < 1 ? __t(' · only {0}% XP and gold', [g < 0.1 ? (g * 100).toFixed(1) : Math.round(g * 100)]) : __t(' · +{0}% XP and gold', [Math.round((g - 1) * 100)]);
-  }
 
   let now = $state(serverNow());
   $effect(() => {
@@ -98,61 +52,14 @@
   // v0.13.1: timers that run out are resolved by the global ticker (lib/ticker.svelte.ts) on every tab.
 
   // --- Map ------------------------------------------------------------------
-  const exits = $derived(
-    game.paths
-      .filter((p) => p.a === c.location || p.b === c.location)
-      .map((p) => ({ zone: game.zones.find((z) => z.id === (p.a === c.location ? p.b : p.a))!, seconds: p.seconds }))
-      .filter((e) => e.zone && sameLand(e.zone.id))
-      .sort((x, y) => x.zone.sort - y.zone.sort),
-  );
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
   // --- Two scales (v0.4.1): the land you are in, and the world map above it ---
   const land = $derived(game.regions.find((r) => r.id === here?.region));
-  const sameLand = (zoneId: string) => !land || game.zones.find((z) => z.id === zoneId)?.region === land.id;
-  const landZones = $derived(game.zones.filter((z) => sameLand(z.id) && !z.settlement));
-  const known = $derived(landZones.filter((z) => c.discovered.includes(z.id)));
-  const unexplored = $derived(landZones.length - known.length);
-  const longRoads = $derived(
-    land
-      ? game.roads
-          .filter((x) => x.a === land.id || x.b === land.id)
-          .map((x) => ({ r: game.regions.find((r) => r.id === (x.a === land.id ? x.b : x.a))!, seconds: x.seconds }))
-          .filter((x) => x.r)
-          .sort((x, y) => x.r.sort - y.r.sort)
-      : [],
-  );
   const journeyTo = $derived(
     c.action === 'travel' && land ? game.regions.find((r) => r.id === game.zones.find((z) => z.id === c.action_zone)?.region && r.id !== land.id) : undefined,
   );
 
-  // --- Monsters here --------------------------------------------------------
-  const here_monsters = $derived(game.monsters.filter((m) => m.zone_id === c.location));
-  const normals = $derived(here_monsters.filter((m) => m.kind === 'normal'));
-  const bosses = $derived(here_monsters.filter((m) => m.kind === 'boss'));
-  const lurkers = $derived(here_monsters.filter((m) => m.kind === 'aggressive'));
-  const questZoneSet = $derived(questZones(game.monsters));
-  // v0.6.0: no level locks. A place far above you is only a warning (freedom, at your own risk).
-  const tooLow = false;
-  const danger = $derived(!!here && here.min_level > c.level + 2);
-  const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
-  let setup = $state<Monster | null>(null);
-
-  // --- Party ----------------------------------------------------------------
-  const pty = $derived(game.party?.party ?? null);
-  const leadsParty = $derived(!!pty && pty.leader_id === c.id);
-  const alliesHere = $derived(
-    (pty?.members ?? []).filter((m) => m.id !== c.id && m.location === c.location && !m.action && !m.auto && m.hp > 0).length,
-  );
-
-  function bossWait(m: Monster): number {
-    const last = me.records[m.id]?.last_win_at;
-    if (!last) return 0;
-    return Math.max(0, Math.ceil((new Date(last).getTime() + BOSS_COOLDOWN_MIN * 60_000 - now) / 60_000));
-  }
-
   // --- Auto-combat ----------------------------------------------------------
   const autoMonster = $derived(game.monsters.find((m) => m.id === c.auto_monster));
-  const autoStyle = $derived({ ...DEFAULT_AUTO_STYLE, ...(c.auto_monster ? me.records[c.auto_monster]?.auto_style : {}) });
   let lastAuto = $state<Battle | null>(null);
   let showAutoLog = $state(false);
   // v0.31.1: keyed on the values (see App.svelte): once per new fight, not once per sync.
@@ -177,17 +84,6 @@
   });
 
   // --- History --------------------------------------------------------------
-  let historyOpen = $state(false);
-  let history = $state<Battle[]>([]);
-  let openId = $state<number | null>(null);
-  async function toggleHistory() {
-    historyOpen = !historyOpen;
-    if (historyOpen) history = await loadBattles();
-  }
-  const ago = (iso: string) => {
-    const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
-    return __t('{0} ago', [s < 60 ? U(s, 's') : s < 3600 ? U(Math.round(s / 60), 'm') : U(Math.round(s / 3600), 'h')]);
-  };
   const fmtSecs = (s: number) => fmtDur(s);
   // v0.12.6: the fight window can be tucked away to look at the map; a new fight always opens it.
   let fightHidden = $state(false);

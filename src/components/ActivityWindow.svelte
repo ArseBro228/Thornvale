@@ -11,7 +11,6 @@
   import { GATHER_INFO, GATHER_PROF, rarityName, type Battle } from '../lib/types';
   import { city } from '../lib/city.svelte';
   import { autoCurrent, autoS, loadAutoSessions } from '../lib/auto.svelte';
-  import ItemIcon from './ItemIcon.svelte';
   import ProfProgress from './ProfProgress.svelte';
   import BattleLog from './BattleLog.svelte';
   import GroupAuto from './GroupAuto.svelte';
@@ -152,7 +151,7 @@
           <span class="ico">⏳</span>
           <div class="ht"><strong>Replaying the fights from while you were away</strong><span class="muted small">{replay.pct}% done · about {replay.left} left</span></div>
         </div>
-        <div class="prog"><i style:width="{replay.pct}%"></i></div>
+        <div class="prog"><i style:transform="scaleX({replay.pct / 100})"></i></div>
         <p class="small">Your hero kept fighting on Auto-Battle while the game was closed. The server plays those fights back now, a little at a time, so the game stays quick for everyone. You can play on meanwhile: what the fights brought in arrives as they are played.</p>
       {:else if head}
         <div class="hero">
@@ -163,7 +162,7 @@
           </div>
           {#if head.time}<span class="tm">{head.time}</span>{/if}
         </div>
-        {#if head.pct != null}<div class="prog"><i style:width="{head.pct}%"></i></div>{/if}
+        {#if head.pct != null}<div class="prog"><i style:transform="scaleX({head.pct / 100})"></i></div>{/if}
       {/if}
 
       {#if kind === 'travel'}
@@ -277,7 +276,7 @@
   .hero .ht strong { color: var(--accent); font-size: 1.05rem; }
   .hero .tm { font-variant-numeric: tabular-nums; font-size: 1.1rem; }
   .prog { height: 8px; border-radius: 4px; background: var(--panel-2); overflow: hidden; border: 1px solid var(--line); }
-  .prog i { display: block; height: 100%; background: var(--accent); transition: width 0.5s linear; }
+  .prog i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 0.5s linear; will-change: transform; } /* see TurnClock */
   h3 { margin: 0.2rem 0 0; color: var(--muted); font-weight: 600; }
   .legs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
   .legs li { display: flex; align-items: center; gap: 0.55rem; padding: 0.3rem 0.5rem; border: 1px solid var(--line); border-radius: 8px; font-size: 0.9rem; }

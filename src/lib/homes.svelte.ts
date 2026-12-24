@@ -1,5 +1,6 @@
 // v0.36.5: the hero's own house in a city (chest, bed, five sizes) and the workshops the hero has built. Kept apart from city.svelte.ts: everything comes in one answer, homes_state().
 import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { act, game, serverNow } from './game.svelte';
 import { __t, fmtDur, plural, trObj } from './i18n/index.svelte';
 import type { InventoryEntry, Station } from './types';
@@ -53,13 +54,8 @@ export const homes = {
 };
 
 export async function loadHomes() {
-  const { data, error } = await supabase.rpc('homes_state');
-  const st = error ? null : ((data ?? null) as HomesState | null);
-  // A server without migration 0281 sends nothing about guests yet.
-  raw = st && { ...st, home: st.home && { ...NO_GUESTS, ...st.home }, shops: st.shops.map((x) => ({ ...CLOSED, ...x })) };
+  await loadInto<HomesState | null>('homes_state', (d) => { raw = d ?? null; });
 }
-const NO_GUESTS: Pick<Home, 'door' | 'renown' | 'book'> = { door: 'friends', renown: 0, book: [] };
-const CLOSED: Pick<OwnShop, 'open_to' | 'pct' | 'till' | 'earned'> = { open_to: 'nobody', pct: 0.5, till: 0, earned: 0 };
 
 /** An action at home or in a workshop, then a fresh look at both. */
 async function run<T>(fn: string, args?: Record<string, unknown>): Promise<T | null> {

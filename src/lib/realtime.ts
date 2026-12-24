@@ -37,3 +37,30 @@ export function listen(topic: string, handlers: Handlers, onRejoin?: () => void)
 export function unlisten(ch: RealtimeChannel | null) {
   if (ch) void supabase.removeChannel(ch);
 }
+
+/**
+ * v0.39.8: runs `load` when rows of `table` change (once a second at most), and when changes may have been missed: the
+ * connection came back, or the page was hidden for more than a minute. Returns the way to stop.
+ */
+export function watchTable(table: string, load: () => unknown): () => void {
+  let soon: ReturnType<typeof setTimeout> | null = null, joined = false, hiddenAt = 0;
+  const look = () => { soon ??= setTimeout(() => { soon = null; void load(); }, 1000); };
+  const ch = supabase
+    .channel(table)
+    .on('postgres_changes', { event: '*', schema: 'public', table }, look)
+    .subscribe((status) => {
+      if (status !== 'SUBSCRIBED') return;
+      if (joined) look();
+      joined = true;
+    });
+  const vis = () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > 60_000) look();
+  };
+  document.addEventListener('visibilitychange', vis);
+  return () => {
+    if (soon) clearTimeout(soon);
+    document.removeEventListener('visibilitychange', vis);
+    void supabase.removeChannel(ch);
+  };
+}

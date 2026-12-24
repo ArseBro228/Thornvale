@@ -31,7 +31,6 @@ const dark = (c: string, p = 0.72) => mix(c, '#000000', p), light = (c: string, 
 const F = (c: string, d: string) => `<path d="${d}" fill="${c}"/>`;
 const L = (c: string, w: number, d: string) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 /** The same on the other side. */
-const twin = (s: string) => `${s}<g transform="translate(400 0) scale(-1 1)">${s}</g>`;
 
 /** sleeve: what the arms wear under a chest piece, down to the wrist when it is long. */
 function bodyArt(k: Folk, sleeve: string | null, long: boolean): string {
@@ -169,7 +168,7 @@ export function figureArt(who: Figure, worn: Outfit, uid = `d${n++}`): string {
   const FIST = ['knuckles', 'gauntlet'];
   const hold = (slot: 'hand1' | 'hand2', left: boolean) => {
     const w = worn[slot]; if (!w || LONG_ONES.includes(w.wtype ?? '')) return;
-    const [x, y] = HAND.l, wrap = (s: string) => part(slot, left ? s : mirror(s));
+    const [x] = HAND.l, wrap = (s: string) => part(slot, left ? s : mirror(s));
     if (w.slot === 'shield') return wrap(place(w, [200, 200, 100, 312, 0.5], { flat: true }));
     if (FIST.includes(w.wtype ?? '')) return wrap(place(w, [200, 300, x, 330, 0.24], { my: -1, flat: true }));
     if (w.wtype === 'lute') return out.push(`<g data-slot="${slot}">${place(w, [200, 280, 196, 292, 0.62, -58], { flat: true })}</g>`);

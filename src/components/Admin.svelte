@@ -1,5 +1,6 @@
 <script lang="ts">
   import Tabs from './Tabs.svelte';
+  import { lazy } from '../lib/lazy';
   import Info from './Info.svelte';
   import { alert, confirm } from '../lib/ask.svelte';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
@@ -13,11 +14,11 @@
   import AdminHeroMore from './AdminHeroMore.svelte';
   import AdminWorld from './AdminWorld.svelte';
   import AdminPlaces from './AdminPlaces.svelte';
+  import AdminErrors from './AdminErrors.svelte';
   import AdminLocalization from './AdminLocalization.svelte';
   import AdminModeration from './AdminModeration.svelte';
   import { lab, labInit } from '../lib/lab.svelte';
   import {
-    SLOTS,
     className,
     describeBonus,
     rarityName,
@@ -80,9 +81,9 @@
   /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
   const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 
-  let section = $state<'heroes' | 'world' | 'places' | 'moderation' | 'history' | 'language' | 'lab'>('heroes');
+  let section = $state<'heroes' | 'world' | 'places' | 'moderation' | 'history' | 'language' | 'errors' | 'lab'>('heroes');
   // v0.31.4: the Test lab tab exists only where the lab is switched on (v0.31.5: that may be the players' server too).
-  const loadLab = () => import('./AdminLab.svelte');
+  const AdminLab = lazy(() => import('./AdminLab.svelte'), { name: 'Test lab' });
   void labInit();
   let filter = $state('');
   let query = $state('');
@@ -212,15 +213,16 @@
     <h2>Admin panel<Info>Only admins see this. Every action is logged.</Info></h2>
     <Tabs label="Admin panel" value={section} onpick={(v) => { section = v as typeof section; if (v === 'history') void loadHistory(); }} tabs={[
       { id: 'heroes', label: 'Heroes' }, { id: 'world', label: 'World' }, { id: 'places', label: 'Places' }, { id: 'moderation', label: 'Moderation' },
-      { id: 'language', label: 'Localization' }, ...(lab.on ? [{ id: 'lab', label: 'Test lab' }] : []), { id: 'history', label: 'History' },
+      { id: 'language', label: 'Localization' }, { id: 'errors', label: 'Errors' }, ...(lab.on ? [{ id: 'lab', label: 'Test lab' }] : []), { id: 'history', label: 'History' },
     ]} />
   </div>
 
   {#if section === 'world'}<AdminWorld />{/if}
-  {#if section === 'lab' && lab.on}<div class="panel">{#await loadLab() then m}<m.default />{/await}</div>{/if}
+  {#if section === 'lab' && lab.on}<div class="panel"><AdminLab /></div>{/if}
   {#if section === 'places'}<AdminPlaces />{/if}
   {#if section === 'moderation'}<div class="panel"><AdminModeration /></div>{/if}
   {#if section === 'language'}<AdminLocalization />{/if}
+  {#if section === 'errors'}<AdminErrors />{/if}
 
   {#if section === 'heroes'}
   <!-- v0.34.0: the list beside the open hero; on a narrow screen one of the two at a time. -->

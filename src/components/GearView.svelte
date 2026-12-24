@@ -1,9 +1,10 @@
 <script lang="ts">
   // v0.39.0: "Gear & bag": the hero on the left, dressed in the drawings of everything that is worn, with every place around; the bag on the right as drawn tiles.
   // A tap opens the card of a piece (GearCard) and the hero tries it on. Before: Paperdoll.svelte and the list in Hero.svelte.
+  import { store } from '../lib/store';
   import { confirm } from '../lib/ask.svelte';
   import { atJunk, dismantle, equip, game, lockItem, resText, sellMany, unequip } from '../lib/game.svelte';
-  import { alsoOff, bestPlace, canWear, heldBy, isBetter, outfit, placeOf, PLACE_LABEL, placesOf, TOOL_PLACES, wornOf } from '../lib/gearslots';
+  import { bestPlace, canWear, heldBy, isBetter, outfit, PLACE_LABEL, placesOf, TOOL_PLACES, wornOf } from '../lib/gearslots';
   import { __t } from '../lib/i18n/index.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -51,8 +52,8 @@
   // What came in since the last visit gets a small light.
   // svelte-ignore state_referenced_locally
   const SEEN = `tv-bag-seen-${c.id}`;
-  const lastSeen = Number(localStorage.getItem(SEEN) ?? Infinity);
-  $effect(() => { const top = Math.max(0, ...me.inventory.map((e) => e.id)); try { localStorage.setItem(SEEN, String(top)); } catch { /* private mode */ } });
+  const lastSeen = Number(store.get(SEEN) ?? Infinity);
+  $effect(() => { const top = Math.max(0, ...me.inventory.map((e) => e.id)); store.set(SEEN, String(top)); });
 
   /** The one-line summary: the main numbers of a piece. */
   function brief(e: InventoryEntry): string {

@@ -1,4 +1,5 @@
 // v0.6.8: player preferences from the Settings menu, kept in this browser.
+import { store } from './store';
 const KEY = 'tv-prefs';
 interface Prefs {
   /** v0.39.0: the bag as drawn tiles, or one line for every piece. */
@@ -16,13 +17,7 @@ interface Prefs {
 }
 const DEFAULTS: Prefs = { bagLook: 'grid', flavor: true, confirmSell: false, confirmDismantle: true, chatHidden: false, textSize: 'normal' };
 
-function load(): Prefs {
-  try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
-  } catch {
-    return { ...DEFAULTS };
-  }
-}
+const load = (): Prefs => ({ ...DEFAULTS, ...store.json<Partial<Prefs>>(KEY, {}) });
 
 export const prefs = $state<Prefs>(load());
 
@@ -35,6 +30,6 @@ function applyTextSize() {
 applyTextSize();
 
 export function savePrefs() {
-  localStorage.setItem(KEY, JSON.stringify(prefs));
+  store.setJson(KEY, prefs);
   applyTextSize();
 }

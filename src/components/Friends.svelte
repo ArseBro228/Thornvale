@@ -4,7 +4,7 @@
   import Info from './Info.svelte';
   // v0.19.7: friends list, friend requests and the block list.
   import { onMount } from 'svelte';
-  import { game } from '../lib/game.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
   import { lookAt } from '../lib/herolook.svelte';
   import { className, type ClassId } from '../lib/types';
   import { raceName, loadRaces } from '../lib/races.svelte';
@@ -31,7 +31,7 @@
 
   function lastSeen(f: FriendCard): string {
     if (!f.seen_at) return '';
-    const s = Math.max(0, (Date.now() - new Date(f.seen_at).getTime()) / 1000);
+    const s = Math.max(0, (serverNow() - new Date(f.seen_at).getTime()) / 1000);
     if (s < 3600) return U(Math.max(1, Math.round(s / 60)), 'm');
     if (s < 86400) return U(Math.round(s / 3600), 'h');
     return U(Math.round(s / 86400), 'd');

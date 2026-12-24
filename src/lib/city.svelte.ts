@@ -1,7 +1,9 @@
 // Cities (Hearthmoor first): belt and apothecary, smith upgrades, quests, auction house, class trainers.
 // Since v0.3.5 a city is a place on the travel map and you walk between its spots before using them.
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
+import { store } from './store';
 import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { contentRevs, keptQuery, keptRows } from './contentcache';
 import { errText } from './logtext.svelte';
 import { game, refresh, toast } from './game.svelte';
@@ -200,7 +202,7 @@ export const districtOf = (s: CitySpot): District =>
   : 'square';
 
 /** v0.34.0: the open view of the Enhancement Center (its picture stands in the head of the place). */
-const savedEc = (() => { try { return localStorage.getItem('tv-ec-tab'); } catch { return null; } })();
+const savedEc = store.get('tv-ec-tab');
 export const cityView = $state<{ ec: 'upgrade' | 'enchant' | 'runes' }>({ ec: savedEc === 'enchant' || savedEc === 'runes' ? savedEc : 'upgrade' });
 
 /** Professions whose Master also writes charters. */
@@ -254,16 +256,11 @@ export const city = $state({
 
 
 export async function loadCity() {
-  const [{ data, error }] = await Promise.all([supabase.rpc('get_city_state'), loadTown()]);
-  if (error) {
-    // Database not updated yet: the City tab explains instead of breaking.
-    city.state = null;
-    return;
-  }
-  const st = data as CityState;
-  // Consumable names and flavor come from the server in English: show them in the player's language.
-  if (st?.shop) st.shop = st.shop.map((k) => ({ ...k, name: trData(k.name, 'Consumable'), flavor: trData(k.flavor) }));
-  city.state = st;
+  await Promise.all([loadInto<CityState>('get_city_state', (st) => {
+    // Consumable names and flavor come from the server in English: show them in the player's language.
+    if (st?.shop) st.shop = st.shop.map((k) => ({ ...k, name: trData(k.name, 'Consumable'), flavor: trData(k.flavor) }));
+    city.state = st;
+  }), loadTown()]);
 }
 
 let spotsLoaded = false;
@@ -295,8 +292,7 @@ export async function loadTown() {
       spotsLoaded = true;
     }
   }
-  const { data, error } = await supabase.rpc('get_town');
-  city.town = error ? null : (data as TownState);
+  await loadInto<TownState>('get_town', (d) => { city.town = d; });
 }
 
 async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): Promise<T | null> {
@@ -331,27 +327,28 @@ export const SHOPKEEPERS: Record<ShopNpc, { name: string; hello: string }> = {
   curios: { name: 'Old Ysolde', hello: 'Wands, staves and grimoires. Touch nothing that hums.' },
   toolmaker: { name: 'Pell Cooper', hello: 'Plain tools for every trade. Nothing fancy, nothing that breaks the first week. Wear them on your belt, not in your bag.' },
 };
-let shopLoad: Promise<void> | null = null;
-export function loadShops() {
-  shopLoad ??= (async () => {
+let shopLoad: Promise<unknown> | null = null;
+export async function loadShops() {
+  if (city.shop.length) return;
+  await (shopLoad ??= loadInto<ShopItem[]>('shop_stock', (d) => { city.shop = d; }, { from: async () => {
     // v0.36.8: with 18 tiers the shelves hold more than the 1,000 rows one request gives.
     const rows: ShopItem[] = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase.from('shop_stock').select('*, item:item_templates(*)').order('sort').order('npc').order('item_id').range(from, from + 999);
-      if (error) { shopLoad = null; return; }
+      if (error) return { data: null, error };
       rows.push(...((data ?? []) as ShopItem[]));
-      if ((data ?? []).length < 1000) break;
+      if ((data ?? []).length < 1000) return { data: rows, error: null };
     }
-    city.shop = rows;
-  })();
-  return shopLoad;
+  } }).finally(() => (shopLoad = null)));
 }
 
 export async function loadMounts() {
   if (city.mounts.length) return;
   // v0.25.9: kept on the device while unchanged (see contentcache.ts).
-  const data = await keptQuery<Mount>('mounts', 'mounts', () => supabase.from('mounts').select('*').order('sort'));
-  if (data) city.mounts = data;
+  await loadInto<Mount[]>('mounts', (d) => { city.mounts = d; }, { from: async () => {
+    const data = await keptQuery<Mount>('mounts', 'mounts', () => supabase.from('mounts').select('*').order('sort'));
+    return { data, error: data ? null : { message: 'No answer' } };
+  } });
 }
 export const upgradeItem = (id: number) => call<number>('upgrade_item', { p_inventory_id: id });
 export async function walkTo(spot: CitySpot) {
@@ -411,8 +408,10 @@ export interface AhFilters {
   scope?: AhScope;
 }
 let lastQuery: { search: string; slot: string; sort: string; page: number; filters?: AhFilters } = { search: '', slot: '', sort: 'new', page: 0 };
+let browseN = 0;
 export async function browse(q = lastQuery) {
   lastQuery = q;
+  const my = ++browseN;     // v0.39.8: answers can cross; only the newest question's is shown
   city.browsing = true;
   try {
     const { data, error } = await supabase.rpc('auction_browse', {
@@ -422,10 +421,11 @@ export async function browse(q = lastQuery) {
       p_page: q.page,
       p_filters: q.filters ?? {},
     });
+    if (my !== browseN) return;
     if (error) toast(errText(error), 'error');
     else city.listings = (data ?? []) as Listing[];
   } finally {
-    city.browsing = false;
+    if (my === browseN) city.browsing = false;
   }
 }
 
@@ -464,25 +464,22 @@ export interface MatListing {
   bonus?: Record<string, number>;
 }
 export interface MatQuery { search: string; kind: string; tier: number; sort: string; page: number }
-export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, ready: true });
+export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false });
 let lastMatQuery: MatQuery = { search: '', kind: '', tier: 0, sort: 'cheap', page: 0 };
+let browseMatsN = 0;
 export async function browseMats(q: MatQuery = lastMatQuery) {
   lastMatQuery = q;
+  const my = ++browseMatsN;
   matMarket.browsing = true;
   try {
     const { data, error } = await supabase.rpc('auction_browse_resources', {
       p_search: q.search || null, p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page,
     });
-    if (error) {
-      // An older server (before migration 0103) has no material market yet.
-      if (/auction_browse_resources|schema cache|does not exist/i.test(error.message)) matMarket.ready = false;
-      else toast(errText(error), 'error');
-    } else {
-      matMarket.ready = true;
-      matMarket.listings = (data ?? []) as MatListing[];
-    }
+    if (my !== browseMatsN) return;
+    if (error) toast(errText(error), 'error');
+    else matMarket.listings = (data ?? []) as MatListing[];
   } finally {
-    matMarket.browsing = false;
+    if (my === browseMatsN) matMarket.browsing = false;
   }
 }
 export async function loadMyMats() {
@@ -651,13 +648,6 @@ export function doGoal(target: string, need: number): string {
   }
 }
 
-/** The place (zone) a quest sends you to; null for a land bounty. Used for "you are here". */
-export function questWhere(q: Pick<Quest, 'kind' | 'target'>): string | null {
-  if (q.kind === 'land' || q.kind === 'do') return null;
-  const zid = q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id;
-  return game.zones.find((z) => z.id === zid)?.name ?? null;
-}
-
 /** v0.15.7: where to go, in words the map uses: the lair for a boss, and the land when it is not where you are. */
 export function questPlace(q: Pick<Quest, 'kind' | 'target'>): string | null {
   if (q.kind === 'do') return null;
@@ -686,13 +676,9 @@ export interface Fallen {
   monster_id: string; monster: string; monster_level: number; place: string | null; land: string | null;
   purse: number; at: string; avenged_by: string | null; avenged_at: string | null; open: boolean; mine: boolean;
 }
-export const fallen = $state({ list: [] as Fallen[], loaded: false, missing: false });
+export const fallen = $state({ list: [] as Fallen[], loaded: false });
 export async function loadFallen() {
-  const { data, error } = await supabase.rpc('fallen_board');
-  if (error) { fallen.missing = true; fallen.loaded = true; return; }
-  fallen.list = (data ?? []) as Fallen[];
-  fallen.missing = false;
-  fallen.loaded = true;
+  await loadInto<Fallen[] | null>('fallen_board', (d) => { fallen.list = d ?? []; fallen.loaded = true; });
 }
 
 export function questRewards(q: Quest, cls?: string): string {

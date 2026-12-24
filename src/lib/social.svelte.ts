@@ -3,7 +3,7 @@ import { errText } from './logtext.svelte';
 // Heroes here, guild invites and PvP (v0.7.2).
 import { supabase } from './supabase';
 import { onBeat, setHot } from './pulse';
-import { game, refresh, refreshParty, toast } from './game.svelte';
+import { game, refresh, refreshParty, toast, serverNow } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import { acceptLive, attackLive, pvpPollNow } from './pvp.svelte';
 
@@ -205,7 +205,7 @@ export async function challenge(h: HeroHere, stake: number) {
   return r;
 }
 /** v0.20.5: why I can't attack this hero here (null = I can). Mirrors pvp_attack_check on the server. */
-export function attackBlock(h: HeroHere, me: { id: string; level: number; side: string | null }, guildId: string | null, now = Date.now()): string | null {
+export function attackBlock(h: HeroHere, me: { id: string; level: number; side: string | null }, guildId: string | null, now = serverNow()): string | null {
   const p = social.data?.pvp;
   if (!p || p.area === 'none') return 'Nobody may fight here: this is a safe place';
   if (p.area === 'kingdom' && !h.wanted && !h.war) {
@@ -224,7 +224,7 @@ export async function attack(h: HeroHere) {
   return ok;
 }
 /** v0.26.9: why you cannot rob this hero's caravan right now (null = you can). Mirrors pvp_rob(). */
-export function robBlock(h: HeroHere, me: { id: string; level: number }, guildId: string | null, villageHere: boolean, now = Date.now()): string | null {
+export function robBlock(h: HeroHere, me: { id: string; level: number }, guildId: string | null, villageHere: boolean, now = serverNow()): string | null {
   const p = social.data?.pvp;
   if (!p || p.area === 'none') return 'Nobody may fight here: this is a safe place';
   if (!h.loaded) return `${h.name} carries no load worth robbing`;

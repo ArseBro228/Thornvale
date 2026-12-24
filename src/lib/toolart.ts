@@ -2,7 +2,6 @@
 // Here b is what the thing is made of (metal, leather, cloth), w its handle or poles and t the trim: buckles, bands, the fire of a camp. A nature colors the trim.
 import { along, axe, ball, band, box, disc, f, gem, l, links, pole, put, star, sweep, sym, through, wrap, type Picture, type Role, type Stroke } from './artkit';
 
-type At = [number, number];
 const pic = (tilt: number, ...shapes: Stroke[][]): (() => Picture) => () => ({ tilt, shapes: shapes.flat() });
 /** The left half and its mirror. */
 const both = (half: Stroke[]): Stroke[] => [...half, ...half.map((x) => ({ ...x, turn: `translate(400 0) scale(-1 1)${x.turn ? ` ${x.turn}` : ''}` }))];

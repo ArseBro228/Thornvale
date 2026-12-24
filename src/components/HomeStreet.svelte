@@ -1,5 +1,7 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   // v0.36.5: Home Street. Without a house: the cottage for sale and how a house grows. With one: the bed, the chest (items, materials), the rooms (v0.37.0), the guests (v0.37.3), the next size, the sale. Beside it: the houses of others.
+  import { store } from '../lib/store';
   import { onMount } from 'svelte';
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
@@ -40,9 +42,9 @@
   let side_ = $state<'own' | 'others'>('own');
   const guestRoom = $derived(home?.more.rooms.find((r) => r.kind === 'guests' && r.level > 0) ?? null);
   type View = 'chest' | 'rooms' | 'guests' | 'grow';
-  const seen = localStorage.getItem('tv-home-view') as View | null;
+  const seen = store.get('tv-home-view') as View | null;
   let view = $state<View>(seen && ['rooms', 'guests', 'grow'].includes(seen) ? seen : 'chest');
-  function show(v: string) { view = v as View; localStorage.setItem('tv-home-view', v); }
+  function show(v: string) { view = v as View; store.set('tv-home-view', v); }
 
   const goodsUsed = $derived(Object.values(home?.goods ?? {}).reduce((a, b) => a + b, 0));
   const chestFull = $derived(!!home && (home.items.length >= chest.items || goodsUsed >= chest.goods));
@@ -82,7 +84,7 @@
 
 <div class="homes stack">
 {#if !st}
-  <div class="panel"><p class="muted small">Petra looks for the right key…</p></div>
+  <div class="panel"><LoadLine of="homes_state" again={loadHomes}>Petra looks for the right key…</LoadLine></div>
 {:else}
   <Tabs label="Home Street" value={side_} onpick={(v) => (side_ = v as typeof side_)} tabs={[{ id: 'own', label: home ? __t('Your house') : __t('Buy a house') }, { id: 'others', label: __t('Other houses') }]} />
 {/if}

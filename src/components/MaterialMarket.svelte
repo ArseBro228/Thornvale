@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
@@ -70,8 +71,8 @@
   let sellId = $state<string | null>(null);
   let sellQty = $state(1);
   let sellPrice = $state(1);
-  let sellScope = $state<AhScope>((localStorage.getItem('tv-ah-scope') as AhScope) || 'global');
-  $effect(() => localStorage.setItem('tv-ah-scope', sellScope));
+  let sellScope = $state<AhScope>((store.get('tv-ah-scope') as AhScope) || 'global');
+  $effect(() => store.set('tv-ah-scope', sellScope));
   const auctionFee = (price: number) => listingFee(price, sellScope, sideOf(game.me?.character.side)?.fx);
   const picked = $derived(held.find((x) => x.id === sellId) ?? null);
   const total = $derived(Math.max(0, Math.floor(sellQty || 0)) * Math.max(0, Math.floor(sellPrice || 0)));
@@ -145,9 +146,7 @@
   {/if}
 {/snippet}
 
-{#if !matMarket.ready}
-  <div class="panel"><p class="muted empty">The material market opens with the next server update.</p></div>
-{:else if tab === 'buy'}
+{#if tab === 'buy'}
   <div class="panel stack">
     <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
       <input type="search" bind:value={search} placeholder="Search materials by name" style="flex:1;min-width:9rem" />

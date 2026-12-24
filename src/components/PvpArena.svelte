@@ -78,7 +78,6 @@
   const friends = $derived(left.filter((x) => !x.out && !x.company && x.i !== meI));
   const helpTarget = $derived(friends.find((x) => x.i === help) ?? null);
 
-  let skillsOpen = $state(true);
   let itemsOpen = $state(false);
   let confirmYield = $state(false);
   let logBox: HTMLOListElement | undefined = $state();
@@ -96,7 +95,6 @@
       help = null;
       confirmYield = false;
       itemsOpen = false;
-      skillsOpen = true;
     }
   });
 
@@ -310,7 +308,7 @@
       {#if active && actor}
         <div class="clock" class:mine={myTurn} class:low={secs <= 8}>
           <span class="who">{myTurn ? 'Your turn' : `${actor.name}'s turn`}</span>
-          <span class="track"><span class="fill" style:width="{Math.max(0, Math.min(100, (secs / f.turn_secs) * 100))}%"></span></span>
+          <span class="track"><span class="fill" style:transform="scaleX({Math.max(0, Math.min(1, secs / f.turn_secs))})"></span></span>
           <span class="secs">{secs}s</span>
         </div>
       {:else if outcome}
@@ -487,7 +485,7 @@
   .clock .who { font-weight: 600; }
   .clock.mine .who { color: var(--accent); }
   .clock .track { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
-  .clock .fill { display: block; height: 100%; background: #5b9bd5; transition: width 0.25s linear; }
+  .clock .fill { display: block; height: 100%; background: #5b9bd5; transform-origin: left; transition: transform 0.25s linear; will-change: transform; } /* see TurnClock */
   .clock.mine .fill { background: var(--accent); }
   .clock.low .fill { background: var(--bad); }
   .ready { margin: 0; }

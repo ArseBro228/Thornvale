@@ -18,8 +18,8 @@ function files(dir) {
 }
 const ROOT = new URL('../../', import.meta.url).pathname;
 const tables = new Set();
-// v0.39.1: content<KinSpoil>('kin_spoils') and allRows('zones') read a table too.
-for (const f of files(join(ROOT, 'src'))) for (const m of readFileSync(f, 'utf8').matchAll(/(?:\.from|\b(?:content|allRows|all|fetchRows)(?:<[^>()]*>)?)\('([a-z_]+)'/g)) tables.add(m[1]);
+// v0.39.1: content<KinSpoil>('kin_spoils') and fetchRows('zones') read a table too, v0.39.8: get<Hide>('hides', ...) in loadContent().
+for (const f of files(join(ROOT, 'src'))) for (const m of readFileSync(f, 'utf8').matchAll(/(?:\.from|\b(?:content|allRows|all|fetchRows|get)(?:<[^>()]*>)?)\('([a-z_]+)'/g)) tables.add(m[1]);
 
 test('tables the client reads are granted to players', async () => {
   for (const t of ['combat_tune', 'kin_spoils', 'sea_waters', 'zones']) assert.ok(tables.has(t), t);

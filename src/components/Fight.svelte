@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import NextStep from './NextStep.svelte';
   import { stepAfterFight } from '../lib/nextstep.svelte';
   import Info from './Info.svelte';
@@ -82,8 +83,8 @@
   const mReach = $derived(battle.m_reach ?? 1);
   const skillReach = (kind: string) => !ranged || kind === 'support' || (kind === 'magic' ? dist <= (newRange ? 6 : 5) : dist <= myReach);
   // v0.10.6: the skills list stays open between turns (and between fights) until you close it.
-  let skillsOpen = $state(typeof localStorage !== 'undefined' && localStorage.getItem('tv-skills-open') === '1');
-  $effect(() => { try { localStorage.setItem('tv-skills-open', skillsOpen ? '1' : '0'); } catch { /* private mode */ } });
+  let skillsOpen = $state(store.get('tv-skills-open') === '1');
+  $effect(() => { store.set('tv-skills-open', skillsOpen ? '1' : '0'); });
   // v0.7.0: the Items panel (everything you carry, by category).
   let itemsOpen = $state(false);
   const kit = $derived((battle.hero.kit as unknown as KitItem[] | undefined) ?? null);
@@ -156,16 +157,15 @@
     return list.reduce((a, x) => a + x.n, 0) > 1 ? list : [];
   });
   const justWon = $derived(active && battle.ambush && game.lastBattle && game.lastBattle.id !== battle.id && game.lastBattle.status === 'won'
-    && Date.now() - new Date(battle.started_at).getTime() < 120_000 ? game.lastBattle : null);
-  const turnLeft = $derived(pf ? Math.max(0, Math.ceil((new Date(pf.turn_ends_at).getTime() - now) / 1000)) : 0);
+    && serverNow() - new Date(battle.started_at).getTime() < 120_000 ? game.lastBattle : null);
   const monHp = $derived(pf && active ? pf.monster_hp : battle.monster_hp);
   const monMax = $derived(pf && active ? pf.monster_max_hp : battle.monster_max_hp);
   const lines = $derived(pf && active ? pf.log : battle.log);
   // v0.8.7: after the fight your bar shows the same live HP as the top bar (wounds keep closing).
-  let tick = $state(Date.now());
+  let tick = $state(serverNow());
   $effect(() => {
     if (active) return;
-    const t = setInterval(() => (tick = Date.now()), 1000);
+    const t = setInterval(() => (tick = serverNow()), 1000);
     return () => clearInterval(t);
   });
   const youHp = $derived(!active && game.me?.battle?.id === battle.id ? heroHp(tick) : { hp: battle.hero_hp, max: battle.hero_max_hp });

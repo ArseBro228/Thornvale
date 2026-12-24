@@ -55,5 +55,4 @@ export const STORY: Record<string, StoryMeta> = trObj({
   story_auction: { chapter: 5, main: false, learn: 'Auction house', icon: '⚖', tip: 'Orsolya keeps the auction house in Hearthmoor.' },
 });
 
-export const isStory = (id: string) => id.startsWith('story_') && id in STORY;
 export const chapterName = (n: number) => CHAPTERS.find((c) => c.n === n)?.name ?? '';

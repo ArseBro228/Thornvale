@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
+  import { loadInto } from '../lib/loading.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { errText } from '../lib/logtext.svelte';
   import { __t } from '../lib/i18n/index.svelte';
@@ -37,12 +39,11 @@
   let newKind = $state('uruz');
 
   async function load() {
-    const [a, b] = await Promise.all([
+    const [a] = await Promise.all([
       kinds.length ? Promise.resolve({ data: kinds }) : supabase.from('rune_kinds').select('*').order('sort'),
-      supabase.rpc('rune_state'),
+      loadInto<State>('rune_state', (d) => { st = d; }),
     ]);
     if (a.data) kinds = a.data as RuneKind[];
-    st = b.data as State;
   }
   $effect(() => { void load(); });
 
@@ -251,7 +252,7 @@
     </Fold>
   {/if}
 {:else}
-  <p class="small muted">The rune carver fetches the chisels…</p>
+  <LoadLine of="rune_state" again={load}>The rune carver fetches the chisels…</LoadLine>
 {/if}
 
 <style>

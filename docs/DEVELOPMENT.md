@@ -614,6 +614,20 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through every file of the release, asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
 - After `git push origin main:release` do not open the players' site before a minute has passed.
 
+## When the server or a file does not answer (v0.39.8)
+- **Logins**: `kept()` (`lib/supabase.ts`) is the account stored on the device, also while it cannot be renewed. Over a kept login the start page never shows;
+  the game says "The road is blocked" and tries again by itself (`initAuth` in `lib/game.svelte.ts`). Log-out and a change of account reload the page.
+- **Reading a screen's data**: `loadInto('rpc_name', apply)` from `lib/loading.svelte.ts`. It keeps what the screen shows when the call fails, and `<LoadLine />` says so
+  with a Try again. `noFunction(error)` (`lib/textcodes.ts`) is the only test for "this server does not know the function yet".
+- **Windows and screens in files of their own**: `lazy(() => import('./components/X.svelte'), { name: 'X', window: true })` from `lib/lazy.ts`. It shows the loading,
+  a retry, and "a new version is out" when the file belongs to an older release. Wrap windows in `<Safe what="..." window onclose={...}>`.
+- **The device's storage**: only through `lib/store.ts`; with storage blocked it lasts as long as the page.
+- **Server times**: compare them with `serverNow()`, never with `Date.now()` (`tests/unit/linetrouble.test.ts` looks for it).
+- **Error reports**: `report(kind, error, place)` (`lib/report.ts`) sends a crash to `report_error` (migration 0306): cut short, without e-mail addresses, tokens
+  or typed text, once per trouble and five per page. Admin panel, Errors. 30 days are kept (`error_sweep`, called hourly by `trade_tick`).
+- **Pages that are too old**: `insert into net_tune` / `update net_tune` key `min_client` with major*1000000 + minor*1000 + patch (0.39.8 = 39008); older pages
+  ask to be reloaded. 0 is off. Pages before v0.39.8 do not know it.
+
 ## Tables that the client reads (v0.39.1)
 
 - A new table on the hosted projects is closed to players until a migration says `grant select on public.x to anon, authenticated;`. A policy alone is not enough. `scripts/test-db.mjs` takes the image's own default grants away, so `tests/db/client_tables.test.mjs` notices a forgotten grant (every table named in `.from()`, `content()`, `allRows()`, `all()`).

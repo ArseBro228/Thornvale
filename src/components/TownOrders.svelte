@@ -3,6 +3,7 @@
    * v0.37.1: what the craftsman of this city workshop asks for today. Orders are the hero's own and ask only for what they can make.
    * "Make it" opens the pattern below with the temper, the rarity and the number that were asked for.
    */
+  import { store } from '../lib/store';
   import Info from './Info.svelte';
   import OrderCard from './OrderCard.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -30,8 +31,8 @@
 
   // v0.39.3: a phone begins with them folded (the bench is what you came for), and remembers its own choice.
   const KEEP = screen.phone ? 'tv-town-orders-phone' : 'tv-town-orders';
-  let open = $state(screen.phone ? localStorage.getItem(KEEP) === 'open' : localStorage.getItem(KEEP) !== 'closed');
-  $effect(() => localStorage.setItem(KEEP, open ? 'open' : 'closed'));
+  let open = $state(screen.phone ? store.get(KEEP) === 'open' : store.get(KEEP) !== 'closed');
+  $effect(() => store.set(KEEP, open ? 'open' : 'closed'));
 
   async function hand(o: TownOrder) {
     const say = toldFirst(o);

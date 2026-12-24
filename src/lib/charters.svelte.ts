@@ -1,8 +1,8 @@
 // v0.25.3: Specialist Charters: one per gathering or crafting profession, unlocked at the Royal Court,
 // perks raised at that profession's Master.
 import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { act, toast } from './game.svelte';
-import { errText } from './logtext.svelte';
 
 export type CharterBranch = 'mastery' | 'guild' | 'workshop' | 'capstone';
 export interface CharterCost {
@@ -77,12 +77,7 @@ export const MAT_LABEL: Record<string, string> = {
 };
 
 export async function loadCharters() {
-  const { data, error } = await supabase.rpc('charter_state');
-  if (error) {
-    toast(errText(error), 'error');
-    return;
-  }
-  charters.state = data as CharterState;
+  await loadInto<CharterState>('charter_state', (d) => { charters.state = d; });
 }
 async function run(fn: string, args: Record<string, unknown>, done?: string) {
   const s = await act<CharterState>(fn, args, true);

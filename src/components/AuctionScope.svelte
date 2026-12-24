@@ -9,7 +9,7 @@
 
   $effect(() => {
     void loadSides();
-    if (!guild.mine && !guild.missing) void loadGuild();
+    if (!guild.mine) void loadGuild();
   });
   const c = $derived(game.me!.character);
   const side = $derived(sideOf(c.side));

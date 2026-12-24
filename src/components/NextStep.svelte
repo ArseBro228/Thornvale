@@ -2,7 +2,8 @@
   // v0.34.2: "what now?" for a new hero. One card with the next thing to do in the story and one button that does it or
   // leads the way there (lib/nextstep.svelte.ts). It took the place of the First steps list, which only described the way.
   // `strip`: one line for the other tabs. `after`: inside the result of a fight.
-  import { game, heroHp } from '../lib/game.svelte';
+  import { store } from '../lib/store';
+  import { game, heroHp, serverNow } from '../lib/game.svelte';
   import { atTarget, goTo, leaveTrail, loadMet, nextStep, placeName, secondsTo, stepAfterFight, trail, unspent } from '../lib/nextstep.svelte';
   import { fmtDur } from '../lib/i18n/index.svelte';
 
@@ -19,17 +20,17 @@
   const stuck = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
 
   // A hurt hero is told to rest first: most early defeats were a second fight begun half dead.
-  let now = $state(Date.now());
-  $effect(() => { const t = setInterval(() => (now = Date.now()), 1000); return () => clearInterval(t); });
+  let now = $state(serverNow());
+  $effect(() => { const t = setInterval(() => (now = serverNow()), 1000); return () => clearInterval(t); });
   const hp = $derived(heroHp(now));
   const hurt = $derived(!!s?.act?.fight && there && !game.me?.battle && hp.hp < hp.max * 0.6);
 
   const points = $derived(unspent());
 
-  let folded = $state(localStorage.getItem('tv-next-fold') === '1');
+  let folded = $state(store.get('tv-next-fold') === '1');
   function fold(v: boolean) {
     folded = v;
-    localStorage.setItem('tv-next-fold', v ? '1' : '0');
+    store.set('tv-next-fold', v ? '1' : '0');
   }
 </script>
 

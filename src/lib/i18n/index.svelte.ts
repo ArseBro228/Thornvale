@@ -9,6 +9,7 @@
 //   code     fight log lines / errors by code, with the English template they were made from; turned into ui
 //            entries keyed by the template (textcodes.ts translates a template like any other text)
 // The chosen language's dictionary is kept on the device (IndexedDB) and asked for again at every start.
+import { store } from '../store';
 import { supabase, setResponseHook } from '../supabase';
 import { forget, keepAnywhere, keptAnywhere } from '../localstore';
 import catalog from '../textcodes.json';
@@ -27,20 +28,11 @@ const LS_LANG = 'tv-lang';
 const LS_LANGS = 'tv-langs';
 const dictKey = (l: string) => `tv-dict-${l}`;
 
-function readJson<T>(key: string): T | null {
-  try {
-    const s = localStorage.getItem(key);
-    return s ? (JSON.parse(s) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
 /** Languages a player can pick (English first). Admins also get hidden ones, to preview them. */
-export const LANGS = $state<LangInfo[]>([ENGLISH, ...(readJson<LangInfo[]>(LS_LANGS) ?? []).filter((l) => l.code !== 'en')]);
+export const LANGS = $state<LangInfo[]>([ENGLISH, ...store.json<LangInfo[]>(LS_LANGS, []).filter((l) => l.code !== 'en')]);
 
 export const i18n = $state<{ lang: Lang; rev: number; loading: boolean }>({
-  lang: (typeof localStorage !== 'undefined' && localStorage.getItem(LS_LANG)) || 'en',
+  lang: store.get(LS_LANG) || 'en',
   rev: 0,
   loading: false,
 });
@@ -94,7 +86,7 @@ async function refreshLangs() {
   if (error || !Array.isArray(data)) return;
   const list = (data as LangInfo[]).filter((l) => l.code !== 'en');
   LANGS.splice(0, LANGS.length, ENGLISH, ...list);
-  try { localStorage.setItem(LS_LANGS, JSON.stringify(list)); } catch { /* full storage */ }
+  store.setJson(LS_LANGS, list);
 }
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -130,9 +122,9 @@ export async function initLang(): Promise<void> {
 
 export function setLang(l: Lang) {
   i18n.lang = l;
-  localStorage.setItem(LS_LANG, l);
+  store.set(LS_LANG, l);
   // Admins editing a language want to see their newest words: drop the kept copy.
-  localStorage.removeItem(dictKey(l));
+  store.del(dictKey(l));
   // Some text is read once when a screen is built, so a reload puts every label in the new language.
   void Promise.race([forget('data', dictKey(l)), pause(1000)]).then(() => location.reload());
 }
@@ -173,6 +165,11 @@ export function __tH(key: string, args?: unknown[]): string {
 
 /** Locale for dates and numbers: the chosen language's (English keeps the browser's own). */
 export const dateLocale = (): string | undefined => (i18n.lang === 'en' ? undefined : localeOf(i18n.lang));
+// v0.39.8: a number written without a locale (hundreds of places) follows the game's language too, not only the dates.
+const numberText = Number.prototype.toLocaleString;
+Number.prototype.toLocaleString = function (this: number, locale?: Intl.LocalesArgument, opts?: Intl.NumberFormatOptions) {
+  return numberText.call(this, locale ?? dateLocale(), opts);
+};
 /**
  * v0.22.20: a language's code as browsers know it. The game's Ukrainian is stored as "ua", which is no
  * language tag (Ukrainian is "uk"): a browser set to another language then counted and dated the English way.

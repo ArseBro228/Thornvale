@@ -4,6 +4,7 @@
   // "How to play" guide. Numbers here mirror the server rules in
   // supabase/migrations (char_stats, battle_act, attack_boss):
   // keep them in sync when balance changes.
+  import { store } from '../lib/store';
   import { AUTO_COMBAT_KILLS } from '../lib/types';
   let { onclose }: { onclose: () => void } = $props();
 
@@ -19,11 +20,11 @@
     { id: 'guilds', label: 'Гильдии', icon: '⚑' },
   ] as const;
   type Tab = (typeof TABS)[number]['id'];
-  let tab = $state<Tab>((localStorage.getItem('tv-guide-tab') as Tab) || 'basics');
+  let tab = $state<Tab>((store.get('tv-guide-tab') as Tab) || 'basics');
   let modal: HTMLDivElement | undefined = $state();
   function pick(id: Tab) {
     tab = id;
-    localStorage.setItem('tv-guide-tab', id);
+    store.set('tv-guide-tab', id);
     modal?.scrollTo({ top: 0 });
   }
 </script>

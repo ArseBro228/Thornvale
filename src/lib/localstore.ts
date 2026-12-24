@@ -1,6 +1,7 @@
 // v0.22.4: things kept on the player's own device between visits (IndexedDB), so they are made or downloaded once:
 // the baked pictures of the world map (store `pics`) and the world's unchanging data (store `data`).
 // Every call is safe where the browser has no storage (private windows, old browsers): it just finds nothing.
+import { store as ls } from './store.ts';
 
 const DB = 'thornvale', VERSION = 1;
 export type Store = 'pics' | 'data';
@@ -71,20 +72,17 @@ export function forget(store: Store, key: string): Promise<unknown> {
  * moves over, and is only deleted there once it is safe here.
  */
 export async function keptAnywhere<T>(store: Store, key: string): Promise<T | null> {
-  let old: T | null = null;
-  try { old = JSON.parse(localStorage.getItem(key) ?? 'null') as T | null; } catch { /* no storage, or half a text */ }
+  const old = ls.json<T | null>(key, null);
   if (!old) return kept<T>(store, key);
-  if (await keep(store, key, old)) localStorage.removeItem(key);
+  if (await keep(store, key, old)) ls.del(key);
   return old;
 }
 
 /** Keeps `value` under `key`, in localStorage where the browser has no IndexedDB. When it fits nowhere, the older copy stays. */
 export async function keepAnywhere<T>(store: Store, key: string, value: T): Promise<void> {
   const safe = await keep(store, key, value);
-  try {
-    if (safe) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
-  } catch { /* full, or no storage: the value is still used now */ }
+  if (safe) ls.del(key);
+  else ls.setJson(key, value);
 }
 
 /** Throws away what has not been used for `days` (pictures of an older world, another language's words). */

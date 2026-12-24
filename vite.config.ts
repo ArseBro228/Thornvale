@@ -26,13 +26,13 @@ function serviceWorker(): Plugin {
     generateBundle(_opts, bundle) {
       // Admin screens (admins only), the old Russian guide and painted pictures (.webp, v0.28.1) are fetched when
       // opened, not ahead for everyone.
-      const files = Object.keys(bundle)
-        .filter((f) => f.startsWith('assets/') && !/^assets\/(Admin|GuideRu|watch)/.test(f) && !f.endsWith('.webp'))
-        .sort()
-        .map((f) => `/${f}`);
+      const all = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !f.endsWith('.map')).sort();
+      const ahead = all.filter((f) => !/^assets\/(Admin|GuideRu|watch)/.test(f) && !f.endsWith('.webp'));
+      const list = (fs: string[]) => JSON.stringify(fs.map((f) => `/${f}`));
       const source = readFileSync(new URL('./pwa/sw.js', import.meta.url), 'utf8')
         .replace("'__VERSION__'", JSON.stringify(version))
-        .replace('__FILES__', JSON.stringify(files));
+        .replace('__FILES__', list(ahead))
+        .replace('__LATER__', list(all.filter((f) => !ahead.includes(f))));   // v0.39.8: not fetched ahead, but kept once loaded
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });
     },
   };

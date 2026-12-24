@@ -1,6 +1,8 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   // v0.36.5: Craftsmen's Row: six building plots. A finished workshop is the same bench as the city's, without a fee and with the bonuses of its grade.
   // v0.37.3: it can be open to others for a part of the city's fee, and the hero can work in theirs.
+  import { store } from '../lib/store';
   import { onMount } from 'svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
@@ -23,9 +25,9 @@
   let now = $state(serverNow());
   $effect(() => { const t = setInterval(() => (now = serverNow()), 1000); return () => clearInterval(t); });
 
-  const saved = localStorage.getItem('tv-own-shop') as Station | null;
+  const saved = store.get('tv-own-shop') as Station | null;
   let picked = $state<Station | null>(saved && SHOP_ORDER.includes(saved) ? saved : null);
-  function pick(s: Station) { picked = s; localStorage.setItem('tv-own-shop', s); }
+  function pick(s: Station) { picked = s; store.set('tv-own-shop', s); }
   const shopOf = (s: Station) => st?.shops.find((x) => x.station === s) ?? null;
   /** The one you last looked at, else one that stands, else the first. */
   const cur = $derived<Station>(picked ?? st?.shops.find((x) => x.grade > 0)?.station ?? st?.shops[0]?.station ?? SHOP_ORDER[0]);
@@ -79,7 +81,7 @@
 
 <div class="row-of stack">
 {#if !st}
-  <div class="panel"><p class="muted small">Jory looks for the drawings…</p></div>
+  <div class="panel"><LoadLine of="homes_state" again={loadHomes}>Jory looks for the drawings…</LoadLine></div>
 {:else if host}
   <div class="panel stack">
     <h3>{__t('The workshops of {0}', [host.name])}</h3>

@@ -4,7 +4,7 @@
   import { U, __t, trData } from '../lib/i18n/index.svelte';
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
   // and on the Adventure tab for the land you stand in.
-  import { game, liveHp, travel } from '../lib/game.svelte';
+  import { game, liveHp, travel, serverNow } from '../lib/game.svelte';
   import { guild } from '../lib/guild.svelte';
   import {
     build,
@@ -100,12 +100,11 @@
 
   const left = (iso: string | null) => {
     if (!iso) return '';
-    const ms = new Date(iso).getTime() - Date.now();
+    const ms = new Date(iso).getTime() - serverNow();
     const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
     return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
   };
   async function soldiers(s: Settlement, n: number) {
-    const t = typeOf(s.type)!;
     const k = Math.max(0, Math.min(maxSoldiers(s), n));
     if (k === s.soldiers) return;
     const extra = k - s.soldiers;
@@ -120,7 +119,7 @@
   }
 </script>
 
-{#if d && !settle.missing && land.open && (list.length || (!compact && holds))}
+{#if d && land.open && (list.length || (!compact && holds))}
   <div class="settle" class:compact>
     {#if only == null}
     <div class="spread">

@@ -50,7 +50,6 @@ export const ships = {
 export const chart = $state<{ ship: number | null; pick: number | null; dock: string | null; /** counts up when the map should go to the ship */ show: number }>({ ship: null, pick: null, dock: null, show: 0 });
 
 const natures = $derived.by(() => new Map((cat?.natures ?? []).map((n) => [n.id, n])));
-export const naturesById = () => natures;
 
 let going: Promise<void> | null = null;
 export function loadShips(): Promise<void> {

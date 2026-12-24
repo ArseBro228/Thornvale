@@ -6,8 +6,9 @@
   import { game, onIsle } from '../lib/game.svelte';
   import { sides, loadSides, openSides, chooseSide, changeSide, sideChangeCost, sideName, type Side } from '../lib/sides.svelte';
   import { kingdom, loadKingdom } from '../lib/kingdom.svelte';
-  import { races, loadRaces, raceName } from '../lib/races.svelte';
+  import { loadRaces, raceName } from '../lib/races.svelte';
   import { trData, __t } from '../lib/i18n/index.svelte';
+  import SaveCard from './SaveCard.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
   let { mode = 'first', onclose }: { mode?: 'first' | 'change'; onclose?: () => void } = $props();
@@ -51,6 +52,7 @@
     {:else}
       <p class="small">You belong to <strong>{sideName(me?.side)}</strong>. {#if free}Your kingdom has fallen, so this change is <strong>free</strong>. It works only in a city,{:else}Changing sides costs <strong>{cost.toLocaleString()} gold</strong> (500 per level), works only in a city,{/if} and you must then wait 7 days before changing again. You leave a kingdom guild of another side.</p>
     {/if}
+    {#if mode === 'first' && onIsle()}<SaveCard sail />{/if}
     {#if !sides.loaded}
       <p class="muted">Loading…</p>
     {:else}

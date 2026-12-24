@@ -4,7 +4,7 @@
   import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
-  import { game } from '../lib/game.svelte';
+  import { serverNow, game } from '../lib/game.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { acceptTrade, answerTrade, cancelTrade, setGoods, setOffer, trade, type TradeGood } from '../lib/trade.svelte';
@@ -84,9 +84,9 @@
     const w = setTimeout(() => (resting = false), ms);
     return () => clearTimeout(w);
   });
-  let now = $state(Date.now());
+  let now = $state(serverNow());
   $effect(() => {
-    const i = setInterval(() => (now = Date.now()), 1000);
+    const i = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(i);
   });
   // v0.18.0: will my bag hold what I get? (the server checks both bags when the second side accepts)

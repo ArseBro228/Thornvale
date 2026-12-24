@@ -26,14 +26,6 @@ export interface SpotItem {
   type: 'hunt' | 'lair' | 'gather' | 'city' | 'village' | 'dungeon' | string;
   parent?: string | null;
 }
-/** A saved spot: offset from the land's point, in map steps. */
-export interface SavedSpot {
-  key: string;
-  region: string;
-  dx: number;
-  dy: number;
-  locked?: boolean;
-}
 
 /** The middle of a polygon by its area (the average of its corners leans towards where corners crowd). */
 export function centroid(poly: Pt[]): Pt {

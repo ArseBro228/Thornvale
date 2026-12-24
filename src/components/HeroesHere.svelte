@@ -25,11 +25,11 @@
 
   let picked = $state<string | null>(null);
   let stake = $state(0);
-  let now = $state(Date.now());
+  let now = $state(serverNow());
 
   $effect(() => watchNearby());
   $effect(() => {
-    const t = setInterval(() => (now = Date.now()), 1000);
+    const t = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(t);
   });
 

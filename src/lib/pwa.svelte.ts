@@ -1,6 +1,7 @@
 // v0.25.9: Thornvale as an installed app (a Progressive Web App): the install button, whether the game runs as an
 // app, the phone's Back button, and the service worker that keeps the game's files on the device (pwa/sw.js).
 // Loaded first thing by main.ts, because the browser offers the install only once, early, and never again.
+import { store } from './store';
 
 interface InstallEvent extends Event {
   prompt(): Promise<void>;
@@ -68,32 +69,26 @@ export const installable = () => !app.standalone && !app.installed && (app.canIn
 
 const HINT_KEY = 'tv-install-hint';
 /** The one-time "install the app" hint was closed (or used) on this device. */
-export const hintDismissed = () => {
-  try {
-    return localStorage.getItem(HINT_KEY) === '1';
-  } catch {
-    return true;
-  }
-};
-export function dismissHint() {
-  try {
-    localStorage.setItem(HINT_KEY, '1');
-  } catch {
-    // no storage: it shows again next visit, which is fine
-  }
-}
+export const hintDismissed = () => store.get(HINT_KEY) === '1';
+export const dismissHint = () => store.set(HINT_KEY, '1');
 
 // ---- The service worker ----
 
-/** Starts the service worker (built releases only: in development the files change all the time). */
+let workerStarted = false;
+/**
+ * Starts the service worker (built releases only: in development the files change all the time).
+ * v0.39.8: it downloads the whole game, so it waits until the hero is on the screen (App.svelte) and the browser has
+ * nothing better to do; it used to take the line away from the very start. On the log-in page it comes after 20 s.
+ */
 export function startServiceWorker() {
-  if (!nav || !('serviceWorker' in nav) || !import.meta.env.PROD) return;
+  if (workerStarted || !nav || !('serviceWorker' in nav) || !import.meta.env.PROD) return;
+  workerStarted = true;
   const go = () =>
     void nav.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => {
       // no worker (private window, old browser): the game works as a plain web page
     });
-  if (document.readyState === 'complete') go();
-  else window.addEventListener('load', go, { once: true });
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 10_000 });
+  else setTimeout(go, 2000);
 }
 
 /**

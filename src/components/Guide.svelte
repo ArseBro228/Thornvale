@@ -5,6 +5,7 @@
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
   // v0.18.2: a sidebar of categories with the sections of the open one, cards for sections, and a
   // Classes category built from the live class data.
+  import { store } from '../lib/store';
   import HeartTable from './HeartTable.svelte';
   import LeavesTable from './LeavesTable.svelte';
   import TemperTable from './TemperTable.svelte';
@@ -61,7 +62,7 @@
   });
   const tabInfo = (id: string) => TABS.find((t) => t.id === id) ?? TABS[0];
   // Older saves used 'basics' for the first category.
-  const saved0 = localStorage.getItem('tv-guide-tab');
+  const saved0 = store.get('tv-guide-tab');
   const saved = (saved0 === 'basics' ? 'start' : saved0) as Tab | null;
   const asked = (game.guideAsk?.tab === 'basics' ? 'start' : game.guideAsk?.tab) as Tab | undefined;
   // v0.34.8: grand enchantments and rune words.
@@ -75,7 +76,7 @@
   function pick(id: Tab) {
     tab = id;
     gq = '';
-    localStorage.setItem('tv-guide-tab', id);
+    store.set('tv-guide-tab', id);
     pane?.scrollTo({ top: 0 });
   }
 

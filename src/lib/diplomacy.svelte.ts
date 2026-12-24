@@ -1,7 +1,7 @@
 // v0.32.8: diplomacy between guilds (alliances, pacts, Standing). Stage 1 of the war and diplomacy design.
 import { __t } from './i18n/index.svelte';
-import { supabase } from './supabase';
-import { act, toast } from './game.svelte';
+import { loadInto } from './loading.svelte';
+import { act, toast, serverNow } from './game.svelte';
 
 export type Relation = 'self' | 'allied' | 'pact' | 'neutral' | 'war' | 'truce';
 
@@ -59,16 +59,10 @@ export interface DiploState {
   guilds?: DiploGuild[];
 }
 
-export const diplo = $state({ data: null as DiploState | null, missing: false });
+export const diplo = $state({ data: null as DiploState | null, });
 
 export async function loadDiplo() {
-  const { data, error } = await supabase.rpc('diplo_state');
-  if (error) {
-    diplo.missing = true;
-    return;
-  }
-  diplo.missing = false;
-  diplo.data = (data ?? null) as DiploState | null;
+  await loadInto<DiploState | null>('diplo_state', (d) => { diplo.data = d ?? null; });
 }
 
 async function run(fn: string, args: Record<string, unknown>, done?: string) {
@@ -87,7 +81,7 @@ export const renameAlliance = (name: string, color: string) => run('alliance_ren
 
 /** "3 d 4 h", "5 h 10 min" or "12 min" until the time given. */
 export function left(iso: string): string {
-  const s = Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
+  const s = Math.max(0, Math.floor((new Date(iso).getTime() - serverNow()) / 1000));
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   if (d) return `${d} d ${h} h`;
   if (h) return __t('{0} h {1} min', [h, m]);

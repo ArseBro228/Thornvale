@@ -7,7 +7,7 @@
   import { supabase } from '../lib/supabase';
   import { adminCall, game, toast } from '../lib/game.svelte';
   import { errText } from '../lib/logtext.svelte';
-  import { LANGS, i18n, pluralCategories, announcementTemplate, setLang, type LangInfo } from '../lib/i18n/index.svelte';
+  import { i18n, pluralCategories, announcementTemplate, setLang, type LangInfo } from '../lib/i18n/index.svelte';
 
   type Section = 'ui' | 'code' | 'content';
   type Status = 'missing' | 'outdated' | 'done' | 'unused';

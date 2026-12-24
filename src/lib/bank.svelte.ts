@@ -1,5 +1,5 @@
 // v0.37.5: the bank: an account, a vault that opens in every city, deposits and loans. Everything comes in one answer, bank_state().
-import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { act, serverNow } from './game.svelte';
 import { dateLocale } from './i18n/index.svelte';
 import type { InventoryEntry } from './types';
@@ -24,8 +24,7 @@ export const bank = {
   get state(): BankState | null { return raw; },
 };
 export async function loadBank() {
-  const { data, error } = await supabase.rpc('bank_state');
-  raw = error ? null : ((data ?? null) as BankState | null);
+  await loadInto<BankState | null>('bank_state', (d) => { raw = d ?? null; });
 }
 /** An act at the counter, then a fresh look at the books. */
 async function run<T>(fn: string, args?: Record<string, unknown>): Promise<T | null> {

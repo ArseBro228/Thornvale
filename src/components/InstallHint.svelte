@@ -2,6 +2,7 @@
   // v0.25.9: a one-time offer to install the game as an app. It comes once the player has been around for a while
   // (10 minutes after their first visit on this device), never in the first steps, and never again once closed.
   // Settings > App can still install it any time.
+  import { store } from '../lib/store';
   import { onMount } from 'svelte';
   import { app, dismissHint, hintDismissed, installApp, installable } from '../lib/pwa.svelte';
 
@@ -12,13 +13,8 @@
   let closed = $state(hintDismissed());
 
   onMount(() => {
-    let first = Date.now();
-    try {
-      first = Number(localStorage.getItem(FIRST)) || 0;
-      if (!first) localStorage.setItem(FIRST, String((first = Date.now())));
-    } catch {
-      return;
-    }
+    let first = Number(store.get(FIRST)) || 0;
+    if (!first) store.set(FIRST, String((first = Date.now())));
     const wait = first + 10 * 60_000 - Date.now();
     if (wait <= 0) { ripe = true; return; }
     const t = setTimeout(() => (ripe = true), wait);

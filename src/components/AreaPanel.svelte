@@ -16,7 +16,7 @@
   import { beatOpen } from '../lib/beat';
   import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
-    autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, PARTY_MAX, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, turnLimit, xpGap, type GatherRun,
+    autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, PARTY_MAX, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, xpGap, type GatherRun,
     tierName, type Battle, type Monster, type Zone,
   } from '../lib/types';
   import { lampOf, sky, wardLeft, weatherIn } from '../lib/clime.svelte';
@@ -309,7 +309,7 @@
           {#if here && c.action === 'gather'}
             {@const secs = Math.max(1, (endsAt - startedAt) / 1000)}
             <div class="spread"><span class="small">{c.gather_auto ? 'Auto-gathering' : 'Gathering'}{c.gather_left ? `, ${c.gather_left} more after this` : ''}…</span><span>{fmtDur(left)}</span></div>
-            <div class="gbar"><i style:width="{Math.min(100, Math.max(0, 100 - (left / secs) * 100))}%"></i></div>
+            <div class="gbar"><i style:transform="scaleX({Math.min(1, Math.max(0, 1 - left / secs))})"></i></div>
             {#if run && run.tries > 0}<p class="small muted">So far: {runHaul(run) || 'nothing yet'} · {run.hits} of {run.tries} tries found something{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>{/if}
             <ProfProgress prof={GATHER_PROF[kind]} gained={run?.xp ?? 0} />
             <div class="row"><button disabled={game.busy} onclick={gatherStop}>Stop</button></div>
@@ -539,7 +539,7 @@
   .ht strong { color: color-mix(in srgb, var(--c) 45%, #fff); }
   .ht i { flex: none; width: 0.7em; height: 0.7em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 0 0.5em 0.1em color-mix(in srgb, var(--c) 65%, transparent); }
   .gbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-  .gbar i { display: block; height: 100%; background: var(--accent); transition: width 1s linear; }
+  .gbar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 1s linear; will-change: transform; } /* see TurnClock */
   .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.4rem 0.5rem; flex-wrap: wrap; }
   .who { display: flex; align-items: center; gap: 0.55rem; flex: 1 1 8.5rem; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
   .who:hover .mn { color: var(--accent); }

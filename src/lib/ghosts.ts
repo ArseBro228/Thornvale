@@ -7,8 +7,8 @@ type Cm = ClassMech | null | undefined;
 type Fx = Skill['fx'];
 
 const OUT = 0.2, AIR = 0.002, SCAR = 0.12, SCARS = 3, COIN = 0.05, TOLL = 0.4, MEND = 0.04, COINS = 4, RELIGHT = 4, KILL = 0.35, BREATH = 0.4, TEAR = [0.4, 1.6];
-/** Breath for an attack and for a skill that lands from outside; how often in a fight it lifts the body. */
-export const BREATH_HIT = 15, BREATH_SKILL = 25, RISES = 3;
+/** How often in a fight the breath lifts the body. */
+export const RISES = 3;
 const x = (cm: Cm, k: string) => Number(cm?.x?.[k] ?? 0);
 const pct = (n: number) => Math.round(Math.round(n * 1e6) / 1e4);
 const val = (fx: Fx, k: string) => Number((fx as Record<string, unknown> | null | undefined)?.[k] ?? 0);

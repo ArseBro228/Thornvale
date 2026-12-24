@@ -1,5 +1,6 @@
 // v0.19.7: friends and the block list. The server keeps both lists (friends_state); online status comes from
 // the live presence list (game.online) and, for heroes not on it, from when the server last saw them.
+import { store } from './store';
 import { supabase } from './supabase';
 import { game, toast, refreshParty } from './game.svelte';
 import { errText } from './logtext.svelte';
@@ -31,18 +32,18 @@ export const friends = $state({
   blocked: [] as { id: string; name: string; at: string }[],
   max: 100,
   /** Show a notice when a friend comes online (Settings). */
-  notices: localStorage.getItem('tv-friend-notices') !== 'off',
+  notices: store.get('tv-friend-notices') !== 'off',
 });
 
 export function setFriendNotices(on: boolean) {
   friends.notices = on;
-  localStorage.setItem('tv-friend-notices', on ? 'on' : 'off');
+  store.set('tv-friend-notices', on ? 'on' : 'off');
 }
 
 export async function loadFriends() {
   if (!game.me) return;
   const { data, error } = await supabase.rpc('friends_state');
-  if (error || !data) return;
+  if (error || !data) return false;
   friends.list = data.friends ?? [];
   friends.incoming = data.incoming ?? [];
   friends.outgoing = data.outgoing ?? [];

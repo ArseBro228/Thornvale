@@ -1,5 +1,6 @@
 // v0.35.7: the classes that are on no list. Until a hero has found one (characters.secrets), the game does not say what it is: its crest is not on the
 // tree, its skills and answers are not sent (hidden_from_me on the server), and the lists of classes leave it out.
+import { store } from './store';
 import { CLASS_ORDER, HIDDEN_CLASSES } from './classinfo';
 import { game } from './game.svelte';
 import { supabase } from './supabase';
@@ -22,12 +23,12 @@ export function freshSecret(): ClassId | null {
 }
 export function sawSecret(cls: string) {
   said.add(key(cls));
-  try { localStorage.setItem(key(cls), '1'); } catch { /* a browser that keeps nothing: said once a visit */ }
+  store.set(key(cls), '1');
   seen++;
 }
 const said = new Set<string>();
 function stored(k: string) {
-  try { return !!localStorage.getItem(k); } catch { return false; }
+  return !!store.get(k);
 }
 /** The crest the skill tree should show next time it opens (SecretFound.svelte sets it, SkillTree.svelte takes it). */
 export const crest = $state<{ show: string | null }>({ show: null });

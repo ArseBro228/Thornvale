@@ -1,7 +1,7 @@
 // People of Hearthmoor you can talk to (v0.3.6).
 // Conversations are pure flavor: they live in the client, cost nothing and change nothing on the server.
 // Every person stands at a city spot; you have to walk there to talk. Topics can wait for an earlier topic
-// (`after`) or for a hero level (`level`). Which topics a hero has heard is kept in localStorage.
+// (`after`) or for a hero level (`level`). Which topics a hero has heard is kept on the device.
 //
 // World notes the dialogue keeps to (keep new lines consistent). v0.22.8: one history for the whole game.
 // - The Thornfall, 40 years ago: the Heartstone of the Empire of Vael cracked and the thorns came. In the Lisle
@@ -24,6 +24,7 @@
 //   carry in the fallen. From dusk to dawn every beast hunts; dusk is 20:00 at midwinter, 22:00 at midsummer.
 // - Old Mag is 57 (17 at the Waking) and has been "Old Mag" since she was thirty.
 // - Mag's notion, never confirmed: thorns grow where something was left unfinished.
+import { store } from './store';
 import { game } from './game.svelte';
 import { city } from './city.svelte';
 import { trObj } from './i18n/index.svelte';
@@ -1118,11 +1119,7 @@ export function loadHeard() {
   const k = key();
   if (talk.loadedFor === k) return;
   talk.loadedFor = k;
-  try {
-    talk.heard = JSON.parse(localStorage.getItem(k) ?? '{}');
-  } catch {
-    talk.heard = {};
-  }
+  talk.heard = store.json(k, {});
 }
 
 export function heard(p: Townsperson, t: Topic | undefined): boolean {
@@ -1134,7 +1131,7 @@ export function heard(p: Townsperson, t: Topic | undefined): boolean {
 export function markHeard(p: Townsperson, t: Topic) {
   loadHeard();
   talk.heard[`${p.id}:${t.id}`] = true;
-  localStorage.setItem(key(), JSON.stringify(talk.heard));
+  store.setJson(key(), talk.heard);
 }
 
 /** v0.22.15: has the hero handed in this quest? */

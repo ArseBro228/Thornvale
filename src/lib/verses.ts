@@ -44,7 +44,6 @@ export const redTop = (cm: Cm) => REDS + x(cm, 'red:max');
 export const redPct = (cm: Cm, n = reds(cm)) => pct1((RED + x(cm, 'red:dmg')) * n);
 export const softPct = (cm: Cm, n = reds(cm)) => pct1(Math.min(0.5, (SOFT + x(cm, 'red:soft')) * n));
 export const strikePct = (cm: Cm, n = reds(cm)) => pct((STRIKE + x(cm, 'strike:dmg')) * n);
-export const strikeNeed = NEED;
 
 /** Turns until the foe can be rewritten again; 0: now. */
 export const rewriteIn = (cm: Cm, turn: number) => (cm?.ur === undefined ? 0 : Math.max(0, cm.ur + Math.max(1, AGAIN - x(cm, 'rewrite:soon')) - turn));

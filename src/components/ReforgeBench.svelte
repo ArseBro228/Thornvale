@@ -7,9 +7,8 @@
   import { have } from '../lib/bench.svelte';
   import { ownAt } from '../lib/homes.svelte';
   import { dressed, pictureFor } from '../lib/gearlook';
-  import { heartOf } from '../lib/hearts';
   import { itemNums, numRows, numText } from '../lib/itemnums';
-  import { artColors, matColor, temperFamily, temperOf } from '../lib/temper';
+  import { temperFamily } from '../lib/temper';
   import { itemTier, PROF_LABEL, profLevel, wearLevel, type InventoryEntry, type ItemTemplate, type Station } from '../lib/types';
   import { screen } from '../lib/screen.svelte';
   import ForgeArt from './ForgeArt.svelte';

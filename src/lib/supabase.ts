@@ -1,5 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { net, rulesFromLastVisit } from './net';
+import { keptUser, linkIsOurs } from './authlink';
+import { store } from './store';
 
 export const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -45,6 +47,19 @@ function linkParams(): URLSearchParams {
 const lp = linkParams();
 export const emailLink = { type: lp.get('type'), errorCode: lp.get('error_code') ?? lp.get('error') };
 
+/** Where the client keeps the login (the name it would choose by itself). */
+const AUTH_KEY = `sb-${new URL(url || 'http://localhost').hostname.split('.')[0]}-auth-token`;
+/** v0.39.8: the account this device is logged in as, also while its login cannot be renewed (no connection). */
+export const kept = () => keptUser(store.get(AUTH_KEY));
+/** Takes the login off this device. */
+export const forgetLogin = () => store.del(AUTH_KEY);
+/** v0.39.8: an e-mail link for another account than the one on this device. The player is asked first (initAuth). */
+export const otherLink = lp.get('access_token') && !linkIsOurs(lp.get('access_token')!, kept())
+  ? { access_token: lp.get('access_token')!, refresh_token: lp.get('refresh_token') ?? '' } : null;
+
+/** v0.39.8: whether the server answers at all. */
+export const reachable = () => net.fetch(`${url}/auth/v1/health`, { headers: { apikey: key ?? '' } }).then((r) => r.status < 500, () => false);
+
 rulesFromLastVisit();
 
 // When the env vars are missing we still export a client object so imports
@@ -52,5 +67,18 @@ rulesFromLastVisit();
 export const supabase: SupabaseClient = createClient(
   url || 'http://localhost:54321',
   key || 'missing-anon-key',
-  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }, global: { fetch: hookedFetch } },
+  {
+    auth: {
+      persistSession: true, autoRefreshToken: true, storageKey: AUTH_KEY,
+      detectSessionInUrl: (_url, p) => !otherLink && Boolean(p.access_token || p.error || p.error_description || p.error_code),
+    },
+    global: { fetch: hookedFetch },
+  },
 );
+
+// v0.39.8: a device whose clock is slow does not see that its login ran out; the server says so (see net.ts).
+net.setRenew(async (sent) => {
+  const now = (await supabase.auth.getSession()).data.session?.access_token;
+  if (now && now !== sent) return now;            // renewed meanwhile
+  return now ? ((await supabase.auth.refreshSession()).data.session?.access_token ?? null) : null;
+});

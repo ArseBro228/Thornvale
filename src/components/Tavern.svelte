@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   // v0.8.1: the tavern (Hearthmoor's Thorn & Tankard, or one a guild built in its city).
@@ -12,7 +13,6 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { knows } from '../lib/secrets.svelte';
 
-  let { title = 'The Thorn & Tankard' }: { title?: string } = $props();
   onMount(() => void loadTavern());
 
   const c = $derived(game.me!.character);
@@ -36,7 +36,7 @@
 
 <div class="panel stack">
   {#if !st}
-    <p class="muted">Loading…</p>
+    <LoadLine of="tavern_state" again={loadTavern} />
   {:else}
     <p class="small">
       You have <strong>{st.mine.length}/{st.roster_max}</strong> companions, and <strong>{st.active_max}</strong> can fight beside

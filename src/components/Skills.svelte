@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import HScroll from './HScroll.svelte';
   import Info from './Info.svelte';
   import SkillFacts from './SkillFacts.svelte';
@@ -145,11 +146,11 @@
   type Cat = 'all' | 'universal' | 'class' | 'role' | 'spec' | 'resting';
   type Kind = 'all' | 'physical' | 'magic' | 'support';
   type Have = 'all' | 'equipped' | 'learned' | 'can' | 'locked';
-  const saved = (() => { try { return JSON.parse(localStorage.getItem('tv-skill-filter') ?? '{}') as { cat?: Cat; kind?: Kind; have?: Have }; } catch { return {}; } })();
+  const saved = store.json<{ cat?: Cat; kind?: Kind; have?: Have }>('tv-skill-filter', {});
   let cat = $state<Cat>(saved.cat ?? 'all');
   let kind = $state<Kind>(saved.kind ?? 'all');
   let have = $state<Have>(saved.have ?? 'all');
-  $effect(() => localStorage.setItem('tv-skill-filter', JSON.stringify({ cat, kind, have })));
+  $effect(() => store.setJson('tv-skill-filter', { cat, kind, have }));
   const CAT_LABEL = $derived<Record<Cat, string>>({
     all: 'All', universal: 'General', class: c.class ? `Class (${className(c.class)})` : 'Classless',
     role: role ? `Subclass (${role.name})` : 'Subclass', spec: 'Specialization', resting: 'Waiting',

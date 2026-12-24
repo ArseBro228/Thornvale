@@ -18,7 +18,7 @@ export async function lookAt(name: string): Promise<void> {
   try {
     const { data, error } = await supabase.rpc('hero_look', { p_name: name });
     if (error || !data) toast(errText(error), 'error');
-    else seen.hero = data as HeroSeen;
+    else seen.hero = { ...(data as HeroSeen), gear: (data as HeroSeen).gear ?? [] };
   } finally { seen.busy = null; }
 }
 export const wornBy = (h: HeroSeen): Worn => wornOf(h.gear.map((e) => ({ ...e, equipped: true })));

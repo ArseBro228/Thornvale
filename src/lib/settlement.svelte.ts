@@ -1,9 +1,10 @@
 // Settlements and strategic points (v0.4.6): guilds build in the lands they hold, hire garrisons to guard
 // them, and anyone else can raid them for their stash.
-import type { RealtimeChannel } from '@supabase/supabase-js';
 import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
-import { game, refresh, reloadPlaces, toast } from './game.svelte';
+import { loadInto } from './loading.svelte';
+import { watchTable } from './realtime';
+import { game, refresh, reloadPlaces, toast, serverNow } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import type { Battle } from './types';
 import { trData } from './i18n/index.svelte';
@@ -132,7 +133,6 @@ export interface SettlementState {
 
 export const settle = $state({
   data: null as SettlementState | null,
-  missing: false,
   /** v0.6.1: choosing a build spot on the world map: the land, and the spot (map steps) once tapped. */
   picking: null as string | null,
   spot: null as { x: number; y: number } | null,
@@ -140,13 +140,9 @@ export const settle = $state({
 
 
 export async function loadSettlements() {
-  const { data, error } = await supabase.rpc('settlement_state');
-  if (error) {
-    settle.missing = true;
-    return;
-  }
-  settle.missing = false;
-  const s = data as SettlementState;
+  await loadInto<SettlementState>('settlement_state', takeSettlements);
+}
+function takeSettlements(s: SettlementState) {
   s.settlements = s.settlements.map((x) => ({ ...x, x: Number(x.x), y: Number(x.y) }));
   // Building names and blurbs come from the server in English.
   s.types = s.types.map((t) => ({ ...t, name: trData(t.name, 'Settlement'), blurb: trData(t.blurb) }));
@@ -161,31 +157,20 @@ export async function loadSettlements() {
   if (placesNow.size !== placesBefore.size || [...placesNow].some((z) => !placesBefore.has(z))) void reloadPlaces();
 }
 
-let channel: RealtimeChannel | null = null;
-let pending: ReturnType<typeof setTimeout> | null = null;
+let stopWatch: (() => void) | null = null;
 export function watchSettlements() {
-  if (channel) return;
-  channel = supabase
-    .channel('settlements')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements' }, () => {
-      if (pending) return;
-      pending = setTimeout(() => {
-        pending = null;
-        void loadSettlements();
-      }, 1000);
-    })
-    .subscribe();
+  stopWatch ??= watchTable('settlements', loadSettlements);
 }
 export function stopSettlements() {
-  if (channel) void supabase.removeChannel(channel);
-  channel = null;
+  stopWatch?.();
+  stopWatch = null;
   settle.data = null;
 }
 
 export const typeOf = (id: string) => settle.data?.types.find((t) => t.id === id);
 export const settlementsIn = (region: string | null | undefined) =>
   settle.data?.settlements.filter((s) => s.region === region) ?? [];
-export const resting = (s: Settlement) => !!s.rest_until && new Date(s.rest_until).getTime() > Date.now();
+export const resting = (s: Settlement) => !!s.rest_until && new Date(s.rest_until).getTime() > serverNow();
 /** Guards' strength, as a multiple of the land's guard. */
 export const guardMult = (s: Settlement) => Number(s.guard ?? (typeOf(s.type)?.guard_mult ?? 1) + s.soldiers * (settle.data?.soldier_power ?? 0.25));
 export const maxSoldiers = (s: Settlement) => s.max_soldiers ?? typeOf(s.type)?.max_soldiers ?? 0;
@@ -258,8 +243,6 @@ export const buildRush = (id: number, fac: string) =>
   call('city_build_rush', { p_id: id, p_fac: fac }, 'Raised overnight: the building is open.');
 export const buildCancel = (id: number, fac: string) =>
   call('city_build_cancel', { p_id: id, p_fac: fac }, 'Called off. What was delivered went to the treasury and storehouse.');
-/** The city of a land, if one stands there. */
-export const cityIn = (region: string | null | undefined) => settlementsIn(region).find((s) => s.type === 'city') ?? null;
 /** The city whose place this zone is. */
 export const cityAt = (zone: string | null | undefined) => settle.data?.settlements.find((s) => s.type === 'city' && s.zone === zone) ?? null;
 export async function raid(id: number) {

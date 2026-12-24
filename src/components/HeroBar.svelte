@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import { pvp } from '../lib/pvp.svelte';
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
+  import { line } from '../lib/line.svelte';
   import { game, heroHp, liveMana } from '../lib/game.svelte';
   import { className, mountRoadMul } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
@@ -23,7 +25,7 @@
   // tiles of the "More" sheet there.
   // v0.22.28: on phones the name block is a level badge (its ring is the XP) with the name and class under
   // each other; the purse is a coin and a number. Tapping the name (any device) opens a small hero card.
-  let { phone = false, onsettings, onnav }: { phone?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void } = $props();
+  let { phone = false, unsaved = false, onsettings, onnav }: { phone?: boolean; /** a guest hero: a red dot on Settings */ unsaved?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void } = $props();
 
   let now = $state(Date.now());
   $effect(() => {
@@ -31,11 +33,11 @@
     return () => clearInterval(t);
   });
   const me = $derived(game.me!);
-  const hpNow = $derived(heroHp(now));
+  const hpNow = $derived(heroHp(now + game.clockSkewMs));
   // In a fight: that fight's mana. Outside: what the last fight left, slowly refilling.
   const fight = $derived(me.battle && me.battle.status === 'active' ? me.battle : null);
   const maxMana = $derived(fight ? (fight.max_mana ?? 0) : (me.max_mana ?? 0));
-  const mana = $derived(fight ? (fight.mana ?? 0) : liveMana(now));
+  const mana = $derived(fight ? (fight.mana ?? 0) : liveMana(now + game.clockSkewMs));
   // v0.6.5: what you are doing, visible from every tab.
   const c = $derived(me.character);
   const left = $derived(c.action_ends_at ? Math.max(0, Math.ceil((new Date(c.action_ends_at).getTime() - now - game.clockSkewMs) / 1000)) : 0);
@@ -65,7 +67,7 @@
   const onRoad = $derived(c.action === 'travel' || ((c.route?.length ?? 0) > 0 && c.action === 'fight'));
   $effect(() => {
     if (!onRoad) {
-      if (!c.action && !(c.route?.length)) { trip = null; try { localStorage.removeItem(tripKey); } catch { /* private mode */ } }
+      if (!c.action && !(c.route?.length)) { trip = null; store.del(tripKey); }
       return;
     }
     if (c.action !== 'travel') return;
@@ -74,7 +76,7 @@
     if (!cur || cur === from) return;
     const final = c.route?.length ? c.route[c.route.length - 1] : cur;
     let t: Trip | null = trip;
-    if (!t) { try { t = JSON.parse(localStorage.getItem(tripKey) ?? 'null'); } catch { t = null; } }
+    if (!t) t = store.json<typeof t>(tripKey, null);
     const legSecs = Math.round(span / 1000);
     if (!t || t.final !== final) t = { final, done: [], cur, curSecs: legSecs };
     else if (t.cur !== cur) t = { final, done: [...t.done, { to: t.cur, secs: t.curSecs }], cur, curSecs: legSecs };
@@ -83,7 +85,7 @@
     if (t.done.length && t.done[t.done.length - 1].to !== from) t = { ...t, done: [] };
     if (JSON.stringify(t) !== JSON.stringify(trip)) {
       trip = t;
-      try { localStorage.setItem(tripKey, JSON.stringify(t)); } catch { /* private mode */ }
+      store.setJson(tripKey, t);
     }
   });
   type Seg = { to: string; name: string; secs: number; left: number; state: 'done' | 'now' | 'next' };
@@ -120,13 +122,11 @@
     if (!to) { walkFrom = null; return; }
     if (walkFrom?.to === to) return;
     const key = `tv-walk-${c.id}`;
-    let w: { to: string; at: number } | null = null;
-    try { w = JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { w = null; }
-    if (!w || w.to !== to || !(w.at <= aStart)) w = { to, at: aStart || Date.now() };
+    let w = store.json<{ to: string; at: number } | null>(key, null);
+    if (!w || w.to !== to || !(w.at <= aStart)) w = { to, at: aStart || snow };
     walkFrom = w;
-    try { localStorage.setItem(key, JSON.stringify(w)); } catch { /* private mode */ }
+    store.setJson(key, w);
   });
-  const segTotal = $derived(segs ? segs.reduce((a, x) => a + x.secs, 0) : 0);
   const tripLeft = $derived(segs ? segs.reduce((a, x) => a + x.left, 0) : 0);
   const segIdx = $derived(segs ? segs.findIndex((x) => x.state === 'now') : -1);
 
@@ -281,7 +281,7 @@
   // v0.30.6: on phones one sky icon: the weather when it is not clear, else the sun or the moon (night also tints the button).
   const skyIcon = $derived(cl ? (cl.weather && cl.weather !== 'clear' ? weatherOf(cl.weather).icon : cl.night ? '🌙' : '☀') : '');
   const skyTitle = $derived(cl ? `${cl.night ? __t('Night') : __t('Day')} · ${seasonOf(cl.season).name()} · ${weatherOf(cl.weather).name()}` : '');
-  const ward = $derived(wardLeft(now));
+  const ward = $derived(wardLeft(snow));
   const bite = $derived(fight || ward > 0 ? 0 : gloomBite(hpNow.max));
   const dark = $derived.by<{ icon: string; text: string; detail: string } | null>(() => {
     if (!cl || fight) return null;
@@ -322,6 +322,7 @@
         <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}</span>
       </span>
       <span class="tools">
+        {#if line.off}<span class="pwarn off" role="status" title="No connection to the server. The game goes on by itself when it is back." aria-label="Offline">⚡</span>{/if}
         {#if warBadge}<button class="pwarn pwar" title={`${warBadge.text}. ${warBadge.title}`} aria-label={warBadge.text} onclick={openWar}>{warBadge.icon}<i></i></button>{/if}
         {#each warns as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => openWarn(w.view)}>{w.icon}<i></i></button>{/each}
         {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcon}</button>{/if}
@@ -334,6 +335,7 @@
     <span class="who">
       <button class="dname" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero"><strong>{c.name}</strong></button>
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
+      {#if line.off}<span class="offl small" role="status" title="No connection to the server. The game goes on by itself when it is back.">⚡ Offline</span>{/if}
       {#if warBadge}<button class="warn small" title={warBadge.title} onclick={openWar}>{warBadge.icon} {warBadge.text}</button>{/if}
       {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => openWarn(w.view)}>{w.icon} {w.text}</button>{/each}
       {#if cl}<button class="sky small" class:night={cl.night} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark">{skyIcons} <span class="skyt">{skyTitle}</span></button>{/if}
@@ -371,7 +373,7 @@
       <div class="go">
         <button onclick={() => go('hero')}><NavIcon name="hero" size={22} /><span>Hero</span></button>
         <button onclick={() => go('perks')}><NavIcon name="skills" size={22} /><span>Skills</span></button>
-        <button onclick={goSettings}><NavIcon name="settings" size={22} /><span>Settings</span></button>
+        <button onclick={goSettings}><NavIcon name="settings" size={22} /><span>Settings</span>{#if unsaved}<span class="alert"></span>{/if}</button>
       </div>
     </div>
   {/if}
@@ -521,6 +523,8 @@
   .pouch { color: var(--accent); }
   .psky.night { background: color-mix(in srgb, #7f93e6 18%, transparent); }
   .pwarn { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+  .pwarn.off { display: inline-grid; place-items: center; }
+  .offl { color: var(--bad); white-space: nowrap; }
   .pwarn i { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
   /* the hero card */
   .dname { all: unset; cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 60%, transparent); }
@@ -550,4 +554,5 @@
   .phone .status.timed { background: linear-gradient(var(--accent), var(--accent)) left bottom / var(--p) 3px no-repeat, var(--panel-2); }
   .phone .lines.both .replay { flex: none; width: auto; }
   .phone .lines.both .replay .rt { display: none; }
+  .go .alert { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
 </style>

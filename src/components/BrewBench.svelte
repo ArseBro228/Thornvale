@@ -3,6 +3,7 @@
    * v0.38.7: the alchemy bench, a window like the forge (Forge.svelte). You say what you brew (how strong it is, the tier), in which form (another name and look, a plus and a minus) and
    * which extra herb goes in, and see the bottle and its numbers before you brew it. The rules are in lib/brews.ts, costs and chances in lib/bench.svelte.ts.
    */
+  import { store } from '../lib/store';
   import { onMount, untrack } from 'svelte';
   import { above, bench, canMake, goldOf, have, lacks, needs, skillOf } from '../lib/bench.svelte';
   import { brewLook, HERB_COLOR } from '../lib/brewart';
@@ -38,10 +39,10 @@
   // What was brewed last is there again.
   interface Pick { brew?: string; form?: Partial<Record<BrewFamily, string>>; herb?: string }
   const KEEP = 'tv-brews';
-  let p = $state<Pick>((() => { try { return JSON.parse(localStorage.getItem(KEEP) ?? '{}') as Pick; } catch { return {}; } })());
+  let p = $state<Pick>(store.json(KEEP, {}));
   function set(x: Partial<Pick>) {
     p = { ...p, ...x };
-    try { localStorage.setItem(KEEP, JSON.stringify(p)); } catch { /* private window */ }
+    store.setJson(KEEP, p);
   }
   let choosing = $state(false);
   // "Make it" on a town order: the town takes the plain brew.

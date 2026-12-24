@@ -13,7 +13,7 @@
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
   import { beatOpen, beatUntil, beatWait, overSea } from '../lib/beat';
   import { chainFrom, chainPace, chainWait, rimOpen, windArrow, windAt, windsOf, windUntil } from '../lib/chains';
-  import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopRoute, stopWalk } from '../lib/game.svelte';
+  import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
   import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
@@ -78,7 +78,6 @@
   const zoneById = $derived(new Map(game.zones.map((z) => [z.id, z])));
   const placesIn = (r: Region) => (zonesHere.get(r.id) ?? []).filter((z) => !z.settlement);
   const knownIn = (r: Region) => placesIn(r).filter((z) => discovered.has(z.id));
-  const visited = (r: Region) => knownIn(r).length > 0;
   const hasQuest = (r: Region) => placesIn(r).some((z) => questZoneSet.has(z.id));
   /** Highest place level inside a land, for the "Lv 8-12" label. */
   const topLevel = (r: Region) => Math.max(r.min_level, ...placesIn(r).map((z) => z.min_level));
@@ -571,12 +570,6 @@
   // v0.5.5: phones. The map is a scroll area inside the page, so a finger on it pans the map and the page
   // can't be scrolled past it. Smaller map on phones, a full screen mode, and a button that jumps below it.
   let full = $state(false);
-  let detailEl = $state<HTMLDivElement>();
-  let belowEl = $state<HTMLDivElement>();
-  function toDetail() {
-    full = false;
-    requestAnimationFrame(() => (detailEl ?? belowEl)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  }
   $effect(() => {
     if (!full) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && (full = false);
@@ -1712,7 +1705,7 @@
     {@const boss = ownerBoss(sel)}
       <div class="land-side">
     <!-- v0.34.0: name, owner and the way there first; the land's story, its realm and the rules of the dark are under ⓘ. -->
-    <div class="panel detail" style="--c:{color(sel)}" bind:this={detailEl}>
+    <div class="panel detail" style="--c:{color(sel)}">
       <div>
         <strong class="name">{sel.name}</strong><Info label="About this land">
           <p><em>{sel.description}</em></p>

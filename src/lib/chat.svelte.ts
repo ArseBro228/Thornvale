@@ -1,11 +1,12 @@
 // v0.9.1: chat channels. Global/System come from chat_messages (game.chat), Guild from guild_chat
 // (guild.chat), Party from party_chat and the two admin channels from admin_chat (loaded here).
 // v0.31.6: Location (place_chat): heard only by the heroes who stand in the same place.
+import { store } from './store';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { errText } from './logtext.svelte';
 import { __t } from './i18n/index.svelte';
 import { supabase } from './supabase';
-import { loadChatStatus, toast } from './game.svelte';
+import { loadChatStatus, toast, serverNow } from './game.svelte';
 import { listen, unlisten } from './realtime';
 import { errorCode } from './textcodes';
 import type { ChatMessage } from './types';
@@ -24,7 +25,7 @@ export const CHANNELS: { id: Channel; label: string; short: string; icon: string
 ];
 
 export const chat = $state({
-  channel: (localStorage.getItem('tv-chat-channel') as Channel) || 'global',
+  channel: (store.get('tv-chat-channel') as Channel) || 'global',
   party: [] as ChatMessage[],
   /** Location chat: the lines of the place the hero stands in, and whether they have been loaded. */
   place: [] as ChatMessage[],
@@ -37,7 +38,7 @@ export const chat = $state({
 
 export function openChannel(c: Channel) {
   chat.channel = c;
-  localStorage.setItem('tv-chat-channel', c);
+  store.set('tv-chat-channel', c);
 }
 
 const SEL = 'id, author, kind, body, created_at, character_id';
@@ -53,11 +54,15 @@ const dropIds = (list: ChatMessage[], p: Record<string, unknown>) => {
 
 let partyFor: number | null = null;
 let partyCh: RealtimeChannel | null = null;
+/** Asks once more after a while when an answer did not come. */
+async function twice(load: () => Promise<unknown>) {
+  if ((await load()) === false) setTimeout(() => void load(), 4000);
+}
 async function loadParty(pid: number) {
   const { data, error } = await supabase.from('party_chat').select(SEL).eq('party_id', pid).order('id', { ascending: false }).limit(80);
-  if (error || partyFor !== pid) return false; // older database without party chat
+  if (partyFor !== pid) return;
+  if (error) return false;
   chat.party = ((data ?? []) as ChatMessage[]).reverse();
-  return true;
 }
 export async function watchParty(pid: number | null) {
   if (pid === partyFor) return;
@@ -66,8 +71,10 @@ export async function watchParty(pid: number | null) {
   unlisten(partyCh);
   partyCh = null;
   if (!pid) return;
-  if (!(await loadParty(pid))) return;
-  // v0.20.1: Broadcast (see realtime.ts).
+  // v0.20.1: Broadcast (see realtime.ts). v0.39.8: listened to whether or not the history came, and asked for a second time
+  // when it did not: one lost answer used to silence the channel for the whole visit.
+  await twice(() => loadParty(pid));
+  if (partyFor !== pid || partyCh) return;
   partyCh = listen(`tv:party:${pid}`, {
     chat: (m) => (chat.party = pushLine(chat.party, m as unknown as ChatMessage)),
     chat_del: (m) => (chat.party = dropIds(chat.party, m)),
@@ -77,26 +84,25 @@ export async function watchParty(pid: number | null) {
 // v0.31.6: Location chat. The channel follows the hero: a new place, a new room.
 let placeFor: string | null = null;
 let placeCh: RealtimeChannel | null = null;
-let placeMissing = false;
 async function loadPlace(zone: string) {
   // Lines of the last two hours: what was said here before you came, but not yesterday's talk.
-  const since = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+  const since = new Date(serverNow() - 2 * 3600 * 1000).toISOString();
   const { data, error } = await supabase.from('place_chat').select(SEL).eq('zone', zone).gte('created_at', since).order('id', { ascending: false }).limit(80);
-  if (error) { placeMissing = true; return false; } // older database without Location chat
-  if (placeFor !== zone) return false;
+  if (placeFor !== zone) return;
+  if (error) return false;
   chat.place = ((data ?? []) as ChatMessage[]).reverse();
   chat.placeReady = true;
-  return true;
 }
 export async function watchPlace(zone: string | null) {
-  if (zone === placeFor || placeMissing) return;
+  if (zone === placeFor) return;
   placeFor = zone;
   chat.place = [];
   chat.placeReady = false;
   unlisten(placeCh);
   placeCh = null;
   if (!zone) return;
-  if (!(await loadPlace(zone))) return;
+  await twice(() => loadPlace(zone));
+  if (placeFor !== zone || placeCh) return;
   placeCh = listen(`tv:place:${zone}`, {
     chat: (m) => (chat.place = pushLine(chat.place, m as unknown as ChatMessage)),
     chat_del: (m) => (chat.place = dropIds(chat.place, m)),
@@ -110,10 +116,10 @@ async function loadAdmin() {
     supabase.from('admin_chat').select(SEL).eq('kind', 'player').order('id', { ascending: false }).limit(80),
     supabase.from('admin_chat').select(SEL).eq('kind', 'system').order('id', { ascending: false }).limit(80),
   ]);
-  if (a.error) return false;
+  if (a.error || s.error) return false;
+  if (!adminOn) return;
   chat.admin = ((a.data ?? []) as ChatMessage[]).reverse();
   chat.adminsys = ((s.data ?? []) as ChatMessage[]).reverse();
-  return true;
 }
 export async function watchAdmin(on: boolean) {
   if (on === adminOn) return;
@@ -123,7 +129,8 @@ export async function watchAdmin(on: boolean) {
   chat.admin = [];
   chat.adminsys = [];
   if (!on) return;
-  if (!(await loadAdmin())) return;
+  await twice(loadAdmin);
+  if (!adminOn || adminCh) return;
   adminCh = listen('tv:admin', {
     chat: (p) => {
       const m = p as unknown as ChatMessage;

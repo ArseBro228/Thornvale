@@ -10,18 +10,18 @@
 //   setHot('party', 10)      while a party is formed, beat every 10 s instead of every 30
 import { supabase } from './supabase';
 import { net } from './net';
-import { cosmetic, seedsDue, setSeeds, clearSeeds } from './rng';
+import { cosmetic, seedsDue, setSeeds } from './rng';
 
 export type PulseKey = 'party' | 'trade' | 'pvp' | 'mail' | 'friends' | 'ground' | 'war' | 'ship';
 const KEYS: PulseKey[] = ['party', 'trade', 'pvp', 'mail', 'friends', 'ground', 'war', 'ship'];   // v0.33.3: war; v0.37.2: ship (only nudges, it has no stamp)
 const CALM = 30;          // seconds between heartbeats when nothing is going on
 
-const subs = new Map<PulseKey, Set<() => void>>();
+/** A loader may answer false: its details did not come, so the stamp does not count as seen and the next heartbeat asks again. */
+type Load = () => unknown;
+const subs = new Map<PulseKey, Set<Load>>();
 const riders = new Set<() => void>();
 const hot = new Map<string, number>();
 let last: Record<string, unknown> | null = null;
-let missing = false;      // an older database without pulse(): every heartbeat reloads every feature instead
-let seedsMissing = false;
 let lastAt = 0;
 let lastRide = 0;
 let wait = CALM * 1000;
@@ -32,16 +32,19 @@ const justLoaded = new Set<PulseKey>();
 let poked = new Set<PulseKey>();
 let pokeTimer: ReturnType<typeof setTimeout> | null = null;
 
-const fire = (k: PulseKey) => { for (const fn of subs.get(k) ?? []) { try { fn(); } catch { /* one feature's trouble */ } } };
-const noFunction = (e: { code?: string; message?: string } | null) => !!e && (e.code === 'PGRST202' || /could not find the function|does not exist/i.test(e.message ?? ''));
+const run = (k: PulseKey, fn: Load) => {
+  const lost = () => { if (last) delete last[k]; };
+  try { void Promise.resolve(fn()).then((ok) => { if (ok === false) lost(); }, lost); } catch { /* one feature's trouble */ }
+};
+const fire = (k: PulseKey) => { for (const fn of subs.get(k) ?? []) run(k, fn); };
 
 /** Runs `fn` whenever the stamp of `key` changes. Returns the way to stop. */
-export function onPulse(key: PulseKey, fn: () => void): () => void {
+export function onPulse(key: PulseKey, fn: Load): () => void {
   let set = subs.get(key);
   if (!set) subs.set(key, (set = new Set()));
   set.add(fn);
   // Stamps are already known: this listener came late (a panel just opened) and loads once now.
-  if (last || missing) queueMicrotask(fn);
+  if (last) queueMicrotask(() => run(key, fn));
   return () => { set!.delete(fn); };
 }
 
@@ -69,7 +72,7 @@ export function takePulse(p: unknown) {
   if (!p || typeof p !== 'object') return;
   const now = p as Record<string, unknown>;
   const before = last;
-  last = now;
+  last = { ...now };
   for (const k of KEYS) {
     if (before && String(before[k]) === String(now[k])) continue;
     if (justLoaded.has(k)) continue;        // its details were asked for in the same request, after the stamp
@@ -88,24 +91,14 @@ export async function askPulse(withRiders = false, mark?: <B extends { setHeader
   // then always travel with it.
   if (!withRiders && riders.size && Date.now() - lastRide >= wait * 0.7) withRiders = true;
   lastAt = Date.now();
-  if (!seedsMissing && seedsDue(net.serverNow())) {
-    void supabase.rpc('rng_seeds').then(({ data, error }) => {
-      if (error) seedsMissing = noFunction(error);
-      else setSeeds(data);
-    });
-  }
+  if (seedsDue(net.serverNow())) void supabase.rpc('rng_seeds').then(({ data, error }) => { if (!error) setSeeds(data); });
   if (withRiders) lastRide = lastAt;
-  if (missing) {
-    for (const k of KEYS) fire(k);
-    if (withRiders) ride();
-    return;
-  }
   const q = supabase.rpc('pulse');
   const asked = (mark ? mark(q) : q).then((r) => r);
   if (withRiders) ride();
   const { data, error } = await asked;
   if (error) {
-    if (noFunction(error)) { missing = true; for (const k of KEYS) fire(k); }
+    justLoaded.clear();     // v0.39.8: no stamps came, so nothing may be skipped with the next ones
     return;
   }
   takePulse(data);
@@ -125,7 +118,7 @@ export function pokePulse(key: string) {
     for (const k of keys) {
       fire(k);
       // In one request the details are read after the stamp, so the stamp cannot be newer than what we show.
-      if (net.on && !missing) justLoaded.add(k);
+      if (net.on) justLoaded.add(k);
     }
     void stamps;
   }, 120);
@@ -147,8 +140,8 @@ function beat() {
   void askPulse(true);
 }
 
-/** True while the heartbeat runs against a server that has pulse(): it then also keeps the night watch. */
-export const pulseLive = () => timer !== null && !missing;
+/** True while the heartbeat runs: it then also keeps the night watch. */
+export const pulseLive = () => timer !== null;
 
 /** Starts the heartbeat (once the hero is loaded). `isRealtimeUp` says whether nudges can arrive. */
 export function startPulse(isRealtimeUp: () => boolean) {
@@ -167,16 +160,3 @@ function onVisible() {
   if (document.visibilityState === 'visible' && timer && Date.now() - lastAt > 5000) void askPulse(true);
 }
 
-export function stopPulse() {
-  if (timer) clearInterval(timer);
-  timer = null;
-  if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
-  last = null;
-  missing = false;
-  seedsMissing = false;
-  lastAt = 0;
-  lastRide = 0;
-  hot.clear();
-  justLoaded.clear();
-  clearSeeds();
-}

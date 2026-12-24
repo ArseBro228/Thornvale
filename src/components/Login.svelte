@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import { game, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/game.svelte';
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
   // v0.34.2: somebody new gets one big button; a device that has played before opens on the log-in form.
-  let mode = $state<'start' | 'login' | 'signup' | 'forgot'>(localStorage.getItem('tv-known') ? 'login' : 'start');
+  let mode = $state<'start' | 'login' | 'signup' | 'forgot'>(store.get('tv-known') ? 'login' : 'start');
   let login = $state('');
   let email = $state('');
   let password = $state('');

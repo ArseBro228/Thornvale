@@ -7,20 +7,26 @@
 //   - The game's page itself comes from the network first, so a new release is used as soon as it is out. Only when
 //     the network is gone or too slow (over 4 s) does the copy on the device start the game.
 //   - Code and style files carry a fingerprint in their name and never change: served from the device, no question.
-//   - Files of the previous release are kept one release longer, so a tab still open on the old version can
-//     still open its windows. Older ones go.
+//   - Files of the last few releases (KEEP_RELEASES) are kept, so a tab still open on an old version can still open
+//     its windows; v0.39.8: it was one release, and on some days several come out. Paintings a player has already
+//     loaded stay as long as a kept release uses them. Older files go.
 //   - Nothing from the game server (Supabase) is cached here: hero state is always live. The world's unchanging
 //     data and the map pictures are kept in IndexedDB by the game itself (localstore.ts, contentcache.ts).
 const VERSION = '__VERSION__';
 /** Every fingerprinted file of this release ('/assets/...'). */
 const FILES = __FILES__;
-/** Small files without a fingerprint: kept fresh from the network, used from the device when it is offline. */
-const STATIC = ['/manifest.webmanifest', '/favicon.ico', '/favicon-32.png', '/apple-touch-icon.png', '/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'];
+/** The other fingerprinted files (paintings, admin screens): fetched when opened, and kept once they are here. */
+const LATER = __LATER__;
+/** Small files without a fingerprint: kept fresh from the network, used from the device when it is offline.
+ *  (The two icons of 512 pixels are not here: only the browser's installer needs them.) */
+const STATIC = ['/manifest.webmanifest', '/favicon.ico', '/favicon-32.png', '/apple-touch-icon.png', '/icon-192.png'];
 
 const PAGES = 'thornvale-pages';
 const ASSETS = 'thornvale-assets';
-/** Where the file list of the release before is noted (a made-up address, never fetched). */
+/** Where the file lists of the releases before are noted (a made-up address, never fetched): [{ v, files }], newest first. */
 const PREV = '/__sw/prev-files';
+/** How many releases, this one included, keep their files on the device. */
+const KEEP_RELEASES = 5;
 const PAGE_WAIT_MS = 4000;
 
 self.addEventListener('install', (e) => {
@@ -43,7 +49,7 @@ self.addEventListener('install', (e) => {
         fetch('/', { cache: 'no-cache' }).then((res) => (res.ok ? pages.put('/', res) : undefined)),
         ...STATIC.map((f) => fetch(f, { cache: 'no-cache' }).then((res) => (res.ok ? pages.put(f, res) : undefined))),
       ]);
-      // A new release takes over at once: the page is fetched fresh anyway, and old files stay one release.
+      // A new release takes over at once: the page is fetched fresh anyway, and old files stay a few releases.
       await self.skipWaiting();
     })(),
   );
@@ -56,13 +62,18 @@ self.addEventListener('activate', (e) => {
       for (const k of await caches.keys()) if (k !== PAGES && k !== ASSETS) await caches.delete(k);
       const assets = await caches.open(ASSETS);
       const prevRes = await assets.match(PREV);
-      const prev = prevRes ? await prevRes.json().catch(() => []) : [];
-      const keep = new Set([...FILES, ...(Array.isArray(prev) ? prev : [])].map((f) => new URL(f, self.location.origin).href));
+      const noted = prevRes ? await prevRes.json().catch(() => []) : [];
+      // Workers before v0.39.8 noted one release, as a plain list of files.
+      const before = !Array.isArray(noted) || !noted.length ? [] : typeof noted[0] === 'string' ? [{ v: '', files: noted }] : noted.filter((r) => Array.isArray(r?.files));
+      const releases = [{ v: VERSION, files: [...FILES, ...LATER] }, ...before.filter((r) => r.v !== VERSION)].slice(0, KEEP_RELEASES);
+      const keep = new Set(releases.flatMap((r) => r.files).map((f) => new URL(f, self.location.origin).href));
       for (const req of await assets.keys()) {
         if (new URL(req.url).pathname === PREV) continue;
         if (!keep.has(req.url)) await assets.delete(req);
       }
-      await assets.put(PREV, new Response(JSON.stringify(FILES), { headers: { 'content-type': 'application/json' } }));
+      await assets.put(PREV, new Response(JSON.stringify(releases), { headers: { 'content-type': 'application/json' } }));
+      const pages = await caches.open(PAGES);
+      for (const req of await pages.keys()) if (!['/', ...STATIC].includes(new URL(req.url).pathname)) await pages.delete(req);
       await self.clients.claim();
     })(),
   );

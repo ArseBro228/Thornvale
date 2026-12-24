@@ -2,6 +2,7 @@ import { trObj } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 // v0.8.1: companions hired at taverns. They fight beside the hero as separate units (battles.pets).
 import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { keptQuery } from './contentcache';
 import { game, refresh, toast } from './game.svelte';
 
@@ -144,8 +145,7 @@ export async function loadCompData() {
 }
 
 export async function loadTavern() {
-  const [{ data, error }] = await Promise.all([supabase.rpc('tavern_state'), loadCompData()]);
-  tavern.state = error ? null : (data as TavernState);
+  await Promise.all([loadInto<TavernState>('tavern_state', (d) => { tavern.state = d; }), loadCompData()]);
 }
 
 /** Branch title: class branches by class, the rest by name. */
@@ -201,7 +201,6 @@ async function call(fn: string, args: Record<string, unknown>, ok: string) {
   }
 }
 
-export const hire = (id: string) => call('tavern_hire', { p_merc: id }, '{} joins you.');
 export const trainCompanion = (c: Companion) => call('companion_train', { p_id: c.id }, `${c.name} trained.`);
 export const setActive = (c: Companion, on: boolean) =>
   call('companion_set_active', { p_id: c.id, p_active: on }, on ? `${c.name} fights beside you.` : `${c.name} waits at the tavern.`);

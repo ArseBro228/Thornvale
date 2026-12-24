@@ -1,7 +1,6 @@
 // v0.25.2: the Royal Court in every capital: tasks for the crown, Royal Reputation and charter relics.
-import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { act, toast } from './game.svelte';
-import { errText } from './logtext.svelte';
 
 export type CourtPeriod = 'daily' | 'hard' | 'weekly';
 export interface CourtReward {
@@ -46,12 +45,7 @@ export const court = $state<{ state: CourtState | null }>({ state: null });
 export const PERIOD_LABEL: Record<CourtPeriod, string> = { daily: 'Daily tasks', hard: 'Hard task of the day', weekly: 'Weekly tasks' };
 
 export async function loadCourt() {
-  const { data, error } = await supabase.rpc('court_state');
-  if (error) {
-    toast(errText(error), 'error');
-    return;
-  }
-  court.state = data as CourtState;
+  await loadInto<CourtState>('court_state', (d) => { court.state = d; });
 }
 async function run(fn: string, task: string, done?: string) {
   const s = await act<CourtState>(fn, { p_task: task }, fn === 'court_claim');

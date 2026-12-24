@@ -110,12 +110,12 @@ test('reads made close together travel as one request, in order, each with its o
 test('calls that are not on the list are never held back or merged', async () => {
   const srv = server(game());
   const { rpc } = client(srv);
-  const t0 = Date.now();
+  const wait = rpc('sync');             // a read that is still waiting for company
   const hit = await rpc('fight_action', { p_action: 'attack' });
   assert.deepEqual(hit.data, { hit: 'attack' });
-  assert.equal(srv.plays().length, 0);
-  assert.equal(srv.singles()[0].url, URL0 + 'fight_action');
-  assert.ok(Date.now() - t0 < 9, 'a direct call waited for the read window');
+  assert.equal(srv.sent[0].url, URL0 + 'fight_action', 'a direct call waited for the read window');
+  await wait;
+  srv.sent.length = 0;
   // special shapes (one row, a count) are left to the Data API as well
   const net2 = client(srv).net;
   await net2.fetch(URL0 + 'sync', { method: 'POST', headers: { accept: 'application/vnd.pgrst.object+json' }, body: '{}' });
@@ -346,4 +346,53 @@ test('any other refusal of a single call is passed on at once, body and all', as
   srv.before = () => new Response('bad gateway', { status: 500 });
   await assert.rejects(rpc('sell', { id: 7 }));
   assert.equal(srv.singles().length, 2, 'no answer from the game is no reason to ask twice');
+});
+
+// ---- v0.39.8: answers that stop on the way, and a login that ran out ----
+
+/** An answer whose headers come and whose body stops after its first piece. */
+const stalled = () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode('{"v":1,')); } }), { headers: { 'content-type': 'application/json' } });
+const RULES = { read: ['sync'], act: ['do_spend'] };
+
+test('an answer that stops in the middle counts as none: the same batch goes out again, and the calls behind it are not held up', async () => {
+  const srv = server(game());
+  srv.before = (n) => (n === 0 ? stalled() : undefined);
+  const net = makeNet({ fetch: (i, n) => srv.fetch(i, n), window: 5, retries: [5, 5], timeout: 60, hidden: () => false });
+  net.setRules(RULES);
+  const ask = (f: string, b = '{}') => net.fetch(URL0 + f, { method: 'POST', body: b, headers: {} }).then((r) => r.json());
+  const a = ask('do_spend', '{"n":5}');
+  await tick(10);
+  const b = ask('sync');
+  await Promise.all([a, b]);
+  assert.ok(srv.plays().length >= 2);
+  assert.equal(srv.plays()[0].body.p.k, srv.plays()[1].body.p.k, 'the same key');
+});
+
+test('a call on its own is given up after a silence, but not while the answer is still coming', async () => {
+  let slow = false;
+  const net = makeNet({ directTimeout: 60, fetch: async () => slow
+    ? new Response(new ReadableStream({ async start(c) { for (const x of ['[1', ',2', ',3', ',4]']) { await tick(30); c.enqueue(new TextEncoder().encode(x)); } c.close(); } }))
+    : stalled() });
+  const seen: boolean[] = [];
+  net.onLine((u) => seen.push(u));
+  await assert.rejects(net.fetch(URL0 + 'fight_action', { method: 'POST', body: '{}' }), /no-answer-in-time/);
+  slow = true;
+  assert.deepEqual(await (await net.fetch(URL0 + 'fight_action', { method: 'POST', body: '{}' })).json(), [1, 2, 3, 4]);
+  assert.deepEqual(seen, [false, true]);
+});
+
+test('an expired login is renewed once and the request sent again; other refusals are left alone', async () => {
+  const sent: string[] = [];
+  const net = makeNet({ fetch: async (_i, n) => {
+    const t = new Headers(n?.headers).get('authorization')!;
+    sent.push(t);
+    return t === 'Bearer new' ? Response.json({ ok: 1 }) : t === 'Bearer old' ? Response.json({ code: 'PGRST303', message: 'JWT expired' }, { status: 401 }) : Response.json({ code: '42501', message: 'permission denied' }, { status: 401 });
+  } });
+  let asked = 0;
+  net.setRenew(async () => { asked++; return 'new'; });
+  const call = (t: string) => net.fetch(URL0 + 'x', { method: 'POST', body: '{}', headers: { authorization: `Bearer ${t}` } });
+  assert.deepEqual(await (await call('old')).json(), { ok: 1 });
+  assert.deepEqual(sent, ['Bearer old', 'Bearer new']);
+  assert.equal((await call('anon')).status, 401);
+  assert.equal(asked, 1);
 });

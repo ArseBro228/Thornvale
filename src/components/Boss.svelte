@@ -15,9 +15,8 @@
 
   const COOLDOWN_MS = 30_000;
   let now = $state(serverNow());
-  let localNow = $state(Date.now());
   $effect(() => {
-    const t = setInterval(() => { now = serverNow(); localNow = Date.now(); }, 500);
+    const t = setInterval(() => { now = serverNow(); }, 500);
     return () => clearInterval(t);
   });
   const me = $derived(game.me!);
@@ -28,7 +27,7 @@
 
   // v0.13.4: strike with an equipped skill. Each skill recovers on the king by its own clock.
   const skills = $derived(equippedSkills());
-  const mana = $derived(liveMana(localNow));
+  const mana = $derived(liveMana(now));
   const skillWait = (id: string) => {
     const at = me.character.boss_cds?.[id];
     return at ? Math.max(0, Math.ceil((new Date(at).getTime() - now) / 1000)) : 0;
@@ -80,7 +79,7 @@
         <Meter value={boss.hp} max={boss.max_hp} kind="enemy" size="lg" label={__t(boss.name)} floaters={false} />
         {#if !tooLow && tiles.length}<SkillBar {tiles} busy={game.busy || wait > 0} keys={false} onuse={(sk) => void strike(sk.id)} />{/if}
         <button class="primary go" disabled={tooLow || wait > 0 || game.busy} onclick={() => void strike()}>
-          {#if wait > 0 && !tooLow}<i class="rest" style:width="{(100 * wait * 1000) / COOLDOWN_MS}%"></i>{/if}
+          {#if wait > 0 && !tooLow}<i class="rest" style:transform="scaleX({Math.min(1, (wait * 1000) / COOLDOWN_MS)})"></i>{/if}
           <span>{tooLow ? 'Reach level 3 to fight' : wait > 0 ? `Catch your breath (${wait}s)` : 'Strike the king'}</span>
         </button>
         {#if !tooLow}
@@ -140,7 +139,7 @@
   .go { position: relative; overflow: hidden; width: 100%; min-height: 3rem; font-size: 1.05rem; }
   .go span { position: relative; }
   .go:disabled { opacity: 1; background: color-mix(in srgb, var(--accent) 28%, var(--panel)); color: var(--text); }
-  .rest { position: absolute; inset: 0 auto 0 0; background: rgba(0, 0, 0, 0.28); transition: width 0.5s linear; }
+  .rest { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.28); transform-origin: left; transition: transform 0.5s linear; will-change: transform; } /* see TurnClock */
   .dropr { display: flex; align-items: center; }
   .drop { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
   .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }

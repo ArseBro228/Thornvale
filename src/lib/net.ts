@@ -18,6 +18,7 @@
 //
 // v0.39.6: the server does what one account asks for one thing at a time. A request that found the queue full or
 // waited too long did nothing at all, so it is asked again quietly, whether it is a batch or a single call.
+import { store } from './store.ts';
 
 export const CHAIN_HEADER = 'x-tv-chain';
 /** Header value that puts a call into chain `id` at position `pos` (0 first). */
@@ -45,7 +46,10 @@ export type NetOptions = {
   retries?: number[];
   /** Delays before a single call that the server did not begin (e_play_busy) is asked again, ms. */
   busy?: number[];
+  /** The longest silence while a batch is on its way (no headers, or no further piece of the answer), ms. */
   timeout?: number;
+  /** The same for calls that go out on their own. */
+  directTimeout?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   hidden?: () => boolean;
@@ -111,6 +115,7 @@ export function makeNet(opts: NetOptions = {}) {
   const WINDOW = opts.window ?? 20;
   const RETRIES = opts.retries ?? [400, 1500];
   const TIMEOUT = opts.timeout ?? 20_000;
+  const DIRECT = opts.directTimeout ?? 25_000;
   const now = opts.now ?? (() => Date.now());
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const hidden = opts.hidden ?? (() => typeof document !== 'undefined' && document.visibilityState === 'hidden');
@@ -144,9 +149,65 @@ export function makeNet(opts: NetOptions = {}) {
     rev = 0;
   }
 
+  let up = true;
+  const lines = new Set<(up: boolean) => void>();
+  const line = (now: boolean) => { if (now !== up) { up = now; for (const l of lines) l(up); } };
+  let renew: ((sent: string) => Promise<string | null>) | null = null;
+
+  /**
+   * v0.39.8: one request with its whole answer. The clock runs until the last piece of it is here (it used to stop at the
+   * headers, and an answer that broke off in the middle held up everything behind it for minutes), and starts again
+   * with each piece, so a big table over a slow line is no reason to give up.
+   */
+  async function whole(input: RequestInfo | URL, init: RequestInit | undefined, ms: number): Promise<Response> {
+    if (init?.signal) return base(input, init);     // the caller keeps the time
+    const ctl = new AbortController();
+    let t: ReturnType<typeof setTimeout> | undefined, giveUp = (_: unknown) => {};
+    const late = new Promise<never>((_, no) => { giveUp = no; });
+    const wind = () => { clearTimeout(t); t = setTimeout(() => { giveUp(new TypeError('no-answer-in-time')); ctl.abort(); }, ms); };
+    const get = async () => {
+      const r = await base(input, { ...init, signal: ctl.signal });
+      if (!r.body) return r;
+      const parts: Uint8Array<ArrayBuffer>[] = [], from = r.body.getReader();
+      for (;;) {
+        wind();
+        const { done: end, value } = await from.read();
+        if (end) break;
+        parts.push(value);
+      }
+      const h = new Headers(r.headers);
+      h.delete('content-length');
+      h.delete('content-encoding');
+      return new Response(parts.length ? new Blob(parts) : null, { status: r.status, statusText: r.statusText, headers: h });
+    };
+    wind();
+    const going = get();
+    going.catch(() => {});
+    try {
+      const r = await Promise.race([going, late]);
+      line(true);
+      return r;
+    } catch (e) {
+      line(false);
+      throw e;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+  /** v0.39.8: a login the server calls expired (a device whose clock is slow does not notice by itself) is renewed once and the request sent again: a 401 means that nothing was done. */
+  async function reach(input: RequestInfo | URL, init?: RequestInit, ms = DIRECT): Promise<Response> {
+    const r = await whole(input, init, ms);
+    if (r.status !== 401 || !renew || !/jwt expired/i.test(await r.clone().text())) return r;
+    const headers = new Headers(init?.headers), sent = headers.get('authorization')?.replace(/^Bearer /, '') ?? '';
+    const token = await renew(sent).catch(() => null);
+    if (!token || token === sent) return r;
+    headers.set('authorization', `Bearer ${token}`);
+    return whole(input, { ...init, headers }, ms);
+  }
+
   const direct = (c: Call) => {
     stats.direct++;
-    base(c.url, { method: 'POST', headers: c.headers, body: c.body }).then(async (r) => {
+    reach(c.url, { method: 'POST', headers: c.headers, body: c.body }).then(async (r) => {
       if (!c.more.length) { c.resolve(r); return; }
       done(c, await r.text(), r.status, true);
     }, (e) => fail(c, e));
@@ -157,18 +218,18 @@ export function makeNet(opts: NetOptions = {}) {
     // The chain mark is ours alone: it must never reach the server (it is not an allowed CORS header).
     const mark = headers.get(CHAIN_HEADER);
     if (mark !== null) { headers.delete(CHAIN_HEADER); init = { ...init, headers }; }
-    if (!on || !init || (init.method ?? 'GET').toUpperCase() !== 'POST' || typeof init.body !== 'string' || init.signal) return base(input, init);
+    if (!on || !init || (init.method ?? 'GET').toUpperCase() !== 'POST' || typeof init.body !== 'string' || init.signal) return reach(input, init);
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const m = /\/rest\/v1\/rpc\/([a-z0-9_]+)$/.exec(url);
-    if (!m) return base(input, init);
+    if (!m) return reach(input, init);
     const fn = m[1];
     const kind = act.has(fn) ? 'act' : read.has(fn) ? 'read' : null;
     // Anything asked for in a special shape (one row, a count, CSV) is left to the Data API itself.
     const accept = headers.get('accept') ?? '';
-    if (!kind || headers.get('prefer') || (accept && !/application\/json|\*\/\*/.test(accept)) || /vnd\.pgrst/.test(accept)) return base(input, init);
+    if (!kind || headers.get('prefer') || (accept && !/application\/json|\*\/\*/.test(accept)) || /vnd\.pgrst/.test(accept)) return reach(input, init);
     let args: unknown;
-    try { args = JSON.parse(init.body || '{}'); } catch { return base(input, init); }
-    if (!args || typeof args !== 'object' || Array.isArray(args)) return base(input, init);
+    try { args = JSON.parse(init.body || '{}'); } catch { return reach(input, init); }
+    if (!args || typeof args !== 'object' || Array.isArray(args)) return reach(input, init);
     const dot = mark ? mark.lastIndexOf('.') : -1;
     return new Promise<Response>((resolve, reject) => {
       // The same question already waits (two parts of the screen asking at once): one answer serves both.
@@ -215,16 +276,6 @@ export function makeNet(opts: NetOptions = {}) {
     return ordered.slice(0, n);
   }
 
-  async function post(url: string, headers: Headers, body: string): Promise<Response> {
-    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const t = ctl ? setTimeout(() => ctl.abort(), TIMEOUT) : null;
-    try {
-      return await base(url, { method: 'POST', headers, body, signal: ctl?.signal });
-    } finally {
-      if (t) clearTimeout(t);
-    }
-  }
-
   async function flush() {
     if (inflight || !queue.length) return;
     inflight = true;
@@ -264,7 +315,7 @@ export function makeNet(opts: NetOptions = {}) {
     for (let attempt = 0; ; attempt++) {
       let failed: unknown = null;
       try {
-        res = await post(url, headers, JSON.stringify({ p: envelope }));
+        res = await reach(url, { method: 'POST', headers, body: JSON.stringify({ p: envelope }) }, TIMEOUT);
       } catch (e) {
         failed = e;
       }
@@ -351,6 +402,10 @@ export function makeNet(opts: NetOptions = {}) {
     reset,
     /** Runs after every answered batch (state revision, the hero's stamp). Returns the way to stop listening. */
     onBatch(fn: (b: BatchInfo) => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
+    /** Runs when the server stops answering at all (false) and when it answers again (true). Returns the way to stop listening. */
+    onLine(fn: (up: boolean) => void) { lines.add(fn); return () => { lines.delete(fn); }; },
+    /** How to get a new login token when the server calls the sent one expired. */
+    setRenew(fn: (sent: string) => Promise<string | null>) { renew = fn; },
     get on() { return on; },
     get stats() { return stats; },
     get rev() { return rev; },
@@ -367,15 +422,11 @@ const RULES_KEY = 'tv-play-rules';
 /** The rules kept from the last visit, so the very first requests of a visit can already travel together.
  *  They may be out of date: the server refuses what it no longer allows and that call is then sent directly. */
 export function rulesFromLastVisit() {
-  try {
-    const r = JSON.parse(globalThis.localStorage?.getItem(RULES_KEY) ?? 'null') as Rules | null;
-    if (r) net.setRules(r);
-  } catch { /* no storage: the rules come from the server in a moment */ }
+  const r = store.json<Rules | null>(RULES_KEY, null);
+  if (r) net.setRules(r);
 }
 export function keepRules(r: Rules | null) {
   net.setRules(r);
-  try {
-    if (r) globalThis.localStorage?.setItem(RULES_KEY, JSON.stringify({ read: r.read, act: r.act, max: r.max }));
-    else globalThis.localStorage?.removeItem(RULES_KEY);
-  } catch { /* storage full or blocked: fine */ }
+  if (r) store.setJson(RULES_KEY, { read: r.read, act: r.act, max: r.max });
+  else store.del(RULES_KEY);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
   import { __t } from '../lib/i18n/index.svelte';
@@ -29,12 +30,12 @@
   const gold = $derived(c.gold);
 
   type Tab = 'buy' | 'sell' | 'mine';
-  let tab = $state<Tab>((localStorage.getItem('tv-ah-tab') as Tab) || 'buy');
-  $effect(() => localStorage.setItem('tv-ah-tab', tab));
+  let tab = $state<Tab>((store.get('tv-ah-tab') as Tab) || 'buy');
+  $effect(() => store.set('tv-ah-tab', tab));
   // v0.15.4: the house trades materials too. Each tab has an Items side and a Materials side.
   type What = 'items' | 'mats';
-  let what = $state<What>((localStorage.getItem('tv-ah-what') as What) || 'items');
-  $effect(() => localStorage.setItem('tv-ah-what', what));
+  let what = $state<What>((store.get('tv-ah-what') as What) || 'items');
+  $effect(() => store.set('tv-ah-what', what));
   const matOpen = $derived(matMarket.mine.filter((l) => l.status === 'open').length);
   const matWaiting = $derived(matMarket.mine.filter((l) => l.status === 'open' && l.expired).length);
 
@@ -45,8 +46,8 @@
   let sellId = $state<number | null>(null);
   let comparing = $state<number | null>(null);
   let sellPrice = $state(0);
-  let sellScope = $state<AhScope>((localStorage.getItem('tv-ah-scope') as AhScope) || 'global');
-  $effect(() => localStorage.setItem('tv-ah-scope', sellScope));
+  let sellScope = $state<AhScope>((store.get('tv-ah-scope') as AhScope) || 'global');
+  $effect(() => store.set('tv-ah-scope', sellScope));
   const fee = (price: number) => listingFee(price, sellScope, sideOf(c.side)?.fx);
 
   const open = $derived(c.level >= cs.auction_level);
@@ -58,8 +59,8 @@
   // v0.9.9: the sell picker sorts and groups like the bag; the buy page can group by category too.
   const sellView = new ItemView<InventoryEntry>('ah-sell', fromEntry, (e) => e.item.slot, 'value');
   const sellGroups = $derived(sellView.apply(sellable, game.weaponTypes));
-  let groupLots = $state(localStorage.getItem('tv-ah-group') === '1');
-  $effect(() => localStorage.setItem('tv-ah-group', groupLots ? '1' : '0'));
+  let groupLots = $state(store.get('tv-ah-group') === '1');
+  $effect(() => store.set('tv-ah-group', groupLots ? '1' : '0'));
   const lotGroups = $derived.by(() => {
     if (!groupLots) return [{ key: 'all', label: '', items: city.listings }];
     const out: { key: string; label: string; items: typeof city.listings; o: number; s: number }[] = [];
@@ -74,14 +75,13 @@
   });
   const picked = $derived(me.inventory.find((e) => e.id === sellId) ?? null);
   const openListings = $derived(cs.my_listings.filter((l) => l.status === 'open').length);
-  const soldListings = $derived(cs.my_listings.filter((l) => l.status === 'sold').length);
   const waiting = $derived(cs.my_listings.filter((l) => l.status === 'open' && l.expired).length);
 
   // v0.13.1: more ways to narrow the market down (sent to the server, remembered on this device).
   const RARS = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
-  let f = $state<AhFilters>(JSON.parse(localStorage.getItem('tv-ah-filters') ?? '{}'));
+  let f = $state<AhFilters>(store.json<AhFilters>('tv-ah-filters', {}));
   let showF = $state(false);
-  $effect(() => localStorage.setItem('tv-ah-filters', JSON.stringify(f)));
+  $effect(() => store.setJson('tv-ah-filters', f));
   const fCount = $derived((f.rarities?.length ?? 0) + (f.lvl_min ? 1 : 0) + (f.lvl_max ? 1 : 0) + (f.price_max ? 1 : 0) + (f.kind ? 1 : 0) + (f.usable ? 1 : 0) + (f.affordable ? 1 : 0) + (f.enchanted ? 1 : 0) + (f.scope ? 1 : 0));
   const kinds = $derived.by(() => {
     const out: { id: string; name: string }[] = [];

@@ -1,3 +1,5 @@
+import { serverNow } from './game.svelte';
+import { store } from './store';
 import { supabase } from './supabase';
 
 /** v0.13.0: one Auto-Battle session, from turning auto-combat on until it stops. */
@@ -44,12 +46,12 @@ const SEEN = 'tv-auto-summary-seen';
 export function showLatestUnseen(maxAgeH = 24) {
   const done = autoS.sessions.find((s) => s.ended_at);
   if (!done || done.fights === 0) return;
-  const seen = Number(localStorage.getItem(SEEN) ?? 0);
+  const seen = Number(store.get(SEEN) ?? 0);
   if (done.id <= seen) return;
-  if (Date.now() - new Date(done.ended_at!).getTime() > maxAgeH * 3600_000) return;
+  if (serverNow() - new Date(done.ended_at!).getTime() > maxAgeH * 3600_000) return;
   autoS.showing = done;
 }
 export function closeSummary() {
-  if (autoS.showing?.ended_at) localStorage.setItem(SEEN, String(Math.max(autoS.showing.id, Number(localStorage.getItem(SEEN) ?? 0))));
+  if (autoS.showing?.ended_at) store.set(SEEN, String(Math.max(autoS.showing.id, Number(store.get(SEEN) ?? 0))));
   autoS.showing = null;
 }

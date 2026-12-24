@@ -7,7 +7,7 @@
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a small subclass
   // branch. v0.34.7: the wide web, with gates, forks, full circles, growing, cursed and combo nodes, drawn as a painting
   // (treeart.ts, TreeCanvas.svelte). This file knows the rules: what you can learn, the cheapest road, what it all adds up to.
-  import { game, learnPerk, learnRoute, refundPerk, takeCrest } from '../lib/game.svelte';
+  import { game, learnPerk, learnRoute, refundPerk, takeCrest, serverNow } from '../lib/game.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { crest, isSecret } from '../lib/secrets.svelte';
   import CrestSeal from './CrestSeal.svelte';
@@ -284,7 +284,7 @@
   function go(id: string) { selected = id; canvas?.centreOn(id, view === 'web' ? 0.5 : 0.7); }
   // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
   const specChoice = $derived(!!c.class && !mine);
-  const freeWeek = $derived(!!me.free_respec_until && new Date(me.free_respec_until).getTime() > Date.now());
+  const freeWeek = $derived(!!me.free_respec_until && new Date(me.free_respec_until).getTime() > serverNow());
   const learnText = (p: Perk) => (p.kind === 'gate' ? __t('Open the gates ({0} points)', [GATE_COST]) : __t('Learn (1 point)'));
 </script>
 

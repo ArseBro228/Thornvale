@@ -213,5 +213,3 @@ export function temperOn(e: Pick<InventoryEntry, 'temper' | 'temper_bonus'>): { 
   if (!m) return null;
   return { m, name: natureName(m.word), color: matColor(m.family, m.tier), text: Object.entries(e.temper_bonus ?? {}).map(([k, v]) => describeBonus(k as BonusKey, Number(v))).join(', ') };
 }
-/** Tempered gear at a glance. */
-export const temperTip = (m: Temper): string => __t('{0} ({1})', [natureName(m.word), matName(m.family, m.tier)]);

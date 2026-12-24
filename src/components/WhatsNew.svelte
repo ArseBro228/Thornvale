@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import { __t } from '../lib/i18n/index.svelte';
   import { PATCH_NOTES } from '../lib/patchnotes';
 
   let { onclose, all = false }: { onclose: () => void; all?: boolean } = $props();
-  const seen = localStorage.getItem('tv-seen-version');
+  const seen = store.get('tv-seen-version');
   let showAll = $state(false);
   const unseen = $derived(all || !seen ? PATCH_NOTES : PATCH_NOTES.filter((n) => newer(n.version, seen)));
   /** A long list starts with the newest few; the rest open on request. */
@@ -19,7 +20,7 @@
   }
 
   function close() {
-    localStorage.setItem('tv-seen-version', PATCH_NOTES[0].version);
+    store.set('tv-seen-version', PATCH_NOTES[0].version);
     onclose();
   }
 </script>
