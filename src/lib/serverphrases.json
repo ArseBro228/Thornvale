@@ -3655,32 +3655,16 @@
    "chat_drop"
   ],
   [
-   "tv:guild:%",
-   "rt_can_listen"
-  ],
-  [
    "tv:me:{0}",
    "admin_mod_lift"
-  ],
-  [
-   "tv:me:%",
-   "rt_can_listen"
   ],
   [
    "tv:party:{0}",
    "chat_drop"
   ],
   [
-   "tv:party:%",
-   "rt_can_listen"
-  ],
-  [
    "tv:place:{0}",
    "chat_drop"
-  ],
-  [
-   "tv:place:%",
-   "rt_can_listen"
   ],
   [
    "Two runes lock into each other: you know the {0} now.",

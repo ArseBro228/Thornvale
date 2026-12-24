@@ -75,7 +75,7 @@ test('kingdom prices drift but stay in range and drift back', async () => {
   await sql(`update public.trade_nation set mult = base`);
 });
 
-test('the news board is public; a post shows its own events', async () => {
+test('the news board is there for every player; a post shows its own events', async () => {
   const v = await village();
   await sql(`delete from public.trade_events`);
   await sql(`insert into public.trade_events (kind, region, power, ends_at) values ('plague', $1, 1.2, now() + interval '1 day')`, [v.region]);
@@ -94,9 +94,8 @@ test('the news board is public; a post shows its own events', async () => {
   const herb = board.goods.find((g) => g.grp === 'herbal');
   if (herb) assert.equal(herb.ev, 2.8);
   assert.ok(board.goods.every((g) => typeof g.nat === 'number'));
-  const [{ anon }] = await sql(`select has_function_privilege('anon', 'public.trade_news()', 'execute') anon,
-      has_function_privilege('anon', 'public.trade_tick()', 'execute') tick`);
-  assert.equal(anon, true);
+  // v0.39.9: for players; without an account no page shows it (tests/db/house_rules.test.mjs has the list of what is open then).
+  assert.equal((await p.call('trade_news')).events.length, 1);
   const [{ tick }] = await sql(`select has_function_privilege('authenticated', 'public.trade_tick()', 'execute') tick`);
   assert.equal(tick, false);
   await sql(`delete from public.trade_events`);

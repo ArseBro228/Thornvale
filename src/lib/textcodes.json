@@ -713,6 +713,14 @@
    "kind": "err",
    "text": "Connect {0} to a node you already own first"
   },
+  "e_contact_many": {
+   "kind": "err",
+   "text": "You have asked many heroes in a short time. Try again in a few minutes"
+  },
+  "e_contact_often": {
+   "kind": "err",
+   "text": "You have asked {0} often enough for now. Try again in a few minutes"
+  },
   "e_contract_gone": {
    "kind": "err",
    "text": "That contract is no longer on offer"
