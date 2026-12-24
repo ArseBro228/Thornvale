@@ -172,7 +172,7 @@
       <span class="meta">
         <span class="rtag {r}">{rarityName(r)}</span>
         {SLOT_LABEL[e.item.slot] ?? e.item.slot}
-        · <Metal t={itemTier(e.item)} />
+        · <Metal t={itemTier(e.item)} of={e.item} />
         {#if e.item.min_level > 1 && wearLevel(e.item.min_level) <= c.level}<span> · lv {e.item.min_level}</span>{/if}
         <ReqTag item={e.item} short />
       </span>

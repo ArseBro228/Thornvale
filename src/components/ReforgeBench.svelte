@@ -89,16 +89,16 @@
     {#each pieces as x (x.id)}
       <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => (pickedId = x.id)}>
         <ItemIcon e={x} size={36} />
-        <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted"><Metal t={itemTier(x.item)} /> · lv {x.item.min_level}</span></span>
+        <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted"><Metal t={itemTier(x.item)} of={x.item} /> · lv {x.item.min_level}</span></span>
       </button>
     {/each}
   </div>
   {#if e}
     <div class="wrap"><div class="bench">
       <div class="art">
-        <div class="pic">{@render art(e)}<span class="small"><Metal t={itemTier(e.item)} /></span></div>
+        <div class="pic">{@render art(e)}<span class="small"><Metal t={itemTier(e.item)} of={e.item} /></span></div>
         <span class="arrow" aria-hidden="true">➜</span>
-        <div class="pic">{#if after}{@render art(after)}<span class="small"><Metal t={itemTier(after.item)} /></span>{/if}</div>
+        <div class="pic">{#if after}{@render art(after)}<span class="small"><Metal t={itemTier(after.item)} of={after.item} /></span>{/if}</div>
       </div>
       <div class="side">
         {#if look?.key === key && look.err}

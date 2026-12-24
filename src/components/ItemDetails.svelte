@@ -109,7 +109,7 @@
       </div>
     {/if}
     <div class="tags small">
-      <Metal t={itemTier(t)} />{#if !t.tool_tier}<span class="tag">lv {TIER_LEVELS[itemTier(t) - 1]}</span>{/if}
+      <Metal t={itemTier(t)} of={t} />{#if !t.tool_tier}<span class="tag">lv {TIER_LEVELS[itemTier(t) - 1]}</span>{/if}
       <span class="tag {rar}">{rarityName(rar)}</span>
       <span class="tag">{SLOT_LABEL[t.slot] ?? t.slot}</span>
       {#if wt}<span class="tag">{wt.name}</span>{/if}

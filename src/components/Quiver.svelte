@@ -41,7 +41,7 @@
         <ItemIcon of={a.t} size={30} />
         <div class="grow">
           <span class={a.t.rarity}>{a.t.name.replace(/^Quiver of /, '')}</span>
-          <span class="small muted">+{a.t.atk} attack{d ? ` · ${d.icon} ${d.name}` : ''} · <Metal t={itemTier(a.t)} /> · lv {a.t.min_level}</span>
+          <span class="small muted">+{a.t.atk} attack{d ? ` · ${d.icon} ${d.name}` : ''} · <Metal t={itemTier(a.t)} of={a.t} /> · lv {a.t.min_level}</span>
           {#if low}<span class="small bad"> · needs level {wearLevel(a.t.min_level)}</span>{/if}
         </div>
         <strong class="qty">{a.qty.toLocaleString()}</strong>

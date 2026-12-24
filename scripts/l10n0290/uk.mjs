@@ -22,4 +22,4 @@ export const UI = [
   ['The page about shapes in the guide shows the armor too.', 'Сторінка про форми в посібнику показує і броню.'],
 ];
 export const CODE = [];
-export const CONTENT = [...rows().filter((s) => ARMOR[s.family]).map((s) => [s.name, s.uk]), ...[...WORDS.plate, ...WORDS.scale, ...WORDS.cloth].map(([en, uk]) => [`${en} {0}`, `{0} ${uk}`])];
+export const CONTENT = [...rows().filter((s) => ARMOR[s.family]).map((s) => [s.name, s.uk]), ...[...WORDS.plate, ...WORDS.cloth].map(([en, uk]) => [`${en} {0}`, `{0} ${uk}`])];

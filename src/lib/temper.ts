@@ -155,7 +155,7 @@ type Piece = Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type' | 'min_level'> &
 /** v0.38.5: tools, belts and backpacks: a handle or a lining, no heart. The General Workshop does it. */
 export const isKit = (t: Pick<ItemTemplate, 'slot'>): boolean => ['tool', 'belt', 'backpack'].includes(t.slot);
 /** What a piece takes its temper from; null when it takes none (camp gear, arrows, mounts). */
-export function temperFamily(t: Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_type'>): TemperFamily | null {
+export function temperFamily(t: Pick<ItemTemplate, 'slot'> & Partial<Pick<ItemTemplate, 'wtype' | 'armor_type'>>): TemperFamily | null {
   if (t.slot === 'weapon') return !t.wtype ? null : WOODEN.includes(t.wtype) ? 'plank' : t.wtype === 'grimoire' ? 'leather' : 'ingot';
   if (t.slot === 'shield') return 'ingot';
   if (t.slot === 'tool') return 'plank';
@@ -163,14 +163,18 @@ export function temperFamily(t: Pick<ItemTemplate, 'slot' | 'wtype' | 'armor_typ
   if (BODY.includes(t.slot)) return t.armor_type === 'heavy' ? 'ingot' : t.armor_type === 'light' || t.armor_type === 'medium' ? 'leather' : t.armor_type === 'robe' ? 'cloth' : null;
   return isJewel(t) ? 'cutgem' : null;
 }
-/** What the body of a piece is made of. An idol is carved from wood, a fishing rod and the stakes of a camp too. */
-export function bodyFamily(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor_type' | 'tool_kind' | 'camp_kind'>): TemperFamily {
+/** What the body of a piece is made of. An idol is carved from wood, a fishing rod, an enchanter's rod and the stakes of a camp too; a circlet is set with a cut gem.
+ *  v0.39.2: names say the same (scripts/names/data.mjs); tests/db/names.test.mjs compares both with what the recipe takes. */
+export function bodyFamily(t: Pick<ItemTemplate, 'id' | 'slot'> & Partial<Pick<ItemTemplate, 'wtype' | 'armor_type' | 'tool_kind' | 'camp_kind'>>): TemperFamily {
   if (t.id.startsWith('craft_idol')) return 'plank';
-  if (t.slot === 'tool') return t.tool_kind === 'fishrod' ? 'plank' : 'ingot';
+  if (t.id.startsWith('shop_bonecirclet')) return 'cutgem';
+  if (t.slot === 'tool') return t.tool_kind === 'fishrod' || t.tool_kind === 'rod' ? 'plank' : 'ingot';
   if (t.slot === 'camp') return t.camp_kind === 'wards' ? 'plank' : t.camp_kind === 'bedroll' || t.camp_kind === 'tent' ? 'leather' : 'ingot';
   if (t.slot === 'arrows') return 'ingot';
   return temperFamily(t) ?? 'cloth';
 }
+/** Made in a workshop (or bought as such), so that its look and its name follow its material. Finds and the gear of monsters have names of their own. */
+export const isMade = (t: Pick<ItemTemplate, 'id'>): boolean => /^(craft|shop|camp|arrows|tool)_/.test(t.id);
 const FLETCHING: Record<string, string> = { fire: '#e0662e', frost: '#7fc4e8', lightning: '#e8d04a' };
 /** The colors of a drawing (ForgeArt): the body, what the rest is made of (the shaft of an axe, the metal of a ring) and the trim, which shows the temper. */
 export function artColors(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor_type' | 'tool_kind' | 'camp_kind' | 'atk_type'>, tier: number, m: Temper | null = null): { body: string; wood: string; trim: string | null } {
