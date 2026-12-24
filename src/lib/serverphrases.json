@@ -413,6 +413,10 @@
    "city_build_cancel"
   ],
   [
+   "{0} calls for help against {1} (level {2}) at {3}.",
+   "help_send"
+  ],
+  [
    "{0} calls, and the water comes. It is high tide.",
    "tide_go_p"
   ],
@@ -836,7 +840,7 @@
    "join_fight_v0215"
   ],
   [
-   "{0} landed the final blow on the {1}! It will regrow stronger.",
+   "{0} landed the final blow on the {1}! Its roots are stirring again.",
    "attack_boss",
    "chat"
   ],
@@ -2648,7 +2652,7 @@
   ],
   [
    "Quest done: {0}. Reward: {1}.",
-   "claim_quest_core"
+   "quest_pay"
   ],
   [
    "raises a shield of {0}",
@@ -3437,6 +3441,10 @@
   [
    "The soldiers of {0} run past and hit",
    "cm_apply_p"
+  ],
+  [
+   "The tasks you had not finished on Hearthmoor Isle stay behind.",
+   "isle_quests_settle"
   ],
   [
    "The thief got away with {0} of your gold.",
