@@ -408,7 +408,7 @@ begin
   return t;
 end $$;
 
--- Interface, patch notes and journal lines (29)
+-- Interface, patch notes and journal lines (32)
 with t(k, uk, src) as (values
   ('Your account and data', 'Ваш обліковий запис і дані', 'Your account and data'),
   ('Change email', 'Змінити пошту', 'Change email'),
@@ -437,8 +437,11 @@ with t(k, uk, src) as (values
   ('One of the party has left Thornvale for good.', 'Хтось із загону назавжди покинув Thornvale.', 'One of the party has left Thornvale for good.'),
   ('One of us has left Thornvale for good.', 'Хтось із нас назавжди покинув Thornvale.', 'One of us has left Thornvale for good.'),
   ('A ban of the account that was deleted goes on', 'Блокування видаленого облікового запису триває', 'A ban of the account that was deleted goes on'),
-  ('guest book', 'гостьова книга', 'guest book'),
-  ('kept only as a hash', 'зберігається лише як хеш', 'kept only as a hash')
+  ('Your Account and Data', 'Ваш обліковий запис і дані', 'Your Account and Data'),
+  ('New in Settings, Account: "Your account and data". Download everything the game keeps about you as one file, up to three times a day.', 'Нове в налаштуваннях, «Обліковий запис»: «Ваш обліковий запис і дані». Завантажте одним файлом усе, що гра про вас зберігає, до трьох разів на добу.', 'New in Settings, Account: "Your account and data". Download everything the game keeps about you as one file, up to three times a day.'),
+  ('You can delete your account there, also as a guest. Your hero and all they own are gone for good. What belongs to others goes back to them, and your guild gets a new leader.', 'Там само можна видалити обліковий запис, навіть якщо ви гість. Герой і все його майно зникають назавжди. Те, що належить іншим, повертається до них, а гільдія отримує нового лідера.', 'You can delete your account there, also as a guest. Your hero and all they own are gone for good. What belongs to others goes back to them, and your guild gets a new leader.'),
+  ('You can change the email address of your account.', 'Адресу пошти облікового запису тепер можна змінити.', 'You can change the email address of your account.'),
+  ('Two new pages tell what is kept, for how long and who sees it, and the few rules of the game. You find them on the login screen and in Settings.', 'Дві нові сторінки розповідають, що гра зберігає, як довго й хто це бачить, а також про кілька правил гри. Вони є на екрані входу й у налаштуваннях.', 'Two new pages tell what is kept, for how long and who sees it, and the few rules of the game. You find them on the login screen and in Settings.')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'

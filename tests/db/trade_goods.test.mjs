@@ -42,6 +42,22 @@ test('materials and dishes change hands with items and gold when both accept', a
   assert.equal(await dishes(b, dish), 1);
 });
 
+test('every kind of material can be offered, whatever its name is', async () => {
+  const { a, b, id } = await pair('Essencer', 'Gemmer');
+  const ids = (await sql(`select distinct on (kind) id from public.resources where kind <> 'cargo' order by kind, id desc`)).map((r) => r.id);
+  for (const r of ids) await sql(`select public.res_add($1::uuid, $2, 2)`, [a.heroId, r]);
+  const have = [];
+  for (const r of ids) if (await qty(a, r) >= 1) have.push(r);
+  assert.ok(have.some((r) => r.startsWith('essence_')) && have.length > 8, have.join());
+  const goods = Object.fromEntries(have.slice(0, 12).map((r) => [r, 1]));
+  const t = await a.call('trade_set_goods', { p_trade: id, p_goods: goods });
+  assert.deepEqual(t.my_goods.map((g) => g.key).sort(), Object.keys(goods).sort());
+  await b.call('trade_set', { p_trade: id, p_items: [], p_gold: 0 });
+  await accept(a, id);
+  assert.equal((await accept(b, id)).status, 'done');
+  for (const r of Object.keys(goods)) assert.equal(await qty(b, r), 1, r);
+});
+
 test('you can only offer what you have; a change clears both accepts; goods that vanish stop the swap', async () => {
   const { a, b, id } = await pair('Peddler', 'Bargainer');
   await sql(`select public.res_add($1::uuid, 'wood_1', 5)`, [a.heroId]);

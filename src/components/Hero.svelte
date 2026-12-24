@@ -278,7 +278,7 @@
   .bad { color: var(--bad); margin: 0; }
   /* The row of views stays in sight; on phones it covers the gap above it. */
   .views { position: sticky; top: 0; z-index: 2; background: var(--bg); }
-  @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.4rem; } }
+  @media (max-width: 860px) { .views { top: -0.75rem; padding-top: 0.4rem; } }
   /* v0.22.20: unspent attribute points, in sight all the way down the list. */
   .points { position: sticky; top: 3rem; z-index: 1; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 10px;
     border: 1px solid var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); }

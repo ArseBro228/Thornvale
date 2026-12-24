@@ -2,6 +2,34 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.40.3 — Clear View (2026-12-24)
+
+- On a phone your own health and mana now stay in sight in every fight: they stand right above the skill bar.
+- When a fight ends, the result and the way back to the map stand right under the scene, and the log stays at the last blow.
+- Duels on a phone have the same skill bar and the same big buttons as every other fight.
+- The browser's Back button closes the open window instead of leaving the game, and after a reload you are back on the screen you were on.
+- You can play a whole fight with the keyboard alone, and screen readers now read out the fight log, the result and the messages of the game.
+- Escape in a fight puts it away to the map, like "Hide to map". The fight goes on; one press brings it back.
+- The "Save your hero" card no longer covers the chat box, and messages of the game on a phone come at the top, away from the buttons.
+- With the biggest text on a small phone the hero's name is back in the header, and the words on the fight buttons stay whole.
+- Small arrows and links are easier to hit with a finger.
+- A trade on a phone shows both offers first, and Accept stays in sight with a line that says what you give and what you get.
+- Places are easier to use on a phone: your party takes one line, a building opens so far that you see what it offers, and the button of the race you picked stays under your thumb.
+- Questions name the deed now: "Abandon", "Sell" or "Remove" instead of "Yes". Dropping a quest and removing somebody from the party ask first, and where something would be lost the Enter key answers "No".
+- In a translated game the card "Next step" finds the steward of your capital again, and cities and places show their paintings.
+- "Dry clothes" counts the vest you already wear.
+- A wrong password or a name that is taken is told right under the field.
+- The "World" button always shows the whole world. Long answers in conversations are no longer cut, and a sea battle fits a small phone with the biggest text.
+- The Kingdom page of the Guild tab tells a guild what it still needs for a kingdom of its own.
+- Essences, gems and every other material can be put into a trade by hand again, not only wood, ore and herbs.
+
+## v0.40.2 — Your Account and Data (2026-12-24)
+
+- New in Settings, Account: "Your account and data". Download everything the game keeps about you as one file, up to three times a day.
+- You can delete your account there, also as a guest. Your hero and all they own are gone for good. What belongs to others goes back to them, and your guild gets a new leader.
+- You can change the email address of your account.
+- Two new pages tell what is kept, for how long and who sees it, and the few rules of the game. You find them on the login screen and in Settings.
+
 ## v0.40.1 — Light Boots (2026-12-24)
 
 - The very first start downloads less than half of what it did. Every other screen comes quietly while you play, or at the moment you open it.

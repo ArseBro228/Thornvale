@@ -29,9 +29,6 @@ export const UI = [
   ["One of the party has left Thornvale for good.", "Хтось із загону назавжди покинув Thornvale."],
   ["One of us has left Thornvale for good.", "Хтось із нас назавжди покинув Thornvale."],
   ["A ban of the account that was deleted goes on", "Блокування видаленого облікового запису триває"],
-  // In the file with the data
-  ["guest book", "гостьова книга"],
-  ["kept only as a hash", "зберігається лише як хеш"],
 ];
 export const CODE = [
   ["e_export_limit", "Завантажити свої дані можна {0} рази на добу. Спробуйте завтра", "You can take your data {0} times a day. Try again tomorrow"],
