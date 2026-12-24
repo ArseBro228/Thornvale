@@ -10,6 +10,7 @@
   import ProfProgress from './ProfProgress.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import Info from './Info.svelte';
+  import Journal from './Journal.svelte';
   import Tabs from './Tabs.svelte';
   import { artSlug, artUrl } from '../lib/art';
   import { isGiant } from '../lib/giants';
@@ -494,7 +495,7 @@
     {:else if tab === 'ground'}
       <Ground />
     {:else}
-      <ul class="log">{#each me.log.slice(0, 30) as l (l.id)}<li class={l.kind}>{l.body}</li>{/each}</ul>
+      <Journal />
       <h3>Battle history</h3>
       {#each history as b (b.id)}
         <div class="hist">
@@ -567,11 +568,6 @@
   .site.cleared, .site.enterprise { border-color: #6b5a2a; }
   .site input { flex: 1; min-width: 8rem; }
   .roam { margin: 0.3rem 0 0; font-size: 0.95rem; }
-  .log { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; }
-  .log li { padding: 0.2rem 0; border-bottom: 1px solid #2e2922; }
-  .log li.loss { color: var(--bad); }
-  .log li.loot { color: var(--rare); }
-  .log li.level, .log li.boss { color: var(--accent); }
   .hist { padding: 0.2rem 0; }
   .blist { margin: 0.2rem 0 0 1.1rem; padding: 0; font-size: 0.9rem; }
   .phone .ph { padding: 0.1rem 0.8rem 0; }

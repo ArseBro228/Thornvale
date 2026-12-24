@@ -546,13 +546,22 @@ export function myQuests(): Quest[] {
 /** The land a place lies in. */
 const landOfZone = (zid: string | undefined) => game.zones.find((z) => z.id === zid)?.region;
 
+/**
+ * v0.40.0: a trainer's trial on the mainland. The first ones are fought in Mossy Hollow, and no ship goes back there, so for a hero
+ * with a banner every win over a monster of this level or higher counts (trial_level() on the server). null = no such trial.
+ */
+export function trialLevel(q: { id?: string }): number | null {
+  const c = game.me?.character;
+  return c?.side && q.id?.startsWith('init_') ? Math.max(1, c.level - 5) : null;
+}
+
 /** Quests still counting kills that this monster advances (kill quests for it, win-in-place quests for its place, bounties for its land). */
-export function questsFor(m: { id: string; zone_id: string }): Quest[] {
+export function questsFor(m: { id: string; zone_id: string; level?: number }): Quest[] {
   const land = landOfZone(m.zone_id);
   return myQuests().filter(
     (q) =>
       q.status === 'active' &&
-      ((q.kind === 'kill' && q.target === m.id) || (q.kind === 'zone' && q.target === m.zone_id) || (q.kind === 'land' && q.target === land)),
+      ((trialLevel(q) ?? Infinity) <= (m.level ?? 0) || (q.kind === 'kill' && q.target === m.id) || (q.kind === 'zone' && q.target === m.zone_id) || (q.kind === 'land' && q.target === land)),
   );
 }
 
@@ -560,7 +569,7 @@ export function questsFor(m: { id: string; zone_id: string }): Quest[] {
 export function questZones(monsters: { id: string; zone_id: string }[]): Set<string> {
   const out = new Set<string>();
   for (const q of myQuests()) {
-    if (q.status !== 'active') continue;
+    if (q.status !== 'active' || trialLevel(q)) continue;
     if (q.kind === 'zone') out.add(q.target);
     else if (q.kind === 'land') {
       // v0.15.7: a land bounty counts in every hunting place of that land.
@@ -595,7 +604,9 @@ export function refreshQuests() {
 }
 
 /** "Defeat 6 × Thornrat" / "Win 10 fights in Mossy Hollow" / "Win 15 fights anywhere in the Gloomwood". */
-export function questGoal(q: Pick<Quest, 'kind' | 'need' | 'target'>): string {
+export function questGoal(q: Pick<Quest, 'kind' | 'need' | 'target'> & { id?: string }): string {
+  const trial = trialLevel(q);
+  if (trial) return __t('Win {0} fights against monsters of level {1} or higher, anywhere', [q.need, trial]);
   if (q.kind === 'do') return doGoal(q.target, q.need);
   if (q.kind === 'land') {
     const land = game.regions.find((r) => r.id === q.target)?.name ?? q.target;
@@ -649,8 +660,8 @@ export function doGoal(target: string, need: number): string {
 }
 
 /** v0.15.7: where to go, in words the map uses: the lair for a boss, and the land when it is not where you are. */
-export function questPlace(q: Pick<Quest, 'kind' | 'target'>): string | null {
-  if (q.kind === 'do') return null;
+export function questPlace(q: Pick<Quest, 'kind' | 'target'> & { id?: string }): string | null {
+  if (q.kind === 'do' || trialLevel(q)) return null;
   if (q.kind === 'land') return game.regions.find((r) => r.id === q.target)?.name ?? null;
   const mon = q.kind === 'kill' ? game.monsters.find((m) => m.id === q.target) : undefined;
   const zid = q.kind === 'zone' ? q.target : mon?.zone_id;
@@ -663,8 +674,8 @@ export function questPlace(q: Pick<Quest, 'kind' | 'target'>): string | null {
 }
 
 /** Is the hero standing where this quest counts? */
-export function questHere(q: Pick<Quest, 'kind' | 'target'>, zoneId: string | undefined): boolean {
-  if (!zoneId) return false;
+export function questHere(q: Pick<Quest, 'kind' | 'target'> & { id?: string }, zoneId: string | undefined): boolean {
+  if (!zoneId || trialLevel(q)) return false;
   if (q.kind === 'land') return landOfZone(zoneId) === q.target;
   const zid = q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id;
   return zid === zoneId;

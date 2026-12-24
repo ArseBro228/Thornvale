@@ -55,7 +55,7 @@
       : c.class
       ? { cat: 'class', title: `${className(c.class)} skills`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
       : { cat: 'class', title: 'Classless skills', chooser: false,
-          note: 'Tricks of the open road that only heroes without a class can use. Taking a class later clears them and gives their skill points back. A trainer in the Hearthmoor class hall can start you on a class.',
+          note: 'Tricks of the open road that only heroes without a class can use. Taking a class later clears them and gives their skill points back. A class trainer can start you on a class, in Hearthmoor or in a city of the mainland.',
           list: game.skills.filter((s) => s.scope === 'classless') },
     ...(!c.class && wandererOpen()
       ? [{ cat: 'class', title: "Wanderer's Path skills", chooser: false,

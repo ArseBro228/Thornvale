@@ -307,7 +307,7 @@
         <span class="left" class:have={points > 0} role="status"><b>{points}</b> {plural(points, 'point to spend', 'points to spend').slice(String(points).length + 1)}</span>
       </div>
       {#if view === 'web' && !webStart}
-        <p class="muted pad">Your place on the Thornweb appears once you join a class. Travel to Hearthmoor, walk to the class hall and finish a trainer's initiation quest. Your passive points wait for you until then.</p>
+        <p class="muted pad">Your place on the Thornweb appears once you join a class. Trainers stand in the class hall of Hearthmoor and in the cities of the mainland: pass the trial of one of them. Your passive points wait for you until then.</p>
       {:else if view === 'branch' && !branchStart}
         <p class="muted pad">Your subclass branch opens at level {me.role_level ?? 10}, when you choose a subclass at your class trainer.</p>
       {:else}

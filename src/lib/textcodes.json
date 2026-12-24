@@ -1943,7 +1943,7 @@
   },
   "e_need_be_in_city": {
    "kind": "err",
-   "text": "You need to be in a city for that. Travel to Hearthmoor first"
+   "text": "You need to be in a city for that. Travel to one first"
   },
   "e_need_have": {
    "kind": "err",

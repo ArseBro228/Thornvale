@@ -701,6 +701,18 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 
 - A new table on the hosted projects is closed to players until a migration says `grant select on public.x to anon, authenticated;`. A policy alone is not enough. `scripts/test-db.mjs` takes the image's own default grants away, so `tests/db/client_tables.test.mjs` notices a forgotten grant (every table named in `.from()`, `content()`, `allRows()`, `all()`).
 
+## No dead ends (v0.40.0, migration 0308)
+
+- `isle_quests_settle(hero)` runs when a hero sails: it pays ready quests of the isle through `quest_pay()` and strikes out the others. A quest for the mainland must therefore have a giver there. `no_dead_ends.test.mjs` fails for a quest that is given on the isle and done beyond the sea.
+- Trials of a class: on the isle only Mossy Hollow counts, with a side every monster of `trial_level()` or higher. Three functions count wins (`battle_quest_progress`, `kill_credit`, `auto_ff_wins`): a new way to win has to ask there too.
+- The Briar King: `boss_strike()` is what a hero of a level does with one strike, `boss_health()` his health from the heroes of the last three days, `boss_pay()` and `boss_drop()` what he leaves. The numbers are guesses; change them there and nowhere else.
+- `while_away()` gives what happened since the last visit (`hero_visits`), from tables that exist anyway. The client shows it once, in the same window as the report of Auto-Battle (`AutoReport.svelte`): do not add a second window at the start.
+- The journal keeps 50 fights and finds and 50 of everything else. A new kind of log line falls under "News" unless the function that trims it says otherwise.
+- `help_send()` tells party, guild and friends (`help_circle()`), `help_far()` lists their calls with the way there. Joining needs what it always needed: to stand in the same place.
+- `hero_days` (who played on which day) and `world_days` (one line a day: heroes, gold, sales) are written by the part `days` of `minute_run()`. `admin_stats()` reads them for Admin > Numbers. No outside service counts players.
+- The picture for shared links is `public/og.jpg`, made by `scripts/og-image.py`. The address of the game stands in full in `index.html`, because link previews do not follow relative ones.
+- The Discord invite is one constant in `src/lib/contact.ts`.
+
 ## The scene of a fight (v0.39.4)
 
 - `BattleStage.svelte` draws a fight: the painting of the place (`sceneOf()`), the heroes in their gear, the monster, what the last turn did. It has no rules and no state of the server: `Fight.svelte` and `PvpArena.svelte` give it numbers, and blows are the differences between two of them. A new `foeKey` means somebody else stands in front, so nothing flies up.

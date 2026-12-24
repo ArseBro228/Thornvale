@@ -73,7 +73,7 @@
         friends={beside.map((b) => ({ key: b.character_id, name: b.name, url: figureOf(b.name) }))} more={Math.max(0, others.length - 3)} foe={{ key: 'king', name: __t('The {0}', [__t(boss.name)]), url: null }} />
       <div class="panel ctl">
         <div class="ttl">
-          <h2>{__t('The {0}', [__t(boss.name)])}<Info>The heart of the thorns. Every hero in Thornvale strikes the same king. When it falls, everyone who drew blood shares the spoils, and it regrows stronger.</Info></h2>
+          <h2>{__t('The {0}', [__t(boss.name)])}<Info>The heart of the thorns. Every hero in Thornvale strikes the same king. When it falls, everyone who drew blood shares the spoils. It wakes again with health for those who struck it lately.</Info></h2>
           <span class="small muted">Awakening #{boss.generation}</span>
         </div>
         <Meter value={boss.hp} max={boss.max_hp} kind="enemy" size="lg" label={__t(boss.name)} floaters={false} />

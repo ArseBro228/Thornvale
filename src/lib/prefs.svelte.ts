@@ -8,6 +8,8 @@ interface Prefs {
   flavor: boolean;
   /** Ask before selling one item. */
   confirmSell: boolean;
+  /** v0.40.0: ask before selling a rare, upgraded or enchanted item (precious.ts). */
+  confirmGood: boolean;
   /** v0.11.2: ask before dismantling a single item. */
   confirmDismantle: boolean;
   /** v0.9.1: the chat panel is folded away on wide screens. */
@@ -15,7 +17,7 @@ interface Prefs {
   /** v0.22.17: text size for the whole game (the root font size is scaled, app.css). */
   textSize: 'normal' | 'large' | 'xlarge';
 }
-const DEFAULTS: Prefs = { bagLook: 'grid', flavor: true, confirmSell: false, confirmDismantle: true, chatHidden: false, textSize: 'normal' };
+const DEFAULTS: Prefs = { bagLook: 'grid', flavor: true, confirmSell: false, confirmGood: true, confirmDismantle: true, chatHidden: false, textSize: 'normal' };
 
 const load = (): Prefs => ({ ...DEFAULTS, ...store.json<Partial<Prefs>>(KEY, {}) });
 

@@ -2,7 +2,9 @@
   // v0.34.2: "what now?" for a new hero. One card with the next thing to do in the story and one button that does it or
   // leads the way there (lib/nextstep.svelte.ts). It took the place of the First steps list, which only described the way.
   // `strip`: one line for the other tabs. `after`: inside the result of a fight.
+  import { untrack } from 'svelte';
   import { store } from '../lib/store';
+  import { court, loadCourt } from '../lib/court.svelte';
   import { game, heroHp, serverNow } from '../lib/game.svelte';
   import { atTarget, goTo, leaveTrail, loadMet, nextStep, placeName, secondsTo, stepAfterFight, trail, unspent } from '../lib/nextstep.svelte';
   import { fmtDur } from '../lib/i18n/index.svelte';
@@ -24,6 +26,13 @@
   $effect(() => { const t = setInterval(() => (now = serverNow()), 1000); return () => clearInterval(t); });
   const hp = $derived(heroHp(now));
   const hurt = $derived(!!s?.act?.fight && there && !game.me?.battle && hp.hp < hp.max * 0.6);
+
+  // v0.40.0: past the story the card also knows the tasks of the court. Asked for once, and again when their day is over.
+  const farOn = $derived(!!c.side && c.level >= 30);
+  $effect(() => {
+    void c.location;
+    if (farOn && untrack(() => !court.state || court.state.side !== c.side || serverNow() > new Date(court.state.day_ends).getTime())) void loadCourt();
+  });
 
   const points = $derived(unspent());
 

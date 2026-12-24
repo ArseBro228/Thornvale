@@ -26,10 +26,25 @@ export interface AutoSession {
   res: Record<string, number>;
 }
 
+/** v0.40.0: while_away(): the journal without the fights, the guild, letters, loan and sieges since the hero was last here. */
+export interface Away {
+  since: string; back: string;
+  news: { id: number; kind: string; body: string; created_at: string }[];
+  guild: { id: number; body: string; created_at: string }[];
+  letters: number;
+  quests: number;
+  loan: { due: string; owed: number; late: boolean } | null;
+  sieges: { land: string; starts_at: string; mine: boolean }[];
+}
+
 export const autoS = $state({
   sessions: [] as AutoSession[],
   /** The session whose summary is on screen. */
   showing: null as AutoSession | null,
+  /** v0.40.0: what happened while the player was away, in the same window. */
+  away: null as Away | null,
+  /** Another window (the patch notes) goes first. */
+  hold: false,
 });
 
 export const autoCurrent = () => autoS.sessions.find((s) => !s.ended_at) ?? null;
@@ -51,7 +66,18 @@ export function showLatestUnseen(maxAgeH = 24) {
   if (serverNow() - new Date(done.ended_at!).getTime() > maxAgeH * 3600_000) return;
   autoS.showing = done;
 }
+const AWAY = 'tv-away-seen';
+/** At the start: the finished Auto-Battle run and the news of the time away, together in one window. */
+export async function welcomeBack() {
+  const [, r] = await Promise.all([loadAutoSessions(), supabase.rpc('while_away')]);
+  const a = r.error ? null : (r.data as Away | null);   // an older server does not know it
+  // Quests that wait are no news by themselves: they are only added to the rest.
+  if (a && store.get(AWAY) !== a.back && (a.news.length || a.guild.length || a.letters || a.loan || a.sieges.length)) autoS.away = a;
+  showLatestUnseen();
+}
 export function closeSummary() {
+  if (autoS.away) store.set(AWAY, autoS.away.back);
+  autoS.away = null;
   if (autoS.showing?.ended_at) store.set(SEEN, String(Math.max(autoS.showing.id, Number(store.get(SEEN) ?? 0))));
   autoS.showing = null;
 }

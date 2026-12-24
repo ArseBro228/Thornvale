@@ -1,5 +1,4 @@
 [
- "abandon_quest",
  "admin_announce",
  "admin_city_build",
  "admin_city_facility",
@@ -28,7 +27,6 @@
  "admin_take_rune",
  "admin_trade_cancel",
  "admin_train_mount",
- "call_for_help",
  "camp_leave",
  "cancel_travel",
  "choose_second_spec",

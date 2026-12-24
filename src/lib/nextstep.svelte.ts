@@ -4,14 +4,15 @@
 // player had to find every place on the map alone. This reads the hero's quests, works out the one thing to do
 // now, and leads the hero there: road, path and street, one after another, with one button. NextStep.svelte shows it.
 import { store } from './store';
-import { allocate, craft, equip, game, gather, liveHp, planRoute, planWalk, startAuto, startFight, ISLE_REGIONS, toast } from './game.svelte';
-import { acceptQuest, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, upgradeItem, walkSeconds, walkTo, type Quest } from './city.svelte';
+import { allocate, craft, equip, game, gather, liveHp, planRoute, planWalk, startAuto, startFight, ISLE_REGIONS, serverNow, toast } from './game.svelte';
+import { acceptQuest, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, trialLevel, upgradeItem, walkSeconds, walkTo, type Quest } from './city.svelte';
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
 import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, mountMul, mountRoadMul, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
 import { sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
+import { claimTask, court } from './court.svelte';
 import { trData, __t } from './i18n/index.svelte';
 
 /** A place to stand: a zone, and inside a city one of its buildings. */
@@ -196,14 +197,19 @@ export function giverTarget(q: { id: string; npc: string }): Target | undefined 
   if (p?.zone) return { zone: p.zone, talk: { who: p.id, quest: q.id } };
   if (p?.spot) return { zone: cityWith(p.spot), spot: p.spot, talk: { who: p.id, quest: q.id } };
   // Class trainers and the stewards: they have a building with their quests in it, not a conversation.
+  if (q.npc !== 'steward' && game.me?.character.side) {   // v0.40.0: off the isle, the trainer who is nearest by road
+    const s = nearestSpot((x) => x.npc === q.npc && x.city !== 'hearthmoor');
+    if (s) return { zone: s.city, spot: s.id };
+  }
   const home = q.npc === 'steward' ? sideOf(game.me?.character.side)?.capital?.toLowerCase() : 'hearthmoor';
   const s = city.spots.find((x) => x.npc === q.npc && x.city === home);
   return s && { zone: s.city, spot: s.id };
 }
 
-function boardSpot() {
+const boardSpot = () => nearestSpot((s) => s.npc === 'board');
+function nearestSpot(fits: (s: (typeof city.spots)[number]) => boolean) {
   const here = game.me?.character.location;
-  const all = city.spots.filter((s) => s.npc === 'board');
+  const all = city.spots.filter(fits);
   const away = (id: string) => landSeconds(zoneOf(id)?.region) ?? Infinity;
   return all.find((s) => s.city === here) ?? all.reduce<(typeof all)[number] | undefined>((a, b) => (away(b.city) < (a ? away(a.city) : Infinity) ? b : a), undefined);
 }
@@ -330,6 +336,7 @@ function stairTo(m: Monster): Monster | undefined {
 
 function doing(q: Quest): Step {
   const base = { key: `do:${q.id}`, icon: STORY[q.id]?.icon ?? '🎯', title: questGoal(q), progress: q.need > 1 ? { n: q.progress, of: q.need } : undefined };
+  if (trialLevel(q)) return { ...huntStep(base.key, base.title, __t('A trial of the class hall: every monster near your level counts.')), icon: base.icon, progress: base.progress };
   if (q.kind !== 'do') {
     const list =
       q.kind === 'kill' ? game.monsters.filter((m) => m.id === q.target)
@@ -533,6 +540,50 @@ function between(next: number | null): Step {
   return { ...hunt, alts: [...(hunt.alts ?? []), { label: __t('📌 To the Bounty board'), run: () => goTo(at) }] };
 }
 
+/** v0.40.0: the last guardian of a dungeon this hero has not cleared, of their level or up to twelve below: the nearest one. */
+function dungeonStep(): Step | undefined {
+  const me = game.me!, c = me.character;
+  const left = game.dungeons.filter((d) => {
+    if (d.min_level > c.level || d.min_level < c.level - 12) return false;
+    const land = game.regions.find((r) => r.id === d.region);
+    if (!land?.open || (land.side && land.side !== c.side) || landSeconds(d.region) === null) return false;
+    const last = game.zones.find((z) => z.dungeon === d.id && (z.floor ?? 1) === d.floors);
+    const boss = last && game.monsters.find((m) => m.zone_id === last.id && m.kind === 'boss');
+    return !!boss && !(me.records[boss.id]?.kills > 0);
+  }).sort((a, b) => (landSeconds(a.region) ?? 0) - (landSeconds(b.region) ?? 0))[0];
+  return left && {
+    key: `dungeon:${left.id}`, icon: '🗝', title: __t('Clear a dungeon: {0}', [trData(left.name)]), target: { zone: left.entry },
+    text: __t('Level {0}, {1} floors. You have not beaten its last guardian yet. Take medicine, and company if you can.', [left.min_level, left.floors]),
+    act: { tab: 'adventure', label: __t('Look around here'), run: openTab('adventure') },
+  };
+}
+/** The court of the hero's side: a finished task to hand in, or one worth taking. */
+function courtStep(): Step | undefined {
+  const st = court.state;
+  if (!st?.court || !st.city || st.side !== game.me!.character.side) return undefined;
+  const target = { zone: st.city, spot: st.court };
+  const done = st.tasks.find((t) => t.status === 'ready');
+  if (done) return { key: `court:${done.id}`, icon: '👑', title: __t('Hand in: {0}', [done.title]), target, text: __t('{0} is waiting for you at {1}.', [__t('The court'), placeName(target)]),
+    act: { label: __t('✔ Hand in'), disabled: game.busy, run: () => { void claimTask(done.id); } } };
+  if (st.tasks.some((t) => t.status === 'active')) return undefined;
+  const open = st.tasks.find((t) => !t.status && t.period === 'daily') ?? st.tasks.find((t) => !t.status);
+  return open && { key: 'court:take', icon: '👑', title: __t('Take a task at the court'), target,
+    text: __t('Today for example: {0}. The court pays in gold, experience and reputation.', [open.title]), act: { tab: 'city', label: __t('Read the tasks'), run: openTab('city') } };
+}
+/**
+ * Past the story there is no one road, so the card names a few and takes turns: a bounty the hero carries and a finished court
+ * task come first, then every day another idea leads and the others are buttons below it.
+ */
+function onward(): Step {
+  const base = between(null), royal = courtStep();
+  if (base.key.startsWith('in:') || base.key.startsWith('do:')) return base;
+  if (royal?.key !== 'court:take' && royal) return royal;
+  const ideas = [base, dungeonStep(), royal].filter((x): x is Step => !!x);
+  const lead = ideas[Math.floor(serverNow() / 86400000) % ideas.length];
+  const others = ideas.filter((x) => x !== lead && x.target).map((x): StepAct => ({ label: `${x.icon} ${x.title}`, run: () => goTo(x.target!) }));
+  return { ...lead, alts: [...(lead.alts ?? []), ...others] };
+}
+
 /** How well a notice suits the hero: near their level, and near on the road (twenty minutes count like a level). */
 export function noticeOrder(q: Pick<Quest, 'kind' | 'target' | 'min_level'>): number {
   const c = game.me!.character;
@@ -558,7 +609,7 @@ function storyStep(): Step | null {
   if (!offer) {
     // In a kingdom with nothing left to take yet: the steward has more work later, and the lands further out are for level 10.
     if (!c.side) return null;
-    if (c.level >= PREP_LEVEL) return c.level < CARE_LEVEL ? between(null) : null;
+    if (c.level >= PREP_LEVEL) return c.level < CARE_LEVEL ? between(null) : onward();
     const g = growStep('grow:10', __t('Reach level {0}', [PREP_LEVEL]), __t('The lands further out begin around level {0}. Hunt close to home until then: the steward has more work for you as you grow.', [PREP_LEVEL]));
     return g.target ? g : null;
   }
