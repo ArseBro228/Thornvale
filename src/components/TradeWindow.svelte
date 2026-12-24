@@ -93,7 +93,7 @@
   const free = $derived(t && me?.bag?.capacity ? me.bag.capacity - me.bag.used + t.my_items.length : Infinity);
   const room = $derived(t ? t.their_items.length - free : 0);
   const errLine = (e: string) =>
-    e.replace(/\.?$/, '.') + (/bag is too full/i.test(e) ? ' Both bags need room for the items coming in; free some slots and accept again.' : '');
+    e.replace(/\.?$/, '.') + (trade.bagFull ? ' Both bags need room for the items coming in; free some slots and accept again.' : '');
   const s = (n: number) => (n === 1 ? '' : 's');
   const left = $derived(t ? Math.max(0, Math.round((new Date(t.expires_at).getTime() - now) / 1000)) : 0);
 </script>

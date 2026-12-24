@@ -218,7 +218,7 @@
               <button class="small" disabled={game.busy} onclick={() => leaveAlliance(true)}>Stay in the alliance</button>
             {:else}
               <button class="small danger" disabled={game.busy}
-                onclick={async () => { if (await confirm(`Leave the ${al.name}? You leave in ${d.leave_hours} hours and can change your mind until then.`)) void leaveAlliance(); }}>Leave alliance</button>
+                onclick={async () => { if (await confirm(`Leave the ${al.name}? You leave in ${d.leave_hours} hours and can change your mind until then.`, { yes: 'Leave', danger: true })) void leaveAlliance(); }}>Leave alliance</button>
             {/if}
           </div>
         {/if}

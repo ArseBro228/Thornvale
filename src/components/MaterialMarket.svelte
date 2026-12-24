@@ -52,7 +52,7 @@
   const lname = (l: MatListing) => (l.dish_id ? dishName(l) : l.name);
   async function buy(l: MatListing) {
     const n = qtyOf(l), cost = n * l.unit_price;
-    if (cost >= 10000 && !await confirm(`Buy ${n.toLocaleString()} × ${lname(l)} for ${cost.toLocaleString()} gold?`)) return;
+    if (cost >= 10000 && !await confirm(`Buy ${n.toLocaleString()} × ${lname(l)} for ${cost.toLocaleString()} gold?`, { yes: 'Buy' })) return;
     if (await buyMaterial(l.id, n, !!l.dish_id)) delete want[l.id];
   }
 

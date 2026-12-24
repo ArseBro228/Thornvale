@@ -245,7 +245,7 @@ function walk(node, src, out, keys) {
 
 // ---- strings in scripts ----------------------------------------------------------------------
 const CALLS = new Set(['toast', 'confirm', 'alert', 'prompt', 'call', 'adminCall', 'act', 'run']);
-const PROPS = new Set(['label', 'name', 'blurb', 'title', 'hint', 'desc', 'description', 'text', 'ok', 'okText', 'what', 'verb', 'per',
+const PROPS = new Set(['label', 'name', 'blurb', 'title', 'hint', 'desc', 'description', 'text', 'ok', 'okText', 'yes', 'what', 'verb', 'per',
   'note', 'intro', 'help', 'tip', 'msg', 'message', 'reason', 'warn', 'empty', 'caption', 'subtitle', 'short', 'head', 'heading',
   'header', 'sub', 'tooltip', 'button', 'cta', 'singular', 'noun', 'lead', 'long', 'full', 'more', 'less', 'flavor', 'lore', 'v', 'k', 'detail', 'details', 'sub', 'info', 'line']);
 /** Prose: starts with a capital letter and has a space ("Join a guild to lay sieges"), never an id or a CSS class. */

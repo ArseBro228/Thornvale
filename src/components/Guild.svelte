@@ -330,11 +330,11 @@
                     <button class="small" disabled={game.busy} onclick={() => setRank(m.id, 'member')}>Make member</button>
                   {/if}
                   <button class="small" disabled={game.busy}
-                    onclick={async () => { if (await confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`)) void setRank(m.id, 'leader'); }}>Make leader</button>
+                    onclick={async () => { if (await confirm(`Make ${m.name} the leader of ${g.name}? You become an officer.`, { yes: 'Hand over', danger: true })) void setRank(m.id, 'leader'); }}>Make leader</button>
                 {/if}
                 {#if canKick(m)}
                   <button class="small" disabled={game.busy}
-                    onclick={async () => { if (await confirm(`Remove ${m.name} from the guild?`)) void kickMember(m.id); }}>Remove</button>
+                    onclick={async () => { if (await confirm(`Remove ${m.name} from the guild?`, { yes: 'Remove', danger: true })) void kickMember(m.id); }}>Remove</button>
                 {/if}
               </div>
             {/if}
@@ -363,11 +363,11 @@
             <span class="muted small">To leave, make someone else leader first, or disband the guild.</span>
           {:else}
             <button disabled={game.busy}
-              onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}: its treasury and everything in the storehouse are gone. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
+              onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}: its treasury and everything in the storehouse are gone. Leave?` : `Leave ${g.name}?`, { yes: 'Leave', danger: true })) void leaveGuild(); }}>Leave guild</button>
           {/if}
           {#if rank === 'leader'}
             <button class="danger" disabled={game.busy}
-              onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.`)) void disbandGuild(); }}>Disband</button>
+              onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.`, { yes: 'Disband', danger: true })) void disbandGuild(); }}>Disband</button>
           {/if}
         </div>
       </Fold>

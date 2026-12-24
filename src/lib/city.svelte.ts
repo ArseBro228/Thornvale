@@ -11,6 +11,7 @@ import { trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 import { loadLarder } from './cooking.svelte';
 import { artUrl } from './art';
+import { confirm } from './ask.svelte';
 
 export interface Consumable {
   id: string;
@@ -384,6 +385,13 @@ export async function acceptQuest(id: string, quiet = false) {
 /** v0.34.2: `quest` opens the conversation right at that quest. */
 export const dialogue = $state<{ with: string | null; quest: string | null }>({ with: null, quest: null });
 export const abandonQuest = (id: string) => call('abandon_quest', { p_id: id });
+/** v0.40.3: the one question before a quest is dropped, wherever its button stands. Null when the player keeps it (or the server refused). */
+export async function askAbandon(q: Pick<Quest, 'id' | 'title' | 'npc' | 'status'> & { repeatable?: boolean }) {
+  const back = !q.repeatable || q.npc in TRAINERS;
+  const text = q.status === 'ready' ? __t('Give up {0}? It is finished: its reward would be lost.', [q.title])
+    : back ? `Abandon ${q.title}? Your progress is lost, but you can take it again from ${questGiver(q.npc)}.` : `Abandon ${q.title}? Your progress is lost.`;
+  return (await confirm(text, { yes: 'Abandon', danger: true })) ? abandonQuest(q.id) : null;
+}
 export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
 export const listItem = (id: number, price: number, scope: AhScope = 'global') =>
   call('auction_list', { p_inventory_id: id, p_price: price, p_scope: scope }, 'Listed on the auction house.');

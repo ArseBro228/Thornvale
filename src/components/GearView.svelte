@@ -138,12 +138,12 @@
   const done = () => { picked = new Set(); selecting = false; };
   async function dismantlePicked() {
     if (!salvageList.length) return;
-    if (!await confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?`)) return;
+    if (!await confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?`, { yes: 'Dismantle', danger: true })) return;
     if (await dismantle(salvageList.map((e) => e.id))) done();
   }
   async function sellPicked() {
     if (!pickedList.length) return;
-    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`)) return;
+    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${pickedGold} gold?`, { yes: 'Sell' })) return;
     if (await sellMany(pickedList.map((e) => e.id))) done();
   }
   /** Ready-made picks of the quick sell / dismantle box. */

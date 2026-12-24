@@ -31,7 +31,7 @@
   import { bboxOf, cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, seedOf, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
   import { FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
-  import { loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
+  import { capitalId, loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
   import { TileStore } from '../lib/maptiles';
@@ -407,7 +407,7 @@
       (v) => v, (v) => (Array.isArray(v) && v.length === sides.length ? (v as string[]) : null));
     return sides.map((side, i) => {
       const s = sideOf(side);
-      const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === s?.capital?.toLowerCase())
+      const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === capitalId(s))
         ?? game.regions.find((r) => r.side === side && r.owner_ref === side);
       // The name sits on the outer part of the wedge, beyond the capital (the Free City's above the crater).
       const k = side === 'ashcross' ? 0 : 1.4;

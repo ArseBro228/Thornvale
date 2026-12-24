@@ -4,12 +4,11 @@
   import { said } from '../lib/said';
   import ScreenHead from './ScreenHead.svelte';
   import Info from './Info.svelte';
-  import { confirm } from '../lib/ask.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import {
     TRAINERS,
-    abandonQuest,
+    askAbandon,
     city,
     loadCity,
     myQuests,
@@ -93,13 +92,6 @@
 
   const courtAt = $derived(court.state?.court && court.state.city ? { zone: court.state.city, spot: court.state.court } : null);
 
-  async function abandon(q: Quest) {
-    const msg = q.status === 'ready' ? __t('Give up {0}? It is finished: its reward would be lost.', [q.title])
-      : q.repeatable && !isInitiation(q)
-      ? `Abandon ${q.title}? Your progress is lost.`
-      : `Abandon ${q.title}? Your progress is lost, but you can take it again from ${questGiver(q.npc)}.`;
-    if (await confirm(msg)) void abandonQuest(q.id);
-  }
 </script>
 
 <div class="stack">
@@ -239,7 +231,7 @@
         {/if}
       {/if}
       <!-- v0.40.0: a finished one too, or a quest whose giver is out of reach would hold its place forever. -->
-      <button class="link small" disabled={game.busy} onclick={() => abandon(q)}>Abandon</button>
+      <button class="link small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
     </div>
   </div>
 {/snippet}

@@ -111,7 +111,7 @@
     grand = null;
   }
   async function disenchant(i: EnchItem) {
-    if (!await confirm(`Break ${i.name} into ${i.disenchant} essence? The item is gone for good.`)) return;
+    if (!await confirm(`Break ${i.name} into ${i.disenchant} essence? The item is gone for good.`, { yes: 'Break it', danger: true })) return;
     sel = null;
     await run('disenchant', { p_inv: i.id }, (d) => `You draw ${d} essence out of ${i.name}.`);
   }

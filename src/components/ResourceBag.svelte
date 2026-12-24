@@ -71,7 +71,7 @@
               {x.r.name} <span class="small t"><MatMark r={x.r} /></span> <strong>{x.n}</strong>
               {#if atCurios}
                 <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1</button>
-                {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={async () => { if (await confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`)) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
+                {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={async () => { if (await confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`, { yes: 'Sell' })) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
               {/if}
               {#if atWater && swims(x.id)}<button class="link small" disabled={game.busy || !!c.action || me.battle?.status === 'active'} onclick={() => throwBack(x.id)}>throw one back</button>{/if}
               {#if x.id === GOLD}<span class="small gold">{atWater ? 'It looks at the water.' : 'It clears its throat.'}</span>{/if}

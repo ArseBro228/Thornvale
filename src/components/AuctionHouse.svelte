@@ -286,7 +286,7 @@
               </div>
               <button class="primary" disabled={game.busy || mine || gold < l.price}
                 title={gold < l.price ? `You need ${(l.price - gold).toLocaleString()} more gold` : undefined}
-                onclick={async () => { if (await confirm(`Buy ${l.entry.name} for ${l.price} gold?`)) void buyListing(l.id); }}>
+                onclick={async () => { if (await confirm(`Buy ${l.entry.name} for ${l.price} gold?`, { yes: 'Buy' })) void buyListing(l.id); }}>
                 {mine ? 'Yours' : gold < l.price ? 'Too dear' : 'Buy'}
               </button>
             </footer>

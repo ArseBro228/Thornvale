@@ -595,8 +595,8 @@ export async function checkLetter() {
 /** "Log out", which asks first when there is no way back in. */
 export async function leave() {
   const k = kept();
-  if (k?.guest && !(await confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.'))) return;
-  if (k?.step === 'password' && !(await confirm('This hero has no password yet. Without one you can only get back in with a letter to your email (Forgot your password?). Log out anyway?'))) return;
+  if (k?.guest && !(await confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.', { yes: 'Log out', danger: true }))) return;
+  if (k?.step === 'password' && !(await confirm('This hero has no password yet. Without one you can only get back in with a letter to your email (Forgot your password?). Log out anyway?', { yes: 'Log out', danger: true }))) return;
   await signOut();
 }
 

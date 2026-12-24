@@ -10,7 +10,7 @@ import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
 import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, mountMul, mountRoadMul, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
-import { sideOf } from './sides.svelte';
+import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
 import { claimTask, court } from './court.svelte';
 import { trData, __t } from './i18n/index.svelte';
@@ -201,7 +201,7 @@ export function giverTarget(q: { id: string; npc: string }): Target | undefined 
     const s = nearestSpot((x) => x.npc === q.npc && x.city !== 'hearthmoor');
     if (s) return { zone: s.city, spot: s.id };
   }
-  const home = q.npc === 'steward' ? sideOf(game.me?.character.side)?.capital?.toLowerCase() : 'hearthmoor';
+  const home = q.npc === 'steward' ? capitalId(sideOf(game.me?.character.side)) : 'hearthmoor';
   const s = city.spots.find((x) => x.npc === q.npc && x.city === home);
   return s && { zone: s.city, spot: s.id };
 }

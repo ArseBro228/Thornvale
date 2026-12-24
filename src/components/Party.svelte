@@ -1,6 +1,7 @@
 <script lang="ts">
   import { __t } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
+  import { confirm } from '../lib/ask.svelte';
   import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
   import { lookAt } from '../lib/herolook.svelte';
   import { PARTY_MAX, className } from '../lib/types';
@@ -28,6 +29,10 @@
     const n = name.trim();
     if (!n) return;
     if (await partyInvite(n)) name = '';
+  }
+
+  async function kick(m: { id: string; name: string }) {
+    if (await confirm(`Remove ${m.name} from the party?`, { yes: 'Remove', danger: true })) void partyKick(m.id);
   }
 
   function where(m: { location: string; action: string | null; auto: boolean }): string {
@@ -77,7 +82,7 @@
             </div>
             <Meter value={m.hp} max={m.max_hp} kind={isMe ? 'hp' : 'ally'} size={many ? 'xs' : 'md'} floaters={false} />
             {#if leader && !isMe}
-              <button class="link small kick" disabled={game.busy} onclick={() => partyKick(m.id)} title={many ? __t('Remove {0} from the party', [m.name]) : undefined} aria-label={many ? __t('Remove {0} from the party', [m.name]) : undefined}>{many ? '✕' : __t('remove')}</button>
+              <button class="link small kick" disabled={game.busy} onclick={() => kick(m)} title={many ? __t('Remove {0} from the party', [m.name]) : undefined} aria-label={many ? __t('Remove {0} from the party', [m.name]) : undefined}>{many ? '✕' : __t('remove')}</button>
             {/if}
           </div>
         {/each}
@@ -113,9 +118,9 @@
   .members.many { grid-template-columns: repeat(auto-fill, minmax(min(155px, 100%), 1fr)); gap: 0.3rem; max-height: 19rem; overflow-y: auto; }
   .many .member { padding: 0.3rem 0.45rem 0.4rem; border-radius: 8px; gap: 0.2rem; }
   .many .member .spread { gap: 0.3rem; }
-  .many .member:has(.kick) { padding-right: 1.9rem; }
+  .many .member:has(.kick) { padding-right: 2.75rem; }
   .many .where { max-width: 5.5rem; overflow: hidden; text-overflow: ellipsis; }
-  .many .kick { position: absolute; top: 0; right: 0; bottom: 0; width: 1.8rem; min-height: 0; padding: 0; text-align: center; text-decoration: none; }
+  .many .kick { position: absolute; top: 0; right: 0; bottom: 0; width: 2.75rem; min-height: 0; padding: 0; text-align: center; text-decoration: none; }
   .nm { min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .crown { color: var(--accent); margin-right: 0.15rem; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-left: 0.25rem; vertical-align: middle; }

@@ -40,7 +40,7 @@
   async function confirm() {
     if (!chosen) return;
     if (mode === 'first') {
-      if (onIsle() && !await askConfirm(__t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]) + goodbye())) return;
+      if (onIsle() && !await askConfirm(__t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]) + goodbye(), { yes: 'Set sail', danger: true })) return;
       await chooseSide(chosen.id);
       if (game.me?.character.side) onclose?.();
     } else {

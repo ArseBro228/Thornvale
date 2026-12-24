@@ -92,7 +92,7 @@
   });
   async function bind(g: (typeof boundable)[number]) {
     const names = g.bind!.runes.map((k) => kindOf(k)?.name ?? k);
-    if (!await confirm(__t('Bind {0} and {1} into the {2}? Both runes are used up, the weakest loose ones that will do.', [names[0], names[1], g.name]))) return;
+    if (!await confirm(__t('Bind {0} and {1} into the {2}? Both runes are used up, the weakest loose ones that will do.', [names[0], names[1], g.name]), { yes: 'Bind' })) return;
     await run('sigil_bind', { p_sigil: g.id }, __t('You know the {0} now. Put it into a skill on the Skills page.', [g.name]));
   }
 

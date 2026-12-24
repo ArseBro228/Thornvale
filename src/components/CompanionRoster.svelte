@@ -35,7 +35,7 @@
   }
 
   async function doDismiss(m: Companion) {
-    if (await confirm(`Part ways with ${m.name}? Hiring them again costs the full price.`)) void dismiss(m);
+    if (await confirm(`Part ways with ${m.name}? Hiring them again costs the full price.`, { yes: 'Part ways', danger: true })) void dismiss(m);
   }
 </script>
 
