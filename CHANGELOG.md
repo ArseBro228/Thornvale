@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.39.5 — Before the Throne (2026-12-24)
+
+- The Briar King sits in his painting now, and you stand before his throne in the gear you wear, with the three heroes beside you who have hurt him most. Your blow, his answer and the blows of everybody else are shown where they land.
+- The skills against the king are the same row of pictures as in any fight: one tap strikes. What each of them does is one line below, and the list of damage shows everybody's share.
+- Battles at sea have a painted sky and a painted sea, by day, at night and in the rain. Whoever stands at a post stands on the deck, in their own gear: at the helm, at the guns, at the hammers and at the rail.
+
 ## v0.39.4 — Face to Face (2026-12-24)
 
 - A fight is a scene now. Behind you is the painting of the land, on the left stands your hero in the gear you really wear, on the right the monster, as near or as far as the steps between you. Blows shake whoever takes them, numbers fly up, critical hits are golden, and the words above the monster say what it is about to do.

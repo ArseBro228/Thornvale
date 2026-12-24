@@ -10,24 +10,27 @@
   import { heroX, stepX, type Beast } from '../lib/stage';
 
   export interface Actor { key: string; name: string; url: string | null; out?: boolean }
+  /** v0.39.5: one blow to show, for a fight that is not told by the two health bars (the world boss, whom everybody strikes). `by`: the friend who struck. */
+  export interface Blow { n: number; foe?: number; hero?: number; heal?: number; crit?: boolean; by?: string }
   export interface Flank extends Actor { beast: Beast | null; hp: number; max: number; onpick?: () => void; hint?: string }
 
   let {
     scene, night = false, hero, heroHp, friends = [], more = 0, pets = [], foe, beast = null, foeHp, foeKey, crits = 0, flank = [], dist = null, reach = 1, foeReach = 1,
-    intent = '', danger = false, guarding = false, stunned = false, status = 'active', caption = '',
+    intent = '', danger = false, guarding = false, stunned = false, status = 'active', caption = '', painted = null, blow = null,
   }: {
     scene: string; night?: boolean;
     hero: Actor; heroHp: number; friends?: Actor[]; /** heroes of the party who are not drawn */ more?: number; pets?: { icon: string; name: string; down: boolean }[];
     foe: Actor; /** a monster; without it the foe is drawn as a hero */ beast?: Beast | null; foeHp: number; /** changes when somebody else stands in front */ foeKey: string; crits?: number;
     flank?: Flank[]; /** steps between you, null when the fight has none */ dist?: number | null; reach?: number; foeReach?: number;
     intent?: string; danger?: boolean; guarding?: boolean; stunned?: boolean; status?: 'active' | 'won' | 'lost' | 'fled'; /** where you stand, in words */ caption?: string;
+    /** the foe is part of the painting: how far to the right it sits, in % */ painted?: number | null; blow?: Blow | null;
   } = $props();
 
-  const hx = $derived(heroX(dist)), foeX = $derived(stepX(dist ?? 0, dist));
+  const hx = $derived(painted === null ? heroX(dist) : 27), foeX = $derived(painted ?? stepX(dist ?? 0, dist));
   const fmt = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${(n / 1e3).toFixed(1)}k` : String(Math.round(n)));
 
   // What the last turn did. Your part comes first, the answer a moment later.
-  type Pop = { id: number; at: 'hero' | 'foe'; d: number; crit: boolean };
+  type Pop = { id: number; at: 'hero' | 'foe'; d: number; crit: boolean; small?: boolean };
   let pops = $state<Pop[]>([]);
   let hit = $state<{ hero: number; foe: number }>({ hero: 0, foe: 0 });
   let seq = 0;
@@ -35,25 +38,39 @@
   const timers = new Set<ReturnType<typeof setTimeout>>();
   const later = (ms: number, f: () => void) => { const t = setTimeout(() => { timers.delete(t); f(); }, ms); timers.add(t); };
   $effect(() => () => { for (const t of timers) clearTimeout(t); });
-  function show(at: Pop['at'], d: number, crit: boolean) {
+  function show(at: Pop['at'], d: number, crit: boolean, small = false) {
     const id = ++seq;
-    pops = [...pops.slice(-5), { id, at, d, crit }];
-    if (d < 0) hit = { ...hit, [at]: id };
+    pops = [...pops.slice(-5), { id, at, d, crit, small }];
+    if (d < 0 && !small) hit = { ...hit, [at]: id };
     later(1300, () => (pops = pops.filter((p) => p.id !== id)));
   }
   $effect(() => {
     const now = { hero: heroHp, foe: foeHp, key: foeKey, crits };
     untrack(() => {
       const old = was; was = now;
-      if (!old || old.key !== now.key) return;
+      if (!old || painted !== null || old.key !== now.key) return;
       const f = now.foe - old.foe, h = now.hero - old.hero;
       if (f) show('foe', f, now.crits > old.crits);
       if (h) later(f ? 420 : 0, () => show('hero', h, false));
     });
   });
+  // The blows on a painted foe are told one by one: your own, and smaller those of the others.
+  let struck = $state<{ by: string; id: number } | null>(null);
+  let told = 0;
+  $effect(() => {
+    const b = blow;
+    if (!b || b.n === told) return;
+    told = b.n;
+    untrack(() => {
+      if (b.foe) show('foe', -b.foe, !!b.crit, !!b.by);
+      if (b.by) struck = { by: b.by, id: seq };
+      if (b.hero) later(420, () => show('hero', -b.hero!, false));
+      if (b.heal) later(b.hero ? 840 : 420, () => show('hero', b.heal!, false));
+    });
+  });
 </script>
 
-<div class="stage" class:night role="img" aria-label={dist === null ? __t('{0} against {1}', [hero.name, foe.name]) : __t('{0} against {1}, {2} apart', [hero.name, foe.name, dist])}>
+<div class="stage" class:night class:painted={painted !== null} role="img" aria-label={dist === null ? __t('{0} against {1}', [hero.name, foe.name]) : __t('{0} against {1}, {2} apart', [hero.name, foe.name, dist])}>
   {#if artUrl(scene)}<img class="land" src={artUrl(scene)} alt="" />{/if}
   <div class="veil"></div>
 
@@ -73,7 +90,7 @@
   </div>
   {#each friends as f, i (f.key)}
     <div class="fig mate" class:down={f.out} style:left="{hx + [-9, -17, 9][i]}%" style:--back={i + 1}>
-      <div class="body">{#if f.url}<img src={f.url} alt="" />{/if}</div>
+      {#key struck?.by === f.key ? struck.id : 0}<div class="body" class:strike={struck?.by === f.key}>{#if f.url}<img src={f.url} alt="" />{/if}</div>{/key}
     </div>
   {/each}
   {#if more > 0}<span class="more">+{more}</span>{/if}
@@ -86,6 +103,9 @@
     </button>
   {/each}
 
+  {#if painted !== null}
+    {#key hit.foe}{#if hit.foe}<div class="flash" style:left="{foeX}%"></div>{/if}{/key}
+  {:else}
   <div class="fig foe" class:down={foe.out || status === 'won'} class:stunned class:rival={!beast} style:left="{foeX}%" style:--tall={beast?.tall ?? 0.94}>
     {#key hit.foe}<div class="body" class:hurt={hit.foe > 0} class:strike={hit.hero > hit.foe}>
       {#key foeKey}
@@ -95,16 +115,23 @@
     </div>{/key}
     {#if intent && status === 'active'}<span class="intent" class:danger>{danger ? '⚠ ' : ''}{intent}</span>{/if}
   </div>
+  {/if}
   <div class="mist"></div>
   {#if caption}<span class="cap">{caption}</span>{/if}
   {#each pops as p (p.id)}
-    <span class="pop" class:up={p.d > 0} class:crit={p.crit} style:left="{p.at === 'hero' ? hx : foeX}%">{p.d > 0 ? '+' : '−'}{fmt(Math.abs(p.d))}{p.crit ? '!' : ''}</span>
+    <span class="pop" class:up={p.d > 0} class:crit={p.crit} class:small={p.small} style:left="{p.at === 'hero' ? hx : foeX}%">{p.d > 0 ? '+' : '−'}{fmt(Math.abs(p.d))}{p.crit ? '!' : ''}</span>
   {/each}
 </div>
 
 <style>
   .stage { --h: clamp(150px, 26vh, 240px); position: relative; height: var(--h); overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #15130f; isolation: isolate; }
   .land { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+  /* The whole painting, with a foe in it who is far bigger than you. */
+  .painted { --h: clamp(260px, 46vh, 430px); }
+  .painted .land { object-position: 50% 30%; }
+  .painted .hero { --tall: 0.7; }
+  .painted .mate { --tall: 0.6; bottom: 17%; }
+  .flash { position: absolute; top: 4%; width: 46%; height: 84%; transform: translateX(-50%); z-index: 2; pointer-events: none; opacity: 0; background: radial-gradient(closest-side, rgba(255, 196, 140, 0.55), rgba(208, 70, 40, 0.28) 55%, transparent); animation: flash 0.5s ease-out; }
   .veil { position: absolute; inset: 0; background: radial-gradient(120% 95% at 50% 45%, transparent 45%, rgba(12, 10, 8, 0.62)), linear-gradient(to bottom, rgba(12, 10, 8, 0.12) 40%, rgba(12, 10, 8, 0.6)); }
   .night .veil { background: radial-gradient(120% 95% at 50% 45%, rgba(14, 20, 40, 0.35) 30%, rgba(8, 9, 16, 0.8)), linear-gradient(to bottom, rgba(12, 16, 34, 0.45), rgba(10, 9, 10, 0.65)); }
   .mist { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; pointer-events: none; background: linear-gradient(to top, rgba(18, 16, 13, 0.92), rgba(18, 16, 13, 0)); }
@@ -147,22 +174,25 @@
   .intent.danger { color: #ffd98a; border-color: #d8a040; background: rgba(58, 34, 12, 0.92); animation: warn 1.3s ease-in-out infinite; }
 
   .hurt { animation: shake 0.38s ease-out; }
-  .hero .strike { animation: lunge 0.34s ease-out; }
+  .hero .strike, .mate .strike { animation: lunge 0.34s ease-out; }
   .foe .strike { animation: lunge-left 0.34s ease-out; }
   .pop { position: absolute; top: 57%; z-index: 7; transform: translateX(-50%); font: 700 1.45rem/1 var(--font-title); color: #ffb7a2; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, 0.8); pointer-events: none; animation: rise 1.25s ease-out forwards; }
   .pop.up { color: #b8f0a0; }
+  .pop.small { font-size: 1.05rem; opacity: 0.85; top: 38%; }
+  .painted .pop:not(.small) { top: 48%; }
   .pop.crit { color: #ffd873; font-size: 1.95rem; }
 
-  @media (max-width: 860px) { .stage { --h: clamp(132px, 19vh, 175px); } .intent { top: -0.2rem; } }
+  @media (max-width: 860px) { .stage { --h: clamp(132px, 19vh, 175px); } .painted { --h: clamp(190px, 54vw, 330px); } .intent { top: -0.2rem; } }
 
   @keyframes hover { 50% { translate: 0 -5%; } }
+  @keyframes flash { 25% { opacity: 1; } }
   @keyframes warn { 50% { box-shadow: 0 0 10px rgba(216, 160, 64, 0.75); } }
   @keyframes shake { 0% { transform: none; filter: brightness(1.45); } 20% { transform: translateX(6px); } 45% { transform: translateX(-5px); } 70% { transform: translateX(3px); } 100% { transform: none; filter: none; } }
   @keyframes lunge { 40% { transform: translateX(16px); } }
   @keyframes lunge-left { 40% { transform: translateX(-16px); } }
   @keyframes rise { 0% { opacity: 0; translate: 0 8px; scale: 0.7; } 15% { opacity: 1; scale: 1.12; } 30% { scale: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -34px; } }
   @media (prefers-reduced-motion: reduce) {
-    .hurt, .strike, .flies, .intent.danger { animation: none !important; }
+    .hurt, .strike, .flies, .flash, .intent.danger { animation: none !important; }
     .fig, .body img { transition: none; }
     .pop { animation-name: still; }
     @keyframes still { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }

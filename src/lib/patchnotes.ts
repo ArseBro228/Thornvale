@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.39.5',
+    date: '2026-12-24',
+    title: 'Before the Throne',
+    changes: [
+      "The Briar King sits in his painting now, and you stand before his throne in the gear you wear, with the three heroes beside you who have hurt him most. Your blow, his answer and the blows of everybody else are shown where they land.",
+      "The skills against the king are the same row of pictures as in any fight: one tap strikes. What each of them does is one line below, and the list of damage shows everybody's share.",
+      "Battles at sea have a painted sky and a painted sea, by day, at night and in the rain. Whoever stands at a post stands on the deck, in their own gear: at the helm, at the guns, at the hammers and at the rail.",
+    ],
+  },
+  {
     version: '0.39.4',
     date: '2026-12-24',
     title: 'Face to Face',

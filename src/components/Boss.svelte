@@ -1,9 +1,15 @@
 <script lang="ts">
-  import ScreenHead from './ScreenHead.svelte';
+  import { onMount } from 'svelte';
+  import BattleStage, { type Blow } from './BattleStage.svelte';
+  import SkillBar, { type Tile } from './SkillBar.svelte';
   import Info from './Info.svelte';
+  import Meter from './Meter.svelte';
   import { attackBoss, equippedSkills, game, liveMana, serverNow } from '../lib/game.svelte';
+  import { figureOf, loadFigures } from '../lib/figures.svelte';
+  import { outfit, wornOf } from '../lib/gearslots';
+  import { heroUrl } from '../lib/stage';
   import { DMG_INFO, type DmgType } from '../lib/types';
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import SkillFacts from './SkillFacts.svelte';
 
@@ -23,67 +29,102 @@
   // v0.13.4: strike with an equipped skill. Each skill recovers on the king by its own clock.
   const skills = $derived(equippedSkills());
   const mana = $derived(liveMana(localNow));
-  const maxMana = $derived(me.max_mana ?? 0);
   const skillWait = (id: string) => {
     const at = me.character.boss_cds?.[id];
     return at ? Math.max(0, Math.ceil((new Date(at).getTime() - now) / 1000)) : 0;
   };
   const clock = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`);
-  let skillsOpen = $state(typeof localStorage !== 'undefined' && localStorage.getItem('tv-boss-skills') !== '0');
-  $effect(() => { try { localStorage.setItem('tv-boss-skills', skillsOpen ? '1' : '0'); } catch { /* private mode */ } });
+  let listOpen = $state(false);
+
+  // v0.39.5: every skill as a picture, as in any fight.
+  const tiles = $derived<Tile[]>(skills.map((skill) => {
+    const cd = skillWait(skill.id);
+    return { skill, wait: cd, clock: cd > 0 ? clock(cd) : undefined, why: cd > 0 ? __t('ready in {0}', [clock(cd)]) : (skill.mana ?? 0) > mana ? __t('not enough mana') : wait > 0 ? __t('catch your breath') : '' };
+  }));
+
+  // ---- the scene: you before the throne, and beside you those who have hurt the king most ----
+  const myFigure = $derived(heroUrl({ race: me.character.race, look: me.character.portrait }, outfit(wornOf(me.inventory))));
+  const others = $derived(game.board.filter((b) => b.character_id !== me.character.id));
+  const beside = $derived(others.slice(0, 3));
+  $effect(() => void loadFigures(beside.map((b) => b.name)));
+  let blow = $state.raw<Blow | null>(null);
+  let n = 0;
+  const tell = (b: Omit<Blow, 'n'>) => (blow = { n: ++n, ...b });
+  async function strike(skill?: string) {
+    const r = await attackBoss(skill);
+    if (r) tell({ foe: r.damage, crit: r.crit, hero: r.taken, heal: r.healed });
+  }
+  // The blows of the others arrive as a new sum of damage on the board.
+  let sums: Map<string, number> | null = null;
+  let awakening = 0;
+  onMount(() => { sums = null; });
+  $effect(() => {
+    const now = new Map(others.map((b) => [b.character_id, b.damage])), gen = boss?.generation ?? 0, was = awakening === gen ? sums : null;
+    sums = now; awakening = gen;
+    if (was) for (const [id, sum] of now) { const d = sum - (was.get(id) ?? 0); if (d > 0) tell({ foe: d, by: id }); }
+  });
+  const all = $derived(game.board.reduce((a, b) => a + b.damage, 0));
+  const top = $derived(Math.max(1, game.board[0]?.damage ?? 1));
 </script>
 
-<div class="stack">
+<div class="boss">
   {#if boss}
-    <ScreenHead title={__t('The {0}', [__t(boss.name)])} art="scene-briar-king">
-      {#snippet info()}<Info>The heart of the thorns. Every hero in Thornvale strikes the same king. When it falls, everyone who drew blood shares the spoils, and it regrows stronger.</Info>{/snippet}
-      {#snippet sub()}Awakening #{boss.generation}{/snippet}
-      <div class="bar big"><div style="width:{(boss.hp / boss.max_hp) * 100}%; background: var(--bad)"></div></div>
-      <p class="small">{boss.hp.toLocaleString()} / {boss.max_hp.toLocaleString()} HP</p>
-      <button class="primary" disabled={tooLow || wait > 0 || game.busy} onclick={() => attackBoss()}>
-        {tooLow ? 'Reach level 3 to fight' : wait > 0 ? `Catch your breath (${wait}s)` : 'Strike the king'}
-      </button>
-
-      {#if !tooLow}
-        <div class="dropr">
-        <button class="drop" class:open={skillsOpen} aria-expanded={skillsOpen} onclick={() => (skillsOpen = !skillsOpen)}>
-          <span>Strike with a skill{skills.length === 0 ? ' (none equipped)' : ''}</span>
-          <span class="small muted">{maxMana > 0 ? `${mana} / ${maxMana} mana` : ''} <span class="caret" aria-hidden="true">{skillsOpen ? '▴' : '▾'}</span></span>
-        </button><Info>A skill strike takes the place of your plain strike and uses the skill's own damage, hits and effects. Skills with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's answer, Defend-style skills halve it and a shield soaks it up. Each skill recovers on its own clock (its cooldown × 30 s), and mana comes from your normal pool.</Info>
+    <div class="fight">
+      <BattleStage scene="scene-briar-king" painted={70} {blow} hero={{ key: 'me', name: me.character.name, url: myFigure }} heroHp={0} foeHp={boss.hp} foeKey={`${boss.generation}`}
+        friends={beside.map((b) => ({ key: b.character_id, name: b.name, url: figureOf(b.name) }))} more={Math.max(0, others.length - 3)} foe={{ key: 'king', name: __t('The {0}', [__t(boss.name)]), url: null }} />
+      <div class="panel ctl">
+        <div class="ttl">
+          <h2>{__t('The {0}', [__t(boss.name)])}<Info>The heart of the thorns. Every hero in Thornvale strikes the same king. When it falls, everyone who drew blood shares the spoils, and it regrows stronger.</Info></h2>
+          <span class="small muted">Awakening #{boss.generation}</span>
         </div>
-        {#if skillsOpen}
-          <div class="skills">
-            {#each skills as sk (sk.id)}
-              {@const cd = skillWait(sk.id)}
-              {@const short = (sk.mana ?? 0) > mana}
-              {@const dt = (sk.dmg_type ?? 'physical') as DmgType}
-              <button class="skill" disabled={game.busy || wait > 0 || cd > 0 || short} onclick={() => attackBoss(sk.id)}>
-                <SkillIcon skill={sk} size={34} dim={cd > 0 || short} />
-                <span class="body">
-                  <span class="spread">
-                    <strong>{__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}</strong>
-                    <span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{cd > 0 ? `ready in ${clock(cd)}` : short ? 'not enough mana' : wait > 0 ? `${wait}s` : `recovers ${clock(Math.max(1, sk.cooldown) * 30)}`}</span>
-                  </span>
-                  <SkillFacts skill={sk} compact />
-                </span>
-              </button>
-            {/each}
-            {#if skills.length === 0}
-              <p class="small muted">Learn and equip skills on the Skills tab to use them here.</p>
+        <Meter value={boss.hp} max={boss.max_hp} kind="enemy" size="lg" label={__t(boss.name)} floaters={false} />
+        {#if !tooLow && tiles.length}<SkillBar {tiles} busy={game.busy || wait > 0} keys={false} onuse={(sk) => void strike(sk.id)} />{/if}
+        <button class="primary go" disabled={tooLow || wait > 0 || game.busy} onclick={() => void strike()}>
+          {#if wait > 0 && !tooLow}<i class="rest" style:width="{(100 * wait * 1000) / COOLDOWN_MS}%"></i>{/if}
+          <span>{tooLow ? 'Reach level 3 to fight' : wait > 0 ? `Catch your breath (${wait}s)` : 'Strike the king'}</span>
+        </button>
+        {#if !tooLow}
+          {#if skills.length === 0}
+            <p class="small muted">Learn and equip skills on the Skills tab to use them here.</p>
+          {:else}
+            <div class="dropr">
+              <button class="drop small" aria-expanded={listOpen} onclick={() => (listOpen = !listOpen)}>
+                <span>What each skill does</span>
+                <span class="caret muted" aria-hidden="true">{listOpen ? '▴' : '▾'}</span>
+              </button><Info>A skill strike takes the place of your plain strike and uses the skill's own damage, hits and effects. Skills with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's answer, Defend-style skills halve it and a shield soaks it up. Each skill recovers on its own clock (its cooldown × 30 s), and mana comes from your normal pool.</Info>
+            </div>
+            {#if listOpen}
+              <ul class="skills">
+                {#each skills as sk (sk.id)}
+                  {@const cd = skillWait(sk.id)}
+                  {@const dt = (sk.dmg_type ?? 'physical') as DmgType}
+                  <li>
+                    <SkillIcon skill={sk} size={34} dim={cd > 0} />
+                    <div class="body">
+                      <strong>{__t(sk.name)}{#if sk.kind !== 'support'}{' '}<span style="color:{DMG_INFO[dt].color}">{DMG_INFO[dt].icon}</span>{/if}</strong>
+                      <span class="small muted">{sk.mana ? __t('{0} mana · ', [sk.mana]) : ''}{cd > 0 ? `ready in ${clock(cd)}` : `recovers ${clock(Math.max(1, sk.cooldown) * 30)}`}</span>
+                      <SkillFacts skill={sk} compact />
+                    </div>
+                  </li>
+                {/each}
+              </ul>
             {/if}
-          </div>
+          {/if}
         {/if}
-      {/if}
-    </ScreenHead>
+      </div>
+    </div>
   {/if}
 
-  <div class="panel">
+  <div class="panel rank">
     <h3>Damage this awakening</h3>
     {#if game.board.length === 0}<p class="muted small">No one has struck yet. Be the first.</p>{/if}
-    <ol class="board">
-      {#each game.board as b (b.character_id)}
+    <ol>
+      {#each game.board as b, i (b.character_id)}
         <li class:me={b.character_id === me.character.id}>
-          <span>{b.name}</span><span class="muted small">{b.hits} hits</span><strong>{b.damage.toLocaleString()}</strong>
+          <span class="no">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span>
+          <span class="who">{b.name} <span class="muted small">{plural(b.hits, 'hit', 'hits')}</span></span>
+          <strong>{b.damage.toLocaleString()}</strong><span class="muted small pc">{Math.round((100 * b.damage) / Math.max(1, all))}%</span>
+          <i class="bar2" style:width="{(100 * b.damage) / top}%"></i>
         </li>
       {/each}
     </ol>
@@ -91,15 +132,26 @@
 </div>
 
 <style>
+  .boss { display: grid; gap: 0.9rem; align-items: start; grid-template-columns: minmax(0, 1fr); container-type: inline-size; }
+  .fight { min-width: 0; display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); }
+  .ctl { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); padding: 0.7rem 0.9rem; }
+  .ttl { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.8rem; }
+  h2, h3, p { margin: 0; }
+  .go { position: relative; overflow: hidden; width: 100%; min-height: 3rem; font-size: 1.05rem; }
+  .go span { position: relative; }
+  .rest { position: absolute; inset: 0 auto 0 0; background: rgba(0, 0, 0, 0.28); transition: width 0.5s linear; }
   .dropr { display: flex; align-items: center; }
-  .dropr .drop { flex: 1; }
-  .bar.big { height: 18px; }
-  .board { margin: 0; padding-left: 1.4rem; }
-  .board li { padding: 0.25rem 0; }
-  .board li > * + * { margin-left: 0.6rem; }
-  .board li.me { color: var(--accent); }
-  .drop { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-  .skills { display: grid; gap: 0.4rem; }
-  .skill { display: flex; gap: 0.6rem; align-items: flex-start; text-align: left; padding: 0.5rem 0.6rem; }
-  .skill .body { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+  .drop { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+  .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
+  .skills li { display: flex; gap: 0.6rem; align-items: flex-start; }
+  .body { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+  .rank { padding: 0.7rem 0.9rem; }
+  ol { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+  ol li { position: relative; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto 2.6rem; align-items: baseline; gap: 0.4rem; padding-bottom: 0.35rem; }
+  .no { text-align: center; color: var(--muted); }
+  .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pc { text-align: right; }
+  .bar2 { position: absolute; left: 0; bottom: 0; height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--bad) 75%, transparent); }
+  .me .who, .me strong { color: var(--accent); }
+  .me .bar2 { background: var(--accent); }
 </style>
