@@ -7,6 +7,7 @@
   import { alsoOff, bestPlace, canWear, heldBy, isBetter, oneHanded, PLACE_LABEL, placesOf, type Worn } from '../lib/gearslots';
   import { dropItem } from '../lib/ground.svelte';
   import { __t } from '../lib/i18n/index.svelte';
+  import { precious } from '../lib/precious';
   import { prefs } from '../lib/prefs.svelte';
   import { type EquipSlot, type InventoryEntry } from '../lib/types';
   import GearTile from './GearTile.svelte';
@@ -65,7 +66,7 @@
   async function wear(x: InventoryEntry, s?: EquipSlot) { await equip(x.id, s); const now = mine(x.id); if (!now || now.equipped) onclose(); }
   async function takeOff(x: InventoryEntry) { await unequip(x.id); if (!mine(x.id)?.equipped) onclose(); }
   async function sellIt(x: InventoryEntry) {
-    if (prefs.confirmSell && !await confirm(`Sell ${nameOf(x)} for ${valueOf(x)} gold?`)) return;
+    if ((prefs.confirmSell || (prefs.confirmGood && precious(x))) && !await confirm(`Sell ${nameOf(x)} for ${valueOf(x)} gold?`)) return;
     void sell(x.id); onclose();
   }
   async function breakIt(x: InventoryEntry) {

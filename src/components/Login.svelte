@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DISCORD } from '../lib/contact';
   import { store } from '../lib/store';
   import { game, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/game.svelte';
   import LangPicker from './LangPicker.svelte';
@@ -120,7 +121,7 @@
         <p class="small">Enter your account's email and we'll send you a link to set a new password.</p>
         <input type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
         <button class="primary" type="submit" disabled={game.busy}>Send reset link</button>
-        <p class="muted small">No email arriving? Ask an admin in chat or on Discord: they can set a new password for your hero.</p>
+        <p class="muted small">No email arriving? Ask an admin in chat or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>: they can set a new password for your hero.</p>
         <button class="link small" type="button" onclick={() => go('login')}>Back to log in</button>
       </form>
     {/if}
@@ -128,6 +129,7 @@
     <hr />
     <button class="link small" type="button" onclick={() => go('start')}>New here? Play now without an account</button>
     {/if}
+    <p class="muted small">Questions or trouble? We are on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
   </div>
 </div>
 

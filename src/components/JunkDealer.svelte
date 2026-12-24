@@ -19,6 +19,7 @@
   import { game, sell, sellBulk, sellResource, serverNow } from '../lib/game.svelte';
   import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
+  import { precious } from '../lib/precious';
   import { prefs } from '../lib/prefs.svelte';
   import { SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
@@ -141,7 +142,7 @@
     }
   }
   async function sellOne(e: InventoryEntry) {
-    if (prefs.confirmSell && !await confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
+    if ((prefs.confirmSell || (prefs.confirmGood && precious(e))) && !await confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`)) return;
     void sell(e.id);
   }
   const mats = $derived(

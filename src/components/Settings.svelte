@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DISCORD } from '../lib/contact';
   import Tabs from './Tabs.svelte';
   import { friends, setFriendNotices } from '../lib/friends.svelte';
   // v0.6.8: Settings menu (top-right gear button). Account, login and email moved here from the Hero tab.
@@ -22,6 +23,7 @@
   $effect(() => {
     void prefs.flavor;
     void prefs.confirmSell;
+    void prefs.confirmGood;
     void prefs.confirmDismantle;
     void prefs.chatHidden;
     void prefs.textSize;
@@ -62,6 +64,7 @@
         </div>
       </div>
       <label class="opt"><input type="checkbox" bind:checked={prefs.flavor} /> <span>Show flavor text on items</span></label>
+      <label class="opt"><input type="checkbox" bind:checked={prefs.confirmGood} /> <span>Ask before selling a rare, upgraded or enchanted item</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmSell} /> <span>Ask before selling a single item</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmDismantle} /> <span>Ask before dismantling a single item</span></label>
       <label class="opt"><input type="checkbox" checked={friends.notices} onchange={(e) => setFriendNotices(e.currentTarget.checked)} /> <span>Tell me when a friend comes online</span></label>
@@ -137,6 +140,7 @@
     <section class="row foot">
       <button onclick={() => { onclose(); game.guideOpen = true; }}>? Guide</button>
       <button onclick={() => { onclose(); onnews(); }}>What's new (v{__APP_VERSION__})</button>
+      <a class="small" href={DISCORD} target="_blank" rel="noopener noreferrer">💬 Help and ideas: Discord</a>
     </section>
   </div>
 </div>
