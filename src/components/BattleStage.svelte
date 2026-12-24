@@ -149,7 +149,7 @@
   .hurt { animation: shake 0.38s ease-out; }
   .hero .strike { animation: lunge 0.34s ease-out; }
   .foe .strike { animation: lunge-left 0.34s ease-out; }
-  .pop { position: absolute; top: 46%; z-index: 7; transform: translateX(-50%); font: 700 1.45rem/1 var(--font-title); color: #ffb7a2; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, 0.8); pointer-events: none; animation: rise 1.25s ease-out forwards; }
+  .pop { position: absolute; top: 57%; z-index: 7; transform: translateX(-50%); font: 700 1.45rem/1 var(--font-title); color: #ffb7a2; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, 0.8); pointer-events: none; animation: rise 1.25s ease-out forwards; }
   .pop.up { color: #b8f0a0; }
   .pop.crit { color: #ffd873; font-size: 1.95rem; }
 
