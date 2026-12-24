@@ -1,7 +1,7 @@
 // v0.25.9: Thornvale as an installed app (a Progressive Web App): the install button, whether the game runs as an
 // app, the phone's Back button, and the service worker that keeps the game's files on the device (pwa/sw.js).
 // Loaded first thing by main.ts, because the browser offers the install only once, early, and never again.
-import { closable, onWindows, topWindow, windows } from './modal';
+import { closable, guarded, onWindows, topWindow, windows } from './modal';
 import { store } from './store';
 
 interface InstallEvent extends Event {
@@ -145,21 +145,21 @@ function inTab() {
   const depth = () => (isGuard(history.state) ? ((history.state as { n?: number }).n ?? 1) : 0);
   let was = depth(), leaving = false, timer: ReturnType<typeof setTimeout> | undefined;
   function match() {
-    const open = closable().length, have = depth();
+    const open = guarded().length, have = depth();
     if (leaving) return;
     for (let n = have + 1; n <= open; n++) history.pushState({ ...GUARD, n }, '');
     if (have > open) { leaving = true; history.go(open - have); setTimeout(() => (leaving = false), 1500); } else was = Math.max(have, open);
   }
   // Windows come and go in pairs (More, then Pouch): only what is left after a moment counts.
   const soon = (ms: number) => { clearTimeout(timer); timer = setTimeout(match, ms); };
-  onWindows(() => soon(closable().length > depth() ? 30 : 400));
+  onWindows(() => soon(guarded().length > depth() ? 30 : 400));
   window.addEventListener('popstate', () => {
     const now = depth(), back = now < was;
     was = now;
     if (leaving) { leaving = false; soon(30); return; }
     if (!back) return;
-    const list = closable();
-    if (list.length > now) { escape(list.at(-1)!); soon(60); }
+    const list = guarded(), top = list.at(-1);
+    if (top && list.length > now) { if (top.dataset.stays === undefined) escape(top); soon(60); }
     else if (!list.length) history.back();   // an entry left over from before a reload: the press was meant for the page
   });
 }

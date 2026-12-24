@@ -233,7 +233,7 @@
                 <li><ItemIcon e={e} size={26} />
                   <span class={e.rarity ?? e.item.rarity}>{e.name ?? e.item.name}</span>
                   <button class="link small" onclick={() => toggle(e.id)} aria-label="Take back">✕</button></li>
-              {:else}<li class="muted small">No items yet. Pick some below.</li>{/each}
+              {:else}{#if !t.my_goods?.length}<li class="muted small">No items yet. Pick some below.</li>{/if}{/each}
             </ul>
             {@render stacks(t.my_goods, false)}
             {#if !screen.phone}{@render add(t)}{/if}
@@ -250,7 +250,7 @@
                     <button class="link small" onclick={() => (cmp = cmp === e.id ? null : e.id)}>{cmp === e.id ? 'hide' : '⇄ compare'}</button></div>
                   <ItemCompare {e} compare={cmp === e.id} />
                 </li>
-              {:else}<li class="muted small">{t.their_gold > 0 ? 'No items, only gold.' : 'Nothing yet.'}</li>{/each}
+              {:else}{#if !t.their_goods?.length}<li class="muted small">{t.their_gold > 0 ? 'No items, only gold.' : 'Nothing yet.'}</li>{/if}{/each}
             </ul>
             {@render stacks(t.their_goods, true)}
             <p class="small muted">Shop value: you give {val(t.my_items).toLocaleString()}g in items, you get {val(t.their_items).toLocaleString()}g in items.</p>

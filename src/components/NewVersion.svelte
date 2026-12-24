@@ -64,4 +64,5 @@
     background: var(--panel, #1d2419); border: 1px solid var(--accent, #c9a227); border-radius: 8px;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); font-size: 0.9rem;
   }
+  @media (max-width: 860px) { .newver { bottom: calc(4.9rem + env(safe-area-inset-bottom)); width: calc(100vw - 1.2rem); } }   /* above the tab bar */
 </style>

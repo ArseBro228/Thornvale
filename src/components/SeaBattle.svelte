@@ -187,7 +187,7 @@
           </ul>
           {#if goods.length}<p class="small muted">The materials are in the hold.{#if b.loot.gone}{' '}{plural(b.loot.gone, 'piece', 'pieces')} did not fit and went back to the sea.{/if}</p>
           {:else if end.good === false && b.loot.gone}<p class="small bad">{plural(b.loot.gone, 'piece', 'pieces')} of the cargo are gone.</p>{/if}
-          <p class="small">{#if b.loot.men}{plural(b.loot.men, 'sailor', 'sailors')} will not come back. {/if}{#if b.loot.port}You are in {place(b.loot.port)}. The shipyard repairs the hull.{:else if b.loot.on}The voyage goes on.{:else}The ship lies at anchor.{/if}</p>
+          <p class="small">{#if b.loot.men}{plural(b.loot.men, 'sailor', 'sailors')} will not come back.{' '}{/if}{#if b.loot.port}You are in {place(b.loot.port)}. The shipyard repairs the hull.{:else if b.loot.on}The voyage goes on.{:else}The ship lies at anchor.{/if}</p>
           <div class="row"><button class="primary" onclick={closeSea}>Go on</button></div>
         </div>
       {:else if b.status === 'boarding'}

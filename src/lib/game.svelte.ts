@@ -300,7 +300,7 @@ export async function initAuth() {
       history.replaceState(null, '', location.pathname);
       const yes = await confirm(kept()?.guest
         ? 'This link belongs to another account. On this device you play a guest hero that is not saved: after switching you cannot get back to it. Switch anyway?'
-        : 'This link belongs to another account than the one you play on this device. Switch to it?');
+        : 'This link belongs to another account than the one you play on this device. Switch to it?', { yes: 'Switch', danger: !!kept()?.guest });
       if (!yes) link = null;
       else {
         const { error } = await supabase.auth.setSession(otherLink);
@@ -337,11 +337,17 @@ export async function initAuth() {
     game.session = session;
     if (session && !was) void enter();
   });
-  await enter();
-  // Not reached at the start: try again by itself when the connection or the player is back.
-  const again = () => { if (game.loadFailed && !game.me && !document.hidden) void retryLogin(); };
+  // Not reached at the start: try again by itself when the connection or the player is back. v0.40.3: listening before the
+  // first try, which can take a while without a connection.
+  let back = false;
+  const again = () => {
+    if (entering) back = true;
+    else if (game.loadFailed && !game.me && !document.hidden) void retryLogin();
+  };
   addEventListener('online', again);
   document.addEventListener('visibilitychange', again);
+  await enter();
+  if (back) again();
   // A stored login that was not renewed: cheap to ask for. The whole world once more: only now and then, a server that
   // could not answer has enough to do.
   let n = 0;
@@ -469,7 +475,7 @@ export function authErrText(e: unknown): string {
 }
 
 /** v0.39.8: asks before another login takes the place of a guest hero that is still on this device. */
-const mayReplace = async () => !kept()?.guest || await confirm('A guest hero that is not saved is still on this device. If you log in to another account you cannot get back to it. Go on?');
+const mayReplace = async () => !kept()?.guest || await confirm('A guest hero that is not saved is still on this device. If you log in to another account you cannot get back to it. Go on?', { yes: 'Log in', danger: true });
 
 /** Logs in with a hero name or an email, plus a password. Returns true on success. */
 export async function logIn(login: string, password: string): Promise<boolean> {

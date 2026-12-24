@@ -115,7 +115,8 @@
   /** v0.15.1: "Fight another" only where it can work: not for ambushers (they find you) and only where the monster lives. */
   const canAgain = $derived.by(() => {
     const m = game.monsters.find((x) => x.id === battle.monster_id);
-    return !!m && m.kind !== 'aggressive' && !battle.ambush && m.zone_id === me.character.location;
+    return !!m && m.kind !== 'aggressive' && !battle.ambush && m.zone_id === me.character.location
+      && !(battle.status === 'won' && m.kind === 'boss' && m.zone_id.startsWith('dg_'));   // a floor guardian that fell comes back later
   });
   const names = $derived(Object.fromEntries((pf?.heroes ?? []).map((h) => [h.character_id, h.name])));
   const myTurnDone = $derived(party && active && battle.swings_left <= 0);

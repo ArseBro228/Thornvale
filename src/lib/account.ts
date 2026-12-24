@@ -33,7 +33,7 @@ export async function deleteAccount() {
   if (name) {
     typed = await prompt('Your hero, everything they own and your account are deleted at once and for good. Nobody can bring them back. Type the name of your hero to go on.', '', true);
     if (!typed?.trim()) return;
-  } else if (!(await confirm('Your account is deleted at once and for good. Go on?'))) return;
+  } else if (!(await confirm('Your account is deleted at once and for good. Go on?', { yes: 'Delete', danger: true }))) return;
   game.busy = true;
   const { error } = await supabase.rpc('delete_my_account', { p_name: typed });
   game.busy = false;

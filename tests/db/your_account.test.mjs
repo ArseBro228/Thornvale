@@ -104,6 +104,8 @@ test('everything at once: guild, party, lots, letters, loan, ship, home, and oth
   await sql(`insert into public.resource_listings (seller_id, seller_name, resource_id, qty, qty_start, unit_price, status, expires_at) values ($1, 'Goner', (select id from public.resources where kind = 'ore' limit 1), 5, 5, 3, 'open', now() + interval '1 day')`, [l.heroId]);
   const piece = { item_id: 'shop_heavy_chest_18', rarity: 'rare', maker: 'Goner', maker_id: l.heroId };
   const waits = await parcel(o, l, { gold: 250, items: [piece] }), sent = await parcel(l, m, { gold: 40, items: [piece, { item_id: 'x', maker: 'Member', maker_id: m.heroId }] });
+  const filled = await parcel(o, l, { items: [piece] });   // what a guild order brought: the sender has the gold for it
+  await sql(`update public.mail set subject = 'Order: 1 × Plate', body = '' where id = $1`, [filled]);
   const back = await parcel(m, l, { gold: 60, returned: true }), letter = await parcel(o, l), taken = await parcel(o, l, { gold: 9 });
   await sql(`update public.mail set collected_at = now() where id = $1`, [taken]);
   await sql(`insert into public.homes (owner_id, city, size, paid, door) values ($1, 'mosshithe', 1, 5000, 'all')`, [l.heroId]);
@@ -115,7 +117,8 @@ test('everything at once: guild, party, lots, letters, loan, ship, home, and oth
       (select jsonb_object_agg(part, id) from (select distinct on (part) part, id from public.ship_natures order by part, id) x), 'anchored', $2, 100, 3, 20) returning id::int`, [l.heroId, water]);
   for (const p of [l, s]) { await set(p, `location = $2, city_spot = null`, [`sea_${water}`]); await sql(`insert into public.ship_aboard (character_id, ship_id) values ($1, $2)`, [p.heroId, ship]); }
   // words
-  await sql(`insert into public.chat_messages (character_id, author, kind, body) values ($1, 'Goner', 'player', 'Good evening')`, [l.heroId]);
+  await sql(`insert into public.chat_messages (character_id, author, kind, body) values ($1, 'Goner', 'player', 'Good evening'), (null, 'Thornvale', 'system', 'Sailor defeated Goner in a fight for 10 gold.'),
+    (null, 'Thornvale', 'system', 'Goner reached level 10!'), (null, 'Thornvale', 'system', 'Goner Watch [GW] has been disbanded.')`, [l.heroId]);
   await sql(`insert into public.guild_chat (guild_id, character_id, author, kind, body) values ($1, $2, 'Goner', 'player', 'To arms'), ($1, null, 'Guild', 'system', 'Goner founded Last Lanterns.')`, [g, l.heroId]);
   await sql(`insert into public.chat_reports (reporter, target, channel, message_id, author, body, said_at, reason) values ($1, $2, 'global', 1, 'Sailor', 'rude', now(), 'rude'), ($2, $1, 'global', 2, 'Goner', 'x', now(), 'x')`, [l.heroId, s.heroId]);
   await sql(`insert into public.friends (owner, friend) values ($1, $2), ($2, $1)`, [l.heroId, o.heroId]);
@@ -123,7 +126,7 @@ test('everything at once: guild, party, lots, letters, loan, ship, home, and oth
 
   await gone(l, 'Goner');
   assert.equal(await exists(l), 0);
-  assert.deepEqual(await worth(all, l), before, 'the others have what they had');
+  assert.deepEqual(await worth(all, l), { ...before, items: String(before.items - 1) }, 'the others have what they had, without the piece the hero had paid for');
 
   assert.equal(await rank(o), 'leader', 'the officer leads, not the older member');
   assert.equal(await rank(m), 'member');
@@ -133,7 +136,7 @@ test('everything at once: guild, party, lots, letters, loan, ship, home, and oth
   const mails = Object.fromEntries((await sql(`select * from public.mail`)).map((x) => [x.id, x]));
   assert.deepEqual([mails[waits].to_id, mails[waits].from_id, mails[waits].from_name, mails[waits].returned, mails[waits].gold], [o.heroId, null, 'a hero who left', true, 250]);
   assert.deepEqual([mails[sent].to_id, mails[sent].from_id, mails[sent].from_name], [m.heroId, null, 'a hero who left']);
-  for (const x of [back, letter, taken]) assert.equal(mails[x], undefined, 'letters to the hero go');
+  for (const x of [back, letter, taken, filled]) assert.equal(mails[x], undefined, 'letters to the hero go');
   await sql(`update public.mail set arrives_at = now() where id = $1`, [waits]);
   await sql(`update public.characters set location = 'hearthmoor' where id = any($1)`, [[o.heroId]]);
   await o.call('mail_collect', { p_id: waits });
@@ -148,8 +151,9 @@ test('everything at once: guild, party, lots, letters, loan, ship, home, and oth
   // words: the line stays, the name does not
   const lines = [...await sql(`select author, body from public.chat_messages`), ...await sql(`select author, body from public.guild_chat`), ...await sql(`select author, body from public.party_chat`)];
   assert.ok(lines.some((x) => x.body === 'Good evening' && x.author === 'a hero who left'));
+  for (const t of ['Sailor defeated a hero who left in a fight for 10 gold.', 'a hero who left reached level 10!', 'Goner Watch [GW] has been disbanded.', 'a hero who left founded Last Lanterns.']) assert.ok(lines.some((x) => x.body === t), t);
   assert.ok(lines.some((x) => x.body === 'To arms' && x.author === 'a hero who left'));
-  assert.deepEqual(lines.filter((x) => /Goner/.test(x.author + x.body)), []);
+  assert.deepEqual(lines.filter((x) => /Goner(?! Watch)/.test(x.author + x.body)), []);
   const reports = await sql(`select reporter, author from public.chat_reports`);
   assert.deepEqual(reports, [{ reporter: null, author: 'Sailor' }], 'a report of the hero stays open, one about the hero goes');
 

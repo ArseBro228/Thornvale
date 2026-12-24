@@ -141,7 +141,10 @@ newest 14 stay. It says how many heroes it saw: compare that with the admin pane
 - When: before every migration on the live database, and at least once a week.
 - The files hold e-mail addresses and password hashes. Never into the repository, an artifact of a build, a chat or a shared folder.
 - What is in it: the schemas `public` (the game) and `auth` (accounts). Not in it: the cron jobs (they come back with migrations
-  0305 and 0225: run the last block of 0305 again), settings of the Supabase dashboard, files in Storage.
+  0305 and 0225: run the last block of 0305 again), settings of the Supabase dashboard, files in Storage. Three more things live
+  outside those schemas and are missing in a new project: the policy "tv listen" on `realtime.messages` (0138: without it nobody
+  hears live news), the tables of the publication `supabase_realtime` (0307 names those that are left), and the request hook
+  (0304: `alter role authenticator set pgrst.db_pre_request = 'public.before_request'; notify pgrst, 'reload config';`).
 
 **Putting one back.** Into a new or a spare project, never straight over the live one:
 

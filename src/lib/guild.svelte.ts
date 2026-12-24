@@ -86,6 +86,8 @@ export const guild = $state({
   /** null until loaded */
   mine: null as MyGuild | null,
   list: [] as GuildListing[],
+  /** The list came at least once: an empty one means that there are no guilds. */
+  listed: false,
   chat: [] as ChatMessage[],
   /** Which chat the side panel shows. */
   chatView: 'world' as 'world' | 'guild',
@@ -106,7 +108,7 @@ export async function loadGuild() {
 
 export async function loadGuildList(search = '') {
   const { data, error } = await supabase.rpc('guild_list', { p_search: search });
-  if (!error) guild.list = (data ?? []) as GuildListing[];
+  if (!error) { guild.list = (data ?? []) as GuildListing[]; guild.listed = true; }
 }
 
 async function watchChat(gid: string | null) {

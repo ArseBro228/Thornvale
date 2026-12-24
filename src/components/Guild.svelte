@@ -435,7 +435,7 @@
         <h3>Guilds of the valley</h3>
         <input bind:value={search} oninput={onSearch} placeholder="Search" style="max-width:10rem" />
       </div>
-      {#if guild.list.length === 0}
+      {#if guild.listed && guild.list.length === 0}
         <p class="muted small">{search ? 'No guild by that name.' : 'No guilds yet. Be the first to found one.'}</p>
       {/if}
       {#each guild.list as l (l.id)}

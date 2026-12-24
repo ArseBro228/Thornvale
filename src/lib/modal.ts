@@ -44,6 +44,14 @@ function onTab(e: KeyboardEvent) {
 
 /** What Back would close: the window on top, or a card that is no window but closes on Escape (onBack). */
 export const closable = () => windows('[role="dialog"], [aria-modal="true"], [data-back]').filter((w) => w.dataset.stays === undefined);
+/** What keeps an entry in the history: also a window that stays (a duel), or Back would walk out of the game from under it. */
+export const guarded = () => windows('[role="dialog"], [aria-modal="true"], [data-back]');
+/** The screen under the windows was shown again: a window that opened while it was hidden gets the focus and its entry now. */
+export function revealed() {
+  const top = topWindow();
+  if (top && !top.contains(document.activeElement)) top.focus({ preventScroll: true });
+  heard?.();
+}
 /** For such a card: Back closes it as it closes a window. */
 export function onBack(node: HTMLElement) {
   const from = document.activeElement as HTMLElement | null;

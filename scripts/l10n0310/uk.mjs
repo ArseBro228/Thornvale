@@ -1,5 +1,7 @@
 // Ukrainian of v0.40.3 (0310): [English, Ukrainian].
 export const UI = [
+  ["Delete", "Видалити"],
+  ["Switch", "Перейти"],
   ["Change path", "Змінити шлях"],
   ["Part ways", "Розлучитися"],
   ["Break it", "Розбити"],

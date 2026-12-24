@@ -43,8 +43,10 @@ begin
   return t;
 end $$;
 
--- Interface, patch notes and journal lines (37)
+-- Interface, patch notes and journal lines (39)
 with t(k, uk, src) as (values
+  ('Delete', 'Видалити', 'Delete'),
+  ('Switch', 'Перейти', 'Switch'),
   ('Change path', 'Змінити шлях', 'Change path'),
   ('Part ways', 'Розлучитися', 'Part ways'),
   ('Break it', 'Розбити', 'Break it'),

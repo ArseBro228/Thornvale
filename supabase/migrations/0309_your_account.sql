@@ -56,12 +56,34 @@ alter table public.chat_reports add constraint chat_reports_reporter_fkey foreig
 create or replace function public.gone_name() returns text
  language sql immutable set search_path to 'public' as $f$ select 'a hero who left' $f$;
 
+-- Takes the name out of the news the game wrote: in the chat of a guild, or in the world chat. Only in front of a deed, because
+-- a guild or a land may begin with the same word as the name of the hero.
+create or replace function public.name_out(p_name text, p_gone text, p_guild uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare like_name text := replace(replace(replace(p_name, '\', '\\'), '%', '\%'), '_', '\_');
+begin
+  if p_guild is not null then
+    update public.guild_chat set body = left(p_gone || substr(body, length(p_name) + 1), 280)
+     where guild_id = p_guild and kind = 'system' and body like like_name || ' %'
+       and substr(body, length(p_name) + 2) ~ '^(\(level|bought|brings|brought|broke the walls|built|burned|called off|carries|cleared|declared|founded|gave|has had|hired|improved|invited|is now an? |is raiding|joined|lays|left|marked|now leads|plundered|posted|proclaimed|raised|set the|swore|takes|took|tore|turned down the invite|was removed|went in)';
+    return;
+  end if;
+  update public.chat_messages set body = left(p_gone || substr(body, length(p_name) + 1), 280)
+   where kind = 'system' and body like like_name || ' %'
+     and substr(body, length(p_name) + 2) ~ '^(has arrived|defeated|found|founded|reached|rides|is the first|is Wanted|landed|cleared) ';
+  update public.chat_messages set body = left(replace(body, ' defeated ' || p_name || ' in a fight', ' defeated ' || p_gone || ' in a fight'), 280)
+   where kind = 'system' and body like '% defeated ' || like_name || ' in a fight%';
+end $$;
+-- A parcel that a guild order brought (order_fill): whoever sent it has the gold for it.
+create or replace function public.order_parcel(p_subject text, p_body text, p_gold bigint) returns boolean
+language sql immutable as $$ select p_gold = 0 and p_body = '' and p_subject like 'Order: % × %' $$;
+
 -- Settles what a hero has with others. Nobody else loses or gains an item or a coin: things of the hero go with the hero, things
 -- of others go back to them. Refuses while a fight, a trade or the assault of a siege is running, because others wait in it.
 -- Locks in the order of the game: ships, party and guild, lots, then the hero.
 create or replace function public.hero_leaves(p_hero uuid) returns void
  language plpgsql security definer set search_path to 'public' as $f$
-declare c public.characters; m public.guild_members; heir uuid; gone text := public.gone_name(); x record; pid bigint; port text; g public.guilds; ends timestamptz; like_name text;
+declare c public.characters; m public.guild_members; heir uuid; gone text := public.gone_name(); x record; pid bigint; port text; g public.guilds; ends timestamptz;
 begin
   -- What ran out while nobody looked is finished first, so it holds nobody back.
   perform public.trade_expire();
@@ -80,7 +102,6 @@ begin
   perform 1 from public.resource_listings where seller_id = p_hero and status = 'open' order by id for update;
   select * into c from public.characters where id = p_hero for update;
   if c.id is null then return; end if;
-  like_name := replace(c.name, '_', '\_');
 
   if exists (select 1 from public.pvp_fights where status = 'active' and c.id = any(side_a || side_b))
      or exists (select 1 from public.battles b left join public.party_fights f on f.id = b.group_id
@@ -122,7 +143,7 @@ begin
       update public.guild_members set rank = 'leader' where character_id = heir;
     end if;
     delete from public.guild_members where character_id = c.id;   -- (its triggers hand on the galleon and close the hero's orders)
-    update public.guild_chat set body = left(gone || substr(body, length(c.name) + 1), 280) where guild_id = m.guild_id and kind = 'system' and body like like_name || ' %';
+    perform public.name_out(c.name, gone, m.guild_id);
     perform public.guild_note(m.guild_id, 'One of us has left Thornvale for good.');
     if m.rank = 'leader' then perform public.guild_note(m.guild_id, format('%s now leads the guild.', (select name from public.characters where id = heir))); end if;
   elsif m.guild_id is not null then
@@ -143,7 +164,8 @@ begin
      set to_id = p.from_id, from_id = null, from_name = gone, post = p.from_post, from_post = p.post, returned = true, read_at = null, hidden_to = false, hidden_from = false,
          sent_at = now(), arrives_at = now() + make_interval(secs => public.mail_parcel_secs(p.post, p.from_post))
    where p.to_id = c.id and p.from_id <> c.id and p.collected_at is null and not p.returned
-     and (p.gold > 0 or p.items <> '[]'::jsonb or p.res <> '{}'::jsonb);
+     and (p.gold > 0 or p.items <> '[]'::jsonb or p.res <> '{}'::jsonb)
+     and not public.order_parcel(p.subject, p.body, p.gold);   -- what a guild order brought: paid for already
   update public.mail set from_name = gone where from_id = c.id and to_id <> c.id;
 
   -- Whoever rests at the hero's camp has rested until now.
@@ -160,7 +182,7 @@ begin
   update public.place_chat set author = gone where character_id = c.id;
   update public.admin_chat set author = gone where character_id = c.id;
   delete from public.chat_messages where kind = 'system' and body = format('%s has arrived in Thornvale.', c.name);
-  update public.chat_messages set body = left(gone || substr(body, length(c.name) + 1), 280) where kind = 'system' and body like like_name || ' %';
+  perform public.name_out(c.name, gone, null);
   -- Books and boards that remember who was first.
   update public.dishes set discovered_name = gone where discovered_by = c.id;
   update public.combo_firsts set name = gone where character_id = c.id;
@@ -392,7 +414,7 @@ end $f$;
 -- ------------------------------------------------------------------------------------------------
 -- Rights: two functions for players, the rest for the server
 -- ------------------------------------------------------------------------------------------------
-revoke all on function public.gone_name(), public.hero_leaves(uuid), public.mail_mark(text), public.ban_follow(uuid), public.farewell_run(), public.export_tables(),
+revoke all on function public.name_out(text, text, uuid), public.order_parcel(text, text, bigint), public.gone_name(), public.hero_leaves(uuid), public.mail_mark(text), public.ban_follow(uuid), public.farewell_run(), public.export_tables(),
   public.delete_my_account(text), public.export_my_data() from public, anon, authenticated;
 grant execute on function public.delete_my_account(text), public.export_my_data() to authenticated;
 

@@ -5,6 +5,7 @@
   import { game } from '../lib/game.svelte';
   import { saveDue, saveStep } from '../lib/authlink';
   import { store } from '../lib/store';
+  import { trade } from '../lib/trade.svelte';
   import SaveHero from './SaveHero.svelte';
 
   let { sail = false, onsave, children }: { /** at the harbour: the form is part of the card */ sail?: boolean; onsave?: () => void; /** what has this place when no card is due */ children?: Snippet } = $props();
@@ -15,7 +16,7 @@
   let put = $state(0);      // put away just now
   let form = $state(false);
   const due = $derived(sail ? (step === 'saved' ? 0 : 1) : saveDue(step, c.level));
-  const show = $derived(due > Math.max(put, Number(store.get(key)) || 0) && (sail || game.me?.battle?.status !== 'active'));
+  const show = $derived(due > Math.max(put, Number(store.get(key)) || 0) && (sail || (game.me?.battle?.status !== 'active' && !trade.current && !trade.offers.length)));
 
   function later() { put = due; store.set(key, String(due)); }
 </script>
@@ -24,8 +25,8 @@
   <div class="save" class:sail role="status">
     <span class="txt">
       <strong>{step === 'password' ? 'Set your password' : 'Save your hero'}</strong>
-      {#if step === 'password'}Without a password you cannot log in on another device.
-      {:else}You play as a guest: if this browser is cleared or the device is lost, {c.name} is gone. An email and a password keep your hero.{/if}
+      <span class="why">{#if step === 'password'}Without a password you cannot log in on another device.
+      {:else}You play as a guest: if this browser is cleared or the device is lost, {c.name} is gone. An email and a password keep your hero.{/if}</span>
     </span>
     {#if !form}
       <span class="btns">
@@ -49,6 +50,8 @@
   .btns { display: flex; gap: 0.5rem; align-items: center; }
   .form { flex: 1 1 100%; }
   @media (max-width: 860px) {
-    .save:not(.sail) { bottom: calc(4.9rem + env(safe-area-inset-bottom)); width: calc(100vw - 1.2rem); }
+    .save:not(.sail) { bottom: calc(4.9rem + env(safe-area-inset-bottom)); width: calc(100vw - 1.2rem); padding: 0.4rem 0.7rem; }
+    .save:not(.sail) .why { display: none; }   /* one line: it lies over the sheet; Settings says the rest */
+    .save:not(.sail) .txt { flex-basis: 8rem; }
   }
 </style>

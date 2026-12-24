@@ -1,10 +1,10 @@
 <script lang="ts">
   import { DISCORD } from './lib/contact';
   import { store, visit } from './lib/store';
-  import { holdFocus } from './lib/modal';
+  import { holdFocus, revealed } from './lib/modal';
   import Safe from './components/Safe.svelte';
   import { ahead, lazy } from './lib/lazy';
-  import { onMount, untrack } from 'svelte';
+  import { onMount, tick, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
   const TradeWindow = lazy('TradeWindow');
@@ -19,6 +19,7 @@
   import HelpCards from './components/HelpCards.svelte';
   import { loadHelp } from './lib/social.svelte';
   import { autoS } from './lib/auto.svelte';
+  import AutoSummary from './components/AutoSummary.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import InstallHint from './components/InstallHint.svelte';
   import SaveCard from './components/SaveCard.svelte';
@@ -250,6 +251,7 @@
     }
     visit.set('tv-tab', `${id}:${tab}`);
   });
+  $effect(() => { void tab; void tick().then(revealed); });
   let moreOpen = $state(false);
   let navH = $state(56);
   let headH = $state(0);
@@ -466,6 +468,7 @@
   <!-- v0.40.1: and its file is fetched when there is something to show, so what it watches for must be asked here. -->
   {#if story.scene}<StoryScene onclose={() => (story.scene = null)} />{/if}
   {#if dialogue.with}<DialogueWindow onclose={() => (dialogue.with = null)} />{/if}
+  {#if (autoS.showing || autoS.away) && !autoS.hold}<AutoSummary />{/if}
   {#if trade.current || trade.offers.length}<TradeWindow />{/if}
   {#if seen.hero}{#key seen.hero.id}<HeroLook onclose={() => (seen.hero = null)} />{/key}{/if}
   {#if pvp.fight || pvp.challenges.length}<PvpArena />{/if}

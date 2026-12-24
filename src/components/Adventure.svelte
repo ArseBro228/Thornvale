@@ -1,6 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { adrift, holdFocus } from '../lib/modal';
+  import { visit } from '../lib/store';
   import { lazy } from '../lib/lazy';
   import { screen } from '../lib/screen.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
@@ -8,7 +9,6 @@
   import { PARTY_MAX, type Battle } from '../lib/types';
   import { callForHelp } from '../lib/social.svelte';
   import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen, welcomeBack } from '../lib/auto.svelte';
-  import AutoSummary from './AutoSummary.svelte';
   import AutoDrops from './AutoDrops.svelte';
   const Fight = lazy('Fight');
   import BattleLog from './BattleLog.svelte';
@@ -103,7 +103,7 @@
     void tick().then(() => { if (adrift()) pill?.focus({ preventScroll: true }); });   // the button that opened the fight is off while it lasts
   };
   // v0.12.8: Call for help (once per fight; others in the area can join from "Here now").
-  let helpAsked = $state<number | null>(null);
+  let helpAsked = $state<number | null>(Number(visit.get('tv-help')) || null);   // v0.40.3: also after a reload
   const canCall = $derived(
     !!me.battle && me.battle.status === 'active' && me.battle.mode === 'manual' && helpAsked !== me.battle.id &&
       (game.party?.fight?.heroes.length ?? 1) < PARTY_MAX &&
@@ -111,7 +111,7 @@
   );
   async function askHelp() {
     const id = me.battle?.id ?? null;
-    if (await callForHelp()) helpAsked = id;
+    if (await callForHelp()) { helpAsked = id; visit.set('tv-help', String(id)); }
   }
 </script>
 
@@ -182,7 +182,6 @@
     </div>
   </div>
 {/if}
-{#if (autoS.showing || autoS.away) && !autoS.hold}<AutoSummary />{/if}
 {#if me.battle && fightHidden}
   <button class="fight-pill" bind:this={pill} onclick={() => (fightHidden = false)}>⚔ Back to the fight: {me.battle.monster_name}</button>
 {/if}
@@ -206,6 +205,7 @@
   /* v0.22.17: on phones the fight is the whole screen: its bar on top, the foe, the log in the middle (it takes the room
      that is left and scrolls by itself) and your bars and buttons at the bottom, always in reach. */
   @media (max-width: 860px) {
+    .fight-pill { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }   /* above the tab bar, as the one of the sea battle */
     .fight-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
     .fight-window { width: 100%; height: 100dvh; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
     .fight-bar { margin: 0; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: calc(2.9rem / var(--fs-scale)); }

@@ -35,6 +35,7 @@ This is for a new hosted project. To work on the game you do not need one: see "
 1. The database needs **every** file of `supabase/migrations/`, in the order of their numbers, each one run on its own.
    With the connection string of the project (**Connect** in the dashboard) `psql` does it:
    `for f in supabase/migrations/*.sql; do psql "$DB" -v ON_ERROR_STOP=1 --single-transaction -f "$f" || break; done`
+   and then `node scripts/release-bundle.mjs --after 0307 --log` prints the statement that notes the later files in `migration_log`: run it, too
    (pasting them into the **SQL Editor** one by one works too). Before the first file run the three `alter default
    privileges` lines of `scripts/lib/migrate.mjs`, so that nothing new is open to players unless a migration says so. How an existing project gets the new ones: [RELEASES.md](RELEASES.md).
 2. **Authentication → Sign In / Providers**: turn on **Allow anonymous sign-ins** (for "Play as guest").
