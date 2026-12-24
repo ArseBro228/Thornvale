@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
+  import { loadInto } from '../lib/loading.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { errText } from '../lib/logtext.svelte';
   import { __t, trObj } from '../lib/i18n/index.svelte';
@@ -49,8 +51,7 @@
   let filter = $state<'all' | 'worn' | 'bag'>('all');
 
   async function load() {
-    const { data } = await supabase.rpc('enchant_info');
-    info = data as Table;
+    await loadInto<Table>('enchant_info', (d) => { info = d; });
   }
   $effect(() => { void load(); });
 
@@ -62,7 +63,6 @@
     return e ? fromEntry(e) : { t: { name: i.name, slot: i.slot, min_level: i.level, rarity: i.rarity, value: 0 } as ItemTemplate, id: i.id, name: i.name, rarity: i.rarity };
   });
   const enchGroups = $derived(enchView.apply(items, game.weaponTypes));
-  const item = $derived(info?.items.find((i) => i.id === sel) ?? null);
   const canTarget = $derived(!!info && info.level >= info.target_level);
 
   function choose(i: EnchItem) {
@@ -230,7 +230,7 @@
     {/each}
   </ul>
 {:else}
-  <p class="small muted">The enchanter clears the table…</p>
+  <LoadLine of="enchant_info" again={load}>The enchanter clears the table…</LoadLine>
 {/if}
 
 <style>

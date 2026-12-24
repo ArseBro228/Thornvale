@@ -50,3 +50,5 @@ Supabase marked every account's email as confirmed. Guests are not affected.
 On the test site: make an account with a real email, press the button in the
 letter, you land in the game logged in. Log out, Forgot your password?, press
 the button in the letter, set a new password, log in with it.
+Then play as a guest and save that hero in Settings, Account: the letter comes, the button in it leads back to the game, and the game asks for the
+password. Until it is set, the account remembers that it has none (`no_password`) and Settings keeps its red dot.

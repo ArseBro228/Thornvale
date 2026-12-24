@@ -1,5 +1,5 @@
 // v0.36.4: a drawing of every kind of gear the workshops make, in two materials: the body and the temper.
-import { band, blade, box, disc, f, flip, gem, guard, l, pole, pommel, wrap, type Picture, type Stroke } from './artkit';
+import { band, blade, box, disc, f, flip, gem, guard, l, pole, pommel, wrap, type Picture } from './artkit';
 import { shapePicture } from './shapeart';
 export type { Picture } from './artkit';
 
@@ -89,7 +89,5 @@ export function plainKey(t: Drawn): string {
   else if (PICTURES[`${t.slot}_heavy`]) key = `${t.slot}_${t.armor_type === 'heavy' ? 'heavy' : 'soft'}`;
   return key;
 }
-export const PICTURE_KEYS = Object.keys(PICTURES);
-export const pictureByKey = (k: string): Picture => PICTURES[k]();
 /** v0.39.0: a drawing by its key: a shape, or one of the plain ones above. */
 export const drawing = (key: string): Picture => shapePicture(key) ?? (PICTURES[key] ?? PICTURES.piece)();

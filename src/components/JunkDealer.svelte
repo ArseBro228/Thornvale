@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import { plural } from '../lib/i18n/index.svelte';
@@ -35,8 +36,8 @@
   // v0.31.3: two sides of the stall, each a tab: what he buys from you (first: that is what most come for) and
   // his cart. Before, selling sat under the whole cart and many never found it.
   type Side = 'sell' | 'cart';
-  let side = $state<Side>(localStorage.getItem('tv-junk-side') === 'cart' ? 'cart' : 'sell');
-  function pickSide(v: Side) { side = v; localStorage.setItem('tv-junk-side', v); }
+  let side = $state<Side>(store.get('tv-junk-side') === 'cart' ? 'cart' : 'sell');
+  function pickSide(v: Side) { side = v; store.set('tv-junk-side', v); }
 
   let now = $state(serverNow());
   $effect(() => {

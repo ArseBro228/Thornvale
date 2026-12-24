@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import ScreenHead from './ScreenHead.svelte';
@@ -6,7 +7,7 @@
   import { confirm, prompt } from '../lib/ask.svelte';
   import { dateLocale, __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
-  import { game } from '../lib/game.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
   import { lookAt } from '../lib/herolook.svelte';
   import { city, loadCity, walkTo } from '../lib/city.svelte';
   import {
@@ -79,7 +80,7 @@
   // v0.20.0: kingdom guilds and independence.
   const gSide = $derived(g && !g.independent ? sideOf(g.side) : null);
   const otherSide = $derived(g && !g.independent && g.side ? (mine?.members ?? []).filter((m) => m.side !== g.side).length : 0);
-  const rejoinLeft = $derived(mine?.rejoin_at ? Math.max(0, Math.ceil((new Date(mine.rejoin_at).getTime() - Date.now()) / 86400e3)) : 0);
+  const rejoinLeft = $derived(mine?.rejoin_at ? Math.max(0, Math.ceil((new Date(mine.rejoin_at).getTime() - serverNow()) / 86400e3)) : 0);
   const mySideKind = $derived(sideOf(c.side)?.kind);
   const hall = $derived(city.spots.find((s) => s.kind === 'guild'));
   const hallHere = $derived(city.spots.find((s) => s.kind === 'guild' && s.city === c.location));
@@ -157,10 +158,8 @@
 
 <div class="stack">
   {#if !embedded && !g}<ScreenHead title="Guild" art="scene-guild" />{/if}
-  {#if guild.missing}
-    <div class="panel"><p class="muted">Guilds are still being chartered. (The server has not been updated for this version yet.)</p></div>
-  {:else if !mine}
-    <div class="panel"><p class="muted">Reading the guild rolls…</p></div>
+  {#if !mine}
+    <div class="panel"><LoadLine of="my_guild" again={loadGuild}>Reading the guild rolls…</LoadLine></div>
   {:else if g}
     <!-- ======================= My guild ======================= -->
     <!-- v0.34.0: the guild's name on top, its page in four tabs under it -->
@@ -364,11 +363,11 @@
             <span class="muted small">To leave, make someone else leader first, or disband the guild.</span>
           {:else}
             <button disabled={game.busy}
-              onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
+              onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}: its treasury and everything in the storehouse are gone. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
           {/if}
           {#if rank === 'leader'}
             <button class="danger" disabled={game.busy}
-              onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go and the founding fee is not refunded.`)) void disbandGuild(); }}>Disband</button>
+              onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.`)) void disbandGuild(); }}>Disband</button>
           {/if}
         </div>
       </Fold>

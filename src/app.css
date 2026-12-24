@@ -42,7 +42,7 @@ button, a, label, summary, [role='button'], [role='tab'] { touch-action: manipul
    page. Chat lines, fight logs and anything you type stay selectable, to copy them. */
 @media (display-mode: standalone) and (pointer: coarse), (display-mode: fullscreen) and (pointer: coarse) {
   body { -webkit-user-select: none; user-select: none; }
-  input, textarea, [contenteditable], .msgs, .log, .selectable { -webkit-user-select: text; user-select: text; }
+  input, textarea, [contenteditable], .msgs, .log { -webkit-user-select: text; user-select: text; }
 }
 #app { min-height: 100%; }
 h1, h2, h3 { font-family: var(--font-title); font-weight: 600; letter-spacing: 0.02em; margin: 0 0 0.5rem; }

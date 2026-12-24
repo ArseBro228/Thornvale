@@ -2,7 +2,6 @@
   // v0.37.2: the hold of a ship: materials in from the Resource Bag and out again, in the harbour, on the beach where it lies, or aboard. Friends can bring, only the captain takes.
   import MatMark from './MatMark.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import Metal from './Metal.svelte';
   import { game, toast } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { partMoved } from '../lib/homes.svelte';

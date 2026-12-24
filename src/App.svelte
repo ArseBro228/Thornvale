@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { store } from './lib/store';
   import Safe from './components/Safe.svelte';
+  import { lazy } from './lib/lazy';
   import { onMount } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
@@ -14,26 +16,30 @@
   import SecretFound from './components/SecretFound.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import InstallHint from './components/InstallHint.svelte';
-  import { app, escapeClosesTopWindow, handleBackButton, installApp, installable } from './lib/pwa.svelte';
+  import SaveCard from './components/SaveCard.svelte';
+  import { saveStep } from './lib/authlink';
+  import { app, escapeClosesTopWindow, handleBackButton, installApp, installable, startServiceWorker } from './lib/pwa.svelte';
   import { startPvpWatch } from './lib/pvp.svelte';
   import { loadWars } from './lib/guildwar.svelte';
   import { onPulse } from './lib/pulse';
   import { resetShips, startShips } from './lib/ships.svelte';
   import { resetSea } from './lib/seabattle.svelte';
   import { configured } from './lib/supabase';
-  import { game, initAuth, onIsle, refresh, retryLogin, signOut, toast, wandererOpen } from './lib/game.svelte';
+  import { line } from './lib/line.svelte';
+  import { game, initAuth, onIsle, refresh, retryLogin, leave, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
   // v0.21.0: big windows that most sessions never open (guide, admin, patch notes, skill tree) load on first use,
   // so the game starts from a much smaller download.
-  const loadWhatsNew = () => import('./components/WhatsNew.svelte');
-  const loadGuide = () => import('./components/Guide.svelte');
-  const loadGuideRu = () => import('./components/GuideRu.svelte');
-  const loadAdmin = () => import('./components/Admin.svelte');
+  // v0.39.8: made with lazy(), which says so when a file does not come (lib/lazy.ts).
+  const WhatsNew = lazy(() => import('./components/WhatsNew.svelte'), { name: "What's new", window: true });
+  const Guide = lazy(() => import('./components/Guide.svelte'), { name: 'Guide', window: true });
+  const GuideRu = lazy(() => import('./components/GuideRu.svelte'), { name: 'Guide (Russian)', window: true });
+  const Admin = lazy(() => import('./components/Admin.svelte'), { name: 'Admin' });
+  const SkillTree = lazy(() => import('./components/SkillTree.svelte'), { name: 'Skill tree' });
   import ComboBook from './components/ComboBook.svelte';
-  const loadSkillTree = () => import('./components/SkillTree.svelte');
   // v0.31.4: where the lab is switched on an admin also gets the Test lab's script interface (window.tvlab) at login.
   // Players never load it, and on the players' server it does not even ask.
-  $effect(() => { if (game.isAdmin) void import('./lib/lab.svelte').then((m) => m.labInit()); });
+  $effect(() => { if (game.isAdmin) void import('./lib/lab.svelte').then((m) => m.labInit()).catch(() => {}); });
   import Login from './components/Login.svelte';
   import CreateHero from './components/CreateHero.svelte';
   import RacePicker from './components/RacePicker.svelte';
@@ -68,7 +74,7 @@
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
-  import { city, loadCity, myQuests, refreshQuests, story, PROLOGUE } from './lib/city.svelte';
+  import { city, dialogue, loadCity, myQuests, refreshQuests, story, PROLOGUE } from './lib/city.svelte';
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'friends' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
@@ -84,6 +90,10 @@
   const treeView = $derived(tab === 'perks' && game.perksView === 'perks');
   let allNotes = $state(false);
   let settingsOpen = $state(false);
+  let settingsAt = $state<'display' | 'account' | 'app'>('display');
+  function openSettings(at: typeof settingsAt = 'display') { settingsAt = at; settingsOpen = true; }
+  // v0.39.8: a guest hero is gone with its browser: a red dot on every way to Settings until it is saved.
+  const unsaved = $derived(saveStep(game.session?.user) !== 'saved');
   // v0.9.1: the chat can be folded away on wide screens; the game then takes the whole width.
   let narrow = $state(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
   onMount(() => {
@@ -112,8 +122,8 @@
     handleBackButton((text) => toast(text));
     escapeClosesTopWindow();
     // v0.34.2: someone who opens the game for the first time sees the game, not notes about changes to it.
-    const seen = localStorage.getItem('tv-seen-version');
-    if (!seen) localStorage.setItem('tv-seen-version', __APP_VERSION__);
+    const seen = store.get('tv-seen-version');
+    if (!seen) store.set('tv-seen-version', __APP_VERSION__);
     else if (seen !== __APP_VERSION__) notesOpen = true;
   });
 
@@ -122,8 +132,8 @@
     const ch = game.me?.character;
     if (!ch || !ch.race || ch.side || ch.level > 1 || ch.kills > 0 || notesOpen) return;
     const k = `tv-prologue-${ch.id}`;
-    if (localStorage.getItem(k)) return;
-    localStorage.setItem(k, '1');
+    if (store.get(k)) return;
+    store.set(k, '1');
     story.scene = { ...PROLOGUE };
   });
 
@@ -168,7 +178,9 @@
   // v0.15.0: challenges and live fights are watched from every screen.
   const heroId = $derived(game.me?.character.id ?? null);
   // v0.34.2: this device has played: the log-in form comes first next time (Login.svelte).
-  $effect(() => { if (heroId) localStorage.setItem('tv-known', '1'); });
+  $effect(() => { if (heroId) store.set('tv-known', '1'); });
+  // v0.39.8: only now is there room on the line for the worker that brings the rest of the game onto the device.
+  $effect(() => { if (heroId && game.ready) startServiceWorker(); });
   $effect(() => {
     if (!heroId) return;
     return startPvpWatch();
@@ -259,9 +271,9 @@
   // the start), instead of every 3 and 2 minutes whether anything happened or not.
   $effect(() => {
     if (!heroId) return;
-    const f = onPulse('friends', () => { if (game.me) void loadFriends(); });
-    const m = onPulse('mail', () => { if (game.me) void countMail(); });
-    const w = onPulse('war', () => { if (game.me) void loadWars(); });   // v0.33.3: the war badge
+    const f = onPulse('friends', () => (game.me ? loadFriends() : undefined));
+    const m = onPulse('mail', () => (game.me ? countMail() : undefined));
+    const w = onPulse('war', () => (game.me ? loadWars() : undefined));   // v0.33.3: the war badge
     return () => { f(); m(); w(); };
   });
   // v0.37.2: a ship somebody else commands sets sail or comes into port while you are aboard.
@@ -285,6 +297,14 @@
   <SetupNeeded />
 {:else if !game.ready}
   <p class="muted" style="text-align:center;margin-top:30vh">Lighting the lanterns…</p>
+{:else if game.loadFailed && !game.me}
+  <!-- v0.39.8: before the log-in form: a hero that is only out of reach must never look like a hero that is gone. -->
+  <div class="panel stack banned">
+    <h2>The road is blocked</h2>
+    {#if line.off}<p>There is no connection to the server, so your hero could not be loaded. Your progress is safe. The game goes on by itself when the connection is back.</p>
+    {:else}<p>The server is busy and could not load your hero. Your progress is safe.</p>{/if}
+    <div class="row"><button class="primary" disabled={game.busy} onclick={() => void retryLogin()}>Try again</button><button onclick={() => void leave()}>Log out</button></div>
+  </div>
 {:else if !game.session}
   <Login />
 {:else if game.passwordRecovery}
@@ -294,20 +314,14 @@
     <h2>⛔ Banned</h2>
     <p>{game.banned}</p>
     <p class="small muted">If you think this is a mistake, contact the admins.</p>
-    <div class="row"><button onclick={() => void refresh()}>Check again</button><button onclick={() => void signOut()}>Log out</button></div>
-  </div>
-{:else if game.loadFailed && !game.me}
-  <div class="panel stack banned">
-    <h2>The road is blocked</h2>
-    <p>The server is busy and could not load your hero. Your progress is safe.</p>
-    <div class="row"><button onclick={() => void retryLogin()}>Try again</button><button onclick={() => void signOut()}>Log out</button></div>
+    <div class="row"><button onclick={() => void refresh()}>Check again</button><button onclick={() => void leave()}>Log out</button></div>
   </div>
 {:else if !game.me}
   <CreateHero />
 {:else}
   <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
     <header>
-      <HeroBar phone={narrow} onsettings={() => (settingsOpen = true)} onnav={(t) => openTab(t)} />
+      <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)} /></Safe>
     </header>
     {#if narrow}
       <nav class="tabbar" bind:clientHeight={navH}>
@@ -319,7 +333,7 @@
         {/each}
         <button class:active={inMore || moreOpen} aria-haspopup="dialog" aria-expanded={moreOpen} onclick={() => (moreOpen = !moreOpen)}>
           <span class="ic"><NavIcon name="grid" />
-            {#if chat.unreadTotal > 0 && tab !== 'chat'}<span class="cnt">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{:else if moreDot}<span class="dot"></span>{/if}</span>
+            {#if chat.unreadTotal > 0 && tab !== 'chat'}<span class="cnt">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{:else if moreDot || unsaved}<span class="dot" class:alert={!moreDot}></span>{/if}</span>
           <span class="tl">More</span>
         </button>
       </nav>
@@ -341,7 +355,7 @@
         <button title="Consumables you carry (key P)" onclick={() => (game.pouchOpen = true)}><span class="ic"><NavIcon name="pouch" size={20} /></span><span class="tl">Pouch</span></button>
         <button title="Cooking and camp: the pot, the Larder, your camp and its upgrades (key K)" onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }}><span class="ic"><NavIcon name="cook" size={20} /></span><span class="tl">Cooking</span></button>
         <button onclick={() => (game.guideOpen = true)}><span class="ic"><NavIcon name="guide" size={20} /></span><span class="tl">Guide</span></button>
-        <button title="Settings: account, password, display" onclick={() => (settingsOpen = true)}><span class="ic"><NavIcon name="settings" size={20} /></span><span class="tl">Settings</span></button>
+        <button title="Settings: account, password, display" onclick={() => openSettings()}><span class="ic"><NavIcon name="settings" size={20} />{#if unsaved}<span class="dot alert"></span>{/if}</span><span class="tl">Settings</span></button>
         <button class="news" title="What's new" onclick={() => { allNotes = true; notesOpen = true; }}>v{__APP_VERSION__}</button>
       </div>
     </nav>
@@ -358,16 +372,16 @@
       {#if tab === 'perks'}
         <div class="subnav"><Tabs label="Skills" value={skillsView} onpick={(v) => (game.perksView = v as typeof game.perksView)}
           tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }, ...(mimic ? [{ id: 'echoes', label: 'Echo book' }] : []), { id: 'combos', label: 'Combo book' }]} /></div>
-        {#if skillsView === 'skills' || skillsView === 'echoes'}<Skills echoes={skillsView === 'echoes'} />{:else if skillsView === 'combos'}<ComboBook />{:else}{#await loadSkillTree() then m}<m.default />{/await}{/if}
+        {#if skillsView === 'skills' || skillsView === 'echoes'}<Skills echoes={skillsView === 'echoes'} />{:else if skillsView === 'combos'}<ComboBook />{:else}<SkillTree />{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'friends'}<Social />{/if}
       {#if tab === 'boss'}<Boss />{/if}
-      {#if tab === 'admin' && game.isAdmin}{#await loadAdmin() then m}<m.default />{/await}{/if}
+      {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
       </Safe>
     </main>
     <aside class:show-on-mobile={tab === 'chat'} class:folded={chatFolded}>
-      <Chat visible={chatVisible} onhide={narrow ? undefined : () => setChatHidden(true)} />
+      <Safe what="Chat"><Chat visible={chatVisible} onhide={narrow ? undefined : () => setChatHidden(true)} /></Safe>
     </aside>
     {#if moreOpen && narrow}
       <!-- v0.22.17: everything that is not one of the four main screens, as big tiles above the tab bar. -->
@@ -384,11 +398,11 @@
             <button class="tile" onclick={() => { moreOpen = false; game.pouchOpen = true; }}><span class="ic"><NavIcon name="pouch" size={28} /></span><span class="tl">Pouch</span></button>
             <button class="tile" onclick={() => { moreOpen = false; game.cookOpen = true; }}><span class="ic"><NavIcon name="cook" size={28} /></span><span class="tl">Cooking &amp; camp</span></button>
             <button class="tile" onclick={() => { moreOpen = false; game.guideOpen = true; }}><span class="ic"><NavIcon name="guide" size={28} /></span><span class="tl">Guide</span></button>
-            <button class="tile" onclick={() => { moreOpen = false; settingsOpen = true; }}><span class="ic"><NavIcon name="settings" size={28} /></span><span class="tl">Settings</span></button>
+            <button class="tile" onclick={() => { moreOpen = false; openSettings(); }}><span class="ic"><NavIcon name="settings" size={28} />{#if unsaved}<span class="dot alert"></span>{/if}</span><span class="tl">Settings</span></button>
             <button class="tile" onclick={() => { moreOpen = false; allNotes = true; notesOpen = true; }}><span class="ic"><NavIcon name="news" size={28} /></span><span class="tl">What's new</span></button>
             {#if installable()}
               <!-- v0.25.9: install the game as an app (the iPhone steps are in Settings). -->
-              <button class="tile" onclick={() => { moreOpen = false; if (app.canInstall) void installApp(); else settingsOpen = true; }}><span class="ic"><NavIcon name="install" size={28} /></span><span class="tl">Install app</span></button>
+              <button class="tile" onclick={() => { moreOpen = false; if (app.canInstall) void installApp(); else openSettings('app'); }}><span class="ic"><NavIcon name="install" size={28} /></span><span class="tl">Install app</span></button>
             {/if}
           </div>
           <p class="ver small muted">Thornvale v{__APP_VERSION__}</p>
@@ -404,60 +418,63 @@
 {/if}
 
 {#if game.me && !game.me.character.race}
-  <RacePicker />
+  <Safe what="Race choice" window><RacePicker /></Safe>
 {:else if game.me && !game.me.character.side && story.board}
   <!-- v0.21.5: on Hearthmoor Isle the banner is chosen at the harbour, from the Harbourmaster. -->
-  <SidePicker onclose={() => (story.board = false)} />
+  <Safe what="Banner choice" window onclose={() => (story.board = false)}><SidePicker onclose={() => (story.board = false)} /></Safe>
 {:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle()}
   <SidePicker />
 {/if}
 
-{#if game.me && story.classes}<ClassChooser onclose={() => (story.classes = false)} />{/if}
+{#if game.me && story.classes}<Safe what="Class choice" window onclose={() => (story.classes = false)}><ClassChooser onclose={() => (story.classes = false)} /></Safe>{/if}
 
 {#if game.me}
-  <StoryScene />
-  <DialogueWindow />
-  <TradeWindow />
-  {#if seen.hero}{#key seen.hero.id}<HeroLook />{/key}{/if}
-  <PvpArena />
-  <SeaBattle />
-  <SecretFound />
+  <!-- v0.39.8: each window crashes for itself, says so and can be closed. -->
+  <Safe what="Story scene" window onclose={() => (story.scene = null)}><StoryScene /></Safe>
+  <Safe what="Conversation" window onclose={() => (dialogue.with = null)}><DialogueWindow /></Safe>
+  <Safe what="Trade" window><TradeWindow /></Safe>
+  {#if seen.hero}{#key seen.hero.id}<Safe what="Hero look" window onclose={() => (seen.hero = null)}><HeroLook /></Safe>{/key}{/if}
+  <Safe what="Duel" window><PvpArena /></Safe>
+  <Safe what="Sea battle" window><SeaBattle /></Safe>
+  <Safe what="Secret found" window><SecretFound /></Safe>
   <NewVersion />
-  {#if !notesOpen}<InstallHint onsteps={() => (settingsOpen = true)} />{/if}
+  {#if !notesOpen}
+    <SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} /></SaveCard>
+  {/if}
 {/if}
 
 <AskWindow />
 
 {#if notesOpen}
-  {#await loadWhatsNew() then m}<m.default all={allNotes} onclose={() => (notesOpen = false)} />{/await}
+  <WhatsNew all={allNotes} onclose={() => (notesOpen = false)} />
 {/if}
 
 {#if settingsOpen && game.me}
-  <Settings onclose={() => (settingsOpen = false)} onnews={() => { allNotes = true; notesOpen = true; }} />
+  <Safe what="Settings" window onclose={() => (settingsOpen = false)}><Settings start={settingsAt} onclose={() => (settingsOpen = false)} onnews={() => { allNotes = true; notesOpen = true; }} /></Safe>
 {/if}
 
 {#if climeData.open && game.me}
-  <SkyWindow />
+  <Safe what="Sky" window onclose={() => (climeData.open = false)}><SkyWindow /></Safe>
 {/if}
 
 {#if game.pouchOpen && game.me}
-  <Pouch onclose={() => (game.pouchOpen = false)} />
+  <Safe what="Pouch" window onclose={() => (game.pouchOpen = false)}><Pouch onclose={() => (game.pouchOpen = false)} /></Safe>
 {/if}
 
 {#if game.cookOpen && game.me}
-  <CookCamp onclose={() => (game.cookOpen = false)} />
+  <Safe what="Cooking and camp" window onclose={() => (game.cookOpen = false)}><CookCamp onclose={() => (game.cookOpen = false)} /></Safe>
 {/if}
 
 {#if game.guideOpen}
   <!-- v0.14.8: the Russian guide stopped at v0.8.6, so Russian players get the full English one, with a way to the old text. -->
   {#if i18n.lang === 'ru' && guideOldRu}
-    {#await loadGuideRu() then m}<m.default onclose={() => { game.guideOpen = false; guideOldRu = false; }} />{/await}
+    <GuideRu onclose={() => { game.guideOpen = false; guideOldRu = false; }} />
   {:else}
-    {#await loadGuide() then m}<m.default onclose={() => (game.guideOpen = false)} ruNote={i18n.lang === 'ru'} onru={() => (guideOldRu = true)} />{/await}
+    <Guide onclose={() => (game.guideOpen = false)} ruNote={i18n.lang === 'ru'} onru={() => (guideOldRu = true)} />
   {/if}
 {/if}
 
-{#if salv.open && game.me}<AutoDismantleSheet />{/if}
+{#if salv.open && game.me}<Safe what="Auto-Dismantle" window onclose={() => (salv.open = false)}><AutoDismantleSheet /></Safe>{/if}
 
 {#if notices.list.length && game.me}
   <!-- v0.16.1: what ended on its own, at the top of the screen; tap to dismiss. -->
@@ -517,6 +534,7 @@
   aside { grid-area: aside; padding: 0.75rem 1rem 1rem 0; min-height: 0; }
   .subnav { margin-bottom: 0.75rem; }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .dot.alert { background: var(--bad); }
 
   @media (max-width: 860px) {
     .layout {

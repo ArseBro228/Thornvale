@@ -11,24 +11,25 @@
     rob, robBlock, social, watchNearby, type HeroHere,
   } from '../lib/social.svelte';
   import { sideOf } from '../lib/sides.svelte';
-  import { fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { openLadder, pvp, watchFight } from '../lib/pvp.svelte';
   import PvpLadder from './PvpLadder.svelte';
 
   const me = $derived(game.me!);
   const d = $derived(social.data);
   const here = $derived(d?.here ?? []);
+  const hereN = $derived(Math.max(d?.here_n ?? 0, here.length));
   const party = $derived(game.party?.party ?? null);
   const canParty = $derived(!party || (party.leader_id === me.character.id && party.members.length < PARTY_MAX));
   const myGuild = $derived(!!guild.mine?.guild);
 
   let picked = $state<string | null>(null);
   let stake = $state(0);
-  let now = $state(Date.now());
+  let now = $state(serverNow());
 
   $effect(() => watchNearby());
   $effect(() => {
-    const t = setInterval(() => (now = Date.now()), 1000);
+    const t = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(t);
   });
 
@@ -66,7 +67,7 @@
 {#if d}
   <div class="panel stack heroes">
     <div class="spread">
-      <h3>Heroes <span class="muted small">({here.length})</span></h3>
+      <h3>Heroes <span class="muted small">({hereN.toLocaleString()})</span></h3>
       <span class="row">
         <button class="link small" onclick={openLadder} title="The best duellists of Thornvale">🏆 Duel ladder{d.rating != null ? ` · ${d.rating}` : ''}</button>
       </span>
@@ -186,6 +187,7 @@
           </li>
         {/each}
       </ul>
+      {#if hereN > here.length}<p class="muted small">{__t('and {0} more', [(hereN - here.length).toLocaleString()])}</p>{/if}
       {#if d.recent.length}
         <div class="recent small">
           <span class="muted">Your last fights:</span>

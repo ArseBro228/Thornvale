@@ -411,9 +411,3 @@ export function paintTree(m: TreeMap, o: { cls: string; specs: { id: string; nam
 }
 /** The light of a colour that is on the tree already. */
 export const lightOf = (c: string) => `url(#tl${c.replace(/\W/g, '')})`;
-/** A single node's picture on its own (the side panel, the guide). */
-export function nodePicture(p: Perk, c: string): { defs: string; art: string } {
-  const L = new Lights();
-  const a = art(L, p, c);
-  return { defs: DEFS + L.defs, art: a };
-}

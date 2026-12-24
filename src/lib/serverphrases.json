@@ -1997,10 +1997,6 @@
    "siege_battle"
   ],
   [
-   "crown_settle: %",
-   "kingdom_settle"
-  ],
-  [
    "crushes",
    "battle_monster_strike_v0170"
   ],
@@ -3227,6 +3223,10 @@
    "battle_raid_result"
   ],
   [
+   "The guild is gone. The {0} gold you had put aside for your orders is back.",
+   "guild_orders_refund"
+  ],
+  [
    "The hull groans. {0} stops at {1} before it gets worse.",
    "ship_arrive"
   ],
@@ -4157,6 +4157,10 @@
   [
    "You get away from {0}.",
    "duel_finish"
+  ],
+  [
+   "You had room for {0} of {1}. The Junk Dealer keeps the rest and gives you {2} gold back.",
+   "junk_settle"
   ],
   [
    "You have lost too much blood.",

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
-  import { allocate, game } from '../lib/game.svelte';
+  import { allocate, game, serverNow } from '../lib/game.svelte';
   import { softUp } from '../lib/softcap';
   import GearView from './GearView.svelte';
   import ResourceBag from './ResourceBag.svelte';
@@ -34,14 +35,14 @@
   type View = 'gear' | 'stats' | 'prof' | 'materials' | 'companions';
   const VIEW_IDS: View[] = ['gear', 'stats', 'prof', 'materials', 'companions'];
   function savedView(): View {
-    const v = localStorage.getItem('tv-hero-view') as View | null;
-    if (v === 'stats' && localStorage.getItem('tv-stat-tab') === 'prof') return 'prof';
+    const v = store.get('tv-hero-view') as View | null;
+    if (v === 'stats' && store.get('tv-stat-tab') === 'prof') return 'prof';
     return v && VIEW_IDS.includes(v) ? v : 'gear';
   }
   let view = $state<View>(savedView());
   $effect(() => {
-    localStorage.setItem('tv-hero-view', view);
-    localStorage.removeItem('tv-stat-tab');
+    store.set('tv-hero-view', view);
+    store.del('tv-stat-tab');
   });
   // v0.18.2: the status line's bag warnings open the right view.
   $effect(() => {
@@ -88,7 +89,7 @@
   const sideWait = $derived.by(() => {
     const at = game.me?.character.side_since;
     if (!at) return 0;
-    return Math.max(0, Math.ceil((new Date(at).getTime() + SIDE_CHANGE_DAYS * 86400e3 - Date.now()) / 86400e3));
+    return Math.max(0, Math.ceil((new Date(at).getTime() + SIDE_CHANGE_DAYS * 86400e3 - serverNow()) / 86400e3));
   });
   // plural() answers "5 points" in the player's language; the counter draws the number itself.
   const wordOf = (counted: string) => counted.slice(counted.indexOf(' ') + 1);

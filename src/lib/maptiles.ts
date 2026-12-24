@@ -86,7 +86,9 @@ export class TileStore {
     if (this.local) this.local.setAssets(a);
     else {
       try {
-        this.tell({ assets: a });
+        // v0.39.8: handed over, not copied (the page has no use for them afterwards; withoutWorker() makes new ones).
+        const own = [a.sheet, a.paper, a.wash, a.grain].filter((p): p is ImageBitmap => typeof ImageBitmap !== 'undefined' && p instanceof ImageBitmap);
+        this.worker?.postMessage({ assets: a } satisfies ToWorker, own);
       } catch {
         this.withoutWorker();
         return;
@@ -225,13 +227,22 @@ const SHEET_SCALE = 4;
 /** The widest the sheet may be, in pixels. */
 const SHEET_W = 2048;
 
-type Sheet = { pic: HTMLImageElement; rects: Float32Array };
+type Sheet = { url: string; rects: Float32Array };
 
 async function picture(url: string): Promise<HTMLImageElement> {
   const img = new Image();
   img.src = url;
   await img.decode();
   return img;
+}
+
+/** v0.39.8: a bitmap made from the file itself is unpacked off the page's thread; one made from an <img> froze it for about a second at every start. */
+async function bitmapOf(url: string): Promise<ImageBitmap> {
+  try {
+    return await createImageBitmap(await (await fetch(url)).blob());
+  } catch {
+    return createImageBitmap(await picture(url));
+  }
 }
 
 /** Measures each symbol's drawn box (in its own units) by putting them all, hidden, into the page for a moment. */
@@ -289,17 +300,17 @@ async function symbolSheet(shapes: Map<string, string>, defs: string): Promise<S
   }
   const url = await bakeSvg(key, { x0: 0, y0: 0, w: SHEET_W / S, h: H / S }, `<defs>${defs}</defs>${inner}`, S);
   if (!url) throw new Error('no symbol sheet');
-  return { pic: await picture(url), rects: new Float32Array(rects) };
+  return { url, rects: new Float32Array(rects) };
 }
 
 /** Collects everything the tiles are painted with. `ground` gives the baked paper, colour washes and grain. */
 export async function tileAssets(shapes: Map<string, string>, defs: string, ground: () => Promise<(string | null)[]>, bitmaps: boolean): Promise<TileAssets | null> {
   try {
     const [sheet, urls] = await Promise.all([symbolSheet(shapes, defs), ground()]);
-    const pics = await Promise.all(urls.map((u) => (u ? picture(u).catch(() => null) : null)));
-    const give = async (p: HTMLImageElement | null) => (p && bitmaps ? await createImageBitmap(p) : p);
-    const [paper, wash, grain] = await Promise.all(pics.map(give));
-    return { sheet: (await give(sheet.pic))!, sheetW: sheet.pic.naturalWidth, sheetH: sheet.pic.naturalHeight, rects: sheet.rects, sheetScale: SHEET_SCALE, paper, wash, grain };
+    const make = (u: string): Promise<HTMLImageElement | ImageBitmap> => (bitmaps ? bitmapOf(u) : picture(u));
+    const [pic, paper, wash, grain] = await Promise.all([make(sheet.url), ...urls.map((u) => (u ? make(u).catch(() => null) : null))]);
+    const [sheetW, sheetH] = 'naturalWidth' in pic! ? [pic.naturalWidth, pic.naturalHeight] : [pic!.width, pic!.height];
+    return { sheet: pic!, sheetW, sheetH, rects: sheet.rects, sheetScale: SHEET_SCALE, paper, wash, grain };
   } catch {
     return null;
   }

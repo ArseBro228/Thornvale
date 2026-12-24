@@ -140,7 +140,7 @@ export function gloomBite(maxHp: number): number {
 }
 
 /** Seconds the hero's ward against the gloom still lasts (0 when none). */
-export function wardLeft(now = Date.now()): number {
+export function wardLeft(now = serverNow()): number {
   const w = sky()?.ward_until;
   return w ? Math.max(0, Math.ceil((Date.parse(w) - now) / 1000)) : 0;
 }

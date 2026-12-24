@@ -7,7 +7,7 @@
   import type { Snippet } from 'svelte';
   import type { ClassMech } from '../lib/classmech';
   import {
-    FAR_LEVEL, GUESSES, OMEN_LEVEL, deckLeft, isDoom, isLuck, isRedeal, isToss, isWritten, omenFar, omenOf, omenPays, omenRefuse, omenTop, rowPay, rowWith, suitOf, surePct, sureTop, tossMult, tossOdds,
+    FAR_LEVEL, GUESSES, OMEN_LEVEL, deckLeft, isLuck, isRedeal, isToss, isWritten, omenFar, omenOf, omenPays, omenRefuse, omenTop, rowPay, rowWith, suitOf, surePct, sureTop, tossMult, tossOdds,
     type Guess, type Suit,
   } from '../lib/omens';
   import { __t } from '../lib/i18n/index.svelte';
@@ -28,7 +28,7 @@
   const KEYS = ['C', 'X', 'F', 'T', 'Y'];
   const n = $derived(cm.n ?? 0);
   const top = $derived(sureTop(cm));
-  const doom = $derived(isDoom(cm)), luck = $derived(isLuck(cm));
+  const luck = $derived(isLuck(cm));
   const nameOf = (id?: string) => { const s = all.find((x) => x.id === id); return s ? __t(s.name) : ''; };
 
   // --- The omens --------------------------------------------------------------------------------

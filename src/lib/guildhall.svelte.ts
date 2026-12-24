@@ -1,5 +1,6 @@
 // v0.33.4: Guild Hall upgrades. Stars open tiers; the leader buys them at the Guild Hall of a kingdom capital.
 import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { act, toast } from './game.svelte';
 import { loadKingdom } from './kingdom.svelte';
 
@@ -26,16 +27,10 @@ export interface HallState {
   upgrades: HallUpgrade[];
 }
 
-export const hall = $state({ data: null as HallState | null, missing: false });
+export const hall = $state({ data: null as HallState | null, });
 
 export async function loadHall() {
-  const { data, error } = await supabase.rpc('guild_hall_state');
-  if (error) {
-    hall.missing = true;
-    return;
-  }
-  hall.missing = false;
-  hall.data = (data ?? null) as HallState | null;
+  await loadInto<HallState | null>('guild_hall_state', (d) => { hall.data = d ?? null; });
 }
 
 export async function buyUpgrade(u: HallUpgrade) {

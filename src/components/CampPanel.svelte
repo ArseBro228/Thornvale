@@ -6,7 +6,7 @@
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
-  import { act, buyItem, game } from '../lib/game.svelte';
+  import { act, buyItem, game, serverNow } from '../lib/game.svelte';
   import { city, loadTown, walkTo } from '../lib/city.svelte';
   import {
     CAMP_MAX_H, CAMP_WOOD, campFeed, campLeave, campMake, campOpen, campPack, campSit, campStrike, campTab, camps, campUnpack,
@@ -16,11 +16,11 @@
   import { shapeIn } from '../lib/shapes';
   import { CAMP_INFO, describeBonus, PROF_LABEL, type BonusKey, type CampKind, tierName, TIERS } from '../lib/types';
 
-  let now = $state(Date.now());
+  let now = $state(serverNow());
   onMount(() => {
     void loadCampInfo();
     void loadCampsHere();
-    const t = setInterval(() => (now = Date.now()), 1000);
+    const t = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(t);
   });
   const info = $derived(campTab.info);

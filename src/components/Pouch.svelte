@@ -1,9 +1,10 @@
 <script lang="ts">
   // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
   // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
+  import { store } from '../lib/store';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
-  import { equippedSkills, fieldCast, fieldSkill, fieldUse, fieldWait, game, heroHp, liveMana, toast, type FieldResult } from '../lib/game.svelte';
+  import { equippedSkills, fieldCast, fieldSkill, fieldUse, fieldWait, game, heroHp, liveMana, toast, type FieldResult, serverNow } from '../lib/game.svelte';
   import { wardLeft } from '../lib/clime.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import type { Skill } from '../lib/types';
@@ -15,10 +16,10 @@
 
   let { onclose }: { onclose: () => void } = $props();
 
-  let now = $state(Date.now());
+  let now = $state(serverNow());
   onMount(() => {
     void loadCity();
-    const t = setInterval(() => (now = Date.now()), 1000);
+    const t = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(t);
   });
 
@@ -49,9 +50,8 @@
   async function cast(s: Skill) { told(await fieldCast(s.id)); }
 
   const cs = $derived(city.state);
-  const inCity = $derived(game.zones.some((z) => z.city && z.id === game.me?.character.location));
-  let cat = $state<ConsumableCategory | 'all'>((localStorage.getItem('tv-pouch-cat') as ConsumableCategory | 'all') || 'all');
-  $effect(() => localStorage.setItem('tv-pouch-cat', cat));
+  let cat = $state<ConsumableCategory | 'all'>((store.get('tv-pouch-cat') as ConsumableCategory | 'all') || 'all');
+  $effect(() => store.set('tv-pouch-cat', cat));
 
   const carried = $derived<Consumable[]>(cs ? cs.shop.filter((k) => (cs.pouch[k.id] ?? 0) > 0) : []);
   const countIn = (c: ConsumableCategory) => carried.filter((k) => catOf(k) === c).length;
@@ -61,7 +61,6 @@
   const beltHeal = $derived(cs?.shop.find((k) => k.id === cs?.belt) ?? null);
   const beltMana = $derived(cs?.shop.find((k) => k.id === cs?.belt_mana) ?? null);
   const onBelt = (k: Consumable) => (isMana(k) ? cs?.belt_mana === k.id : cs?.belt === k.id);
-  const fill = (k: Consumable) => Math.min(1, qtyOf(k) / Math.max(1, cs?.pouch_max ?? 1));
   const over = (k: Consumable) => qtyOf(k) > (cs?.pouch_max ?? Infinity);
 
   async function setBelt(id: string | null, slot: 'heal' | 'mana') {

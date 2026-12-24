@@ -1,5 +1,7 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   // v0.37.5: the bank, one with a door in every city: the account, the vault, deposits, loans.
+  import { store } from '../lib/store';
   import { onMount } from 'svelte';
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
@@ -22,9 +24,9 @@
   $effect(() => { const t = setInterval(() => (now = serverNow()), 1000); return () => clearInterval(t); });
 
   type View = 'gold' | 'vault' | 'deposits' | 'loan';
-  const seen = localStorage.getItem('tv-bank-view') as View | null;
+  const seen = store.get('tv-bank-view') as View | null;
   let view = $state<View>(seen && ['vault', 'deposits', 'loan'].includes(seen) ? seen : 'gold');
-  function show(v: string) { view = v as View; localStorage.setItem('tv-bank-view', v); }
+  function show(v: string) { view = v as View; store.set('tv-bank-view', v); }
   const n = (x: number) => x.toLocaleString();
   /** A number typed by the player: whole, not below 0, not above `max`. */
   const whole = (x: number | null, max: number) => Math.max(0, Math.min(Math.floor(Number(x) || 0), max));
@@ -88,7 +90,7 @@
 
 <div class="bank stack">
 {#if !st}
-  <div class="panel"><p class="muted small">Wilmot counts to the end first…</p></div>
+  <div class="panel"><LoadLine of="bank_state" again={loadBank}>Wilmot counts to the end first…</LoadLine></div>
 {:else}
   <div class="panel stack">
     <div class="sums">

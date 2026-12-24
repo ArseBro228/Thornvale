@@ -8,3 +8,12 @@ dist
 
 # local ComfyUI workflow and outputs (scripts/art/comfy-gen.mjs)
 comfy/
+
+# saved databases of the server tests (CI; on your own machine they are in node_modules/.cache)
+.cache/
+# Playwright (tests/e2e)
+test-results/
+__pycache__/
+
+# the server as it is now (npm run sql:current)
+supabase/current/

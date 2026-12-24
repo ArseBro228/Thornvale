@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   // v0.25.3: Specialist Charters. Without `prof`: the list at the Royal Court, where charters are unlocked.
   // With `prof`: that profession's charter tree at its Master, where perks are raised.
   import { tierName } from '../lib/types';
@@ -55,7 +56,7 @@
 
 <div class="charters stack">
   {#if !s}
-    <p class="muted">Loading…</p>
+    <LoadLine of="charter_state" again={loadCharters} />
   {:else if !prof}
     <!-- At the Royal Court -->
     <div class="spread"><h3>📜 Specialist Charters<Info>A charter makes you a specialist of one profession: a top craftsman, or the engineer, medic or builder a guild needs in a siege. Unlock it here with the Crown's seal, then raise its perks one rank at a time at that profession's Master.</Info></h3><span class="muted small">{s.owned} held</span></div>

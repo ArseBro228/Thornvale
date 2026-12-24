@@ -1,18 +1,20 @@
 <script lang="ts">
   // v0.34.0: a part of a screen that most visits do not need: one line with its name and the main fact, opened by a
   // tap. What you opened or closed stays that way on this device.
+  import { store } from '../lib/store';
   import type { Snippet } from 'svelte';
   let { id, title, note = '', start = false, plain = false, children, info }:
     { id: string; title: string; note?: string; /** open the first time */ start?: boolean; /** no panel around it */ plain?: boolean; children: Snippet; info?: Snippet } = $props();
   // svelte-ignore state_referenced_locally
   const key = `tv-fold-${id}`;
   function saved(): boolean {
-    try { const v = localStorage.getItem(key); return v === null ? start : v === '1'; } catch { return start; }
+    const v = store.get(key);
+    return v === null ? start : v === '1';
   }
   let open = $state(saved());
   function toggle() {
     open = !open;
-    try { localStorage.setItem(key, open ? '1' : '0'); } catch { /* private mode */ }
+    store.set(key, open ? '1' : '0');
   }
 </script>
 

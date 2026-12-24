@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import MatMark from './MatMark.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -12,8 +13,8 @@
   const me = $derived(game.me!);
   // v0.9.9: grouped by resource type, with sorting, a tier filter and search.
   type RSort = 'type' | 'tier' | 'amount' | 'value' | 'name';
-  let rsort = $state<RSort>((localStorage.getItem('tv-sort-res') as RSort) || 'type');
-  $effect(() => localStorage.setItem('tv-sort-res', rsort));
+  let rsort = $state<RSort>((store.get('tv-sort-res') as RSort) || 'type');
+  $effect(() => store.set('tv-sort-res', rsort));
   let tier = $state(0);
   let q = $state('');
   const c = $derived(me.character);
@@ -31,7 +32,6 @@
         : rsort === 'name' ? a.r.name.localeCompare(b.r.name)
         : a.r.sort - b.r.sort),
   );
-  const used = $derived(held.reduce((a, x) => a + x.n, 0));
   const kinds = $derived([...new Set(held.map((x) => x.r.kind))] as ResourceKind[]);
   const atCurios = $derived(atJunk());
   const parts = $derived(me.res_cap_parts ?? null);

@@ -83,6 +83,8 @@
     game.roads.some((rd) => (rd.a === hereLand && rd.b === land.id) || (rd.b === hereLand && rd.a === land.id)));
 
   let crownWant = $state(10);
+  /** Whole soldiers: the server refuses half ones. */
+  const crowns = $derived(Math.max(0, Math.floor(Number(crownWant) || 0)));
 
   /** Why this hero can't declare a siege here, or null. Mirrors siege_declare() on the server. */
   const declareBlock = $derived.by(() => {
@@ -159,7 +161,7 @@
 
 {#snippet rule()}The battle for the land begins when the time runs out, walls or no walls: what is left of them gives the defenders up to +25% armour, and walls broken to nothing give the attackers Breach.{/snippet}
 
-{#if d && !siege.missing && land.open}
+{#if d && land.open}
   <ArtSlot slot="scene-siege" />
   <div class="siege" class:compact style="--a:{s?.attacker_color ?? 'var(--accent)'}">
     {#if s}
@@ -224,7 +226,7 @@
             <div class="row small">
               <span>👑 The crown sends soldiers to a kingdom guild fighting another kingdom's guild: up to {d.crown_max ?? 30} for this siege, {d.crown_price ?? 0} gold each from the treasury.</span>
               <label>Total <input type="number" min={(s.crown_soldiers ?? 0) + 1} max={d.crown_max ?? 30} bind:value={crownWant} style="width:4.5rem" /></label>
-              <button disabled={game.busy || crownWant <= (s.crown_soldiers ?? 0)} onclick={() => hireCrown(s.id, crownWant)}>Hire {Math.max(0, crownWant - (s.crown_soldiers ?? 0))} ({(Math.max(0, crownWant - (s.crown_soldiers ?? 0)) * (d.crown_price ?? 0)).toLocaleString()}g)</button>
+              <button disabled={game.busy || crowns <= (s.crown_soldiers ?? 0)} onclick={() => hireCrown(s.id, crowns)}>Hire {Math.max(0, crowns - (s.crown_soldiers ?? 0))} ({(Math.max(0, crowns - (s.crown_soldiers ?? 0)) * (d.crown_price ?? 0)).toLocaleString()}g)</button>
             </div>
           {/if}
           {#if ourSide && s.breached_at && !s.battle?.live}

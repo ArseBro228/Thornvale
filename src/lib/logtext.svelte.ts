@@ -4,7 +4,7 @@
 import { __t, i18n, trServer } from './i18n/index.svelte';
 import { ABOUT, ABOUT_BLOW } from './partylines';
 import { othersDeed } from './ringtext';
-import { CODES, errorText, lineText } from './textcodes';
+import { CODES, errorText, lineText, lineTrouble } from './textcodes';
 import type { BattleLine } from './types';
 
 const tr = (s: string, args: unknown[]) => __t(s, args);
@@ -51,4 +51,12 @@ export function partyLine(l: BattleLine, names: Record<string, string>, me: stri
 }
 
 /** A server error as text (use for every failed RPC). */
-export const errText = (e: unknown) => trServer(errorText(e, tr, td));
+export const errText = (e: unknown) => {
+  switch (lineTrouble(e)) {     // v0.39.8: not "TypeError: Failed to fetch"
+    case 'off': return __t('No connection to the server. Try again in a moment.');
+    case 'login': return __t('Your login could not be checked. Try again in a moment, or reload the game.');
+    case 'many': return __t('Too many requests. Wait a little and try again.');
+    case 'busy': return __t('The server is busy. Try again in a moment.');
+    default: return trServer(errorText(e, tr, td));
+  }
+};

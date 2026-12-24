@@ -1,23 +1,20 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
+  import { loadInto } from '../lib/loading.svelte';
   // v0.26.8: the Merchant Embassy: register as a merchant, rank by trade volume, pack beasts, delivery contracts.
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { act, game } from '../lib/game.svelte';
-  import { supabase } from '../lib/supabase';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
   import type { EmbassyState } from '../lib/trade';
 
   let st = $state<EmbassyState | null>(null);
-  let err = $state('');
   const gold = $derived(game.me?.character.gold ?? 0);
   const level = $derived(game.me?.character.level ?? 1);
 
   async function load() {
-    const { data, error } = await supabase.rpc('embassy_state');
-    if (error) { err = error.message; st = null; return; }
-    err = '';
-    st = data as EmbassyState;
+    await loadInto<EmbassyState>('embassy_state', (d) => { st = d; }, { refused: () => (st = null) });
   }
   $effect(() => {
     void game.me?.character.city_spot;
@@ -52,10 +49,8 @@
 </script>
 
 <div class="panel stack embassy">
-  {#if err}
-    <p class="small muted">{err}</p>
-  {:else if !st}
-    <p class="small muted">Loading…</p>
+  {#if !st}
+    <LoadLine of="embassy_state" again={load} />
   {:else}
     {#if !st.merchant}
       <div class="card">

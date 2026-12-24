@@ -1,0 +1,21 @@
+# Scripts
+
+**In use** (the head of each file says how):
+
+| Script | What for |
+| --- | --- |
+| `db-local.mjs` | `npm run db:local`: the whole backend on your own machine |
+| `test-db.mjs` | `npm run test:db`: the server tests |
+| `sql-current.mjs` | `npm run sql:current`: writes `supabase/current/` (not in git): the server as it is now |
+| `release-bundle.mjs`, `fingerprint.sql` | a release to a hosted database ([docs/RELEASES.md](../docs/RELEASES.md)) |
+| `sim.mjs` | `npm run sim`: fight simulator for balance |
+| `textcodes.mjs` (with `sqlscan.mjs`, `textcodes-*.sql`) | codes of log lines and errors |
+| `i18n-*`, `serverphrases.mjs` | texts to translate; the preprocessor is part of the build |
+| `placegen.ts` | spots for new places on the map |
+| `shapes/fit.mjs` | measures the drawings of shapes and brews, after one has changed |
+| `icons.mjs`, `art/` | icons and pictures |
+| `lib/` | what several of them share |
+
+**Sources of old migrations.** Everything else wrote one migration (or its Ukrainian: `l10nNNNN/`), and is kept because the
+migration names it as its source. Those migrations have run and are never edited, so the paths in them have to stay true:
+do not move or rename these folders. Copy the newest one to start something similar; do not run an old one again.

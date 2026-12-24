@@ -70,3 +70,23 @@ export function errorCode(e: unknown): string | null {
     return null;
   }
 }
+
+/** v0.39.8: true when the server does not have the function that was called (it is older than this client). Nothing else counts:
+ *  a lost connection or a login that ran out used to be taken for it and switched whole parts of the game off. */
+export const noFunction = (e: unknown): boolean => (e as { code?: string } | null)?.code === 'PGRST202';
+
+/**
+ * v0.39.8: what kind of trouble on the way to the server an error is, or null when it is something else (a refusal of the
+ * game: errorText). The words are in logtext.svelte.ts.
+ */
+export function lineTrouble(e: unknown): 'off' | 'login' | 'many' | 'busy' | null {
+  if (!e || typeof e !== 'object' || errorCode(e)) return null;
+  const x = e as { message?: unknown; code?: unknown; status?: unknown };
+  const msg = String(x.message ?? ''), code = String(x.code ?? ''), status = Number(x.status ?? 0);
+  if (/failed to fetch|networkerror|network request failed|load failed|network connection was lost|internet connection|no-answer-in-time|aborterror/i.test(msg)) return 'off';
+  // Without a valid login the calls go out as nobody, who may do nothing here.
+  if (/^PGRST30\d$/.test(code) || code === '42501' || /jwt (expired|issued)|invalid (jwt|refresh token)/i.test(msg)) return 'login';
+  if (status === 429 || /too many requests/i.test(msg)) return 'many';
+  if (status >= 500 || /^(57014|57P0\d|53\d{3}|08\d{3}|40001|40P01|55P03|PGRST00\d|TV_LOST|XX000)$/.test(code) || /^\s*<|statement timeout|bad gateway|gateway time|service unavailable|upstream|no answer$/i.test(msg)) return 'busy';
+  return null;
+}

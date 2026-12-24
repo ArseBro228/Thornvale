@@ -1,4 +1,5 @@
 // "Battles at Sea": the battle the hero's ship is in (or was in last): asked for when the ship says it is in one, again when somebody else has given an order, and when the clock of a turn runs out.
+import { store } from './store';
 import { supabase } from './supabase';
 import { act, game, refresh, serverNow } from './game.svelte';
 import { onPulse } from './pulse';
@@ -21,7 +22,7 @@ export interface SeaBattle {
 
 let raw = $state.raw<SeaBattle | null>(null);
 const SEEN = 'tv-sea-seen';
-let seen = $state(Number(localStorage.getItem(SEEN) ?? 0));
+let seen = $state(Number(store.get(SEEN) ?? 0));
 export const seaFight = {
   get now(): SeaBattle | null { return raw; },
   /** The window has something to show: a battle, or the end of one that nobody has looked at yet. */
@@ -32,7 +33,7 @@ export const seaWin = $state({ hidden: false });
 export function closeSea() {
   if (!raw) return;
   seen = raw.id;
-  localStorage.setItem(SEEN, String(raw.id));
+  store.set(SEEN, String(raw.id));
 }
 export function resetSea() { raw = null; }
 

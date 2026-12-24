@@ -109,9 +109,7 @@
   }
 </script>
 
-{#if diplo.missing}
-  <!-- The server has no diplomacy yet (older database): show nothing. -->
-{:else if d?.guild}
+{#if d?.guild}
   <div class="panel stack">
     <div class="spread">
       <h3>Diplomacy<Info>Every guild is your ally, under a pact with you, neutral, at war with you or in a truce. Allies stand together; a pact means no war between you while it lasts. A guild's lands can only be besieged in a war that claims them. Only the guild leader makes or answers offers; offers last a day.</Info></h3>

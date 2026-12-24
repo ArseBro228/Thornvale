@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import { confirm } from '../lib/ask.svelte';
   // v0.18.1: the auto-dismantle settings, redesigned (direction B of the UX review): Simple mode is a
   // rarity ladder, Rules mode lists rules as sentences, protections are shared, and the bag below
@@ -15,8 +16,8 @@
   const me = $derived(game.me!);
   const c = $derived(salv.cfg);
   const simple = $derived(asSimple(c));
-  let mode = $state<'simple' | 'rules'>(localStorage.getItem('tv-salv-mode') === 'rules' || !asSimple(salv.cfg) ? 'rules' : 'simple');
-  $effect(() => localStorage.setItem('tv-salv-mode', mode));
+  let mode = $state<'simple' | 'rules'>(store.get('tv-salv-mode') === 'rules' || !asSimple(salv.cfg) ? 'rules' : 'simple');
+  $effect(() => store.set('tv-salv-mode', mode));
   let editing = $state<{ ix: number | null; rule: SalvageRule } | null>(null);
   const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
   const wname = (id: string) => game.weaponTypes[id]?.name ?? id;

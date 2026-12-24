@@ -6,7 +6,7 @@
   import QtyInput from './QtyInput.svelte';
   // v0.21.8: the pot (a city Kitchen, or a campfire in the wild) and the Larder.
   import { onMount } from 'svelte';
-  import { act, game } from '../lib/game.svelte';
+  import { act, game, serverNow } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import { askHint, cookFeast, cooking, cookPot, bonusText, dishName, drinkWater, eatDish, FED_LINE, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, VIRTUE_DOES, type Method, type PotPreview } from '../lib/cooking.svelte';
   import { HERB_COLOR } from '../lib/brewart';
@@ -104,7 +104,7 @@
   const waterInBag = $derived(Object.entries(game.me?.resources ?? {})
     .filter(([id, q]) => (q as number) > 0 && game.ingredients[id]?.family === 'water')
     .map(([id, q]) => ({ id, qty: q as number, name: game.resources[id]?.name ?? id })));
-  const hintReady = $derived(!cooking.larder?.hint_at || new Date(cooking.larder.hint_at).getTime() <= Date.now());
+  const hintReady = $derived(!cooking.larder?.hint_at || new Date(cooking.larder.hint_at).getTime() <= serverNow());
   const ingName = (id: string) => game.resources[id]?.name ?? id;
   const enough = $derived(Object.entries(all).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * times));
   async function cook() {
@@ -125,7 +125,7 @@
     herb = d.herb ?? '';
     method = d.method as Method;
   }
-  const left = (iso: string) => Math.max(0, Math.round((new Date(iso).getTime() - Date.now()) / 60000));
+  const left = (iso: string) => Math.max(0, Math.round((new Date(iso).getTime() - serverNow()) / 60000));
 </script>
 
 {#if part !== 'larder'}

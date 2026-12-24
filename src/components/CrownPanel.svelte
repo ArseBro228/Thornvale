@@ -1,7 +1,7 @@
 <script lang="ts">
   // v0.33.6: the hero's player kingdom: treasury, tax and upkeep, crown lands, the Royal Council; the Monarch's powers.
   import { confirm } from '../lib/ask.svelte';
-  import { game } from '../lib/game.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
   import { countdown } from '../lib/siege.svelte';
   import { abdicate, giveCrown, grantGold, setTax, type Crown } from '../lib/kingdom.svelte';
 
@@ -41,7 +41,7 @@
   {#if crown.size <= crown.fall_lands}
     <div class="bad">⚠ With {crown.fall_lands} crown lands or fewer the capital itself can be claimed in a war. If it is taken, the kingdom falls.</div>
   {/if}
-  {#if new Date(crown.fronts_at).getTime() > Date.now()}
+  {#if new Date(crown.fronts_at).getTime() > serverNow()}
     <div class="muted">The old kingdoms open fronts on your borders in {countdown(crown.fronts_at)}.</div>
   {/if}
 

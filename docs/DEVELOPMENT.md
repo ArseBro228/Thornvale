@@ -8,7 +8,7 @@ Back to the [game page](../README.md).
 | --- | --- |
 | Client | Svelte 5 + TypeScript, built with Vite, plain CSS |
 | Backend | Supabase: Postgres (all game rules as SQL functions), Auth (guest + email link), Realtime (chat, boss, presence) |
-| Hosting | Cloudflare Pages, auto-deploys from GitHub |
+| Hosting | Cloudflare Pages: players get the branch `release`, testers get `main` ([RELEASES.md](RELEASES.md)) |
 
 The browser never writes game tables directly. Every action (hunt, equip, attack the boss…) is a Postgres
 function in `supabase/migrations/` that checks the rules on the server, so editing requests cannot cheat.
@@ -19,15 +19,24 @@ src/
   lib/game.svelte.ts      client state, realtime, and every action
   lib/patchnotes.ts       the in-game "What's new" entries
   components/             screens (Adventure, Hero, Boss, Chat, …)
-supabase/migrations/
-  0001_stage1.sql         tables, security rules, game logic
-  0002_content.sql        zones, monsters, items, loot, boss (tune numbers here)
+supabase/migrations/      every change to the database since the first day, one numbered file each; never edit an old one
+tests/                    unit (client), db (server), e2e (browser), load
+scripts/                  tools; scripts/README.md says which ones are in use
 ```
+
+**Where is a function?** A function that was changed ten times stands in ten migrations; only the database knows the one that
+counts. `npm run sql:current` writes every function and table as it is now into `supabase/current/` (not in git), one file each,
+to read, search and compare: run it before and after a migration and look at `diff -r`.
 
 ## First-time Supabase setup
 
-1. In the Supabase dashboard open **SQL Editor**, paste all of `supabase/migrations/0001_stage1.sql`, run it,
-   then do the same with `0002_content.sql`.
+This is for a new hosted project. To work on the game you do not need one: see "Run locally".
+
+1. The database needs **every** file of `supabase/migrations/`, in the order of their numbers, each one run on its own.
+   With the connection string of the project (**Connect** in the dashboard) `psql` does it:
+   `for f in supabase/migrations/*.sql; do psql "$DB" -v ON_ERROR_STOP=1 --single-transaction -f "$f" || break; done`
+   (pasting them into the **SQL Editor** one by one works too). Before the first file run the three `alter default
+   privileges` lines of `scripts/lib/migrate.mjs`, so that nothing new is open to players unless a migration says so. How an existing project gets the new ones: [RELEASES.md](RELEASES.md).
 2. **Authentication → Sign In / Providers**: turn on **Allow anonymous sign-ins** (for "Play as guest").
    Email is on by default.
 3. **Authentication → URL Configuration**: set **Site URL** to your live address (for example
@@ -38,13 +47,19 @@ supabase/migrations/
 
 ## Run locally
 
+Needs Node 22.18 or newer (`.node-version`) and Docker.
+
 ```bash
-npm install
-cp .env.example .env.local   # then paste your Project URL and anon key
+npm ci
+npm run db:local             # the whole backend on your machine, with every migration; writes .env.local if there is none
 npm run dev                  # http://localhost:5173
 ```
 
-Optional fully-local backend (needs Docker): `npx supabase start`, then use the URL and anon key it prints.
+The first `db:local` downloads Supabase's images and applies every migration (some minutes); later ones only add what is
+new. `npx supabase stop` stops it and keeps your heroes, `npx supabase stop --no-backup` forgets them. `npx supabase start`
+alone gives an empty database: `supabase/config.jsonc` says why.
+
+Without Docker, or to look at a hosted database: `cp .env.example .env.local`, then paste its Project URL and publishable key.
 
 ## Tests
 
@@ -52,15 +67,44 @@ Server tests play the game through the same RPCs the client calls, with no UI, a
 copy of the database:
 
 ```bash
+npm run check            # types
+npm test                 # client unit tests in tests/unit (no Docker)
 npm run test:db          # needs Docker: starts Postgres, applies every migration, runs tests/db
 npm run test:db -- fight # only test files whose name contains "fight"
-KEEP_DB=1 npm run test:db   # keep the database for faster re-runs (only new migrations are applied)
-npm test                 # client unit tests in tests/unit (no Docker)
+KEEP_DB=1 npm run test:db   # keep the database running for faster re-runs (only new migrations are applied)
+npm run test:e2e         # a few minutes in a real browser, see below
 ```
+
+**How `test:db` works.** It migrates one database, makes a copy of it for each worker and runs that many files at a time
+(`SHARDS=2` for fewer). The first run takes some minutes for the migrations; then the migrated data folder is kept in
+`node_modules/.cache`, and the next run starts from it in seconds and applies only what is newer. An edited migration is
+noticed: the saved folder is not used, and a database kept with `KEEP_DB` is refused. At the end it lists the slowest files
+and prints every failure in full. All settings are at the top of `scripts/test-db.mjs`; `npm run test:db -- --times` saves
+how long each file takes, so that the slowest start first.
+
+**Tests that watch the whole project:**
+
+| File in `tests/db` | Fails when |
+| --- | --- |
+| `client_calls` | the client calls a function that does not exist, may not be called by a player, or has other parameters |
+| `untested` | a function players may call is used by no test and is not on the list `untested.json`. The list may only get shorter: write a test, then `SHORTEN=1 npm run test:db -- untested` takes the name off |
+| `sql_lint` | `plpgsql_check` finds an error in a function (a column that is gone, a wrong type), also in branches no test runs |
+| `mirrors` | a formula the client works out itself gives another number than the server's |
+
+**In a browser.** `npm run test:e2e` plays the first minutes of the game (guest login, a new hero, a fight, the tabs) on a
+desktop and a phone screen, against the local backend of `npm run db:local`; it refuses any other. Playwright is not a
+dependency of the project: `npm i -g playwright && npx playwright install chromium` once. It is not part of the checks of a pull request.
+
+**On GitHub** `.github/workflows/ci.yml` runs types, unit tests, the build and the server tests for every pull request and
+for `main`.
 
 A test makes players with `Player.create('Name')`, calls RPCs with `player.call('start_fight', { p_monster: 'thornrat' })`
 and checks the JSON that comes back (see `tests/db/helpers.mjs`). Each test runs in a transaction that is
 rolled back, and the random seed is fixed, so fights play out the same way every run.
+
+An error `pldbgapi2 statement call stack is broken` or `cannot find parent statement on pldbgapi2 call stack` is not the game's: the
+extension plpgsql_check 2.7 loses its place when the server drops its caches while a function runs (somebody else on the same
+server creates a database or thousands of tables). Run the file again.
 
 ## Requests, batches and random numbers (v0.31.1)
 
@@ -115,6 +159,53 @@ passive bonuses must be added to `perk_bonus_map` *and* `perk_bonus_v0110_each`;
 compares the two.
 
 **Load tests** live in `tests/load/` (see its README). They only run against a local stack.
+
+## One thing at a time (v0.39.6)
+
+What a player asks for counts once, however many requests arrive together. Two layers, and each holds without the other:
+
+- **The queue.** PostgREST calls `before_request()` before every request (`pgrst.db_pre_request` of the role `authenticator`, set by
+  0304). A request that may write takes the lock of its account (`account_queue()`), held to the end of the request. Tables, stable functions,
+  'read' calls of `play_rules`, screens (`*_state`), `admin_*` and `lab_*` do not queue; `play()` queues itself when it carries an act or `sync`.
+  Four requests of one account wait for five seconds at most; the rest get `e_play_busy` at once, and `net.ts` asks again quietly.
+  Give a function that changes something no name on `_state`. Off switch: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`.
+- **The functions.** Row locks in one order: ship, then trade / order / lot, then heroes by id, then items by id.
+  - Start with the locked hero: `my_hero()` (not `my_character()`), `city_require()`, `craft_require()`, `home_require()`. A deal between two heroes begins with
+    `heroes_lock(array[a, b])`, before anything that locks one of them.
+  - What leaves a bag leaves it with `inv_take(hero, ids)`: all of the pieces, still there, not worn, not locked, or an error. Lock them (`for update`) before you
+    work out a price. What comes back comes with `inv_restore(json, hero)`, which also survives new columns of `inventory`.
+  - `tests/db/steady_hands.test.mjs` refuses a new function that deletes from `inventory` by itself.
+- **Trades:** `trade_json` has a `stamp` of both offers, and `trade_accept(p_trade, p_seen)` counts only for that offer. When it does not count, the answer
+  is the trade as it is now, with `refused: { message, details }`.
+- `tests/db/steady_queue.test.mjs` uses two connections and saved heroes, and deletes them at the end.
+
+## What a request costs (v0.39.7)
+
+`sync()` answers every action, so whatever is added to it is paid thousands of times a minute. Until v0.39.6 an eighth of a second
+went into it for an experienced hero, nearly all of it for nothing. What to keep to:
+
+- **`get_my_state_core()` is one `select` that builds the whole state.** Add a key to it. Never wrap it in a new function that
+  takes the answer apart and adds something (there were a dozen of those: each one parsed and printed the whole state again).
+  `tests/db/state_flat.test.mjs` compares every key with the old chain (tests/db/reference); a new key is added to the reference
+  or named in the test, on purpose.
+- **A function called per row must be cheap to start.** A `language sql` function that is not inlined (it has `security definer`
+  or a `set`) plans its queries again at every call; plpgsql keeps the plan. Constants come from one call before the loop.
+- **No function call on the other side of an index**: `where id = f(x)` runs `f` for every row when `f` is volatile. Put it into a
+  variable, or `(select f(x))`.
+- **One stat sheet per request.** `stats_keep(true)` remembers the sheet, `stats_forget()` drops it when the hero has changed.
+- **A heartbeat reads.** `pulse()` and `nearby()` come from everybody every few seconds: `seen_at` is written at most every 45 s
+  (the shortest thing that looks at it waits 3 minutes), and the night watch looks into the dark once a minute.
+- A list of heroes has an end: `nearby()` gives 60 (own party and guild first) and the true number in `here_n`.
+- `clime_map()` reads the weather from `weather_now`, filled by the minute; a row that is missing or old is worked out on the
+  spot, so nothing is wrong without it. Changing `weather_kinds`, `rng_keys` or the terrain of regions empties it.
+
+**The background work.** Cron calls the procedure `minute_run()`. Its parts are the list in `tick_parts()`; each part and each group in
+Auto-Battle is saved by itself (a commit), so nobody waits for the whole minute. A new periodic job is a new line in `tick_parts()`.
+A function that goes over many things gives each of them a `begin ... exception when others then perform public.tick_fail(what,
+sqlerrm); end;`, so that one bad row does not stop the rest. `tick_log` keeps for each part the last run, how long it took, the last
+good run and the last failure; the admin panel shows it (`admin_health()`). `minute_tick()` does the same in one transaction, for
+tests and by hand. A table that grows with every fight, deal or letter needs a line in `retention_sweep()` (once an hour): first
+look up what the client and the admin panel still read, and never delete anything that holds gold, items or a parcel.
 
 ## The test lab (v0.31.4)
 
@@ -235,7 +326,7 @@ English text that older clients still read:
 
 The client renders text from the code (`src/lib/textcodes.ts` + the generated `src/lib/textcodes.json`), so
 the same line can be shown in another language: translate the template (e.g. `{0} (lv {1}) rises before you.`)
-in `ru.json`. Tests can check codes and values instead of matching sentences.
+in the admin panel, tab Localization, or in the migration that adds the line. Tests can check codes and values instead of matching sentences.
 
 When you add a log line or an error in SQL, give it a code:
 
@@ -250,11 +341,12 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 
 ## Releasing an update
 
-1. Work on a branch, open a pull request. Cloudflare builds a preview link for it.
+1. Work on a branch, open a pull request. Cloudflare builds a preview link for it, on the test database.
 2. Bump `version` in `package.json`, add an entry to `src/lib/patchnotes.ts` and `CHANGELOG.md`.
-3. If the database changed, add a new numbered file in `supabase/migrations/`, run `npm run test:db`, and run
-   the file in the SQL Editor before merging.
-4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
+3. If the database changed, add a new numbered file in `supabase/migrations/`.
+4. `npm run check`, `npm test` and `npm run test:db` pass (GitHub runs them too).
+5. Run the new migration on the **test** database, then merge to `main`: testers have it.
+6. Players get it when `release` is moved to `main`, after the live database has the migrations: [RELEASES.md](RELEASES.md).
 
 ## Time away (v0.38.9)
 
@@ -360,8 +452,8 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
   - The stat sheet and the sums of bonuses are remembered per hero inside a transaction (`stats_recall` / `stats_remember`, 256 drawers). Something that changes a hero's numbers calls `stats_forget_one(hero)` or `stats_forget()`.
   - The full health of others comes from `vitals_max()` (table `hero_vitals`, up to 20 seconds old). Never call `char_stats()` for every member of a party in something the client polls.
   - `party_state(p_fight, p_since, p_stamp)` answers `{same: true}` when nothing happened since the stamp, and leaves the members out while a fight is on (`joinParty()` in `logjoin.ts` puts them back).
-  - Heroes of a big party keep the last 40 lines of the log in their own battle row; the shared row goes away an hour after the last hero's row has (`party_fights_sweep()` in `minute_tick`).
-  - One fight of a Group Auto-Battle of 20 takes seconds, and a player's call is stopped after 8: groups of more than `party_auto_self` (6) are fought by `party_auto_tick()` only.
+  - Heroes of a big party keep the last 40 lines of the log in their own battle row; the shared row goes away an hour after the last hero's row has (`party_fights_sweep()`, a part of `minute_run`).
+  - One fight of a Group Auto-Battle of 20 takes seconds, and a player's call is stopped after 8: groups of more than `party_auto_self` (6) are fought by the background work only (`minute_run()`).
 - **Balance** was tuned with simulated Group Auto-Battle of level 20, 45 and 70 heroes in shop gear. No player has tried it yet.
 - Client: tiles in `Fight.svelte` from 7 heroes on (`CROWD`), one line of bars on phones; the dense lists in `Party.svelte` and `GroupAuto.svelte`; the table in the guide.
 
@@ -453,7 +545,7 @@ There are 18 tiers. `tier` is always the rank by level: a new one every five lev
 - `bank_vaults`, `bank_terms` and `bank_credits` hold the numbers, `combat_tune` (`bank_*`) the rest; `bank_accounts`, `bank_deposits`, `bank_items` and `bank_goods` hold what heroes own. None of it is a column of `characters`, because every player can read that table. `bank_state()` is the one read, `bank_*` the acts; they only touch the caller's own things, so they are in `play_rules`.
 - A loan must always cost more than a deposit pays, for the same days and for one day of either; `bank.test.mjs` checks it. Interest on deposits is new gold in the world: that is why they have a limit per level.
 - What a loan takes to pay back is `bank_owed(account)`, never the columns. `bank_book(hero, gold)` books a payment, closes the loan and raises the credit; the gold has to be taken before.
-- The day a loan is due, `bank_tick()` (every minute, in `minute_tick()`) calls `bank_settle()`: it takes the account, writes the rest plus one fee into `bank_accounts.late`, and lowers the credit. From then on the trigger `bank_keep` on `characters` keeps half of every rise of `characters.gold`, wherever it comes from. A function that gives gold needs nothing for that, but it must not count on the whole sum staying in the purse.
+- The day a loan is due, `bank_tick()` (every minute, a part of `minute_run()`) calls `bank_settle()`: it takes the account, writes the rest plus one fee into `bank_accounts.late`, and lowers the credit. From then on the trigger `bank_keep` on `characters` keeps half of every rise of `characters.gold`, wherever it comes from. A function that gives gold needs nothing for that, but it must not count on the whole sum staying in the purse.
 - Locks: the hero's row in `characters` first, then `bank_accounts`.
 - `bank_items.item` is a whole row of `inventory`, as in `home_items.item`, and `bank_goods` holds material ids: **a migration that rewrites items or renames materials has to cover them too.** The chest of a house and the vault are the same component, `Stash.svelte`.
 
@@ -562,6 +654,20 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 
 - For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through every file of the release, asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
 - After `git push origin main:release` do not open the players' site before a minute has passed.
+
+## When the server or a file does not answer (v0.39.8)
+- **Logins**: `kept()` (`lib/supabase.ts`) is the account stored on the device, also while it cannot be renewed. Over a kept login the start page never shows;
+  the game says "The road is blocked" and tries again by itself (`initAuth` in `lib/game.svelte.ts`). Log-out and a change of account reload the page.
+- **Reading a screen's data**: `loadInto('rpc_name', apply)` from `lib/loading.svelte.ts`. It keeps what the screen shows when the call fails, and `<LoadLine />` says so
+  with a Try again. `noFunction(error)` (`lib/textcodes.ts`) is the only test for "this server does not know the function yet".
+- **Windows and screens in files of their own**: `lazy(() => import('./components/X.svelte'), { name: 'X', window: true })` from `lib/lazy.ts`. It shows the loading,
+  a retry, and "a new version is out" when the file belongs to an older release. Wrap windows in `<Safe what="..." window onclose={...}>`.
+- **The device's storage**: only through `lib/store.ts`; with storage blocked it lasts as long as the page.
+- **Server times**: compare them with `serverNow()`, never with `Date.now()` (`tests/unit/linetrouble.test.ts` looks for it).
+- **Error reports**: `report(kind, error, place)` (`lib/report.ts`) sends a crash to `report_error` (migration 0306): cut short, without e-mail addresses, tokens
+  or typed text, once per trouble and five per page. Admin panel, Errors. 30 days are kept (`error_sweep`, called hourly by `trade_tick`).
+- **Pages that are too old**: `insert into net_tune` / `update net_tune` key `min_client` with major*1000000 + minor*1000 + patch (0.39.8 = 39008); older pages
+  ask to be reloaded. 0 is off. Pages before v0.39.8 do not know it.
 
 ## Tables that the client reads (v0.39.1)
 

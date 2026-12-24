@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -10,7 +11,7 @@
   import { SHOPKEEPERS, city, loadShops, type ShopNpc } from '../lib/city.svelte';
   import { modsText, elWord, ARMOR_INFO, STAT_NAMES, categoryText, itemTier, missingReqs, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
 
-  let { npc, title }: { npc: ShopNpc; title: string } = $props();
+  let { npc }: { npc: ShopNpc } = $props();
   onMount(() => void loadShops());
 
   const me = $derived(game.me!);
@@ -52,7 +53,7 @@
   <p class="small"><strong>{bagFree}</strong> free bag {bagFree === 1 ? 'slot' : 'slots'}.<Info><p><em>"{keeper.hello}"</em> {keeper.name}</p><p>Shop gear is plain (common, normal quality): the best pieces still come from monsters.</p></Info></p>
 
   {#if stock.length === 0}
-    <p class="muted small">The stall is still shuttered. (The server has not been updated for this version yet.)</p>
+    <LoadLine of="shop_stock" again={loadShops} />
   {:else}
     <div class="row filters">
       <label class="small">Type

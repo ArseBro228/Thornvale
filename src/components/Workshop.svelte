@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import { tick } from 'svelte';
   import Metal from './Metal.svelte';
   import Tabs from './Tabs.svelte';
@@ -73,10 +74,10 @@
   const extra = $derived([...(gearShop ? [{ id: 'temper', label: 'Temper and heart' }] : []), ...(station === 'jewelry' ? [{ id: 'temper', label: 'Stone and heart' }] : []), ...(station === 'general' ? [{ id: 'temper', label: 'Handle and lining' }] : []), ...(gearShop || station === 'jewelry' ? [{ id: 'reforge', label: 'Reforge' }] : [])]);
   const tab = $derived<View>(picked && (extra.some((x) => x.id === picked) || kinds.includes(picked as Kind)) ? picked : (kinds[0] ?? 'material'));
   $effect(() => {
-    const saved = localStorage.getItem(`tv-workshop-${station}`) as View | null;
+    const saved = store.get(`tv-workshop-${station}`) as View | null;
     picked = saved;
   });
-  function pick(k: View) { picked = k; localStorage.setItem(`tv-workshop-${station}`, k); }
+  function pick(k: View) { picked = k; store.set(`tv-workshop-${station}`, k); }
 
   // v0.15.4: what a recipe makes, in full, under its row.
   let openRecipe = $state<string | null>(null);
@@ -92,8 +93,8 @@
   const jobDone = $derived(job ? Math.min(job.n, Math.floor((now - jobStart) / 1000 / Math.max(1, job.secs))) : 0);
   const jobLeft = $derived(Math.max(0, (jobEnd - now) / 1000));
   // v0.39.3: on a phone the result takes a good part of the screen, so it can be put away.
-  let put = $state(localStorage.getItem('tv-craft-seen'));
-  function putAway() { put = me.character.craft_last?.at ?? null; localStorage.setItem('tv-craft-seen', put ?? ''); }
+  let put = $state(store.get('tv-craft-seen'));
+  function putAway() { put = me.character.craft_last?.at ?? null; store.set('tv-craft-seen', put ?? ''); }
   const last = $derived(screen.phone && me.character.craft_last?.at === put ? null : (me.character.craft_last ?? null));
   $effect(loadQuality);
   /** Group of a recipe inside its tab: the kind of material, or its tier. */
@@ -154,7 +155,7 @@
 {#snippet jobBox()}{#if job}
     <div class="job stack">
       <div class="spread"><strong>⚒ Making {job.name}{#if job.aim} <span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart} <span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [dur(jobLeft)]) : 'finishing…'}</span></div>
-      <div class="jbar"><i style:width="{jobEnd > jobStart ? Math.min(100, ((now - jobStart) / (jobEnd - jobStart)) * 100) : 100}%"></i></div>
+      <div class="jbar"><i style:transform="scaleX({jobEnd > jobStart ? Math.max(0, Math.min(1, (now - jobStart) / (jobEnd - jobStart))) : 1})"></i></div>
       <div class="spread small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {dur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
         <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>
       {#if job.prof}<ProfProgress prof={job.prof} />{/if}
@@ -341,5 +342,5 @@
   .away { position: absolute; right: 0; top: 0; width: 2.8rem; height: 2.8rem; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
   .job.failed { border-color: var(--danger, #c0564b); }
   .jbar { height: 9px; border-radius: 5px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
-  .jbar i { display: block; height: 100%; background: var(--good); transition: width 0.5s linear; }
+  .jbar i { display: block; height: 100%; background: var(--good); transform-origin: left; transition: transform 0.5s linear; will-change: transform; } /* see TurnClock */
 </style>

@@ -1,12 +1,13 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
+  import { loadInto } from '../lib/loading.svelte';
   // v0.26.6: a trade post (a village's, or a city's Market): goods at this place's own prices, and the price ledger.
   import Metal from './Metal.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { act, game } from '../lib/game.svelte';
-  import { supabase } from '../lib/supabase';
+  import { act, game, serverNow } from '../lib/game.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { effectLine, TRADE_GROUP, TRADE_SIZE, type TradeBoard, type TradeGood, type TradeSeen } from '../lib/trade';
   import { trData } from '../lib/i18n/index.svelte';
@@ -15,21 +16,16 @@
   import QtyInput from './QtyInput.svelte';
 
   let board = $state<TradeBoard | null>(null);
-  let err = $state('');
   let view = $state<'post' | 'ledger' | 'news'>('post');
   let ledger = $state<TradeSeen[]>([]);
   let qty = $state<Record<string, number>>({});
   const gold = $derived(game.me?.character.gold ?? 0);
 
   async function load() {
-    const { data, error } = await supabase.rpc('trade_post');
-    if (error) { err = error.message; board = null; return; }
-    err = '';
-    board = data as TradeBoard;
+    await loadInto<TradeBoard>('trade_post', (d) => { board = d; }, { refused: () => (board = null) });
   }
   async function loadLedger() {
-    const { data } = await supabase.rpc('trade_ledger');
-    ledger = (data as TradeSeen[]) ?? [];
+    await loadInto<TradeSeen[] | null>('trade_ledger', (d) => { ledger = d ?? []; });
   }
   onMount(() => void load());
   $effect(() => { if (view === 'ledger') void loadLedger(); });
@@ -101,7 +97,7 @@
     return b;
   }
   function ago(iso: string): string {
-    const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+    const m = Math.max(0, Math.round((serverNow() - new Date(iso).getTime()) / 60000));
     return m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`;
   }
   const landName = (id: string) => game.regions?.find((r) => r.id === id)?.name ?? '';
@@ -110,9 +106,7 @@
 <div class="panel stack trade">
   <Tabs label="Trade post" value={view} onpick={(v) => (view = v as typeof view)}
     tabs={[{ id: 'post', label: 'Prices here' }, { id: 'ledger', label: 'Price ledger' }, { id: 'news', label: 'World news' }]} />
-  {#if err}
-    <p class="small muted">{err}</p>
-  {:else if view === 'post' && board}
+  {#if view === 'post' && board}
     <p class="small">Your Resource Bag has room for <strong>{board.free.toLocaleString()}</strong>.<Info>
       {TRADE_SIZE[board.size] ?? board.size} · {board.land}.
       Makes {board.makes.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'little'}; short of {board.needs.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'nothing'}.
@@ -182,7 +176,7 @@
       <p class="small muted">No trade posts visited yet.</p>
     {/each}
   {:else}
-    <p class="small muted">Loading…</p>
+    <LoadLine of="trade_post" again={load} />
   {/if}
 </div>
 

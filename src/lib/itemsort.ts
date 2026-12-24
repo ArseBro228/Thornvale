@@ -1,6 +1,7 @@
 // v0.9.9: one way to sort and group items everywhere (Arsen's update 6, point 4).
 // Weapons by weapon type, armor by armor category, accessories, travel gear and tools by kind.
 // Used by the bag, the Junk Dealer, the Smith, enchanting, the auction house and more.
+import { store } from './store';
 import { ARMOR_INFO, CAMP_INFO, CAMP_KINDS, type CampKind, type ArmorType, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
 
 export interface ItemCat {
@@ -132,28 +133,9 @@ export function compareBy(mode: SortMode, types: Record<string, WeaponType>) {
 
 export interface Group<T> { key: string; label: string; items: T[] }
 
-/**
- * Sort a list and, in category mode, cut it into labelled groups ("Weapons · Swords").
- * Other modes return a single unlabelled group.
- */
-export function sortAndGroup<T>(list: T[], mode: SortMode, get: (x: T) => Sortable, types: Record<string, WeaponType>): Group<T>[] {
-  const cmp = compareBy(mode, types);
-  const sorted = [...list].sort((a, b) => cmp(get(a), get(b)));
-  if (mode !== 'category') return [{ key: 'all', label: '', items: sorted }];
-  const out: Group<T>[] = [];
-  for (const x of sorted) {
-    const c = itemCat(get(x).t, types);
-    const key = `${c.cat}:${c.sub}`;
-    const last = out[out.length - 1];
-    if (last && last.key === key) last.items.push(x);
-    else out.push({ key, label: c.catLabel === c.subLabel ? c.catLabel : `${c.catLabel} · ${c.subLabel}`, items: [x] });
-  }
-  return out;
-}
-
 /** A sort choice remembered per list. */
 export function savedSort(key: string, fallback: SortMode = 'category'): SortMode {
-  const v = localStorage.getItem(`tv-sort-${key}`) as SortMode | null;
+  const v = store.get(`tv-sort-${key}`) as SortMode | null;
   return v && SORT_MODES.some((m) => m.id === v) ? v : fallback;
 }
-export const saveSort = (key: string, v: SortMode) => localStorage.setItem(`tv-sort-${key}`, v);
+export const saveSort = (key: string, v: SortMode) => store.set(`tv-sort-${key}`, v);

@@ -2,14 +2,14 @@
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
-  import { CAMP_INFO, CAMP_KINDS, type CampKind } from '../lib/types';
+  import { CAMP_INFO, type CampKind } from '../lib/types';
   import ArtSlot from './ArtSlot.svelte';
   // v0.27.1: the sky: the world clock, night and day, the season, the weather over your head, and how far the
   // hearth-light reaches. Opened from the sky chip in the top bar.
   import { onMount } from 'svelte';
   import { game, heroHp, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { CAMP_WOOD, campFeed, campLeave, campMake, campOpen, campPack, campUnpack, camps, campSit, campStrike, loadCampsHere, logsHeld, OPEN_TO, type MyCamp, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
+  import { CAMP_WOOD, camps, loadCampsHere, climeData, fxLines, gloomBite, gloomWords, loadAlmanac, nightSpan, seasonOf, SEASONS, sky, WEATHER, weatherOf, worldClock } from '../lib/clime.svelte';
 
   let view = $state<'now' | 'year' | 'weather' | 'dark'>('now');
   let now = $state(serverNow());
@@ -43,12 +43,9 @@
   function close() { climeData.open = false; }
   // v0.32.2: the hero's camp.
   const camp = $derived(c?.my_camp ?? null);
-  const logs = $derived(logsHeld());
   /** Logs that would stack the fire to the most hours. */
   const others = $derived(camps.here.filter((k) => !k.mine && k.lit));
   // v0.32.6: the Camp kit.
-  const kit = $derived(c?.camp_kit ?? []);
-  const kitKinds = $derived(CAMP_KINDS.filter((k) => kit.some((x) => x.kind === k)));
   const gearHere = $derived(Object.entries(c?.camp_gear ?? {}).filter(([k]) => k in CAMP_INFO) as [CampKind, number][]);
 </script>
 

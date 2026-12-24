@@ -1,6 +1,6 @@
 // v0.33.5: founding a kingdom: the road to a crown, the proclamation, the 7 day coronation and the crowning.
 // v0.33.6: a living kingdom: vassals and pledges, citizens, the crown treasury, upkeep and giving up the crown.
-import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { act, toast } from './game.svelte';
 import { reloadSides, sides } from './sides.svelte';
 
@@ -100,16 +100,10 @@ export interface KingdomState {
   pledge_to?: CrownRef[];
 }
 
-export const kingdom = $state({ data: null as KingdomState | null, missing: false });
+export const kingdom = $state({ data: null as KingdomState | null, });
 
 export async function loadKingdom() {
-  const { data, error } = await supabase.rpc('kingdom_state');
-  if (error) {
-    kingdom.missing = true;
-    return;
-  }
-  kingdom.missing = false;
-  kingdom.data = (data ?? null) as KingdomState | null;
+  await loadInto<KingdomState | null>('kingdom_state', (d) => { kingdom.data = d ?? null; });
   // A kingdom crowned or fallen since the list of sides was read.
   const now = (kingdom.data?.kingdoms ?? []).map((k) => k.id).sort().join();
   if (sides.loaded && now !== sides.list.filter((s) => s.kind === 'crown').map((s) => s.id).sort().join()) await reloadSides();

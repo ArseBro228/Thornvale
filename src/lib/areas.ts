@@ -286,27 +286,6 @@ export function areaLinks(cellsOf: AreaCell[], paths: ZonePath[]): { a: AreaCell
   return out;
 }
 
-/** The first step on the shortest walk from one place to another inside the same land, or null. */
-export function firstStep(from: string, to: string, paths: ZonePath[], allowed: (zid: string) => boolean): { zone: string; total: number } | null {
-  if (from === to) return null;
-  const dist = new Map<string, number>([[from, 0]]), first = new Map<string, string>(), done = new Set<string>();
-  while (true) {
-    let u: string | null = null, best = Infinity;
-    for (const [k, d] of dist) if (!done.has(k) && d < best) [u, best] = [k, d];
-    if (u === null) return null;
-    if (u === to) return { zone: first.get(to)!, total: best };
-    done.add(u);
-    for (const p of paths) {
-      const v = p.a === u ? p.b : p.b === u ? p.a : null;
-      if (!v || done.has(v) || !allowed(v)) continue;
-      if (best + p.seconds < (dist.get(v) ?? Infinity)) {
-        dist.set(v, best + p.seconds);
-        first.set(v, u === from ? v : first.get(u)!);
-      }
-    }
-  }
-}
-
 /** v0.17.0: the whole shortest walk from one place to another inside a land: the places after `from`, and the seconds. */
 export function shortestPath(from: string, to: string, paths: ZonePath[], allowed: (zid: string) => boolean): { zones: string[]; total: number } | null {
   if (from === to) return { zones: [], total: 0 };

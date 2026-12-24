@@ -2,7 +2,7 @@
 // cleared (a guild beat the lair's brood a short while ago) or an enterprise (a guild's works stand on it).
 import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
-import { game, refresh, toast } from './game.svelte';
+import { game, refresh, toast, serverNow } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import { loadSettlements, settle, typeOf, type Settlement, type SettlementType } from './settlement.svelte';
 import type { GatherKind, Zone } from './types';
@@ -22,7 +22,7 @@ export const siteRules = (): SiteRules => settle.data?.site_rules ?? RULES;
 export const siteWorks = (z: Zone | null | undefined): Settlement | null =>
   (z?.gather && settle.data?.settlements.find((s) => s.site === z.id)) || null;
 export const siteCleared = (z: Zone | null | undefined): SiteClear | null =>
-  (z?.gather && (settle.data?.clears ?? []).find((k) => k.zone === z.id && new Date(k.until).getTime() > Date.now())) || null;
+  (z?.gather && (settle.data?.clears ?? []).find((k) => k.zone === z.id && new Date(k.until).getTime() > serverNow())) || null;
 
 export function siteState(z: Zone | null | undefined): SiteState | null {
   if (!z?.gather || !z.site) return null;   // not a site, or a server from before v0.22.11

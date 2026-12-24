@@ -1,18 +1,19 @@
 <script lang="ts">
   import Tabs from './Tabs.svelte';
-  import { confirm } from '../lib/ask.svelte';
   import { friends, setFriendNotices } from '../lib/friends.svelte';
   // v0.6.8: Settings menu (top-right gear button). Account, login and email moved here from the Hero tab.
-  import { changePassword, game, saveGuest, signOut } from '../lib/game.svelte';
+  import { changePassword, game, leave } from '../lib/game.svelte';
+  import { saveStep } from '../lib/authlink';
+  import SaveHero from './SaveHero.svelte';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
   import { LANGS, i18n, setLang } from '../lib/i18n/index.svelte';
   import { app, installApp } from '../lib/pwa.svelte';
 
-  let { onclose, onnews }: { onclose: () => void; onnews: () => void } = $props();
+  let { onclose, onnews, start = 'display' }: { onclose: () => void; onnews: () => void; start?: 'display' | 'account' | 'app' } = $props();
 
   const c = $derived(game.me!.character);
-  const isGuest = $derived(Boolean(game.session?.user.is_anonymous));
-  let email = $state('');
+  const step = $derived(saveStep(game.session?.user));
+  const isGuest = $derived(step === 'guest' || step === 'letter');
   let password = $state('');
   let password2 = $state('');
   let changingPw = $state(false);
@@ -26,7 +27,8 @@
     void prefs.textSize;
     savePrefs();
   });
-  let view = $state<'display' | 'account' | 'app'>('display');
+  // svelte-ignore state_referenced_locally
+  let view = $state(start);
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
@@ -37,7 +39,7 @@
     </div>
 
     <Tabs label="Settings" value={view} onpick={(v) => (view = v as typeof view)}
-      tabs={[{ id: 'display', label: 'Display' }, { id: 'account', label: 'Account', dot: isGuest }, { id: 'app', label: 'App' }]} />
+      tabs={[{ id: 'display', label: 'Display' }, { id: 'account', label: 'Account', alert: step !== 'saved' }, { id: 'app', label: 'App' }]} />
 
     {#if view === 'display'}
     <section class="stack">
@@ -73,19 +75,9 @@
           You are playing as a guest. <strong>If you log out or clear your browser, this hero is lost.</strong> Save it with
           an email and password to log back in any time, on any device. Your hero, items and progress stay the same.
         </p>
-        <form
-          class="stack"
-          onsubmit={async (e) => {
-            e.preventDefault();
-            if (email && password && !pwMismatch && (await saveGuest(email, password))) password = password2 = '';
-          }}
-        >
-          <input type="email" autocomplete="email" bind:value={email} placeholder="you@example.com" required />
-          <input type="password" autocomplete="new-password" minlength="8" maxlength="72" bind:value={password} placeholder="Password (8+ characters)" required />
-          <input type="password" autocomplete="new-password" bind:value={password2} placeholder="Password again" required />
-          {#if pwMismatch}<p class="small bad">The passwords don't match.</p>{/if}
-          <button class="primary" type="submit" disabled={game.busy || pwMismatch}>Save my hero</button>
-        </form>
+        <SaveHero />
+      {:else if step === 'password'}
+        <SaveHero />
       {:else}
         <p class="small">
           Log in with your hero name <strong>{c.name}</strong> or your email <span class="muted">{game.session?.user.email}</span>,
@@ -117,9 +109,7 @@
     </section>
     <button
       class="danger"
-      onclick={async () => {
-        if (!isGuest || await confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.')) void signOut();
-      }}>Log out</button>
+      onclick={() => void leave()}>Log out</button>
     {:else}
     <!-- v0.25.9: the game as an installed app. -->
     <section class="stack">

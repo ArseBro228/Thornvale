@@ -5,6 +5,7 @@
   // v0.7.9: admin tools for the world: overview, announcements, guilds (treasury, storehouse,
   // settlements, city buildings) and lands (owner, population/food/stability, sieges).
   import AdminActivity from './AdminActivity.svelte';
+  import AdminHealth from './AdminHealth.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
   import { adminCall, game } from '../lib/game.svelte';
@@ -159,6 +160,7 @@
       </div>
       <p class="small muted">Highest heroes: {overview.top.map((t) => `${t.name} (${t.level})`).join(', ')}</p>
     {/if}
+    <AdminHealth />
     <div class="tool stack">
       <h3>Announce<Info>Posts in world chat as Thornvale.</Info></h3>
       <div class="row">

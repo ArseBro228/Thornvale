@@ -10,7 +10,7 @@
 <div class="tclock" class:soon={ph.left <= 10} class:last={ph.left <= 5} class:settling={!ph.ready}
   title="A turn lasts at least {clock.min} s and at most {clock.max} s. When the time runs out, your hero acts on instinct with your Auto-Battle settings.">
   <div class="bar" aria-hidden="true">
-    <i style="width:{ph.frac * 100}%"></i>
+    <i style:transform="scaleX({ph.frac})"></i>
   </div>
   <span class="tx small">
     {#if !ph.ready}⏱ Get ready… {ph.wait}s
@@ -22,7 +22,9 @@
 <style>
   .tclock { display: flex; align-items: center; gap: 0.55rem; min-width: 0; }
   .bar { position: relative; flex: 1; height: 6px; border-radius: 3px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; }
-  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); transition: width 0.25s linear; }
+  /* v0.39.8: a timer bar is squeezed, not made narrower: a new width four times a second lays out and paints the page
+     60 times a second for as long as the fight lasts; a transform is moved by the compositor alone. */
+  .bar i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transition: transform 0.25s linear; will-change: transform; }
   .settling .bar i { opacity: 0.55; }
   .soon .bar i { background: #d8a040; }
   .last .bar i { background: var(--bad); }

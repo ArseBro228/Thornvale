@@ -1,7 +1,8 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   // v0.25.2: the Royal Court (in Ashcross the Free Council): tasks for the crown, Royal Reputation, charter relics.
   import Info from './Info.svelte';
-  import { game } from '../lib/game.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur, trData, U } from '../lib/i18n/index.svelte';
   import { sideOf } from '../lib/sides.svelte';
   import { claimTask, court, dropTask, loadCourt, PERIOD_LABEL, takeTask, type CourtPeriod, type CourtTask } from '../lib/court.svelte';
@@ -16,7 +17,7 @@
   const side = $derived(s?.side ? sideOf(s.side) : null);
   const relicName = (id: string) => trData(game.resources[id]?.name ?? id);
   const left = (iso: string) => {
-    const sec = Math.max(60, Math.round((new Date(iso).getTime() - Date.now()) / 60000) * 60);
+    const sec = Math.max(60, Math.round((new Date(iso).getTime() - serverNow()) / 60000) * 60);
     return sec >= 86400 ? `${U(Math.floor(sec / 86400), 'd')} ${U(Math.floor((sec % 86400) / 3600), 'h')}` : fmtDur(sec);
   };
   const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -36,7 +37,7 @@
 
 <div class="court stack">
   {#if !s}
-    <p class="muted">Loading…</p>
+    <LoadLine of="court_state" again={loadCourt} />
   {:else if !s.side}
     <p class="muted">The Herald serves the heroes sworn to a side. Choose your side first.</p>
   {:else}

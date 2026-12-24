@@ -1,0 +1,88 @@
+# What has to be true before a change reaches testers (merge to `main`) or players (push to `release`): it type-checks,
+# builds, and every test passes. The same commands run on your own machine: docs/DEVELOPMENT.md, "Tests".
+#
+# Actions are pinned to a commit: a tag can be moved to other code, a commit cannot. The repository is public, so
+# standard runners cost nothing. Nothing here needs a secret, so nothing here gets one.
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+# A new push to a pull request stops the run of the one before. Runs of `main` always finish.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+        env:
+          # Any address will do: the build only writes it down.
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_ANON_KEY: ci
+
+  database:
+    runs-on: ubuntu-latest
+    # Without a saved database every migration runs first, which takes about 4 minutes.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        slice: [1, 2]
+    env:
+      TEST_DB_CACHE: ${{ github.workspace }}/.cache/test-db
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      # The data folder of a migrated database (60 MB). The name of the image stands in test-db.mjs, so it is part of the
+      # key. An older folder is good too: the script applies what is newer, and starts from nothing if an old file changed.
+      - id: saved
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/test-db
+          key: test-db-${{ hashFiles('scripts/test-db.mjs', 'scripts/lib/migrate.mjs') }}-${{ hashFiles('supabase/migrations/*.sql') }}
+          restore-keys: test-db-${{ hashFiles('scripts/test-db.mjs', 'scripts/lib/migrate.mjs') }}-
+      - name: Migrated database
+        run: node scripts/test-db.mjs --prepare
+      - if: steps.saved.outputs.cache-hit != 'true' && matrix.slice == 1
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/test-db
+          key: ${{ steps.saved.outputs.cache-primary-key }}
+      - name: Tests of the server
+        run: node scripts/test-db.mjs
+        env:
+          CI_SHARD: ${{ matrix.slice }}/2
+
+  # One name for the branch rules to ask for, however many jobs there are.
+  passed:
+    if: always()
+    needs: [client, database]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "$CLIENT" = success && test "$DATABASE" = success
+        env:
+          CLIENT: ${{ needs.client.result }}
+          DATABASE: ${{ needs.database.result }}

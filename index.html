@@ -79,11 +79,14 @@
             location.reload();
           } catch (e) { sorry(); }
         }
-        addEventListener('vite:preloadError', stuck);
+        // v0.39.8: once the game stands, a file that is missing is told where it is missing (LazyHost.svelte).
+        function early() { if (!app.dataset.up) stuck(); }
+        window.tvSorry = function () { if (!busy) sorry(); };
+        addEventListener('vite:preloadError', early);
         addEventListener('load', function () { setTimeout(function () { if (bare()) stuck(); }, 4000); });
         addEventListener('error', function (e) {
           var t = e.target;
-          if (t && t !== window && /^(SCRIPT|LINK)$/.test(t.tagName) && /\/assets\//.test(t.src || t.href || '')) stuck();
+          if (t && t !== window && /^(SCRIPT|LINK)$/.test(t.tagName) && /\/assets\//.test(t.src || t.href || '')) early();
         }, true);
       })();
     </script>

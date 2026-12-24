@@ -3,9 +3,10 @@
    * v0.35.4: the place of a Marshal in a fight: the Command they have, the three orders with their price, and below them what the subclass
    * brings: the banner of a Linebreaker, or the map with the plan of a Tactician. Used by the fight screen and by the ring.
    */
+  import { store } from '../lib/store';
   import type { ClassMech } from '../lib/classmech';
   import {
-    COMMAND_MAX, FOCUS_MAX, ORDER_LEVEL, VOID_COST, bannerDmg, bannerGuard, bannerTurns, chargeBlow, focusNow, focusPct, freePct, isBanner, isCharge, isPlan, isPlant, isVoid,
+    COMMAND_MAX, ORDER_LEVEL, VOID_COST, bannerDmg, bannerGuard, bannerTurns, chargeBlow, focusNow, focusPct, freePct, isBanner, isCharge, isPlan, isPlant, isVoid,
     kitRefuse, orderCost, orderRefuse, planEnd, planKinds, shieldPct, stepPct, strikePct, type Banner, type Focus, type Order, type Step,
   } from '../lib/command';
   import { __t, plural } from '../lib/i18n/index.svelte';
@@ -59,9 +60,9 @@
   // --- The plan ----------------------------------------------------------------------------------
   const STEPS: Record<Step, { name: string; next: Step }> = { a: { name: 'Attack', next: 's' }, s: { name: 'Skill', next: 'g' }, g: { name: 'Defend', next: 'a' } };
   /** The plan being written; it starts as the one you wrote last. */
-  let draft = $state<Step[]>((() => { try { const v = localStorage.getItem('tv-plan') ?? ''; return (/^[asg]{3}$/.test(v) ? v : 'sga').split('') as Step[]; } catch { return ['s', 'g', 'a'] as Step[]; } })());
+  let draft = $state<Step[]>((/^[asg]{3}$/.test(store.get('tv-plan') ?? '') ? store.get('tv-plan')! : 'sga').split('') as Step[]);
   const turnStep = (i: number) => { draft = draft.map((s, j) => (j === i ? STEPS[s].next : s)); };
-  function write() { const pl = draft.join(''); try { localStorage.setItem('tv-plan', pl); } catch { /* private mode */ } onact(`plan:${pl}`); }
+  function write() { const pl = draft.join(''); store.set('tv-plan', pl); onact(`plan:${pl}`); }
   const pl = $derived(cm.pl ?? '');
   const at = $derived(cm.ps ?? 0);
   const judged = $derived(cm.la === turn);

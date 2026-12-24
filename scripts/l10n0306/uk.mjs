@@ -1,0 +1,68 @@
+// v0.39.8: Ukrainian texts. UI = [English key, Ukrainian], CODE = [code, Ukrainian, English], CONTENT = [English, Ukrainian].
+export const UI = [
+  // No connection, a busy server, a file that is missing.
+  ["There is no connection to the server, so your hero could not be loaded. Your progress is safe. The game goes on by itself when the connection is back.", "Немає з'єднання із сервером, тож вашого героя не вдалося завантажити. Ваш поступ у безпеці. Гра продовжиться сама, щойно з'єднання повернеться."],
+  ["No connection to the server. The game goes on by itself when it is back.", "Немає з'єднання із сервером. Гра продовжиться сама, щойно воно повернеться."],
+  ["⚡ Offline", "⚡ Немає зв'язку"],
+  ["No connection to the server. Try again in a moment.", "Немає з'єднання із сервером. Спробуйте ще раз за мить."],
+  ["Your login could not be checked. Try again in a moment, or reload the game.", "Не вдалося перевірити ваш вхід. Спробуйте ще раз за мить або перезавантажте гру."],
+  ["Too many requests. Wait a little and try again.", "Забагато запитів. Зачекайте трохи й спробуйте ще раз."],
+  ["The server is busy. Try again in a moment.", "Сервер перевантажений. Спробуйте ще раз за мить."],
+  ["The server has not been updated for this version yet. Try again in a few minutes.", "Сервер ще не оновлено до цієї версії. Спробуйте ще раз за кілька хвилин."],
+  ["Could not load this.", "Не вдалося це завантажити."],
+  ["A new version of Thornvale is out, and this part belongs to the old one. Reload the game to open it. Nothing of your hero is lost.", "Вийшла нова версія Thornvale, а ця частина належить до старої. Перезавантажте гру, щоб її відкрити. Ваш герой нічого не втратить."],
+  ["No connection: this part of the game could not be loaded.", "Немає з'єднання: цю частину гри не вдалося завантажити."],
+  ["This part of the game could not be loaded.", "Цю частину гри не вдалося завантажити."],
+  ["Reload the game", "Перезавантажити гру"],
+  ["Not loaded", "Не завантажено"],
+  ["This page is too old for the server. Reload to go on playing: your hero is safe.", "Ця сторінка застаріла для сервера. Перезавантажте її, щоб грати далі: ваш герой у безпеці."],
+  ["Guide (Russian)", "Посібник (російською)"],
+  // Saving a guest hero.
+  ["Save your hero", "Збережіть свого героя"],
+  ["You play as a guest: if this browser is cleared or the device is lost, {0} is gone. An email and a password keep your hero.", "Ви граєте як гість: якщо очистити цей браузер або втратити пристрій, {0} зникне. Пошта й пароль збережуть вашого героя."],
+  ["Set your password", "Задайте пароль"],
+  ["Set password", "Задати пароль"],
+  ["Without a password you cannot log in on another device.", "Без пароля ви не зможете увійти з іншого пристрою."],
+  [". Open the link in it, then set your password here. Look in the spam folder too.", ". Відкрийте посилання в ньому, а тоді задайте тут пароль. Зазирніть і в папку зі спамом."],
+  ["I opened the link", "Посилання відкрито"],
+  ["Send it again", "Надіслати ще раз"],
+  ["Your email", "Ваша пошта"],
+  ["is saved.", "збережена."],
+  ["Now set your password:", "Тепер задайте пароль:"],
+  ["without it you cannot log in on another device.", "без нього ви не зможете увійти з іншого пристрою."],
+  ["Next you choose a password.", "Далі ви оберете пароль."],
+  ["We sent you a letter. Open the link in it, then set your password.", "Ми надіслали вам листа. Відкрийте посилання в ньому, а тоді задайте пароль."],
+  ["The link was not opened yet. The letter can take a few minutes.", "Посилання ще не відкрито. Лист може йти кілька хвилин."],
+  ["This hero has no password yet. Without one you can only get back in with a letter to your email (Forgot your password?). Log out anyway?", "У цього героя ще немає пароля. Без нього повернутися можна лише через лист на вашу пошту («Забули пароль?»). Усе одно вийти?"],
+  // Another account on this device.
+  ["This link belongs to another account. On this device you play a guest hero that is not saved: after switching you cannot get back to it. Switch anyway?", "Це посилання належить іншому обліковому запису. На цьому пристрої ви граєте гостьовим героєм, якого не збережено: після переходу повернутися до нього не можна. Усе одно перейти?"],
+  ["This link belongs to another account than the one you play on this device. Switch to it?", "Це посилання належить не тому обліковому запису, яким ви граєте на цьому пристрої. Перейти на нього?"],
+  ["A guest hero that is not saved is still on this device. If you log in to another account you cannot get back to it. Go on?", "На цьому пристрої ще є гостьовий герой, якого не збережено. Якщо увійти в інший обліковий запис, повернутися до нього не можна. Продовжити?"],
+  // Admin panel, Errors.
+  ["Errors", "Помилки"],
+  ["Crashes in the players' browsers. The same trouble is one line for each version, with how often it came. What players type, e-mail addresses and logins are never sent. A line goes 30 days after it was last seen.", "Збої в браузерах гравців. Та сама помилка займає один рядок на кожну версію, з кількістю разів. Те, що пишуть гравці, адреси пошти та дані входу ніколи не надсилаються. Рядок зникає через 30 днів після останнього разу."],
+  ["↻ Refresh", "↻ Оновити"],
+  ["Clear all", "Очистити все"],
+  ["Clear all errors?", "Очистити всі помилки?"],
+  ["Clear the errors of v{0}?", "Очистити помилки версії v{0}?"],
+  ["Clear this error?", "Очистити цю помилку?"],
+  ["No errors. All quiet.", "Помилок немає. Усе спокійно."],
+  ["(this version)", "(ця версія)"],
+  ["How often", "Скільки разів"],
+  ["{0} · {1} · first seen {2}", "{0} · {1} · уперше {2}"],
+  ["error|errors", "помилка|помилки|помилок"],
+];
+export const CODE = [];
+export const CONTENT = [];
+/** The patch notes of v0.39.8: gen.mjs takes those that stand in src/lib/patchnotes.ts word for word, so run it again after adding them. */
+export const NOTES = [
+  ["Safe Roads", "Безпечні дороги"],
+  ["A lost connection no longer leaves you stuck. The game says that it is offline and goes on by itself when the line is back, a fight whose last answer was lost ends as it should, and screens that could not load say so and try again.", "Втрачене з'єднання більше не заганяє вас у глухий кут. Гра каже, що немає зв'язку, і продовжується сама, щойно він повернеться; бій, остання відповідь якого загубилася, закінчується як слід, а екрани, що не завантажилися, кажуть про це й пробують ще раз."],
+  ["When the server cannot be reached at the start, the game says so and keeps your place. It no longer shows the start page as if you had no hero.", "Якщо на початку сервер недосяжний, гра так і каже й береже ваше місце. Вона більше не показує початкову сторінку, ніби у вас немає героя."],
+  ["Guests: save your hero. A red dot on Settings and a small card at level 5, at the harbour and at level 10 remind you, because a guest hero is gone when the browser is cleared. First comes the email, then the password, also when you have to open a letter in between.", "Гостям: збережіть свого героя. Про це нагадають червона цятка на Налаштуваннях і невелика картка на 5-му рівні, у гавані та на 10-му рівні, бо гостьовий герой зникає, якщо очистити браузер. Спершу пошта, потім пароль, навіть якщо між ними треба відкрити листа."],
+  ["An email link for another account asks before it takes the place of the hero you play on this device.", "Посилання з листа для іншого облікового запису спершу запитає, перш ніж замінити героя, яким ви граєте на цьому пристрої."],
+  ["Fights are lighter for your phone: the timer bars take about a third of the work they did, so it stays cooler and the battery lasts longer.", "Бої легші для вашого телефона: смуги таймерів забирають приблизно третину колишньої роботи, тож він менше гріється, а батарея тримає довше."],
+  ["Timers, letters and the chat are right even when the clock of your device is wrong.", "Таймери, листи й чат працюють правильно, навіть якщо годинник вашого пристрою збився."],
+  ["Log out works without a connection too, and it logs out this device only.", "Вийти тепер можна й без з'єднання, і вихід стосується лише цього пристрою."],
+  ["When something breaks in the game, the makers learn of it: a short note about the error goes to the server, without your messages, your email or your login. After 30 days it is deleted.", "Якщо в грі щось ламається, розробники про це дізнаються: на сервер іде коротка нотатка про помилку, без ваших повідомлень, пошти чи даних входу. Через 30 днів її видаляють."],
+];

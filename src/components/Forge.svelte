@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { store } from '../lib/store';
   import { untrack } from 'svelte';
   /**
    * v0.36.4: making weapons and armor, v0.38.3: jewelry, v0.38.5: tools, belts, bags, camp gear and arrows. You say what it is, what its body is made of (how strong it is, the
@@ -62,11 +63,11 @@
   let picks = $state<Record<string, Pick>>({});
   const p = $derived.by<Pick>(() => {
     if (picks[slotId]) return picks[slotId];
-    try { return JSON.parse(localStorage.getItem(slotId) ?? '{}') as Pick; } catch { return {}; }
+    return store.json<Pick>(slotId, {});
   });
   function set(x: Partial<Pick>) {
     picks[slotId] = { ...p, ...x };
-    try { localStorage.setItem(slotId, JSON.stringify(picks[slotId])); } catch { /* private window */ }
+    store.setJson(slotId, picks[slotId]);
   }
 
   // v0.37.1: "Make it" on a town order picks its piece, tier, temper and rarity.

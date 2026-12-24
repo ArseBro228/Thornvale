@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -53,7 +54,7 @@
     <h4 class="sub">Horses for sale</h4>
   {/if}
   {#if city.mounts.length === 0}
-    <p class="muted small">The stalls are still empty. (The server has not been updated for this version yet.)</p>
+    <LoadLine of="mounts" again={loadMounts} />
   {/if}
   {#each city.mounts as m (m.id)}
     {@const locked = m.min_level > c.level}

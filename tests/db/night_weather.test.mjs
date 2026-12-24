@@ -20,7 +20,21 @@ async function hero(name, { level = 14, zone = NEAR } = {}) {
   return p;
 }
 const maxHp = (p) => num(`select max_hp from public.char_stats($1)`, [p.heroId]);
-const hpIn = (p, secs) => num(`public.hp_at($1, now() + make_interval(secs => $2))`, [p.heroId, secs]);
+const hpIn = (p, secs, from = 0) => num(`public.hp_at($1, now() + make_interval(secs => $2))`, [p.heroId, secs + from]);
+/**
+ * Seconds from now to a moment when the weather of a land stays the same for a while. It changes every 3 hours, so a test
+ * that looks some minutes ahead from "now" would now and then look into other weather than it counted with.
+ */
+const steady = async (region) => Math.ceil(await num(`extract(epoch from public.weather_until($1, now()) + interval '30 minutes' - now())`, [region]));
+/** Part of the health lost in the 100 seconds from that moment on, and what weather and season make of the gloom there. */
+async function bitten(p, region) {
+  const t0 = await steady(region);
+  await sql(`update public.characters set hp_updated_at = now() + make_interval(secs => $2) where id = $1`, [p.heroId, t0]);
+  const full = await maxHp(p);
+  const lost = (full - (await hpIn(p, 100, t0))) / full;
+  await sql(`update public.characters set hp_updated_at = now() where id = $1`, [p.heroId]);
+  return { lost, fx: await num(`public.clime_fx($1, 'gloom', now() + make_interval(secs => $2))`, [region, t0]) };
+}
 
 test('the clock: Kyiv time, a 28-day year, nights that grow and shrink', async () => {
   await clime({ on: true });
@@ -70,11 +84,10 @@ test('the gloom takes HP every 5 seconds at night, more the farther out; none by
   const near = await hero('NearDark'), far = await hero('FarDark', { zone: FAR }), safe = await hero('ByTheStone', { zone: NEAR_VILLAGE });
   const m = await maxHp(near);
   assert.equal(await hpIn(near, 4), m, 'nothing before the first 5 seconds');
-  const lostNear = m - (await hpIn(near, 100)), lostFar = (await maxHp(far)) - (await hpIn(far, 100));
-  const wNear = await num(`public.clime_fx('kl_heathley', 'gloom', now())`), wFar = await num(`public.clime_fx('kl_hollow_wildlands', 'gloom', now())`);
+  const n = await bitten(near, 'kl_heathley'), f = await bitten(far, 'kl_hollow_wildlands');
   // 20 bites of 0.6% x 2^0.65 x weather and season at gloom 2
-  assert.ok(Math.abs(lostNear / m - 20 * 0.006 * Math.pow(2, 0.65) * wNear) < 0.01, `near lost ${lostNear} of ${m}`);
-  assert.ok(lostFar / (await maxHp(far)) / wFar > 1.5 * lostNear / m / wNear, `far lost ${lostFar}`);
+  assert.ok(Math.abs(n.lost - 20 * 0.006 * Math.pow(2, 0.65) * n.fx) < 0.01, `near lost ${n.lost}`);
+  assert.ok(f.lost / f.fx > 1.5 * n.lost / n.fx, `far lost ${f.lost}`);
   assert.equal(await hpIn(safe, 600), await maxHp(safe));
   assert.equal(await hpIn(far, 3 * 3600), 0, 'hours in the deep dark fell anyone');
   // a wounded hero does not mend out there at night, but does by the hearth-stone
@@ -103,9 +116,8 @@ test('by day the dark takes nothing and wounds close as usual', async () => {
 test('right outside the city walls the night takes HP, on Hearthmoor Isle too; new heroes are spared', async () => {
   await clime({ on: true, night: true });
   const p = await hero('IsleNight', { zone: 'old_mill_road' });
-  const m = await maxHp(p);
-  const w = await num(`public.clime_fx('hearthmoor_vale', 'gloom', now())`);
-  assert.ok(Math.abs((m - (await hpIn(p, 100))) / m - 20 * 0.006 * w) < 0.01);
+  const b = await bitten(p, 'hearthmoor_vale');
+  assert.ok(Math.abs(b.lost - 20 * 0.006 * b.fx) < 0.01, `lost ${b.lost}`);
   const s = (await p.call('get_my_state')).clime;
   assert.equal(s.gloom, 1);
   assert.ok(s.tick > 0 && s.regen === 0, JSON.stringify(s));

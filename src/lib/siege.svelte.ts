@@ -2,9 +2,10 @@ import { __t, U } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 // Sieges (v0.4.5): guilds declare a siege on a land. Since v0.33.0 a 30 minute encirclement starts at once:
 // attackers wear down the walls and defenders repair them, then the battle for the land begins.
-import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
-import { allRows, game, refresh, toast } from './game.svelte';
+import { loadInto } from './loading.svelte';
+import { watchTable } from './realtime';
+import { fetchRows, game, refresh, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import { loadEngines } from './charters.svelte';
 import type { Region } from './types';
@@ -100,7 +101,6 @@ export interface SiegeState {
 
 export const siege = $state({
   data: null as SiegeState | null,
-  missing: false,
   /** Local ms when data was fetched, to line up countdowns with the server clock. */
   skew: 0,
 });
@@ -109,13 +109,9 @@ export const siege = $state({
 let lastStatus = new Map<number, string>();
 
 export async function loadSieges() {
-  const { data, error } = await supabase.rpc('siege_state');
-  if (error) {
-    siege.missing = true;
-    return;
-  }
-  siege.missing = false;
-  const s = data as SiegeState;
+  await loadInto<SiegeState>('siege_state', takeSieges);
+}
+async function takeSieges(s: SiegeState) {
   siege.skew = new Date(s.server_time).getTime() - Date.now();
   // A land changed hands (or a siege ended): reload who holds what.
   const changed = s.sieges.some((x) => lastStatus.has(x.id) && lastStatus.get(x.id) !== x.status);
@@ -125,30 +121,18 @@ export async function loadSieges() {
 }
 
 export async function reloadLands() {
-  const { data } = await allRows<Region>('regions');
-  if (data) game.regions = (data as Region[]).map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
+  const rows = await fetchRows<Region>('regions');
+  if (rows) game.regions = rows.map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) }));
   void loadGuild();
 }
 
-let channel: RealtimeChannel | null = null;
-let pending: ReturnType<typeof setTimeout> | null = null;
+let stopWatch: (() => void) | null = null;
 export function watchSieges() {
-  if (channel) return;
-  channel = supabase
-    .channel('sieges')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'sieges' }, () => {
-      // Many strikes can land at once: reload at most once a second.
-      if (pending) return;
-      pending = setTimeout(() => {
-        pending = null;
-        void loadSieges();
-      }, 1000);
-    })
-    .subscribe();
+  stopWatch ??= watchTable('sieges', loadSieges);
 }
 export function stopSieges() {
-  if (channel) void supabase.removeChannel(channel);
-  channel = null;
+  stopWatch?.();
+  stopWatch = null;
   siege.data = null;
 }
 

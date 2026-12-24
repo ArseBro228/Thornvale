@@ -3,6 +3,7 @@
 // The beginner's story used to say what to do in words ("walk up to Hearthmoor and find the Watch house"), and the
 // player had to find every place on the map alone. This reads the hero's quests, works out the one thing to do
 // now, and leads the hero there: road, path and street, one after another, with one button. NextStep.svelte shows it.
+import { store } from './store';
 import { allocate, craft, equip, game, gather, liveHp, planRoute, planWalk, startAuto, startFight, ISLE_REGIONS, toast } from './game.svelte';
 import { acceptQuest, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, upgradeItem, walkSeconds, walkTo, type Quest } from './city.svelte';
 import { shortestPath, zonesByRegion } from './areas';
@@ -173,12 +174,12 @@ export async function followTrail() {
 const metKey = () => `tv-met-${game.me?.character.id ?? ''}`;
 export const met = $state<{ ids: string[] }>({ ids: [] });
 export function loadMet() {
-  try { met.ids = JSON.parse(localStorage.getItem(metKey()) ?? '[]'); } catch { met.ids = []; }
+  met.ids = store.json<string[]>(metKey(), []);
 }
 export function noteMet(id: string) {
   if (met.ids.includes(id) || !myQuests().some((q) => q.kind === 'do' && q.target === 'talk' && q.status === 'active')) return;
   met.ids = [...met.ids, id];
-  try { localStorage.setItem(metKey(), JSON.stringify(met.ids)); } catch { /* private mode */ }
+  store.setJson(metKey(), met.ids);
 }
 
 const folk = (npc: string): Townsperson | undefined => TOWNSFOLK.find((p) => (p.gives ?? []).includes(npc));

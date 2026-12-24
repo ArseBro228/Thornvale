@@ -1,20 +1,19 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
+  import { loadInto } from '../lib/loading.svelte';
   // v0.15.9: the profession side of the Stats panel: Auto-Gathering efficiency and what the Masters taught you.
   import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
-  import { supabase } from '../lib/supabase';
   import { game } from '../lib/game.svelte';
   import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, qualityAvg, qualityChances, QUALITIES, QUALITY_LABEL, QUALITY_MULT, type GatherKind, type ProfSheet, tierName } from '../lib/types';
 
   const me = $derived(game.me!);
   let sheet = $state<ProfSheet | null>(null);
-  let missing = $state(false);
   async function load() {
-    const { data, error } = await supabase.rpc('profession_sheet');
-    if (error) missing = true; else sheet = data as ProfSheet;
+    await loadInto<ProfSheet>('profession_sheet', (d) => { sheet = d; });
   }
   onMount(load);
   // Re-read when a rank is bought or a tool changes.
@@ -40,10 +39,8 @@
 <!-- v0.34.0: one line for each trade (its level and the number that matters); a tap opens the rest. -->
 <div class="panel">
   <h3>Gathering<Info>What an hour of gathering brings at the best tier your skill opens, with the tool you carry. Auto-Gathering keeps going while you are away (up to 12 hours) until the Resource Bag is full.</Info></h3>
-  {#if missing}
-    <p class="small muted">These numbers open with the next server update.</p>
-  {:else if !sheet}
-    <p class="small muted">Counting…</p>
+  {#if !sheet}
+    <LoadLine of="profession_sheet" again={load}>Counting…</LoadLine>
   {:else}
     {#each KINDS.filter((k) => sheet?.gather[k]) as k (k)}
       {@const g = sheet.gather[k]}

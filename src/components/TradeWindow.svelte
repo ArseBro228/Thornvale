@@ -4,7 +4,7 @@
   import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
-  import { game } from '../lib/game.svelte';
+  import { serverNow, game } from '../lib/game.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { acceptTrade, answerTrade, cancelTrade, setGoods, setOffer, trade, type TradeGood } from '../lib/trade.svelte';
@@ -75,9 +75,18 @@
   const resFree = $derived(me?.res_cap ? me.res_cap - Object.values(me.resources ?? {}).reduce((a, n) => a + n, 0) : Infinity);
   let cmp = $state<number | null>(null);
   const val = (xs: InventoryEntry[]) => xs.reduce((a, e) => a + (e.value ?? 0), 0);
-  let now = $state(Date.now());
+  // v0.39.6: the other side's offer has just changed: Accept wakes up again two seconds later.
+  let resting = $state(false);
   $effect(() => {
-    const i = setInterval(() => (now = Date.now()), 1000);
+    const ms = trade.restUntil - Date.now();
+    resting = ms > 0;
+    if (ms <= 0) return;
+    const w = setTimeout(() => (resting = false), ms);
+    return () => clearTimeout(w);
+  });
+  let now = $state(serverNow());
+  $effect(() => {
+    const i = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(i);
   });
   // v0.18.0: will my bag hold what I get? (the server checks both bags when the second side accepts)
@@ -111,7 +120,7 @@
   <div class="backdrop" role="presentation">
     <div class="panel win stack" role="dialog" aria-label="Trade" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && (trade.open = false)}>
       <div class="spread">
-        <h2>🤝 Trade with {t.other.name} <span class="muted small">lv {t.other.level}</span><Info>Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts.</Info></h2>
+        <h2>🤝 Trade with {t.other.name} <span class="muted small">lv {t.other.level}</span><Info>Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. When their offer changes, Accept rests for two seconds, so that you can look first.</Info></h2>
         <button class="link" onclick={() => (trade.open = false)} title="Hide (the trade stays open)" aria-label="Hide">▁</button>
       </div>
       {#if !t.joined}
@@ -219,7 +228,7 @@
       <div class="row end">
         <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
         {#if t.joined}
-          <button class="primary" disabled={game.busy || dirty || goodsDirty || t.my_ok || (!t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length)} onclick={acceptTrade}>
+          <button class="primary" disabled={game.busy || resting || dirty || goodsDirty || t.my_ok || (!t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length)} onclick={acceptTrade}>
             {t.my_ok ? 'Waiting for them…' : t.their_ok ? 'Accept and trade' : 'Accept'}
           </button>
         {/if}

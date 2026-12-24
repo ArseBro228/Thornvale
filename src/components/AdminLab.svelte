@@ -12,7 +12,7 @@
   import { races, loadRaces, raceName } from '../lib/races.svelte';
   import { openSides, loadSides, sideName } from '../lib/sides.svelte';
   import {
-    lab, selected, loadBots, squads, pick, select, spawn, setup, order, step, warp, remove, peek, catalog, startAuto, stopAuto,
+    lab, selected, loadBots, squads, select, spawn, setup, order, step, warp, remove, peek, catalog, startAuto, stopAuto,
     run, stopScenario, builtins, loadSaved, saveScenario, deleteScenario, stepText, modeText, spanText,
     live, liveNow, liveConfig, liveText, loadPhrases, addPhrases, deletePhrases,
     type Bot, type Kit, type Mode, type Scenario, type Step, type Who, type Action, type LogEntry, type Live, type Phrase,
@@ -54,7 +54,6 @@
   const shown = $derived(lab.bots.filter((b) => !search.trim() || `${b.name} ${b.squad} ${b.class ?? ''} ${b.location_name ?? ''}`.toLowerCase().includes(search.trim().toLowerCase())));
   const squadList = $derived(squads());
   const zoneName = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.name ?? id ?? '';
-  const myLevel = $derived(lab.me?.level ?? 10);
 
   // monsters of the places the ticked heroes (and you) stand in, for the monster pickers
   $effect(() => {

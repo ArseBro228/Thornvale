@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
+  import { store } from '../lib/store';
   import { said } from '../lib/said';
   import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
@@ -17,7 +19,7 @@
   import { ItemView } from '../lib/itemview.svelte';
   import { effectText, isMana, isOther } from '../lib/consumables';
   import { onMount } from 'svelte';
-  import { catchUp, game, liftCurse, repair, serverNow, switchRole, switchSpec } from '../lib/game.svelte';
+  import { game, liftCurse, repair, serverNow, switchRole, switchSpec } from '../lib/game.svelte';
   import { crownColor } from '../lib/crowns';
   import {
     SHOPKEEPERS,
@@ -89,13 +91,13 @@
   import Tabs from './Tabs.svelte';
   import { artSlug, artUrl } from '../lib/art';
   import { isSecret, knows } from '../lib/secrets.svelte';
-  import { CLASSES, itemTier, rarityName, SLOTS, STAT_NAMES, className, consumableText, describeBonus, mountMul, type BonusKey, type InventoryEntry, type StatId } from '../lib/types';
+  import { CLASSES, itemTier, rarityName, SLOTS, className, mountMul, type InventoryEntry } from '../lib/types';
 
   // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
   let { area }: { area?: District } = $props();
   type View = 'smith' | 'apothecary' | 'quests' | 'auction';
-  let view = $state<View>((localStorage.getItem('tv-city-view') as View) || 'quests');
-  $effect(() => localStorage.setItem('tv-city-view', view));
+  let view = $state<View>((store.get('tv-city-view') as View) || 'quests');
+  $effect(() => store.set('tv-city-view', view));
 
   onMount(() => {
     void loadCity();
@@ -119,9 +121,6 @@
   const mineCity = $derived(!!gcity && gcity.guild_id === guild.mine?.guild?.id);
   const inCity = $derived(!town || !!here?.city);
   const spots = $derived(city.spots.filter((s) => s.city === c.location));
-  const townSpots = $derived(spots.filter((s) => s.area === 'town'));
-  const hallSpots = $derived(spots.filter((s) => s.area === 'class_hall'));
-  const marketSpots = $derived(spots.filter((s) => s.area === 'market'));
   /** v0.13.1: line icons per district (PlaceIcon keys). */
   const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer', masters: 'master', homes: 'home', port: 'harbour' };
   let district = $state<District | null>(null);
@@ -154,7 +153,7 @@
   const walkProgress = $derived(walkEnd ? Math.min(1, (now - walkStart) / Math.max(1, walkEnd - walkStart)) : 0);
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
   const EC_TABS = [{ id: 'upgrade', label: 'Upgrades & repairs' }, { id: 'enchant', label: 'Enchanting' }, { id: 'runes', label: 'Runes' }];
-  $effect(() => localStorage.setItem('tv-ec-tab', cityView.ec));
+  $effect(() => store.set('tv-ec-tab', cityView.ec));
   type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour' | 'bank';
   const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
   const spotNpc = (s: CitySpot) =>
@@ -279,7 +278,7 @@
   };
   let boardAll = $state(false);
   const waitText = (iso: string) => {
-    const ms = new Date(iso).getTime() - Date.now();
+    const ms = new Date(iso).getTime() - serverNow();
     if (ms <= 0) return null;
     const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
     return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
@@ -416,7 +415,7 @@
   {#if area && town && !serviceHere}
     <p class="small muted away">{walking ? 'On your way…' : `You stand at ${spot ? __t(spot.name) : 'the gate'}, in ${DISTRICTS.find((d) => spot && d.id === districtOf(spot))?.name ?? 'another district'}. Pick a building above to walk there.`}</p>
   {:else if !cs}
-    <div class="panel"><p class="muted">The city gates are still being built. (The server has not been updated for this version yet.)</p></div>
+    <div class="panel"><LoadLine of="get_city_state" again={loadCity} /></div>
   {:else if shown === 'gate'}
     <div class="panel stack">
       {#if walking}
@@ -560,7 +559,7 @@
   {:else if shown === 'stable'}
     <Stable />
   {:else if shown === 'tavern'}
-    <Tavern title={spot ? __t(spot.name) : 'Tavern'} />
+    <Tavern />
   {:else if shown === 'craft'}
     <Workshop npc={spot?.npc} station={spot?.station} />
   {:else if shown === 'junk'}
@@ -599,7 +598,7 @@
     {#if CHARTER_PROFS.includes(pid)}<Fold id="charter" title="📜 Specialist Charters"><Charters prof={pid} /></Fold>{/if}
     {#if pid === 'woodworking' || pid === 'alchemy'}<div class="panel"><SiegeEngines prof={pid} /></div>{/if}
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
-    <Shop npc={spot.npc as ShopNpc} title={__t(spot.name)} />
+    <Shop npc={spot.npc as ShopNpc} />
   {:else if shown === 'quests'}
     <p class="muted small">Quests in progress: <button class="link small" title="Quests tab" onclick={() => (game.wantTab = 'quests')}>{activeCount}/{cs.quest_max_active}</button><Info>Wins count from the moment you accept, in manual and auto fights alike.</Info></p>
     {#each questNpcs as npc (npc)}

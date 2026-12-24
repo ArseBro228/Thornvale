@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadLine from './LoadLine.svelte';
+  import { store } from '../lib/store';
   import { said } from '../lib/said';
   import ScreenHead from './ScreenHead.svelte';
   import Info from './Info.svelte';
@@ -14,7 +16,6 @@
     questGiver,
     questGoal,
     questRewards,
-    questWhere,
     questPlace,
     questHere,
     type Quest,
@@ -73,8 +74,8 @@
   };
   const triedCount = $derived(pathIds.filter((id) => storyDone.has(id)).length);
   const showPath = $derived(!!cs && !c.side);
-  let pathOpen = $state(localStorage.getItem('tv-isle-path') !== 'closed');
-  $effect(() => localStorage.setItem('tv-isle-path', pathOpen ? 'open' : 'closed'));
+  let pathOpen = $state(store.get('tv-isle-path') !== 'closed');
+  $effect(() => store.set('tv-isle-path', pathOpen ? 'open' : 'closed'));
   const teller = (q: Quest) => TOWNSFOLK.find((p) => (p.gives ?? []).includes(q.npc));
   const handInAt = (q: Quest) => {
     const s = city.spots.find((x) => x.npc === q.npc);
@@ -127,7 +128,7 @@
   {/if}
 
   {#if !cs}
-    <div class="panel"><p class="muted">Reading your notes…</p></div>
+    <div class="panel"><LoadLine of="get_city_state" again={loadCity}>Reading your notes…</LoadLine></div>
   {:else if quests.length === 0}
     <div class="panel stack">
       {#if c.side}

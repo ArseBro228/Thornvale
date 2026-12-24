@@ -1,5 +1,6 @@
 // v0.9.9: the state behind every item list's toolbar (category, type, search, sort).
 // One ItemView per list; ItemTools.svelte draws its controls. Choices are remembered per list.
+import { store } from './store';
 import { compareBy, itemCat, savedSort, saveSort, type Group, type SortMode, type Sortable } from './itemsort';
 import { BONUS_INFO, type WeaponType } from './types';
 
@@ -62,7 +63,7 @@ const TEMPLATE_STAT: Record<string, keyof import('./types').ItemTemplate> = {
   atk: 'atk', def: 'def', str: 'str', agi: 'agi', intellect: 'intellect', vit: 'vit', dex: 'dex', spirit: 'spirit', resolve: 'resolve', spikes: 'spikes', spell_power: 'spell_power',
 };
 function loadFilter(key: string): AdvFilter {
-  try { return { ...emptyFilter(), ...JSON.parse(localStorage.getItem(`tv-filter-${key}`) ?? '{}') }; } catch { return emptyFilter(); }
+  return { ...emptyFilter(), ...store.json<object>(`tv-filter-${key}`, {}) };
 }
 
 export class ItemView<T> {
@@ -95,7 +96,7 @@ export class ItemView<T> {
   }
   setAdv(a: AdvFilter) {
     this.adv = a;
-    try { localStorage.setItem(`tv-filter-${this.key}`, JSON.stringify(a)); } catch { /* private mode */ }
+    store.setJson(`tv-filter-${this.key}`, a);
   }
   toggle(group: 'rarity' | 'slot' | 'stat' | 'flag' | 'quality', id: string) {
     const cur = this.adv[group] ?? [];

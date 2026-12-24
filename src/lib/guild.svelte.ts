@@ -3,6 +3,7 @@ import { errText } from './logtext.svelte';
 // Guilds (v0.4.4): found or join at a city's Guild hall, then roster, requests and guild chat from anywhere.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { listen, unlisten } from './realtime';
 import { game, refresh, toast } from './game.svelte';
 import type { ChatMessage } from './types';
@@ -82,9 +83,8 @@ export interface MyGuild {
 }
 
 export const guild = $state({
-  /** null until loaded; `missing` when the server has no guilds yet (older database). */
+  /** null until loaded */
   mine: null as MyGuild | null,
-  missing: false,
   list: [] as GuildListing[],
   chat: [] as ChatMessage[],
   /** Which chat the side panel shows. */
@@ -97,15 +97,11 @@ let chatFor: string | null = null;
 let channel: RealtimeChannel | null = null;
 
 export async function loadGuild() {
-  const { data, error } = await supabase.rpc('my_guild');
-  if (error) {
-    guild.missing = true;
-    return;
-  }
-  guild.missing = false;
-  guild.mine = (data ?? null) as MyGuild | null;
-  const gid = guild.mine?.guild?.id ?? null;
-  if (gid !== chatFor) await watchChat(gid);
+  await loadInto<MyGuild | null>('my_guild', async (d) => {
+    guild.mine = d ?? null;
+    const gid = guild.mine?.guild?.id ?? null;
+    if (gid !== chatFor) await watchChat(gid);
+  });
 }
 
 export async function loadGuildList(search = '') {
@@ -130,7 +126,7 @@ async function watchChat(gid: string | null) {
       return (sys ? b.eq('kind', 'system') : b.neq('kind', 'system')).order('id', { ascending: false }).limit(80);
     };
     const [talk, sys] = await Promise.all([q(false), q(true)]);
-    if (chatFor !== gid) return;
+    if (chatFor !== gid || talk.error || sys.error) return;   // v0.39.8: a lost answer does not empty the chat
     guild.chat = [...((talk.data ?? []) as ChatMessage[]), ...((sys.data ?? []) as ChatMessage[])].sort((a, b) => a.id - b.id);
   };
   await load();

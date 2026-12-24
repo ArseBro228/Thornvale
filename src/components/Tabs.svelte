@@ -12,6 +12,8 @@
     /** A green number: points to spend, letters to read. */
     points?: number;
     dot?: boolean;
+    /** A red dot: something is wrong or can be lost. */
+    alert?: boolean;
     title?: string;
     disabled?: boolean;
   }
@@ -29,7 +31,7 @@
   <HScroll role="tablist" {label}>
     {#each tabs as t (t.id)}
       <button role="tab" aria-selected={value === t.id} class:on={value === t.id} title={t.title} disabled={t.disabled} onclick={() => onpick(t.id)}>
-        {#if t.icon}<NavIcon name={t.icon} size={18} />{/if}<span>{t.label}</span>{#if t.count !== undefined}<span class="n" class:full={t.full}>{t.count}</span>{/if}{#if t.points}<span class="pts">{t.points}</span>{:else if t.dot}<span class="d"></span>{/if}
+        {#if t.icon}<NavIcon name={t.icon} size={18} />{/if}<span>{t.label}</span>{#if t.count !== undefined}<span class="n" class:full={t.full}>{t.count}</span>{/if}{#if t.points}<span class="pts">{t.points}</span>{:else if t.dot || t.alert}<span class="d" class:alert={t.alert}></span>{/if}
       </button>
     {/each}
   </HScroll>
@@ -46,5 +48,6 @@
   .n.full { color: var(--bad); font-weight: 600; }
   .pts { min-width: 1.25rem; padding: 0 0.35rem; border-radius: 999px; background: var(--good); color: #10200a; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; line-height: 1.25rem; text-align: center; }
   .d { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
+  .d.alert { background: var(--bad); }
   @media (max-width: 860px) { button { padding: 0.4rem 0.6rem; } }
 </style>

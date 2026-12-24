@@ -1,6 +1,6 @@
 <script lang="ts">
   import { fmtDur } from '../lib/i18n/index.svelte';
-  import { game } from '../lib/game.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
   import { openSalvage } from '../lib/autosalv.svelte';
   import { rarityName, type Slot } from '../lib/types';
   import { autoS, closeSummary } from '../lib/auto.svelte';
@@ -9,7 +9,7 @@
 
   const s = $derived(autoS.showing!);
   const live = $derived(!s.ended_at);
-  const secs = $derived(Math.max(0, Math.round(((s.ended_at ? new Date(s.ended_at).getTime() : Date.now()) - new Date(s.started_at).getTime()) / 1000)));
+  const secs = $derived(Math.max(0, Math.round(((s.ended_at ? new Date(s.ended_at).getTime() : serverNow()) - new Date(s.started_at).getTime()) / 1000)));
   const RANK: Record<string, number> = { mythical: 7, legendary: 6, epic: 5, rare: 4, uncommon: 3, common: 2, trash: 1 };
   type Fate = 'kept' | 'dismantled' | 'left';
   const fateOf = (it: { fate?: Fate; salvaged: boolean }): Fate => it.fate ?? (it.salvaged ? 'dismantled' : 'kept');

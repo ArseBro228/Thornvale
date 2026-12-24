@@ -1,10 +1,13 @@
 import './app.css';
+// v0.39.8: first of all, so a crash while the rest loads is told too.
+import { report, watchErrors } from './lib/report';
 import { initLang } from './lib/i18n/index.svelte';
 // v0.25.9: first, so the browser's one early install offer is not missed (see pwa.svelte.ts).
 import { startServiceWorker } from './lib/pwa.svelte';
 // v0.26.4: the world map's shapes kept on the device are read while the rest loads (see geocache.ts).
 import { preloadGeo } from './lib/geocache';
 
+watchErrors();
 void preloadGeo();
 
 // v0.19.2: the chosen language's words come from the server (cached after the first start).
@@ -12,10 +15,16 @@ void preloadGeo();
 // load (city districts, NPCs, chat channels...): loaded earlier, those labels would stay in English.
 void initLang().finally(async () => {
   const [{ mount }, { default: App }] = await Promise.all([import('svelte'), import('./App.svelte')]);
-  document.getElementById('app')!.textContent = '';
-  mount(App, { target: document.getElementById('app')! });
+  const app = document.getElementById('app')!;
+  app.textContent = '';
+  mount(App, { target: app });
+  app.dataset.up = '1';   // from here on a missing file is the business of LazyHost, not of the repair in index.html
   // v0.39.1: the game is there, so the repair in index.html may start counting afresh next time.
   setTimeout(() => { try { sessionStorage.removeItem('tv-mend'); } catch { /* no storage */ } }, 10_000);
+}).catch((e) => {
+  report('start', e);
+  (window as { tvSorry?: () => void }).tvSorry?.();   // "The game did not load" with a button, instead of a blank page
 });
 
-startServiceWorker();
+// v0.39.8: the hero on the screen starts it sooner (App.svelte).
+setTimeout(startServiceWorker, 20_000);

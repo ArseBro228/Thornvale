@@ -404,8 +404,6 @@ export function toolUpBonus(up = 0): number { return 0.02 * Math.min(Math.max(up
 export function toolPower(quality: string | null | undefined, up = 0): number { return (QUALITY_POWER[quality ?? 'normal'] ?? 1) * (1 + toolUpBonus(up)); }
 /** v0.31.8: the work lines. */
 export const WORK_KEYS = ['w_speed', 'w_yield', 'w_finesse', 'w_steady', 'w_thrift', 'w_learn'] as const;
-/** v0.17.6: the summon and companion modifiers (fixed on some weapons, rolled, enchanted). */
-export const MINION_KEYS = ['summon_dmg', 'summon_hp', 'summon_def', 'summon_leech', 'summon_taunt', 'ally_dmg', 'ally_hp'] as const;
 /** "+12% summon damage, +15% summon health" for an item template's fixed modifiers, scaled by quality. */
 export function modsText(mods: Record<string, number> | null | undefined, q = 1): string[] {
   return Object.entries(mods ?? {}).filter(([, v]) => Number(v)).map(([k, v]) => {
@@ -797,8 +795,6 @@ export interface QualityParts { level: number; train: number; tool_tier: number;
 export const QUALITIES = ['crude', 'normal', 'fine', 'superior', 'masterwork'] as const;
 export const QUALITY_LABEL: Record<string, string> = trObj({ crude: 'Crude', normal: 'Normal', fine: 'Fine', superior: 'Superior', masterwork: 'Masterwork' });
 export const QUALITY_MULT: Record<string, number> = { crude: 0.85, normal: 1, fine: 1.1, superior: 1.2, masterwork: 1.3 };
-/** The professions whose work has a quality (they make gear), with the crafting tool each one uses. */
-export const QUALITY_PROFS = ['smithing', 'woodworking', 'leatherworking', 'tailoring', 'gemcutting', 'enchanting'];
 /** Mirrors quality_weights() in 0112: the five chances (crude .. masterwork) at a quality bonus q. */
 export function qualityChances(q: number): number[] {
   const x = Math.min(1.5, Math.max(0, q || 0));
@@ -1706,16 +1702,15 @@ export interface SkillPoints {
 export const AUTO_COMBAT_KILLS = 20;
 /** v0.22.15: on Hearthmoor Isle (dungeons excepted) Auto-Battle unlocks after 5 wins. Mirrors auto_unlock_kills(text). */
 export const ISLE_AUTO_KILLS = 5;
-export const ISLE_REGIONS = ['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch'];
+export const ISLE_REGIONS = new Set(['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch']);
 export function autoKills(m: { zone_id: string }, zones: { id: string; region?: string | null; dungeon?: string | null }[]): number {
   const z = zones.find((x) => x.id === m.zone_id);
-  return z && !z.dungeon && ISLE_REGIONS.includes(z.region ?? '') ? ISLE_AUTO_KILLS : AUTO_COMBAT_KILLS;
+  return z && !z.dungeon && ISLE_REGIONS.has(z.region ?? '') ? ISLE_AUTO_KILLS : AUTO_COMBAT_KILLS;
 }
 export const DEFAULT_AUTO_STYLE: AutoStyle = { skill: true, heal_below: 40, flee_below: 0, rest_at: 50, keep_going: false };
 /** Mirrors boss_cooldown() and offline_cap() on the server. */
 export const BOSS_COOLDOWN_MIN = 30;
 export const OFFLINE_HOURS = 12;
-export const BANDAGES_PER_FIGHT = 2;
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 export function describeEffect(effect: PerkEffect, v: number, cls?: string | null): string {
   if (isWhen(effect)) return describeWhen(effect, v);
@@ -1824,7 +1819,6 @@ export function resistList(r: Resists | undefined): { type: DmgType; v: number }
 
 /** Mirrors party_max() and help_max(): heroes in a party, and in a fight somebody called for help in. */
 export const PARTY_MAX = 20;
-export const PARTY_TURN_SECONDS = 45;
 
 export interface PartyMember {
   id: string;

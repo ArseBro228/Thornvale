@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.37.0: the rooms of a house: which ones there are, what they do, the beds of the Garden, the wall of the Trophy hall, and the next level of each.
+  import { store } from '../lib/store';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -7,7 +8,7 @@
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow, toast } from '../lib/game.svelte';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
-  import { buildRoom, hangTrophies, harvest, homes, loadBosses, loadHomes, pct, plantBeds, removeRoom, secsTo, unhangTrophy, type Boss, type HomesState, type RoomInfo, type RoomKind } from '../lib/homes.svelte';
+  import { buildRoom, hangTrophies, harvest, loadBosses, loadHomes, pct, plantBeds, removeRoom, secsTo, unhangTrophy, type Boss, type HomesState, type RoomInfo, type RoomKind } from '../lib/homes.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { profLevel, tierName } from '../lib/types';
 
@@ -20,9 +21,9 @@
 
   const roomOf = (k: RoomKind) => more.rooms.find((r) => r.kind === k) ?? null;
   const space = $derived(Math.min(st.sizes[home.size - 1].rooms, st.rooms.length));
-  const saved = localStorage.getItem('tv-home-room');
+  const saved = store.get('tv-home-room');
   let picked = $state<string | null>(saved);
-  function pick(k: RoomKind) { picked = k; localStorage.setItem('tv-home-room', k); }
+  function pick(k: RoomKind) { picked = k; store.set('tv-home-room', k); }
   const cur = $derived<RoomInfo>(st.rooms.find((r) => r.kind === picked) ?? st.rooms.find((r) => roomOf(r.kind)) ?? st.rooms[0]);
   const mine = $derived(roomOf(cur.kind));
   const level = $derived(mine?.level ?? 0);

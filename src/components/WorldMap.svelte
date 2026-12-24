@@ -13,7 +13,7 @@
   // Adventure tab; a journey here takes minutes and arrives at the land's entry place.
   import { beatOpen, beatUntil, beatWait, overSea } from '../lib/beat';
   import { chainFrom, chainPace, chainWait, rimOpen, windArrow, windAt, windsOf, windUntil } from '../lib/chains';
-  import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopRoute, stopWalk } from '../lib/game.svelte';
+  import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
   import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
@@ -78,7 +78,6 @@
   const zoneById = $derived(new Map(game.zones.map((z) => [z.id, z])));
   const placesIn = (r: Region) => (zonesHere.get(r.id) ?? []).filter((z) => !z.settlement);
   const knownIn = (r: Region) => placesIn(r).filter((z) => discovered.has(z.id));
-  const visited = (r: Region) => knownIn(r).length > 0;
   const hasQuest = (r: Region) => placesIn(r).some((z) => questZoneSet.has(z.id));
   /** Highest place level inside a land, for the "Lv 8-12" label. */
   const topLevel = (r: Region) => Math.max(r.min_level, ...placesIn(r).map((z) => z.min_level));
@@ -571,12 +570,6 @@
   // v0.5.5: phones. The map is a scroll area inside the page, so a finger on it pans the map and the page
   // can't be scrolled past it. Smaller map on phones, a full screen mode, and a button that jumps below it.
   let full = $state(false);
-  let detailEl = $state<HTMLDivElement>();
-  let belowEl = $state<HTMLDivElement>();
-  function toDetail() {
-    full = false;
-    requestAnimationFrame(() => (detailEl ?? belowEl)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  }
   $effect(() => {
     if (!full) return;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && (full = false);
@@ -894,7 +887,7 @@
   const rimOf = (x: AreaCell) => (x.area.type === 'city' || !x.poly.length ? 0 : Math.hypot(x.poly[0][0] - x.c[0], x.poly[0][1] - x.c[1]) * 0.85);
   const trailOf = (l: { a: AreaCell; b: AreaCell }) => trail(l.a.c, l.b.c, l.a.area.key < l.b.area.key ? l.a.area.key + l.b.area.key : l.b.area.key + l.a.area.key, rimOf(l.a), rimOf(l.b));
   const wallD = $derived(town ? town.walls.map(([a, b]) => `M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}`).join('') : '');
-  const hereCount = $derived(social.data?.here?.length ?? 0);
+  const hereCount = $derived(social.data?.here_n ?? social.data?.here?.length ?? 0);
 
   function pickLand(id: string) {
     selected = id;
@@ -1558,7 +1551,7 @@
                 {#if questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair'}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">📜</text>{/if}
                 {#if sellsHere(x)}<g class="coin" transform="translate({rr * 0.86} {rr * 0.72})"><title>You can sell here</title><circle r={8.5 * k} style="stroke-width:{1.8 * k}px" /><circle class="in" r={4.4 * k} style="stroke-width:{1.5 * k}px" /></g>{/if}
                 {#if you && hereCount}
-                  <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 9 ? 36 : 30) * k} height={17 * k} />
+                  <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 99 ? 43 : hereCount > 9 ? 36 : 30) * k} height={17 * k} />
                     <text class="badge-t" x={5 * k} y={4 * k} style="font-size:{11 * k}px">👥{hereCount}</text></g>
                 {/if}
                 {#if !mutedNames.has(x.area.key)}<text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>{/if}
@@ -1712,7 +1705,7 @@
     {@const boss = ownerBoss(sel)}
       <div class="land-side">
     <!-- v0.34.0: name, owner and the way there first; the land's story, its realm and the rules of the dark are under ⓘ. -->
-    <div class="panel detail" style="--c:{color(sel)}" bind:this={detailEl}>
+    <div class="panel detail" style="--c:{color(sel)}">
       <div>
         <strong class="name">{sel.name}</strong><Info label="About this land">
           <p><em>{sel.description}</em></p>

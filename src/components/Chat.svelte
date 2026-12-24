@@ -4,7 +4,7 @@
   // each with its own colour and unread count. On wide screens it can be folded away.
   import { __t, dateLocale, trData, trServer } from '../lib/i18n/index.svelte';
   import { tick } from 'svelte';
-  import { game, sendChat } from '../lib/game.svelte';
+  import { game, sendChat, serverNow } from '../lib/game.svelte';
   import { lookAt } from '../lib/herolook.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
   import ReportLine from './ReportLine.svelte';
@@ -82,11 +82,14 @@
     chat.unreadTotal = shown.filter((c) => c.id !== 'system' && c.id !== 'adminsys' && c.id !== 'guildsys').reduce((a, c) => a + unread(c.id), 0);
   });
 
+  // v0.39.8: a new line moves the list only when you stand at its end; reading further up is not interrupted.
+  let atEnd = true, view = '';
+  const scrolled = () => { if (list) atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 60; };
   $effect(() => {
-    void msgs.length;
-    void ch;
-    void visible;
-    void tick().then(() => list?.scrollTo({ top: list.scrollHeight }));
+    void lastId(msgs);
+    const v = `${ch}|${visible}`;
+    if (v !== view) { view = v; atEnd = true; }
+    if (atEnd) void tick().then(() => list?.scrollTo({ top: list.scrollHeight }));
   });
 
   const blocked = $derived(
@@ -134,7 +137,7 @@
     if (r.ok) picked = null;
   }
 
-  const muted = $derived(game.chatStatus?.muted_until && new Date(game.chatStatus.muted_until).getTime() > Date.now() ? game.chatStatus : null);
+  const muted = $derived(game.chatStatus?.muted_until && new Date(game.chatStatus.muted_until).getTime() > serverNow() ? game.chatStatus : null);
   const mutedText = $derived(
     !muted ? '' : new Date(muted.muted_until!).getFullYear() > 9000 ? __t('You are muted.')
     : __t('You are muted until {0}.', [new Date(muted.muted_until!).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]),
@@ -149,7 +152,8 @@
     if (!text || blocked || (muted && mutable)) return;
     body = '';
     const send = ch === 'guild' ? guildSay : ch === 'party' ? partySay : ch === 'place' ? placeSay : ch === 'admin' ? adminSay : sendChat;
-    if (!(await send(text))) body = text;
+    atEnd = true;
+    if (!(await send(text)) && !body) body = text;     // what you typed meanwhile stays
   }
 
   const time = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
@@ -200,7 +204,7 @@
       <button class="small" onclick={() => void noticesSeen()}>OK</button>
     </div>
   {/if}
-  <ul bind:this={list} class="msgs">
+  <ul bind:this={list} class="msgs" onscroll={scrolled}>
     {#if msgs.length === 0}
       <li class="empty muted small">{blocked && ch !== 'system' && ch !== 'adminsys' ? blocked : ch === 'place' ? 'Nobody has spoken in this place lately. Only heroes who stand here hear what you say.' : 'Nothing here yet.'}</li>
     {/if}

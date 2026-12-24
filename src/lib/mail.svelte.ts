@@ -76,7 +76,8 @@ export async function loadMail() {
 export async function countMail() {
   if (!game.me) return;
   const { data, error } = await supabase.rpc('mail_count');
-  if (!error && typeof data === 'number') mail.unread = data;
+  if (error) return false;
+  if (typeof data === 'number') mail.unread = data;
 }
 
 export const needsLook = (m: Letter) => !m.read || (m.parcel && !m.collected);

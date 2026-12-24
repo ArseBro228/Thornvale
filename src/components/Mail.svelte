@@ -4,7 +4,7 @@
   import ScreenHead from './ScreenHead.svelte';
   // v0.19.8: mail. Inbox, writing a letter or a parcel, and what is still on the road.
   import { onMount } from 'svelte';
-  import { game } from '../lib/game.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
   import { __t, trData, U } from '../lib/i18n/index.svelte';
   import { friends } from '../lib/friends.svelte';
   import { rarityName } from '../lib/types';
@@ -16,13 +16,15 @@
 
   let view = $state<'inbox' | 'write' | 'road'>('inbox');
   let open = $state<number | null>(null);
-  let now = $state(Date.now());
+  let now = $state(serverNow());
 
   // The letter being written.
   let to = $state('');
   let subject = $state('');
   let body = $state('');
   let gold = $state(0);
+  /** Whole coins: a half one is refused by the server. */
+  const coins = $derived(Math.max(0, Math.floor(Number(gold) || 0)));
   let post = $state<string | null>(null);
   let items = $state<Set<number>>(new Set());
   let res = $state<Record<string, number>>({});
@@ -31,7 +33,7 @@
   onMount(() => {
     void loadMail();
     if (!cooking.larder) void loadLarder();
-    const h = setInterval(() => (now = Date.now()), 1000);
+    const h = setInterval(() => (now = serverNow()), 1000);
     const r = setInterval(() => void loadMail(), 60_000);
     return () => { clearInterval(h); clearInterval(r); };
   });
@@ -51,9 +53,11 @@
     if (!post && mail.posts.length) post = mail.here?.id ?? mail.posts[0].id;
   });
   // Anything that arrives while waiting on the road tab shows up in the inbox.
+  // v0.39.8: by the server's clock, and once for each letter: a device whose clock is ahead asked without a pause.
+  let asked = 0;
   $effect(() => {
-    const due = mail.sent.some((m) => !m.arrived && new Date(m.arrives_at).getTime() <= now);
-    if (due) void loadMail();
+    const due = Math.max(0, ...mail.sent.filter((m) => !m.arrived).map((m) => new Date(m.arrives_at).getTime()).filter((t) => t <= now));
+    if (due > asked) { asked = due; setTimeout(() => void loadMail(), 1200); }
   });
 
   const bag = $derived((game.me?.inventory ?? []).filter((e) => !e.equipped && !e.locked));
@@ -62,7 +66,7 @@
     .sort((a, b) => a.name.localeCompare(b.name)));
   // v0.32.1: dishes and drinks from the Larder travel as 'dish:<id>' stacks.
   const larderDishes = $derived((cooking.larder?.dishes ?? []).filter((d) => (d.qty ?? 0) > 0));
-  const cost = $derived(postage({ items: [...items], res, gold: withParcel ? gold : 0 }));
+  const cost = $derived(postage({ items: [...items], res, gold: withParcel ? coins : 0 }));
   const stacksLeft = $derived(mail.maxStacks - cost.stacks);
   const canSend = $derived(!!mail.here && !!to.trim() && (cost.parcel || !!subject.trim() || !!body.trim())
     && cost.stacks <= mail.maxStacks && (!cost.parcel || !!post) && mail.sentToday < mail.dailyMax);
@@ -79,7 +83,7 @@
     res = { ...res, [id]: q };
   }
   async function send() {
-    const ok = await sendMail({ to, subject, body, post, items: withParcel ? [...items] : [], res: withParcel ? res : {}, gold: withParcel ? gold : 0 });
+    const ok = await sendMail({ to, subject, body, post, items: withParcel ? [...items] : [], res: withParcel ? res : {}, gold: withParcel ? coins : 0 });
     if (!ok) return;
     if (Object.keys(res).some((k) => k.startsWith('dish:'))) void loadLarder();
     subject = ''; body = ''; gold = 0; items = new Set(); res = {}; withParcel = false;
@@ -232,7 +236,7 @@
       {/if}
       <div class="spread">
         <span class="small">
-          {cost.parcel ? 'Parcel' : 'Letter'}: <strong class="gold">{cost.fee} gold</strong> postage{#if withParcel && gold > 0}{" "}+ {gold.toLocaleString()} gold inside{/if}.
+          {cost.parcel ? 'Parcel' : 'Letter'}: <strong class="gold">{cost.fee} gold</strong> postage{#if withParcel && coins > 0}{" "}+ {coins.toLocaleString()} gold inside{/if}.
           <span class="muted">{cost.parcel ? 'Takes 5 to 30 minutes by distance.' : 'Arrives in a minute.'}</span>
         </span>
         <button class="primary" type="submit" disabled={game.busy || !canSend}

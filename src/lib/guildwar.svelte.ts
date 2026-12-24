@@ -1,5 +1,6 @@
 // v0.32.9: guild wars (stage 2 of the war and diplomacy design): declaring with claims, mobilisation, calls to arms, peace.
 import { supabase } from './supabase';
+import { loadInto } from './loading.svelte';
 import { act, toast } from './game.svelte';
 import { loadDiplo } from './diplomacy.svelte';
 
@@ -127,16 +128,10 @@ export interface WarQuote {
   mult: number;
 }
 
-export const wars = $state({ data: null as WarState | null, missing: false });
+export const wars = $state({ data: null as WarState | null, });
 
 export async function loadWars() {
-  const { data, error } = await supabase.rpc('war_state');
-  if (error) {
-    wars.missing = true;
-    return;
-  }
-  wars.missing = false;
-  wars.data = (data ?? null) as WarState | null;
+  return loadInto<WarState | null>('war_state', (d) => { wars.data = d ?? null; });
 }
 
 export async function warQuote(guild: string): Promise<WarQuote | null> {
