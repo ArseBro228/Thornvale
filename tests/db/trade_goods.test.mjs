@@ -15,6 +15,8 @@ async function pair(an, bn) {
   await b.call('trade_answer', { p_trade: t.id, p_yes: true });
   return { a, b, id: t.id };
 }
+/** v0.39.6: accept says which offer the player sees, as the trade window does. */
+const accept = async (p, id) => p.call('trade_accept', { p_trade: id, p_seen: (await p.call('trade_state')).trade.stamp });
 async function aDish() {
   const [{ id }] = await sql(`insert into public.dishes (sig, name, name_parts, method, drink, tier, strength, main, side, harmony, minutes, ingredients)
     values ('test#trade', 'Trade Stew', '{"adj":"hearty","ing":"Turnip","noun":"stew"}'::jsonb, 'stew', false, 1, 1, 'hearty', 'vigor', 1, 30, '{}'::jsonb) returning id`);
@@ -30,9 +32,9 @@ test('materials and dishes change hands with items and gold when both accept', a
   assert.deepEqual(t1.my_goods.map((g) => [g.key, g.qty]), [['ore_1', 15]]);
   await b.call('trade_set_goods', { p_trade: id, p_goods: { [`dish:${dish}`]: 2 } });
   await b.call('trade_set', { p_trade: id, p_items: [], p_gold: 0 });
-  const seen = await a.call('trade_accept', { p_trade: id });
+  const seen = await accept(a, id);
   assert.deepEqual(seen.their_goods.map((g) => [g.kind, g.name, g.qty]), [['dish', 'Trade Stew', 2]]);
-  const done = await b.call('trade_accept', { p_trade: id });
+  const done = await accept(b, id);
   assert.equal(done.status, 'done');
   assert.equal(await qty(a, 'ore_1'), 5);
   assert.equal(await qty(b, 'ore_1'), 15);
@@ -46,12 +48,12 @@ test('you can only offer what you have; a change clears both accepts; goods that
   await assert.rejects(a.call('trade_set_goods', { p_trade: id, p_goods: { wood_1: 6 } }), (e) => e instanceof GameError && /that many/.test(e.message));
   await assert.rejects(a.call('trade_set_goods', { p_trade: id, p_goods: { no_such_thing: 1 } }), (e) => e instanceof GameError);
   await a.call('trade_set_goods', { p_trade: id, p_goods: { wood_1: 5, ore_1: 0 } });
-  await b.call('trade_accept', { p_trade: id });
+  await accept(b, id);
   const t = await a.call('trade_set_goods', { p_trade: id, p_goods: { wood_1: 4 } });
   assert.equal(t.their_ok, false, 'a change clears both accepts');
-  await a.call('trade_accept', { p_trade: id });
+  await accept(a, id);
   await sql(`select public.res_take($1, 'wood_1', 3)`, [a.heroId]);
-  await assert.rejects(b.call('trade_accept', { p_trade: id }), (e) => e instanceof GameError && /changed/.test(e.message));
+  await assert.rejects(accept(b, id), (e) => e instanceof GameError && /changed/.test(e.message));
   assert.equal(await qty(b, 'wood_1'), 0);
 });
 
@@ -62,7 +64,7 @@ test('the Resource Bag must hold what comes in', async () => {
   await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'ore_1', $2)`, [a.heroId, cap + 5]);
   await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'herb_1', 1)`, [b.heroId]);
   await a.call('trade_set_goods', { p_trade: id, p_goods: { ore_1: cap } });
-  await b.call('trade_accept', { p_trade: id });
-  await assert.rejects(a.call('trade_accept', { p_trade: id }), (e) => e instanceof GameError && /Resource Bag is too full/.test(e.message));
+  await accept(b, id);
+  await assert.rejects(accept(a, id), (e) => e instanceof GameError && /Resource Bag is too full/.test(e.message));
   assert.equal(await qty(b, 'ore_1'), 0);
 });

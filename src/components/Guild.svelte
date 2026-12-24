@@ -364,11 +364,11 @@
             <span class="muted small">To leave, make someone else leader first, or disband the guild.</span>
           {:else}
             <button disabled={game.busy}
-              onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
+              onclick={async () => { if (await confirm((mine.members?.length ?? 0) === 1 ? `You are the last member. Leaving disbands ${g.name}: its treasury and everything in the storehouse are gone. Leave?` : `Leave ${g.name}?`)) void leaveGuild(); }}>Leave guild</button>
           {/if}
           {#if rank === 'leader'}
             <button class="danger" disabled={game.busy}
-              onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go and the founding fee is not refunded.`)) void disbandGuild(); }}>Disband</button>
+              onclick={async () => { if (await confirm(`Disband ${g.name} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.`)) void disbandGuild(); }}>Disband</button>
           {/if}
         </div>
       </Fold>

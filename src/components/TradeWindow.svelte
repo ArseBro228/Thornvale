@@ -75,6 +75,15 @@
   const resFree = $derived(me?.res_cap ? me.res_cap - Object.values(me.resources ?? {}).reduce((a, n) => a + n, 0) : Infinity);
   let cmp = $state<number | null>(null);
   const val = (xs: InventoryEntry[]) => xs.reduce((a, e) => a + (e.value ?? 0), 0);
+  // v0.39.6: the other side's offer has just changed: Accept wakes up again two seconds later.
+  let resting = $state(false);
+  $effect(() => {
+    const ms = trade.restUntil - Date.now();
+    resting = ms > 0;
+    if (ms <= 0) return;
+    const w = setTimeout(() => (resting = false), ms);
+    return () => clearTimeout(w);
+  });
   let now = $state(Date.now());
   $effect(() => {
     const i = setInterval(() => (now = Date.now()), 1000);
@@ -111,7 +120,7 @@
   <div class="backdrop" role="presentation">
     <div class="panel win stack" role="dialog" aria-label="Trade" tabindex="-1" onkeydown={(e) => e.key === 'Escape' && (trade.open = false)}>
       <div class="spread">
-        <h2>🤝 Trade with {t.other.name} <span class="muted small">lv {t.other.level}</span><Info>Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts.</Info></h2>
+        <h2>🤝 Trade with {t.other.name} <span class="muted small">lv {t.other.level}</span><Info>Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. When their offer changes, Accept rests for two seconds, so that you can look first.</Info></h2>
         <button class="link" onclick={() => (trade.open = false)} title="Hide (the trade stays open)" aria-label="Hide">▁</button>
       </div>
       {#if !t.joined}
@@ -219,7 +228,7 @@
       <div class="row end">
         <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
         {#if t.joined}
-          <button class="primary" disabled={game.busy || dirty || goodsDirty || t.my_ok || (!t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length)} onclick={acceptTrade}>
+          <button class="primary" disabled={game.busy || resting || dirty || goodsDirty || t.my_ok || (!t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length)} onclick={acceptTrade}>
             {t.my_ok ? 'Waiting for them…' : t.their_ok ? 'Accept and trade' : 'Accept'}
           </button>
         {/if}

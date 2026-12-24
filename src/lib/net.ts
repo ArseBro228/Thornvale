@@ -15,6 +15,9 @@
 //     and the server answers from its record instead of acting twice.
 //   - One batch at a time per page, so answers arrive in the order the questions were asked.
 //   - If the server has no play() (older database), or refuses a call for a batch, the call is sent directly.
+//
+// v0.39.6: the server does what one account asks for one thing at a time. A request that found the queue full or
+// waited too long did nothing at all, so it is asked again quietly, whether it is a batch or a single call.
 
 export const CHAIN_HEADER = 'x-tv-chain';
 /** Header value that puts a call into chain `id` at position `pos` (0 first). */
@@ -40,6 +43,8 @@ export type NetOptions = {
   window?: number;
   /** Delays between tries of a batch whose answer never came, ms. */
   retries?: number[];
+  /** Delays before a single call that the server did not begin (e_play_busy) is asked again, ms. */
+  busy?: number[];
   timeout?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -77,8 +82,32 @@ const detailCode = (details: unknown): { k?: string; p?: unknown[] } => {
   try { return typeof details === 'string' ? JSON.parse(details) : {}; } catch { return {}; }
 };
 
+/** The server undid (or never began) this call: another request of the same account was running, or two calls stood in each other's way. */
+export async function notBegun(r: Response): Promise<boolean> {
+  if (r.status !== 400 && r.status !== 500) return false;
+  try {
+    const e = await r.clone().json() as { code?: string; details?: string };
+    return e?.code === '40P01' || e?.code === '55P03' || detailCode(e?.details).k === 'e_play_busy';
+  } catch { return false; }
+}
+
 export function makeNet(opts: NetOptions = {}) {
-  const base: Fetch = opts.fetch ?? ((i, n) => globalThis.fetch(i, n));
+  const once: Fetch = opts.fetch ?? ((i, n) => globalThis.fetch(i, n));
+  const BUSY = opts.busy ?? [300, 900, 1800];
+  /** One request; a function call that the server did not begin is asked again. */
+  const base: Fetch = async (input, init) => {
+    let r = await once(input, init);
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    if (typeof init?.body !== 'string' || !/\/rest\/v1\/rpc\/(?!play$)/.test(url)) return r;
+    const until = now() + 12_000;
+    for (const ms of BUSY) {
+      if (now() > until || init.signal?.aborted || !(await notBegun(r))) break;
+      stats.retries++;
+      await sleep(ms);
+      r = await once(input, init);
+    }
+    return r;
+  };
   const WINDOW = opts.window ?? 20;
   const RETRIES = opts.retries ?? [400, 1500];
   const TIMEOUT = opts.timeout ?? 20_000;

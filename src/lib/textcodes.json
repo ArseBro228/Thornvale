@@ -269,6 +269,10 @@
    "kind": "err",
    "text": "Bad translation row"
   },
+  "e_bag_changed": {
+   "kind": "err",
+   "text": "An item in your bag has changed. Look at it again."
+  },
   "e_bag_full": {
    "kind": "err",
    "text": "Your bag is full"
@@ -544,10 +548,6 @@
   "e_can_set_stat_at": {
    "kind": "err",
    "text": "You can set {0} stat{1} at your Enchanting level"
-  },
-  "e_can_t_trade_these": {
-   "kind": "err",
-   "text": "You can't trade these (worn, locked or gone): {0}"
   },
   "e_cannot_be_besieged": {
    "kind": "err",
@@ -1653,6 +1653,10 @@
    "kind": "err",
    "text": "An item changed (worn, locked or gone). Check the offer again."
   },
+  "e_item_has_runes": {
+   "kind": "err",
+   "text": "Take the runes out first"
+  },
   "e_item_not_found": {
    "kind": "err",
    "text": "Item not found"
@@ -2352,6 +2356,10 @@
   "e_order_banner": {
    "kind": "err",
    "text": "Everybody hears you only by your banner"
+  },
+  "e_order_belt_full": {
+   "kind": "err",
+   "text": "The belt of {0} is full. They must use some of it first"
   },
   "e_order_command": {
    "kind": "err",
@@ -3716,6 +3724,14 @@
   "e_town_order_short": {
    "kind": "err",
    "text": "They ask for {0} × {1}, and you have {2} that will do"
+  },
+  "e_trade_bad_items": {
+   "kind": "err",
+   "text": "You can't trade these (worn, locked, holding runes or gone): {0}"
+  },
+  "e_trade_changed": {
+   "kind": "err",
+   "text": "The offer has just changed. Look at it again before you accept."
   },
   "e_trade_goods_bad": {
    "kind": "err",

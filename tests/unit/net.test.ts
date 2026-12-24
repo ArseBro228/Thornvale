@@ -314,3 +314,36 @@ test('every answered batch reports the revision and the hero\'s stamp', async ()
   assert.equal(seen.length, 2);
   assert.deepEqual(seen.map((b) => [b.rev, b.hs, b.hadState, b.calls]), [[101, 'stamp101', false, 1], [102, 'stamp102', true, 1]]);
 });
+
+const busy = (code = 'P0001') => Response.json({ message: 'Another request of yours is still running. Try again.', details: code === 'P0001' ? JSON.stringify({ k: 'e_play_busy', p: [] }) : null, hint: null, code }, { status: code === 'P0001' ? 400 : 500 });
+
+test('a single call that the server did not begin is asked again quietly', async () => {
+  const srv = server({ ...game(), sell: (a) => `sold ${a.id}` });
+  const { rpc, net } = client(srv);
+  srv.before = (n) => (n === 0 ? busy() : n === 1 ? busy('40P01') : undefined);
+  const r = await rpc('sell', { id: 7 });
+  assert.equal(r.data, 'sold 7');
+  assert.equal(srv.singles().length, 3);
+  assert.deepEqual(srv.singles().map((s) => s.body), [{ id: 7 }, { id: 7 }, { id: 7 }]);
+  assert.equal(net.stats.retries, 2);
+});
+
+test('it gives up after three more tries, and then the player hears why', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  srv.before = () => busy();
+  const r = await rpc('sell', { id: 7 });
+  assert.match(r.error.message, /still running/);
+  assert.equal(srv.singles().length, 4);
+});
+
+test('any other refusal of a single call is passed on at once, body and all', async () => {
+  const srv = server({ sell: () => { throw Object.assign(new Error('Item not found'), { details: JSON.stringify({ k: 'e_item_not_found', p: [] }) }); } });
+  const { rpc } = client(srv);
+  const r = await rpc('sell', { id: 7 });
+  assert.equal(r.error.message, 'Item not found');
+  assert.equal(srv.singles().length, 1);
+  srv.before = () => new Response('bad gateway', { status: 500 });
+  await assert.rejects(rpc('sell', { id: 7 }));
+  assert.equal(srv.singles().length, 2, 'no answer from the game is no reason to ask twice');
+});

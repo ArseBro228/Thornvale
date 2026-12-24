@@ -116,6 +116,25 @@ compares the two.
 
 **Load tests** live in `tests/load/` (see its README). They only run against a local stack.
 
+## One thing at a time (v0.39.6)
+
+What a player asks for counts once, however many requests arrive together. Two layers, and each holds without the other:
+
+- **The queue.** PostgREST calls `before_request()` before every request (`pgrst.db_pre_request` of the role `authenticator`, set by
+  0304). A request that may write takes the lock of its account (`account_queue()`), held to the end of the request. Tables, stable functions,
+  'read' calls of `play_rules`, screens (`*_state`), `admin_*` and `lab_*` do not queue; `play()` queues itself when it carries an act or `sync`.
+  Four requests of one account wait for five seconds at most; the rest get `e_play_busy` at once, and `net.ts` asks again quietly.
+  Give a function that changes something no name on `_state`. Off switch: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`.
+- **The functions.** Row locks in one order: ship, then trade / order / lot, then heroes by id, then items by id.
+  - Start with the locked hero: `my_hero()` (not `my_character()`), `city_require()`, `craft_require()`, `home_require()`. A deal between two heroes begins with
+    `heroes_lock(array[a, b])`, before anything that locks one of them.
+  - What leaves a bag leaves it with `inv_take(hero, ids)`: all of the pieces, still there, not worn, not locked, or an error. Lock them (`for update`) before you
+    work out a price. What comes back comes with `inv_restore(json, hero)`, which also survives new columns of `inventory`.
+  - `tests/db/steady_hands.test.mjs` refuses a new function that deletes from `inventory` by itself.
+- **Trades:** `trade_json` has a `stamp` of both offers, and `trade_accept(p_trade, p_seen)` counts only for that offer. When it does not count, the answer
+  is the trade as it is now, with `refused: { message, details }`.
+- `tests/db/steady_queue.test.mjs` uses two connections and saved heroes, and deletes them at the end.
+
 ## The test lab (v0.31.4)
 
 Admin panel, tab "🧪 Test lab": crowds of test heroes that do what they are told, for trying features by hand

@@ -19,6 +19,10 @@ export interface Trade {
   /** v0.32.7: Resource Bag materials and Larder dishes, by stack */
   my_goods?: TradeGood[];
   their_goods?: TradeGood[];
+  /** v0.39.6: names the whole offer as it lies there now; "accept" says which one the player saw. */
+  stamp?: string;
+  /** v0.39.6: trade_accept did not count, and why (the offer had changed) */
+  refused?: { message: string; details: string };
   updated_at: string;
   expires_at: string;
 }
@@ -35,7 +39,19 @@ export const trade = $state({
   open: false,
   /** v0.18.0: the last refusal (e.g. a full bag), shown inside the trade window where it can't be missed. */
   error: null as string | null,
+  /** v0.39.6: Accept rests until this moment (ms): their offer has just changed, and a thumb may already be on its way. */
+  restUntil: 0,
 });
+const REST = 2000;
+
+/** What the other side offers, as one text (their gold, pieces and goods). */
+const theirs = (t: Trade) => JSON.stringify([t.id, t.their_gold, t.their_items, t.their_goods ?? []]);
+/** Every new state of the trade goes through here: a changed offer of the other side lets Accept rest for a moment. */
+function show(t: Trade | null) {
+  const was = trade.current;
+  if (t && (!was || theirs(was) !== theirs(t))) trade.restUntil = Date.now() + REST;
+  trade.current = t;
+}
 
 let lastDone = 0;
 
@@ -44,7 +60,7 @@ export async function loadTrade() {
   const { data, error } = await supabase.rpc('trade_state');
   if (error || !data) return;
   const before = trade.current;
-  trade.current = data.trade as Trade | null;
+  show(data.trade as Trade | null);
   // Any change to the offer makes an old refusal stale.
   if (before?.updated_at !== trade.current?.updated_at) trade.error = null;
   trade.offers = (data.offers ?? []) as TradeOffer[];
@@ -79,7 +95,7 @@ async function call(fn: string, args: Record<string, unknown>): Promise<Trade | 
 export async function tradeWith(charId: string, name: string) {
   const t = await call('trade_open', { p_char: charId });
   if (t) {
-    trade.current = t;
+    show(t);
     trade.open = true;
     if (!t.joined) toast(`Trade request sent to ${name}. The window opens for both of you once they accept.`);
   }
@@ -89,7 +105,7 @@ export async function answerTrade(id: number, yes: boolean) {
   if (t !== undefined) {
     trade.offers = trade.offers.filter((o) => o.id !== id);
     if (t) {
-      trade.current = t;
+      show(t);
       trade.open = true;
     }
   }
@@ -97,18 +113,22 @@ export async function answerTrade(id: number, yes: boolean) {
 export async function setOffer(items: number[], gold: number) {
   if (!trade.current) return;
   const t = await call('trade_set', { p_trade: trade.current.id, p_items: items, p_gold: Math.max(0, Math.floor(gold || 0)) });
-  if (t) trade.current = t;
+  if (t) show(t);
 }
 export async function setGoods(goods: Record<string, number>) {
   if (!trade.current) return;
   const t = await call('trade_set_goods', { p_trade: trade.current.id, p_goods: goods });
-  if (t) trade.current = t;
+  if (t) show(t);
 }
 export async function acceptTrade() {
-  if (!trade.current) return;
-  const t = await call('trade_accept', { p_trade: trade.current.id });
+  if (!trade.current || Date.now() < trade.restUntil) return;
+  const { id, stamp } = trade.current;
+  // An older server does not know stamps (and has no such argument): it gets the call it knows.
+  const t = await call('trade_accept', stamp ? { p_trade: id, p_seen: stamp } : { p_trade: id });
+  if (t === undefined) { const why = trade.error; await loadTrade(); trade.error ??= why; }
   if (t) {
-    trade.current = t.status === 'open' ? t : null;
+    show(t.status === 'open' ? t : null);
+    if (t.refused) trade.error = errText(t.refused);
     if (t.status === 'done') {
       lastDone = t.id;
       toast(`Trade with ${t.other.name} done.`);
