@@ -57,9 +57,11 @@
         try { ua = (localStorage.getItem('tv-lang') || (/^uk/i.test(navigator.language) ? 'ua' : '')) === 'ua'; } catch (e) {}
         function sorry() {
           if (app.childElementCount) return;
+          // v0.39.9: the button gets its click from here: the site's rules (public/_headers) allow no handlers in the markup.
           app.innerHTML = '<p style="max-width:26rem;margin:20vh auto 1rem;padding:0 1rem;text-align:center;color:#e8dfcc;font:16px/1.5 system-ui,sans-serif">' +
             (ua ? 'Гра не завантажилася. Перевірте з’єднання та спробуйте ще раз.' : 'The game did not load. Check your connection and try again.') +
-            '</p><p style="text-align:center"><button onclick="location.reload()">' + (ua ? 'Спробувати ще раз' : 'Try again') + '</button></p>';
+            '</p><p style="text-align:center"><button>' + (ua ? 'Спробувати ще раз' : 'Try again') + '</button></p>';
+          app.querySelector('button').addEventListener('click', function () { location.reload(); });
         }
         // A style that came back as a page is dropped without an error: the game would stand there without its looks.
         function bare() {
