@@ -24,6 +24,18 @@ export const PATCH_NOTES: PatchNote[] = [
     ],
   },
   {
+    version: '0.39.2',
+    date: '2026-12-24',
+    title: 'Called by Its Name',
+    changes: [
+      "A piece from the workshops is named after the material you choose: oak planks make an Oak Quarterstaff, silver a Silver Sword. Until today many weapons, shields and pieces of armor of the first seven tiers carried the name of another material. Only names change: your pieces keep their numbers, and the ones you own are renamed too.",
+      "The small badge beside a piece from a workshop shows what it is made of, such as Oak or Light Leather, and no longer the metal of its tier. Materials and finds keep the metal badge.",
+      "Medium armor is named after its leather, because most of it is leather.",
+      "The orders of the town in the workshops pay about twice as much. The orders that wait for you already are raised too.",
+      "Fixed: now and then a workshop had one order too few for a master of its craft.",
+    ],
+  },
+  {
     version: '0.39.1',
     date: '2026-12-24',
     title: 'Clear Waters',

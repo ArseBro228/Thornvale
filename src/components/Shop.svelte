@@ -74,7 +74,7 @@
         <ItemIcon of={t} size={34} locked={low || miss.length > 0} />
         <div class="grow">
           <span class={t.rarity}>{t.name}</span>
-          <span class="muted small"><Metal t={itemTier(t)} /> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>
+          <span class="muted small"><Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>
           <div class="small cat">{categoryText(t, game.weaponTypes)}</div>
           <div class="small muted">{stats(t)}</div>
           <div><ReqTag item={t} /></div>

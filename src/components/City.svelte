@@ -296,7 +296,7 @@
 {#snippet itemInfo(e: InventoryEntry)}
   <div class="grow">
     <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot} · <Metal t={itemTier(e.item)} />{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
+    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} />{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
     <div class="muted small">{baseStats(e)}</div>
     {#if e.temper || e.heart}<div class="small"><TemperMark {e} /></div>{/if}
     {#each bonusList(e) as b (b)}<div class="small bonus" class:grand={grandLine(b)}>{b}</div>{/each}

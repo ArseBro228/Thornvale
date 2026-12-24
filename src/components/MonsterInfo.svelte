@@ -243,7 +243,7 @@
             <tr class="drop" class:on={open === d.id} onclick={() => (open = open === d.id ? null : d.id)}>
               <td><button class="link dn" aria-expanded={open === d.id} onclick={(e) => { e.stopPropagation(); open = open === d.id ? null : d.id; }}>{it?.name ?? d.id}</button>
                 {#if d.own}<span class="tag own" title="Only this monster drops it">its own</span>{:else if d.here}<span class="tag here" title="Only monsters of this place drop it">this place</span>{:else if d.land}<span class="tag land" title="Only places in {landName} drop it">{landName}</span>{:else if d.places}<span class="tag wide" title="Monsters in {d.places} places drop it">{d.places} places</span>{/if}
-                <span class="muted small">{#if it}{SLOT_LABEL[it.slot] ?? it.slot} · <Metal t={itemTier(it)} />{/if}</span> <span class="muted small caret">{open === d.id ? '▴' : '▾'}</span></td>
+                <span class="muted small">{#if it}{SLOT_LABEL[it.slot] ?? it.slot} · <Metal t={itemTier(it)} of={it} />{/if}</span> <span class="muted small caret">{open === d.id ? '▴' : '▾'}</span></td>
               <td class={it?.rarity ?? ''}>{rarityName(it?.rarity)}</td>
               <td class="n"><span class="pct" style="width:{Math.max(3, Math.min(60, d.pct * 2))}px"></span>{pct(d.pct)}</td>
             </tr>

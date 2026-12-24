@@ -18,7 +18,7 @@
 <article class="order" class:special={o.slot === 3} class:ready class:done={o.done}>
   <ItemIcon e={o.kind === 'item' && game.itemBrief[o.what] ? { item: game.itemBrief[o.what], temper: o.temper, rarity: o.rarity } : undefined} kind={icon} tint={res ? RESOURCE_TINT[res.kind] : undefined} rarity={o.rarity ?? game.itemBrief[o.what]?.rarity ?? 'common'} size={38} />
   <div class="what">
-    <div class="name"><strong>{o.qty} × {orderName(o)}</strong> <span class="small"><Metal t={o.tier} /></span></div>
+    <div class="name"><strong>{o.qty} × {orderName(o)}</strong> <span class="small"><Metal t={o.tier} of={o.kind === 'item' ? game.itemBrief[o.what] : undefined} /></span></div>
     {#if temper || o.rarity || o.quality}
       <div class="wish small">
         {#if temper}<span class="chip" style:--c={matColor(temper.family, temper.tier)} title={game.resources[temper.id]?.name}><i aria-hidden="true"></i>{natureName(temper.word)} · {matName(temper.family, temper.tier)}</span>{/if}

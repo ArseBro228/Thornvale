@@ -92,7 +92,7 @@
             <div class="line">
               <ItemIcon e={e} size={26} />
               <button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openItem === e.id} onclick={() => (openItem = openItem === e.id ? null : e.id)}>{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name}{e.upgrade ? ` +${e.upgrade}` : ''} <span class="muted">{openItem === e.id ? '▴' : '▾'}</span></button>
-              <span class="small muted"><span class="slot">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span> <Metal t={itemTier(e.item)} coin /></span>
+              <span class="small muted"><span class="slot">{SLOT_LABEL[e.item.slot] ?? e.item.slot}</span> <Metal t={itemTier(e.item)} of={e.item} coin /></span>
               <button class="small" disabled={game.busy || (side === 'chest' ? bagRoom : chestRoom) < 1} onclick={() => void move([e.id])}>{side === 'chest' ? 'Take' : 'Put in'}</button>
             </div>
             {#if openItem === e.id}<div class="lined"><ItemDetails entry={e} head={false} /></div>{/if}
