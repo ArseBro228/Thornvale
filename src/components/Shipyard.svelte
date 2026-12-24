@@ -95,7 +95,7 @@
   }
   async function scrap(s: Ship) {
     const early = s.state === 'building';
-    if (await confirm(s.guild ? (early ? __t('Give up {0}? The materials and half of the gold go back to the guild.', [s.name]) : __t('Break up {0} for good? Half of her materials go into the store of the guild, the gold does not come back.', [s.name])) : early ? __t('Give up {0}? You get back every material you brought and half of the gold.', [s.name]) : __t('Break up {0} for good? Half of its materials come back, the gold does not.', [s.name]))) void breakShip(s.id);
+    if (await confirm(s.guild ? (early ? __t('Give up {0}? The materials and half of the gold go back to the guild.', [s.name]) : __t('Break up {0} for good? Half of her materials go into the store of the guild, the gold does not come back.', [s.name])) : early ? __t('Give up {0}? You get back every material you brought and half of the gold.', [s.name]) : __t('Break up {0} for good? Half of its materials come back, the gold does not.', [s.name]), { yes: 'Break up', danger: true })) void breakShip(s.id);
   }
   const OPEN: { id: Ship['open_to']; label: string }[] = $derived([{ id: 'none', label: __t('nobody') }, { id: 'friends', label: __t('friends, party and guild') }, { id: 'all', label: __t('everybody') }]);
 </script>

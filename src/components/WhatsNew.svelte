@@ -1,16 +1,34 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
   import { __t } from '../lib/i18n/index.svelte';
-  import { PATCH_NOTES } from '../lib/patchnotes';
+  import { OLDER, PATCH_NOTES } from 'virtual:patchnotes';   // written in lib/patchnotes.ts
+  import type { PatchNote } from '../lib/patchnotes';
 
   let { onclose, all = false }: { onclose: () => void; all?: boolean } = $props();
   const seen = store.get('tv-seen-version');
   let showAll = $state(false);
-  const unseen = $derived(all || !seen ? PATCH_NOTES : PATCH_NOTES.filter((n) => newer(n.version, seen)));
+  const isNew = (version: string) => all || !seen || newer(version, seen);
+  /** v0.40.1: the older notes are a file of their own, fetched by the button. */
+  let older = $state.raw<PatchNote[]>([]);
+  let failed = $state(false), busy = $state(false);
+  const have = $derived([...PATCH_NOTES, ...older].filter((n) => isNew(n.version)));
+  const away = OLDER.filter(isNew).length;
+  const total = $derived(have.length + (older.length ? 0 : away));
   /** A long list starts with the newest few; the rest open on request. */
   const FEW = 3;
-  const notes = $derived(showAll || unseen.length <= FEW + 1 ? unseen : unseen.slice(0, FEW));
-  const hiddenCount = $derived(unseen.length - notes.length);
+  const notes = $derived(showAll || total <= FEW + 1 ? have : have.slice(0, FEW));
+  const hiddenCount = $derived(total - notes.length);
+
+  async function showOlder() {
+    failed = false;
+    busy = true;
+    try {
+      if (away && !older.length) older = (await import('virtual:patchnotes-older')).OLDER_NOTES;
+      showAll = true;
+    } catch { failed = true; }
+    busy = false;
+  }
 
   function newer(a: string, b: string) {
     const pa = a.split('.').map(Number);
@@ -26,7 +44,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={close}>
-  <div class="panel modal" role="dialog" aria-label="What's new" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
+  <div class="panel modal" role="dialog" aria-label="What's new" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
     <div class="head spread">
       <h1>{__t("What's new")}</h1>
       <span class="row">
@@ -45,7 +63,8 @@
         </section>
       {/each}
       {#if hiddenCount > 0}
-        <button class="link small" onclick={() => (showAll = true)}>{__t('Show {0} older updates', [hiddenCount])}</button>
+        {#if failed}<p class="small" role="alert">{__t('This part of the game could not be loaded.')}</p>{/if}
+        <button class="link small" disabled={busy} onclick={() => void showOlder()}>{__t('Show {0} older updates', [hiddenCount])}</button>
       {/if}
       <button class="primary" onclick={close}>{__t('Onward')}</button>
     </div>
@@ -53,7 +72,7 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 20; padding: 1rem; }
+  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 24; padding: 1rem; }
   .modal { max-width: 520px; width: 100%; max-height: 85vh; overflow: auto; padding-top: 0; }
   .head { position: sticky; top: 0; background: var(--panel); padding: 0.75rem 0 0.5rem; border-bottom: 1px solid var(--line); z-index: 1; gap: 0.5rem; }
   .head h1 { margin: 0; font-size: 1.4rem; }

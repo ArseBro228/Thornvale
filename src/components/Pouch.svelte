@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
   // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
+  import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
@@ -69,7 +70,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel modal stack" role="dialog" aria-label="Consumables" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
+  <div class="panel modal stack" role="dialog" aria-label="Consumables" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread">
       <h2>🧪 Consumables<Info>Outside a fight, Use takes medicine, healing potions and mana potions straight from here, one every 20 seconds. In a fight, the Items panel (key I) uses anything here; B and M use the belt's two quick slots, and auto-combat uses them too. Red counts are over what your belt carries: you keep them, but can't get more of that kind until you are under.</Info></h2>
       <button class="x" onclick={onclose} aria-label="Close">✕</button>

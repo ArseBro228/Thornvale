@@ -1,3 +1,14 @@
+# v0.39.9: what the browser may do with every page of the site. The build puts the policy in place of its mark (scripts/headers.mjs).
+# The policy only reports for now: what it would have stopped comes to the admin panel (Errors, kind "policy"). Once a release
+# has been out for a while without such reports, take "-Report-Only" away (docs/RELEASES.md, "Security headers").
+/*
+  Content-Security-Policy-Report-Only: __CSP__
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=31536000
 # v0.25.9: how long browsers may keep each file (Cloudflare Pages reads this file).
 # Fingerprinted code and styles never change under the same name.
 /assets/*
@@ -6,6 +17,8 @@
 /sw.js
   Cache-Control: no-cache
 /version.json
+  Cache-Control: no-cache
+/parts.json
   Cache-Control: no-cache
 /
   Cache-Control: no-cache

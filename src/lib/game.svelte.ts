@@ -5,7 +5,7 @@ import { saveStep } from './authlink';
 import { emailLink, forgetLogin, kept, otherLink, reachable, supabase } from './supabase';
 import { confirm } from './ask.svelte';
 import { report, reportAs } from './report';
-import { contentRevs, keptRows } from './contentcache';
+import { contentRevs, keptRows, type English } from './contentcache';
 import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
 import { errorCode, lineTrouble, noFunction } from './textcodes';
@@ -189,6 +189,8 @@ export const game = $state({
   passwordRecovery: false,
   /** v0.30.8: an email that still has to be confirmed (after signing up or a refused login). */
   unconfirmedEmail: null as string | null,
+  /** v0.40.3: why the login page's form was not accepted; it stands in the form until it is sent again or another one is opened. */
+  authError: null as string | null,
   /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
   party: null as PartyState | null,
   /** Set to switch the main tab (e.g. 'city' from the Adventure tab); App clears it. */
@@ -298,7 +300,7 @@ export async function initAuth() {
       history.replaceState(null, '', location.pathname);
       const yes = await confirm(kept()?.guest
         ? 'This link belongs to another account. On this device you play a guest hero that is not saved: after switching you cannot get back to it. Switch anyway?'
-        : 'This link belongs to another account than the one you play on this device. Switch to it?');
+        : 'This link belongs to another account than the one you play on this device. Switch to it?', { yes: 'Switch', danger: !!kept()?.guest });
       if (!yes) link = null;
       else {
         const { error } = await supabase.auth.setSession(otherLink);
@@ -311,6 +313,10 @@ export async function initAuth() {
     if (link === 'recovery' && game.session) game.passwordRecovery = true;
     if (emailLink.errorCode) {
       toast('That email link has expired or was already used. Ask for a new one.', 'error');
+      history.replaceState(null, '', location.pathname);
+    } else if (emailLink.half) {
+      // v0.40.2: a new address is confirmed from both mailboxes; this was the first of the two letters.
+      toast('One letter is done. Now open the link in the other one, in your other mailbox.');
       history.replaceState(null, '', location.pathname);
     } else if ((link === 'signup' || link === 'email_change') && game.session) {
       toast('Email confirmed. Welcome to Thornvale!');
@@ -331,11 +337,17 @@ export async function initAuth() {
     game.session = session;
     if (session && !was) void enter();
   });
-  await enter();
-  // Not reached at the start: try again by itself when the connection or the player is back.
-  const again = () => { if (game.loadFailed && !game.me && !document.hidden) void retryLogin(); };
+  // Not reached at the start: try again by itself when the connection or the player is back. v0.40.3: listening before the
+  // first try, which can take a while without a connection.
+  let back = false;
+  const again = () => {
+    if (entering) back = true;
+    else if (game.loadFailed && !game.me && !document.hidden) void retryLogin();
+  };
   addEventListener('online', again);
   document.addEventListener('visibilitychange', again);
+  await enter();
+  if (back) again();
   // A stored login that was not renewed: cheap to ask for. The whole world once more: only now and then, a server that
   // could not answer has enough to do.
   let n = 0;
@@ -379,10 +391,9 @@ async function afterLogin() {
   startRealtime();
   startPartyPoll();
   startPulse(() => myChannel?.state === 'joined');
-  // v0.31.6: heroes who live on the server count as online; the question rides with a heartbeat.
   offOnline?.();
-  offOnline = onBeat(() => void loadServerSide());
-  void loadServerSide();
+  offOnline = onBeat(() => void loadOnline());
+  void loadOnline();
 }
 let offOnline: (() => void) | null = null;
 
@@ -452,23 +463,26 @@ export function passwordProblem(pw: string): string | null {
   return null;
 }
 
-function authErrText(e: unknown): string {
+export function authErrText(e: unknown): string {
+  // The login service says this with status 500, which errText takes for a busy server.
+  if (/error sending|not authorized/i.test(String((e as { message?: unknown } | null)?.message ?? ''))) return 'The letter could not be sent, so nothing was changed. Try again later, or ask us on Discord.';
   const msg = errText(e);
   if (/invalid login credentials/i.test(msg)) return 'Wrong name or password.';
   if (/already (been )?registered|already exists/i.test(msg)) return 'That email already has an account. Log in instead.';
   if (/email not confirmed/i.test(msg)) return 'Confirm your email first: open the link we sent you.';
-  if (/rate limit|too many/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
+  if (/rate limit|too many|for security purposes/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
   return msg;
 }
 
 /** v0.39.8: asks before another login takes the place of a guest hero that is still on this device. */
-const mayReplace = async () => !kept()?.guest || await confirm('A guest hero that is not saved is still on this device. If you log in to another account you cannot get back to it. Go on?');
+const mayReplace = async () => !kept()?.guest || await confirm('A guest hero that is not saved is still on this device. If you log in to another account you cannot get back to it. Go on?', { yes: 'Log in', danger: true });
 
 /** Logs in with a hero name or an email, plus a password. Returns true on success. */
 export async function logIn(login: string, password: string): Promise<boolean> {
   login = login.trim();
   let email = login;
   if (!(await mayReplace())) return false;
+  game.authError = null;
   game.busy = true;
   try {
     if (!login.includes('@')) {
@@ -476,7 +490,7 @@ export async function logIn(login: string, password: string): Promise<boolean> {
       if (error) throw error;
       const r = data as { email?: string; error?: string };
       if (!r.email) {
-        toast(r.error ?? 'Wrong name or password.', 'error');
+        game.authError = r.error ?? __t('Wrong name or password.');
         return false;
       }
       email = r.email;
@@ -489,7 +503,7 @@ export async function logIn(login: string, password: string): Promise<boolean> {
     game.unconfirmedEmail = null;
     return true;
   } catch (e) {
-    toast(authErrText(e), 'error');
+    game.authError = authErrText(e);
     return false;
   } finally {
     game.busy = false;
@@ -500,10 +514,11 @@ export async function logIn(login: string, password: string): Promise<boolean> {
 export async function signUp(email: string, password: string): Promise<boolean> {
   const bad = passwordProblem(password);
   if (bad) {
-    toast(bad, 'error');
+    game.authError = bad;
     return false;
   }
   if (!(await mayReplace())) return false;
+  game.authError = null;
   game.busy = true;
   try {
     const { data, error } = await supabase.auth.signUp({
@@ -518,7 +533,7 @@ export async function signUp(email: string, password: string): Promise<boolean> 
     }
     return true;
   } catch (e) {
-    toast(authErrText(e), 'error');
+    game.authError = authErrText(e);
     return false;
   } finally {
     game.busy = false;
@@ -536,10 +551,11 @@ export async function resendConfirmation(email: string) {
 
 /** Emails a link to set a new password. */
 export async function sendPasswordReset(email: string) {
+  game.authError = null;
   game.busy = true;
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
   game.busy = false;
-  if (error) toast(authErrText(error), 'error');
+  if (error) game.authError = authErrText(error);
   else toast('If that email has an account, a link to set a new password is on its way. Check your spam folder too.');
 }
 
@@ -596,8 +612,8 @@ export async function checkLetter() {
 /** "Log out", which asks first when there is no way back in. */
 export async function leave() {
   const k = kept();
-  if (k?.guest && !(await confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.'))) return;
-  if (k?.step === 'password' && !(await confirm('This hero has no password yet. Without one you can only get back in with a letter to your email (Forgot your password?). Log out anyway?'))) return;
+  if (k?.guest && !(await confirm('Log out of a guest hero? You will not be able to get back in. Save it with an email and password first.', { yes: 'Log out', danger: true }))) return;
+  if (k?.step === 'password' && !(await confirm('This hero has no password yet. Without one you can only get back in with a letter to your email (Forgot your password?). Log out anyway?', { yes: 'Log out', danger: true }))) return;
   await signOut();
 }
 
@@ -622,14 +638,14 @@ export async function reloadPlaces() {
 }
 
 /** v0.22.4: every row of a table (or the chosen columns), page by page. Null if any page failed: never a part. */
-export async function fetchRows<T>(table: string, order = ['sort', 'id'], columns = '*', eq?: [string, string]): Promise<T[] | null> {
+export async function fetchRows<T>(table: string, order = ['sort', 'id'], columns = '*', eq?: [string, string], en: English = (q) => q): Promise<T[] | null> {
   const out: T[] = [];
   for (let from = 0; ; from += 1000) {
     let q = supabase.from(table).select(columns);
     if (table === 'item_templates') q = q.not('id', 'like', '%~%'); // v0.37.8: a reforged piece ('sun_diadem~28') always comes with its own data
     if (eq) q = q.eq(eq[0], eq[1]);
     for (const o of order) q = q.order(o);
-    const { data, error } = await q.range(from, from + 999);
+    const { data, error } = await en(q.range(from, from + 999));
     if (error || !data) return null;
     out.push(...(data as T[]));
     if (data.length < 1000) return out;
@@ -649,7 +665,7 @@ async function loadContent(): Promise<boolean> {
   async function get<T>(table: string, set: (rows: T[]) => void, order?: string[], load?: () => Promise<T[] | null>) {
     for (let i = 0; i < 3; i++) {
       if (i) await new Promise((r) => setTimeout(r, 1200 * i));
-      const rows = await (load ? load() : keptRows<T>(table, table, () => fetchRows<T>(table, order)));
+      const rows = await (load ? load() : keptRows<T>(table, table, (en) => fetchRows<T>(table, order, '*', undefined, en)));
       if (rows) return set(rows);
     }
     if (NEEDED.has(table)) ok = false;
@@ -662,8 +678,8 @@ async function loadContent(): Promise<boolean> {
     get<Perk>('perks', (r) => { game.perks = r; }),
     // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
     get<ItemTemplate>('item_briefs_2', (r) => { game.lootNames = Object.fromEntries(r.map((i) => [i.id, i.name])); game.itemBrief = byId(r); }, undefined,   // another name whenever the columns change
-      () => keptRows<ItemTemplate>('item_briefs_2', 'item_templates', () =>
-        fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, atk_type, tool_kind, camp_kind, tool_tier, spikes, min_level, rarity, made_value'))),
+      () => keptRows<ItemTemplate>('item_briefs_2', 'item_templates', (en) =>
+        fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, atk_type, tool_kind, camp_kind, tool_tier, spikes, min_level, rarity, made_value', undefined, en))),
     get<ZonePath>('zone_paths', (r) => { game.paths = r; }, ['a', 'b']),
     get<Skill>('skills', (r) => { game.skills = r; }),
     // World map (v0.4.1).
@@ -678,7 +694,7 @@ async function loadContent(): Promise<boolean> {
     get<Resource>('resources', (r) => { game.resources = byId(r); }, ['sort']),
     get<Recipe>('recipes', (r) => { game.recipes = r; }),
     get<ItemTemplate>('arrow_types', (r) => { game.arrowTypes = byId(r); }, undefined,
-      () => keptRows<ItemTemplate>('arrow_types', 'item_templates', () => fetchRows<ItemTemplate>('item_templates', ['min_level'], '*', ['slot', 'arrows']))),
+      () => keptRows<ItemTemplate>('arrow_types', 'item_templates', (en) => fetchRows<ItemTemplate>('item_templates', ['min_level'], '*', ['slot', 'arrows'], en))),
     get<Proficiency>('proficiencies', (r) => { game.proficiencies = r; }, ['sort']),
     // v0.13.8: subclasses.
     get<ClassRole>('class_roles', (r) => { game.roles = r; }, ['sort']),
@@ -973,49 +989,25 @@ function startRealtime() {
       })
     : null;
 
-  const presence = supabase.channel('presence', {
-    config: { presence: { key: game.session?.user.id } },
-  });
-  presence
-    .on('presence', { event: 'sync' }, () => {
-      const st = presence.presenceState<{ name: string }>();
-      connected = Object.values(st)
-        .map((metas) => metas[0]?.name)
-        .filter(Boolean);
-      mergeOnline();
-    })
-    .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') await trackPresence(presence);
-    });
-  channels = [live, presence, ...(mine ? [mine] : [])];
+  channels = [live, ...(mine ? [mine] : [])];
   myChannel = mine;
 }
 
-// v0.31.6: "online" = the players connected right now (Realtime presence) + the heroes the server itself keeps
-// alive (online_now(), asked with a heartbeat every two minutes or so).
-let connected: string[] = [];
-let serverSide: string[] = [];
-let serverSideAt = 0;
-function mergeOnline() {
-  game.online = [...new Set([...connected, ...serverSide])].sort();
-}
-async function loadServerSide() {
-  if (!game.me || Date.now() - serverSideAt < 100_000) return;
-  serverSideAt = Date.now();
+// Who is online: asked with a heartbeat, once a minute at most. v0.39.9: the server knows it by itself (online_now); the open
+// list that every browser wrote itself into is gone. Tabs from before still keep one among themselves.
+let onlineAt = 0;
+async function loadOnline() {
+  if (!game.me || Date.now() - onlineAt < 55_000) return;
+  onlineAt = Date.now();
   const { data, error } = await supabase.rpc('online_now');
-  if (error) return;
-  serverSide = Array.isArray(data) ? (data as string[]) : [];
-  mergeOnline();
-}
-
-async function trackPresence(presence: RealtimeChannel) {
-  if (game.me) await presence.track({ name: game.me.character.name });
+  if (!error && Array.isArray(data)) game.online = data as string[];
 }
 
 function stopRealtime() {
   for (const c of channels) unlisten(c);
   channels = [];
   myChannel = null;
+  onlineAt = 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -1057,12 +1049,17 @@ export async function act<T>(fn: string, args?: Record<string, unknown>, reload 
 
 /** Every hero starts classless (v0.3.5); trainers in the class hall hand out classes. */
 export async function createHero(name: string) {
-  const id = await act<string>('create_character', { p_name: name, p_class: null });
-  if (id) {
+  game.authError = null;
+  game.busy = true;
+  try {
+    const { error } = await supabase.rpc('create_character', { p_name: name, p_class: null });
+    if (error) { game.authError = errText(error); return; }   // v0.40.3: a taken name is said under the field, not over the title
+    await refresh();
     // v0.39.8: everything the live connection brings, also the hero's own channel. Only the online list was joined here,
     // so a new hero heard of invites, trades and letters late until the next visit.
-    startRealtime();
-    toast(`Welcome to Thornvale, ${name}.`);
+    startRealtime();   // v0.40.3: and no "Welcome" on top of the window that now asks for the race
+  } finally {
+    game.busy = false;
   }
 }
 

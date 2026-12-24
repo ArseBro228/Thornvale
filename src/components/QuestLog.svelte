@@ -4,12 +4,11 @@
   import { said } from '../lib/said';
   import ScreenHead from './ScreenHead.svelte';
   import Info from './Info.svelte';
-  import { confirm } from '../lib/ask.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import {
     TRAINERS,
-    abandonQuest,
+    askAbandon,
     city,
     loadCity,
     myQuests,
@@ -31,8 +30,12 @@
   import { dialogue } from '../lib/city.svelte';
   import { court, loadCourt } from '../lib/court.svelte';
   import OrderCard from './OrderCard.svelte';
+  import Fold from './Fold.svelte';
+  import { lazy } from '../lib/lazy';
   import { SHOP_KINDS } from '../lib/homes.svelte';
   import { loadTownOrders, townOrders } from '../lib/townorders.svelte';
+
+  const RoyalCourt = lazy('RoyalCourt');
 
   onMount(() => {
     void loadCity();
@@ -42,6 +45,8 @@
   });
   // v0.25.2: Royal Court tasks taken and not handed in yet.
   const royal = $derived((court.state?.tasks ?? []).filter((t) => t.status === 'active' || t.status === 'ready'));
+
+  const offered = $derived((court.state?.tasks ?? []).filter((t) => !t.status).length);
 
   // v0.37.1: what the craftsmen of the towns still wait for: the ones in the bag first, then this city, then the one that ends first.
   const orders = $derived([...(townOrders.state?.orders ?? [])].filter((o) => !o.done).sort((a, b) =>
@@ -85,12 +90,8 @@
     questRewards(q, isInitiation(q) ? `a ${CLASSES[q.npc as TrainerNpc].name}` : undefined);
   const hereToo = (q: Quest) => questHere(q, here?.id);
 
-  async function abandon(q: Quest) {
-    const msg = q.repeatable && !isInitiation(q)
-      ? `Abandon ${q.title}? Your progress is lost.`
-      : `Abandon ${q.title}? Your progress is lost, but you can take it again from ${questGiver(q.npc)}.`;
-    if (await confirm(msg)) void abandonQuest(q.id);
-  }
+  const courtAt = $derived(court.state?.court && court.state.city ? { zone: court.state.city, spot: court.state.court } : null);
+
 </script>
 
 <div class="stack">
@@ -158,7 +159,17 @@
           <span class={t.status === 'ready' ? 'good' : 'muted'}>{t.status === 'ready' ? 'Ready to hand in' : `${t.progress}/${t.need}`}</span>
         </div>
       {/each}
+      {#if courtAt && !atTarget(courtAt) && royal.some((t) => t.status === 'ready')}
+        <div class="row"><button class="primary" disabled={wayBlocked} onclick={() => goTo(courtAt)}>🚶 Take me there{secondsTo(courtAt) ? ` · ${fmtDur(secondsTo(courtAt) ?? 0)}` : ''}</button></div>
+      {/if}
     </div>
+  {/if}
+  {#if court.state?.side && court.state.tasks.length}
+    <!-- v0.40.0: today's tasks can be read anywhere, not only by whoever walks into the court. -->
+    <Fold id="quest-court" title={__t('👑 Tasks of the court')} note={offered ? __t('{0} to take', [offered]) : ''}>
+      {#if courtAt && !atTarget(courtAt)}<div class="row"><button disabled={wayBlocked} onclick={() => goTo(courtAt)}>🚶 Take me there{secondsTo(courtAt) ? ` · ${fmtDur(secondsTo(courtAt) ?? 0)}` : ''}</button></div>{/if}
+      <RoyalCourt />
+    </Fold>
   {/if}
   {#if orders.length}
     <h3 class="sect">📜 Orders of the towns<Info>Craftsmen in city workshops asked you for these. Make the pieces and hand them in at the workshop that asked. You can fill {townOrders.state?.limit} a day, and today you filled {townOrders.state?.today}. An order waits until the end of the day after it was given.</Info></h3>
@@ -194,7 +205,7 @@
       <span class="muted">Reward: {rewardText(q)}</span>
     </div>
     {#if q.status === 'ready'}
-      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : q.npc === 'board' ? ', in any city' : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
+      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : q.npc === 'board' ? ', in any city' : c.side && isInitiation(q) ? ' in any city that has one' : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
     <StoryTag id={q.id} tip={q.status === 'active'} />
     <p class="small story">{said(q.intro)}</p>
@@ -218,8 +229,9 @@
           {@const t = s.target}
           <button disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
         {/if}
-        <button class="link small" disabled={game.busy} onclick={() => abandon(q)}>Abandon</button>
       {/if}
+      <!-- v0.40.0: a finished one too, or a quest whose giver is out of reach would hold its place forever. -->
+      <button class="link small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
     </div>
   </div>
 {/snippet}

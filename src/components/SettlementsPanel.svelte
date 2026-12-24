@@ -239,7 +239,7 @@
               <button class="tiny" disabled={busy || treasury < s.upgrade_cost} onclick={() => doUpgrade(s)}>⬆ Level {(s.level ?? 1) + 1} ({s.upgrade_cost.toLocaleString()}g)</button>
             {/if}
             {#if officer && !compact}
-              <button class="tiny ghost" disabled={game.busy} onclick={async () => { if (await confirm(`Tear down ${s.name}? Its stash goes to the treasury; the building cost is lost.`)) void demolish(s.id); }}>Tear down</button>
+              <button class="tiny ghost" disabled={game.busy} onclick={async () => { if (await confirm(`Tear down ${s.name}? Its stash goes to the treasury; the building cost is lost.`, { yes: 'Tear down', danger: true })) void demolish(s.id); }}>Tear down</button>
             {/if}
           {:else}
             <button class="tiny raid" disabled={busy || !atPlace(s) || rest || s.raided_now || liveHp() < 1}
@@ -312,7 +312,7 @@
   .item { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.4rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
   .item.here { background: rgba(201, 161, 74, 0.08); }
   .tiny.picked { border-color: var(--accent); color: var(--accent); }
-  .icon { font-size: 1.4rem; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%;
+  .icon { color: #2a2016; font-size: 1.4rem; width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%;
           background: #f3e6c4; border: 2px solid var(--g); flex: none; }
   .grow { flex: 1; min-width: 12rem; }
   .acts { display: flex; gap: 0.4rem; flex-wrap: wrap; }

@@ -713,6 +713,14 @@
    "kind": "err",
    "text": "Connect {0} to a node you already own first"
   },
+  "e_contact_many": {
+   "kind": "err",
+   "text": "You have asked many heroes in a short time. Try again in a few minutes"
+  },
+  "e_contact_often": {
+   "kind": "err",
+   "text": "You have asked {0} often enough for now. Try again in a few minutes"
+  },
   "e_contract_gone": {
    "kind": "err",
    "text": "That contract is no longer on offer"
@@ -1128,6 +1136,10 @@
   "e_everyone_on_side_needs": {
    "kind": "err",
    "text": "Everyone on your side needs {0} gold for that stake"
+  },
+  "e_export_limit": {
+   "kind": "err",
+   "text": "You can take your data {0} times a day. Try again tomorrow"
   },
   "e_feast_alone": {
    "kind": "err",
@@ -1745,13 +1757,37 @@
    "kind": "err",
    "text": "Language code must look like de, pt-br or uk"
   },
+  "e_leave_admin": {
+   "kind": "err",
+   "text": "Admins cannot delete their account. Give back the admin rights first"
+  },
+  "e_leave_fight": {
+   "kind": "err",
+   "text": "You are in a fight. Finish it or flee, then come back here"
+  },
   "e_leave_guild_first": {
    "kind": "err",
    "text": "Leave your guild first"
   },
+  "e_leave_name": {
+   "kind": "err",
+   "text": "That is not the name of your hero"
+  },
   "e_leave_party_first": {
    "kind": "err",
    "text": "Leave your party first"
+  },
+  "e_leave_sea": {
+   "kind": "err",
+   "text": "Your ship is in a battle. Wait for its end, then come back here"
+  },
+  "e_leave_siege": {
+   "kind": "err",
+   "text": "You are the last of your guild, and it stands in a siege until {0} (UTC). Wait for its end"
+  },
+  "e_leave_trade": {
+   "kind": "err",
+   "text": "You have an open trade. Finish or cancel it first"
   },
   "e_lesson_costs_gold_have": {
    "kind": "err",
@@ -1935,7 +1971,7 @@
   },
   "e_need_be_in_city": {
    "kind": "err",
-   "text": "You need to be in a city for that. Travel to Hearthmoor first"
+   "text": "You need to be in a city for that. Travel to one first"
   },
   "e_need_have": {
    "kind": "err",

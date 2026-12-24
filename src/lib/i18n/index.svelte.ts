@@ -13,9 +13,9 @@ import { store } from '../store';
 import { supabase, setResponseHook } from '../supabase';
 import { forget, keepAnywhere, keptAnywhere } from '../localstore';
 import catalog from '../textcodes.json';
-import phrases from '../serverphrases.json';
 import { SHAPES, WORDS } from '../shapesdata';
 import { FORMS, HERBS, STEMS } from '../brewsdata';
+import { wayBack } from './english';
 
 export type Lang = string;
 export interface LangInfo { code: string; name: string; native: string; published: boolean; rev: number }
@@ -36,10 +36,13 @@ export const i18n = $state<{ lang: Lang; rev: number; loading: boolean }>({
   rev: 0,
   loading: false,
 });
-if (typeof document !== 'undefined') document.documentElement.lang = i18n.lang;
+if (typeof document !== 'undefined') document.documentElement.lang = localeOf(i18n.lang);
 
 let UI: Dict | null = null;
 let CONTENT: Dict | null = null;
+/** v0.40.1: the server's own sentences (serverphrases.json, see below), fetched only by those who need them: other languages, admins. */
+let PHRASES: string[][] = [];
+export const loadPhrases = () => import('../serverphrases.json').then((m) => { PHRASES = (m.default as { phrases: string[][] }).phrases; }).catch(() => {});
 
 const placeholders = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort().join();
 
@@ -102,7 +105,7 @@ export async function initLang(): Promise<void> {
   const langs = refreshLangs();
   const lang = i18n.lang;
   if (lang === 'en') return;
-  const cached = await keptAnywhere<Cached>('data', dictKey(lang));
+  const [cached] = await Promise.all([keptAnywhere<Cached>('data', dictKey(lang)), loadPhrases()]);
   if (cached) apply(cached);
   let known = false; // the server has told whether there are newer words
   void langs.then(() => { known = true; });
@@ -233,15 +236,12 @@ export function trData<T extends string | null | undefined>(s: T, ctx?: string):
 }
 
 // v0.38.2: the way back. Pictures of monsters are picked by words of their English names, and in another language no monster had one.
-let back: { of: Dict | null; map: Map<string, string> } = { of: null, map: new Map() };
+let back: { of: Dict; to: (shown: string) => string } | null = null;
 /** The English of a name from the game's data that is shown in the player's language (itself when it is not one). */
 export function englishOf(s: string): string {
   if (!CONTENT) return s;
-  if (back.of !== CONTENT) {
-    back = { of: CONTENT, map: new Map() };
-    for (const en in CONTENT) if (en.length < 60 && !back.map.has(CONTENT[en])) back.map.set(CONTENT[en], en);
-  }
-  return back.map.get(s) ?? s;
+  if (back?.of !== CONTENT) back = { of: CONTENT, to: wayBack(CONTENT) };
+  return back.to(s);
 }
 
 // v0.19.3: every string in a server answer is looked up, whatever its field is called (belt_item, monster_name,
@@ -255,6 +255,9 @@ const PLAYER_KEYS = new Set(['author', 'seller_name', 'buyer_name', 'admin_name'
 const TEXT_KEYS = new Set(['name', 'title', 'label', 'text', 'description', 'desc', 'flavor', 'blurb', 'note', 'body', 'x']);
 // Objects that are heroes (their `name` is the player's own) or guilds (their `name` is the founder's choice).
 const HERO_MARKERS = ['user_id', 'xp', 'is_admin', 'seen_at', 'guild_tag', 'treasury', 'members'];
+
+/** v0.40.2: what the server writes where the name of a deleted hero stood (gone_name, 0309): the one "name" that is translated. */
+const GONE = 'a hero who left';
 
 function walk(v: unknown, dict: Dict, depth: number): unknown {
   if (depth > 40 || !v || typeof v !== 'object') return v;
@@ -270,6 +273,7 @@ function walk(v: unknown, dict: Dict, depth: number): unknown {
   for (const k in o) {
     const x = o[k];
     if (typeof x === 'string') {
+      if (x === GONE) { o[k] = UI?.[GONE] || x; continue; }
       if (PLAYER_KEYS.has(k) || (hero && k === 'name') || (typed && k === 'body') || x.length < 2 || x.length > 2000) continue;
       // Lowercase one-word values are ids the game compares (class 'warden', rarity 'epic'), whatever the field.
       if (/^[a-z0-9_.:-]+$/.test(x) && !TEXT_KEYS.has(k)) continue;
@@ -302,7 +306,7 @@ const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Every server template with a value slot, the one with the most fixed text first ("You defeated a {0}" before
  *  "You defeated {0}"). "{0} {1}" and the like are left out: they would match anything. */
 function serverTemplates(): string[] {
-  const list = (phrases as { phrases: string[][] }).phrases.map((p) => p[0]);
+  const list = PHRASES.map((p) => p[0]);
   const codes = (catalog as { codes: Record<string, { text: string }> }).codes;
   for (const c of Object.values(codes)) list.push(c.text);
   // v0.36.0: these fit almost any line of a fight; ringtext.ts and textcodes.ts take such lines apart themselves.
@@ -323,7 +327,7 @@ let CHAT_TEMPLATES: [RegExp, string][] | null = null;
  *  Localization tab lists the template instead of each message. */
 export function announcementTemplate(s: string): string | null {
   if (!CHAT_TEMPLATES) {
-    const chat = new Set((phrases as { phrases: string[][] }).phrases.filter((p) => p[2] === 'chat').map((p) => p[0]));
+    const chat = new Set(PHRASES.filter((p) => p[2] === 'chat').map((p) => p[0]));
     CHAT_TEMPLATES = serverTemplates().filter((t) => chat.has(t)).map((t) => [templateRe(t), t]);
   }
   for (const [re, t] of CHAT_TEMPLATES) if (re.test(s)) return t;

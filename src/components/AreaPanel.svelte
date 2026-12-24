@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
-  import TradePost from './TradePost.svelte';
+  const TradePost = lazy('TradePost');
   import { TRADE_SIZE } from '../lib/trade';
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
@@ -10,6 +11,7 @@
   import ProfProgress from './ProfProgress.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import Info from './Info.svelte';
+  import Journal from './Journal.svelte';
   import Tabs from './Tabs.svelte';
   import { artSlug, artUrl } from '../lib/art';
   import { isGiant } from '../lib/giants';
@@ -26,27 +28,28 @@
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
   import { joinFight, social, watchNearby } from '../lib/social.svelte';
-  import AutoSetup from './AutoSetup.svelte';
-  import GroupAutoSetup from './GroupAutoSetup.svelte';
+  const AutoSetup = lazy('AutoSetup');
+  const GroupAutoSetup = lazy('GroupAutoSetup');
   import Leaves from './Leaves.svelte';
-  import MonsterInfo from './MonsterInfo.svelte';
+  const MonsterInfo = lazy('MonsterInfo');
   import HeroesHere from './HeroesHere.svelte';
   import NextStep from './NextStep.svelte';
   import Ground from './Ground.svelte';
   import { ground, loadGround } from '../lib/ground.svelte';
   import { onPulse } from '../lib/pulse';
   import Party from './Party.svelte';
-  import City from './City.svelte';
+  import { screen } from '../lib/screen.svelte';
+  const City = lazy('City');
   import PeopleHere from './PeopleHere.svelte';
   import { SEA_KIND, ships, waterOf } from '../lib/ships.svelte';
-  import SeaPanel from './SeaPanel.svelte';
+  const SeaPanel = lazy('SeaPanel');
   import LampCard from './LampCard.svelte';
   import SeaShore from './SeaShore.svelte';
   import Safe from './Safe.svelte';
   import { peopleIn } from '../lib/townsfolk.svelte';
   import BattleLog from './BattleLog.svelte';
-  import SettlementInside from './SettlementInside.svelte';
-  import SettlementsPanel from './SettlementsPanel.svelte';
+  const SettlementInside = lazy('SettlementInside');
+  const SettlementsPanel = lazy('SettlementsPanel');
   import { guild } from '../lib/guild.svelte';
   import { loadSettlements, settle } from '../lib/settlement.svelte';
   import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';
@@ -91,7 +94,24 @@
   // v0.34.2: another place or building starts at its top, not where the last one was scrolled to.
   let body = $state<HTMLDivElement | null>(null);
   const spotKey = $derived(`${z.id}|${here ? c.city_spot : ''}`);
-  $effect(() => { void spotKey; body?.scrollTo({ top: 0 }); });
+  // v0.40.3: inside a building on a phone what you came for is on the screen: the painting moves up as far as the building needs, and no further.
+  $effect(() => {
+    void spotKey;
+    const el = body;
+    if (!el) return;
+    el.scrollTo({ top: 0 });
+    if (!screen.phone || !here || !c.city_spot || c.action) return;
+    let top = 0;
+    const show = () => {
+      const strip = el.querySelector('.strip');
+      if (!strip || Math.abs(el.scrollTop - top) > 2) return;   // the player scrolls by hand
+      const box = el.getBoundingClientRect(), s = strip.getBoundingClientRect(), at = s.top - box.top + el.scrollTop;
+      el.scrollTo({ top: Math.max(0, Math.min(at - 8, at + s.height - box.height * 0.45)) });
+      top = el.scrollTop;
+    };
+    const waits = [60, 400, 1000].map((ms) => setTimeout(show, ms));   // the picture, the sheet that grows and the shop itself come one after the other
+    return () => waits.forEach(clearTimeout);
+  });
   const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === (city.town?.spot ?? c.city_spot)) : undefined);
   const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
   const land = $derived(game.regions.find((r) => r.id === area.land));
@@ -385,7 +405,7 @@
     <Safe what="The place panel">
     {#if tab === 'main'}
       {#if here && land?.continent === 'sunless' && !z.city && !z.dungeon}<LampCard />{/if}
-      {#if here && !me.battle}<Party />{/if}
+      {#if here && !me.battle}<Party brief={screen.phone} onmore={() => (tab = 'here')} />{/if}
       {#if here && land && !z.city}<SeaShore />{/if}
       {#if area.type === 'sea'}<SeaPanel />
       {:else if area.type === 'settlement' && area.settlement != null}
@@ -494,7 +514,7 @@
     {:else if tab === 'ground'}
       <Ground />
     {:else}
-      <ul class="log">{#each me.log.slice(0, 30) as l (l.id)}<li class={l.kind}>{l.body}</li>{/each}</ul>
+      <Journal />
       <h3>Battle history</h3>
       {#each history as b (b.id)}
         <div class="hist">
@@ -567,11 +587,6 @@
   .site.cleared, .site.enterprise { border-color: #6b5a2a; }
   .site input { flex: 1; min-width: 8rem; }
   .roam { margin: 0.3rem 0 0; font-size: 0.95rem; }
-  .log { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; }
-  .log li { padding: 0.2rem 0; border-bottom: 1px solid #2e2922; }
-  .log li.loss { color: var(--bad); }
-  .log li.loot { color: var(--rare); }
-  .log li.level, .log li.boss { color: var(--accent); }
   .hist { padding: 0.2rem 0; }
   .blist { margin: 0.2rem 0 0 1.1rem; padding: 0; font-size: 0.9rem; }
   .phone .ph { padding: 0.1rem 0.8rem 0; }

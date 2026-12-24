@@ -1,7 +1,7 @@
 {
   "name": "thornvale",
   "private": true,
-  "version": "0.39.8",
+  "version": "0.40.3",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -15,6 +15,7 @@
     "i18n:catalog": "node scripts/i18n-extract.mjs",
     "db:local": "node scripts/db-local.mjs",
     "sql:current": "node scripts/sql-current.mjs",
+    "size": "node scripts/size.mjs",
     "test:db": "node scripts/test-db.mjs",
     "test:e2e": "node tests/e2e/run.mjs",
     "test": "node --test --test-reporter=spec \"tests/unit/*.test.ts\"",

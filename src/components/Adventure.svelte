@@ -1,16 +1,19 @@
 <script lang="ts">
+  import { tick } from 'svelte';
+  import { adrift, holdFocus } from '../lib/modal';
+  import { visit } from '../lib/store';
+  import { lazy } from '../lib/lazy';
   import { screen } from '../lib/screen.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { cancelTravel, continueRoute, stopRoute, game, loadBattles, serverNow, stopAuto } from '../lib/game.svelte';
   import { PARTY_MAX, type Battle } from '../lib/types';
   import { callForHelp } from '../lib/social.svelte';
-  import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen } from '../lib/auto.svelte';
-  import AutoSummary from './AutoSummary.svelte';
+  import { autoCurrent, autoS, loadAutoSessions, showLatestUnseen, welcomeBack } from '../lib/auto.svelte';
   import AutoDrops from './AutoDrops.svelte';
-  import Fight from './Fight.svelte';
+  const Fight = lazy('Fight');
   import BattleLog from './BattleLog.svelte';
   import WorldMap from './WorldMap.svelte';
-  import SiegePanel from './SiegePanel.svelte';
+  const SiegePanel = lazy('SiegePanel');
   import { activeSiege } from '../lib/siege.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
@@ -75,7 +78,7 @@
   const autoNow = $derived(c.auto_monster);
   $effect(() => {
     const now = autoNow;
-    if (wasAuto === undefined || (wasAuto && now !== wasAuto)) void loadAutoSessions().then(() => showLatestUnseen());
+    if (wasAuto === undefined || (wasAuto && now !== wasAuto)) void (wasAuto === undefined ? welcomeBack() : loadAutoSessions().then(() => showLatestUnseen()));
     wasAuto = now;
   });
   const autoTally = $derived.by(() => {
@@ -92,8 +95,15 @@
     void game.fightShow; // v0.18.2: the status line brings the fight back
     fightHidden = false;
   });
+  /** Escape and Back: the fight waits behind its button on the map, the result is put away. */
+  let pill = $state<HTMLButtonElement>();
+  const away = () => {
+    if (!me.battle) { game.lastBattle = null; return; }
+    fightHidden = true;
+    void tick().then(() => { if (adrift()) pill?.focus({ preventScroll: true }); });   // the button that opened the fight is off while it lasts
+  };
   // v0.12.8: Call for help (once per fight; others in the area can join from "Here now").
-  let helpAsked = $state<number | null>(null);
+  let helpAsked = $state<number | null>(Number(visit.get('tv-help')) || null);   // v0.40.3: also after a reload
   const canCall = $derived(
     !!me.battle && me.battle.status === 'active' && me.battle.mode === 'manual' && helpAsked !== me.battle.id &&
       (game.party?.fight?.heroes.length ?? 1) < PARTY_MAX &&
@@ -101,7 +111,7 @@
   );
   async function askHelp() {
     const id = me.battle?.id ?? null;
-    if (await callForHelp()) helpAsked = id;
+    if (await callForHelp()) { helpAsked = id; visit.set('tv-help', String(id)); }
   }
 </script>
 
@@ -166,15 +176,14 @@
 
 {#if (me.battle || (game.lastBattle && game.lastBattle.mode === 'manual')) && !fightHidden}
   <div class="fight-backdrop" role="presentation">
-    <div class="fight-window" role="dialog" aria-label="Fight" tabindex="-1">
+    <div class="fight-window" role="dialog" aria-label="Fight" tabindex="-1" {@attach holdFocus}>
       {#if me.battle}<div class="fight-bar">{#if canCall}<button class="small" disabled={game.busy} onclick={askHelp} title="Heroes standing in this area can join you. The monster grows with each hero; everyone gets full XP and 75% gold, a little less with more than four heroes.">📣 Call for help</button>{:else if helpAsked === me.battle.id}<span class="small muted">📣 Help called: heroes here can join</span>{/if}<button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">▁ Hide to map</button></div>{/if}
-      {#if me.battle}<Fight battle={me.battle} />{:else if game.lastBattle}<Fight battle={game.lastBattle} />{/if}
+      {#if me.battle}<Fight battle={me.battle} onaway={away} />{:else if game.lastBattle}<Fight battle={game.lastBattle} onaway={away} />{/if}
     </div>
   </div>
 {/if}
-{#if autoS.showing}<AutoSummary />{/if}
 {#if me.battle && fightHidden}
-  <button class="fight-pill" onclick={() => (fightHidden = false)}>⚔ Back to the fight: {me.battle.monster_name}</button>
+  <button class="fight-pill" bind:this={pill} onclick={() => (fightHidden = false)}>⚔ Back to the fight: {me.battle.monster_name}</button>
 {/if}
 
 <style>
@@ -196,10 +205,11 @@
   /* v0.22.17: on phones the fight is the whole screen: its bar on top, the foe, the log in the middle (it takes the room
      that is left and scrolls by itself) and your bars and buttons at the bottom, always in reach. */
   @media (max-width: 860px) {
+    .fight-pill { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }   /* above the tab bar, as the one of the sea battle */
     .fight-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
     .fight-window { width: 100%; height: 100dvh; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
-    .fight-bar { margin: 0; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 2.9rem; }
-    .fight-bar button { min-height: 2.2rem; }
+    .fight-bar { margin: 0; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: calc(2.9rem / var(--fs-scale)); }
+    .fight-bar button { min-height: calc(2.2rem / var(--fs-scale)); padding-block: 0.3rem; font-size: calc(1rem / var(--fs-scale)); }
     .fight-window :global(.fight) { flex: 1; min-height: 0; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; padding: 0.7rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom)); }
   }
 </style>

@@ -1,5 +1,7 @@
 <!-- i18n:rich -->
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
+  import { DISCORD } from '../lib/contact';
   // "How to play" guide. Numbers here mirror the server rules in supabase/migrations (char_stats_calc,
   // battle_act, attack_boss...): keep them in sync when balance changes. Class, subclass and
   // specialization lists are read from the game's own data (classes, class_roles, subclasses).
@@ -88,10 +90,9 @@
   function setOpen(sec: Element, on: boolean) {
     sec.classList.toggle('open', on);
     const h = sec.querySelector('h2');
-    if (h) { h.setAttribute('aria-expanded', String(on)); if (on) opened.add(h.id); else opened.delete(h.id); }
+    if (h) { h.firstElementChild?.setAttribute('aria-expanded', String(on)); if (on) opened.add(h.id); else opened.delete(h.id); }
   }
-  function headTap(e: MouseEvent | KeyboardEvent) {
-    if (e instanceof KeyboardEvent && e.key !== 'Enter' && e.key !== ' ') return;
+  function headTap(e: MouseEvent) {
     const h = (e.target as HTMLElement).closest?.('section > h2');
     if (!h) return;
     e.preventDefault();
@@ -106,10 +107,14 @@
       const hit = words.length > 0 && words.every((w) => (sec.textContent ?? '').toLowerCase().includes(w));
       sec.classList.toggle('hit', hit);
       const h = sec.querySelector('h2');
-      if (h && h.getAttribute('role') !== 'button') {
+      if (h && h.firstElementChild?.className !== 'hb') {
         if (!h.id) h.id = 'guide-h-' + i;
-        h.setAttribute('role', 'button');
-        h.tabIndex = 0;
+        // v0.40.3: a button inside the heading: as a button itself it was no heading any more to those who listen to the page.
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hb';
+        b.append(...h.childNodes);
+        h.append(b);
         // Everything starts closed, but for the welcome and the categories that are one page.
         setOpen(sec, opened.has(h.id) || i === 0 || modal!.querySelectorAll(`section[data-tab="${sec.dataset.tab}"]`).length === 1);
       }
@@ -164,7 +169,6 @@
   const xpToNext = (lv: number) => lv <= 40 ? Math.round(40 * Math.pow(lv, 2.5) + 100) : Math.round((40 * Math.pow(40, 2.5) + 100) * Math.pow(lv / 40, 1.3));
   const xpTotal = (lv: number) => LEVELS.filter((l) => l < lv).reduce((a, l) => a + xpToNext(l), 0);
   const TIERS = Array.from({ length: ALL_TIERS }, (_, i) => i + 1);
-  const PLACES = TIERS.slice(0, 16); // no land holds the two highest tiers yet
   const PROF_NEED = TIER_NEED;
   const RES_KINDS: ResourceKind[] = ['wood', 'herb', 'hide', 'rag', 'gem', 'essence'];
   const resName = (kind: string, tier: number) => game.resources[matId(kind, tier)]?.name ?? '';
@@ -195,7 +199,7 @@
     bind:this={modal}
     role="dialog"
     aria-label="How to play"
-    tabindex="-1"
+    tabindex="-1" {@attach holdFocus}
     onclick={(e) => e.stopPropagation()}
     onkeydown={(e) => e.key === 'Escape' && onclose()}
   >
@@ -220,8 +224,8 @@
           {/each}
         </div>
       </nav>
-      <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="pane" bind:this={pane} onclick={headTap} onkeydown={headTap}>
+      <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
+      <div class="pane" bind:this={pane} onclick={headTap}>
         {#if searching}
           <div class="intro">
             <h2 class="ititle">🔍 “{gq.trim()}”</h2>
@@ -274,14 +278,14 @@
       <h2>📍 Where to find what</h2>
       <table class="small where">
         <tbody>
-          <tr><th>Medicine, potions, combat items</th><td>Apothecary (Hearthmoor or a guild city), or brew them at the Herb Garden (Alchemy)</td></tr>
+          <tr><th>Medicine, potions, combat items</th><td>Apothecary (any city), or brew them at the Herb Garden (Alchemy)</td></tr>
           <tr><th>What you carry: consumables, belt slots</th><td>🧪 Pouch in the menu, or key P</td></tr>
           <tr><th>Weapons, armor, arrows</th><td>Shops, monster drops, the auction house, or craft them at the Melee, Ranged or Arcane Workshop</td></tr>
           <tr><th>Repairs, upgrades, enchanting, runes, lifting curses</th><td>Enhancement Center</td></tr>
-          <tr><th>Selling items and materials</th><td>Junk Dealer (Shops district in Hearthmoor, or a guild city's junk stall)</td></tr>
+          <tr><th>Selling items and materials</th><td>Junk Dealer (Shops district of any city)</td></tr>
           <tr><th>Classes, specializations, resets</th><td>Class Masters district (Hall of Masters)</td></tr>
           <tr><th>Horses and horse training</th><td>Stables</td></tr>
-          <tr><th>Companions for hire</th><td>Tavern (The Thorn &amp; Tankard in Hearthmoor, or a guild city's tavern)</td></tr>
+          <tr><th>Companions for hire</th><td>Tavern (any city)</td></tr>
           <tr><th>Materials, tools, backpacks, belts</th><td>General Workshop (Tilda Brandt)</td></tr>
           <tr><th>Alchemy: brews and herb transmuting</th><td>Herb Garden (Old Mag's alchemy bench)</td></tr>
           <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
@@ -395,7 +399,7 @@
 
     <section data-tab="start" class:off={tab !== 'start'}>
       <h2>🌙 What keeps going while you are away</h2>
-      <p class="small muted">You can close the game at any time. When you come back, the server works out what happened and the Journal tells you.</p>
+      <p class="small muted">You can close the game at any time. When you come back, a window tells you what happened meanwhile. The Journal keeps the last 50 fights and finds, and the last 50 news of every other kind.</p>
       <table>
         <tbody>
           <tr><th>Travel</th><td>Walks, long roads and whole planned routes finish on their own. A road ambush waits for you: the fight starts when you return.</td></tr>
@@ -471,14 +475,14 @@
         <li><strong>Log in</strong> with your hero name or your email, plus your password. Your hero name is your username. Other players never see your email.</li>
         <li><strong>Create account</strong> with an email and a password (at least 8 characters), then name your hero.</li>
         <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero in <strong>Settings › Account</strong> with an email and password. It stays the same hero, with all its items, gold and progress.</li>
-        <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on Discord: they can set a new password for your hero.</li>
+        <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>: they can set a new password for your hero.</li>
         <li>After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Your email still works.</li>
       </ul>
     </section>
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🎭 The classes</h2>
-      <p>Every hero starts <strong>classless</strong>. From level 1 a trainer in Hearthmoor's <strong>Class Masters</strong> district gives an initiation quest; finish it to join the class. Tap a class for its subclasses, mechanics and specializations.</p>
+      <p>Every hero starts <strong>classless</strong>. From level 1 a trainer in the <strong>Class Masters</strong> district of any city gives an initiation quest; finish it to join the class. Tap a class for its subclasses, mechanics and specializations.</p>
       <div class="classes">
         {#each knownClasses() as cls (cls)}
           {@const k = CLASSES[cls]}
@@ -515,7 +519,7 @@
       <h2>🏛 Joining a class</h2>
       <ul>
         <li>Every hero starts <strong>classless</strong>: even stats, an Oak Cudgel, and the universal skill Heavy Blow. The classless skills on the Skills tab carry you until you join a class.</li>
-        <li>The <strong>Class Masters</strong> district of Hearthmoor has one trainer per class: {#each CLASS_ORDER as cls, i (cls)}{i ? (i === CLASS_ORDER.length - 1 ? ' and ': ', '): ''}<strong>{TRAINERS[cls].name}</strong> ({CLASSES[cls].name}){/each}. Each gives an <strong>initiation quest</strong> from <strong>level 1</strong>, done in Mossy Hollow. Guild cities can hire the same trainers.</li>
+        <li>The <strong>Class Masters</strong> district of Hearthmoor has one trainer per class: {#each CLASS_ORDER as cls, i (cls)}{i ? (i === CLASS_ORDER.length - 1 ? ' and ': ', '): ''}<strong>{TRAINERS[cls].name}</strong> ({CLASSES[cls].name}){/each}. Each gives an <strong>initiation quest</strong> from <strong>level 1</strong>, done in Mossy Hollow. The cities of the mainland have the same trainers, and guild cities can hire them: there a trial counts wins over any monster at most five levels below you, so you can take or change a class at any time.</li>
         <li>Hand it in to join the class. Your attributes go to that class's base and every point you spent comes back; you get the class weapon, its first skill and the class's skill tree. Rangers get their wolf from then on.</li>
         <li>A hero grows in <strong>three steps</strong>: a <strong>class</strong> from level 1, a <strong>subclass</strong> at level 10 and a <strong>specialization</strong> at level 20. You choose the last two on the Skills tab when you reach their level.</li>
         <li><strong>Switching class</strong> later is possible but expensive: do the other trainer's initiation quest and pay <strong>1,000 gold per level</strong> when you hand it in. Your stats, skill tree and specialization are reset (points refunded), and your old class skills are forgotten (skill points back, gold not).</li>
@@ -861,7 +865,7 @@
         <li><strong>The Hearth Moot.</strong> At level 5 the envoys of the crowns arrive, and the truce ends with the Briarsworn assassin in Mossy Hollow, a level 6 boss. Use <em>Call for help</em> if he is too strong alone.</li>
         <li><strong>Passage off the isle.</strong> No road or sea lane leaves Hearthmoor Isle. After the Moot, walk to the <strong>Harbour</strong> in Hearthmoor and take <em>Passage off the isle</em> from Osric Harrow, the Harbourmaster. At level 6 you choose your banner there: one of the six kingdoms or the Free City of Ashcross (compare them below). The ship takes you to that side's capital at once, and no ship ever comes back to the isle. Heroes of level 10 or more who skipped the story may board without it.</li>
         <li><strong>Keepsakes.</strong> Most story quests (and the steward's last first-days quest) give a keepsake: a unique item that stays with you and cannot be traded, sold, mailed or dropped. Use it once on the Hero tab (Stats) for Thornweb points or attribute points, for good.</li>
-        <li><strong>First days.</strong> In your capital, the <strong>Steward's hall</strong> gives quests only to your side. The first four are for your first days: read the war board, use the mailbox, clear the threat at the gate and look at the land next door.</li>
+        <li><strong>First days.</strong> In your capital, the <strong>Steward's hall</strong> gives quests only to your side. There are fifteen, up to level 30. The first four are for your first days: read the war board, use the mailbox, clear the threat at the gate and look at the land next door.</li>
         <li><strong>The story of your banner.</strong> The steward has eleven more quests, one for almost every second level from 10 to 30: your subclass and your specialization, lands, dungeon guardians and bosses, a different story for each of the seven sides. Three of them pay with a <strong>gift of the crown</strong> made for your class: a ring around level 15, a necklace around 21 and an artifact at 30.</li>
         <li><strong>Under Ashcross.</strong> The Free City has no quiet lands of its own, so its story goes down instead: the Toll Cellars (levels 11 to 15), the Glass Gardens (16 to 21) and the Crater Stair (22 to 30), a few minutes from the square and each with a boss of its own.</li>
         <li>Every story page you have heard is kept in the <strong>Chronicle</strong> tab of this guide. Heroes from before the kingdoms skipped the isle and went straight to their capital.</li>
@@ -1018,7 +1022,7 @@
 
     <section data-tab="hero" class:off={tab !== 'hero'}>
       <h2>🎓 Masters and training</h2>
-      <p>The <strong>Hall of Masters</strong> in Hearthmoor sells lasting training. It has two wings, each a district of its own on the city map: <strong>Class Masters</strong> and <strong>Profession Masters</strong>. Walk to a Master, pick a lesson and pay: every lesson has ranks, each rank costs gold (the price grows 1.8 times per rank) and needs a level.</p>
+      <p>The <strong>Hall of Masters</strong> in every city sells lasting training. It has two wings, each a district of its own on the city map: <strong>Class Masters</strong> and <strong>Profession Masters</strong>. Walk to a Master, pick a lesson and pay: every lesson has ranks, each rank costs gold (the price grows 1.8 times per rank) and needs a level.</p>
       <ul>
         <li><strong>Class Masters</strong> (your class trainer). <em>Class drills</em>, 5 ranks each: Mastery Focus (all your mastery bonuses +4% a rank; drawbacks do not grow), Signature Drills (spell damage for Arcanists and Priests, skill damage for the others, +2%), Practised Forms (magic or skill cooldowns −2%), Battle Tempo (all cooldowns −1%, from level 20), Killing Edge (critical damage +4%), Hard Lessons (health +1%), Field Routine (Auto-Battle speed +1%). <em>Subclass</em>: one lesson for each subclass, open only to it (for example Guardian armor +2%, Elementalist spell damage +3%, Stalker skill cooldowns −3%). <em>Mastery studies</em>: three ranks for each of your class's four general masteries (now nodes on your subclass branch), +10% to that mastery's bonuses a rank.</li>
         <li>Class lessons need hero levels (the first rank from level 5 to 20, each further rank 4 to 6 levels later). They work only while you are of that class and subclass; switch away and they sleep until you return.</li>
@@ -1317,7 +1321,7 @@
       </ul>
       <h3>Hired companions (taverns)</h3>
       <ul>
-        <li>Anyone can <strong>hire companions</strong> at a 🍺 <strong>tavern</strong>: <strong>The Thorn &amp; Tankard</strong> in Hearthmoor (Square district), or a tavern a guild has built in its city. Marda Fenn keeps both.</li>
+        <li>Anyone can <strong>hire companions</strong> at a 🍺 <strong>tavern</strong>: one stands in the square of every city, and guilds can build their own.</li>
         <li><strong>Recruits</strong>: the tavern shows 4 people looking for work, new every 6 hours (or now, for a little gold). Each has a <strong>class</strong> (any of the 8 hero classes), a trade (fighter, archer, mage, healer who mends you every turn, guardian the monster goes for first) and a rolled <strong>rarity</strong>: Common 55%, Uncommon 27%, Rare 12%, Epic 5%, Legendary 1%. Rarer recruits cost more. Mythical companions only come from Ascension.</li>
         <li><strong>Rarity</strong> sets the highest level a companion can reach (Common 20, Uncommon 30, Rare 40, Epic 50, Legendary 60, Mythical 70), a bonus to its base strength (+8% Uncommon up to +50% Mythical) and how big its tree is. A companion is never higher level than you.</li>
         <li><strong>Companion tree</strong>: every companion has its own tree and its own points, 1 per level after the first (Hero tab › Companions or the tavern › Tree). Branches: the first branch of its class and Guard for everyone; Might from Uncommon; Bond (bonuses for you while it fights beside you) from Rare; the second branch of its class from Epic; Instinct from Legendary; Ascendant for Mythical. Branches get deeper with rarity: notables at the 4th node (Uncommon), companion skills at the 6th (Epic, used on their own every few turns), keystones at the 7th (Legendary). A node opens once the one above it has a rank. Freeing all points costs 10 gold per companion level at a tavern.</li>
@@ -1345,12 +1349,12 @@
     <section data-tab="combat" class:off={tab !== 'combat'}>
       <h2>👑 The Briar King (world boss)</h2>
       <ul>
-        <li>Every player fights the same boss. Open the World boss tab from <strong>level 3</strong>.</li>
+        <li>Every player fights the same boss. Open the Boss tab from <strong>level 3</strong>.</li>
         <li>You can strike once every <strong>30 seconds</strong>. A strike deals about 3× your attack. The king hits back, but it never kills you.</li>
         <li><strong>Strike with a skill</strong>: instead of a plain strike you can use any skill you have equipped. It uses the skill's own damage, hits and effects on top of the same 3× base, and costs its mana from your normal pool. Skills with no blow of their own (heals, shields, wards) add their effect to a plain strike. A stun stops the king's answer, Defend-style skills halve it, and a shield soaks it up. Each skill recovers on its own clock: its cooldown × 30 seconds.</li>
-        <li>When it falls, everyone who hit it gets XP and gold based on their share of the damage.</li>
-        <li>The top damage dealer always gets an <span class="epic">epic</span> item, and everyone else has a 25% chance of one.</li>
-        <li>It then regrows with 15% more HP, so it takes the whole valley working together.</li>
+        <li>When it falls, everyone who hit it gets XP and gold for their share of the damage. The higher your level, the more a share is worth.</li>
+        <li>The top damage dealer always gets a <span class="rare">rare</span> item, and everyone else has a 25% chance of one. From level 10 on it is a piece for your own level.</li>
+        <li>It wakes again with health for those who struck it in the last three days: many strong heroes meet a mightier king than a few new ones. When most of them stay away, it weakens day by day.</li>
       </ul>
     </section>
 
@@ -1386,7 +1390,7 @@
         <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes (past four heroes it grows faster, see <em>Big parties</em> below). It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
         <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll, as long as there are no more than four of you. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
         <li>Bosses can be challenged together too; each hero's 30-minute boss timer still applies.</li>
-        <li>No party? Press 📣 <strong>Call for help</strong> in a fight and heroes in the same area can join it from Here now (see World &amp; travel, The map).</li>
+        <li>No party? Press 📣 <strong>Call for help</strong> in a fight and your party, your guild, your friends and the heroes in the same area hear it. Whoever stands where you fight can join (see World &amp; travel, The map).</li>
         <li><strong>Parties</strong> fight face to face, in two rows. A weapon with reach 4 or more (bows, wands, staves) puts you in the <strong>back row</strong>. While a front-row hero or any companion stands, the monster picks back-row heroes far less often, their bows count as long shots, and thorns and counters cannot reach them. With nobody in front, a bow fights at point blank.</li>
       </ul>
       <h3>{__t('Big parties')}</h3>
@@ -1562,7 +1566,7 @@
     <section data-tab="gear" class:off={tab !== 'gear'}>
       <h2>💰 Where gear comes from and what it costs</h2>
       <ul>
-        <li>The <strong>Shops</strong> district in Hearthmoor has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears, clock hands, grave spades and tridents too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems, lutes, quills and decks of cards), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
+        <li>The <strong>Shops</strong> district of every city has four gear stalls: Weaponsmith (scythes, chain blades, vowblades, twinblades, banner spears, clock hands, grave spades and tridents too), Armorer (with the class headgear), Fletcher (bows, crossbows and arrows) and the Curio shop (wands, staves, grimoires, totems, lutes, quills and decks of cards), plus the Toolmaker for tools. Their gear is plain; the best pieces come from monsters.</li>
         <li>Some items need a minimum level. Sell gear you don't use for gold, at the Junk Dealer in a city.</li>
         <li><strong>Prices</strong> are measured in fights. An ordinary fight at your level brings about 6 gold per level plus 5, counting what the loot sells for (about 125 at level 20, 185 at level 30). A shop weapon or chest piece of your level costs about 10 fights at level 5, 30 at level 10, 80 at level 20 and 120 at level 30, so a full shop set takes about half of what you earn while you level through its tier. A healing or mana potion of your level costs about one fight, a quiver of 300 to 400 arrows about four, so ammunition is a small tax, not a wall. Crafting the same things costs far less gold but needs materials and proficiency, so loot, crafting and the auction house still matter. Horses, smith upgrades and mercenaries are the big long-term gold sinks.</li>
         <li><strong>Gathering</strong> follows the same measure. An hour of it at places of your level, sold to the Junk Dealer, brings about as much as an hour of fights (a mine a little more, because of its gems). Raw materials sell for 4 gold (Copper) to 54 (Vaelsteel); those of the three highest tiers for 70, 85 and 110.</li>
@@ -1582,7 +1586,7 @@
         <li><strong>The islands</strong> (v0.36.6): seven groups lie far out in the sea. The <strong>Candle Isles</strong> (20-30) are in the south, the <strong>Cutpurse Keys</strong> (28-38) in the south-west, the <strong>Parrot Isles</strong> (32-42) in the south-east, the <strong>Giant's Steps</strong> (42-52) in the east, the <strong>Saltbones</strong> (45-55) in the west, the <strong>Long Floes</strong> (55-65) in the north-west and the <strong>Storm Teeth</strong> (60-70) in the north-east. Each group has one harbour village with a trade post and a hearth. No ferry goes there: only a ship of your own, or a friend's, will take you (see <em>A ship of your own</em>).</li>
         <li><strong>The far lands</strong> (v0.36.6): three lands at the edge of the world, for parties: a hero alone will hardly win a fight there. <strong>Whalefall</strong> (71-80) is open since v0.38.2 and has a page of its own below, and so has the <strong>Sunless Coast</strong> (81-90), open since v0.38.6. <strong>Worldsend</strong> (91-100) still lies in the mist.</li>
         <li><strong>The story start</strong> (v0.20.7): new heroes wash ashore on Hearthmoor Isle. Captain Brannoc, Old Mag and Sister Wren give twelve story quests that teach the game one step at a time and tell the history of the world. A side is chosen from level 6 (the last story quest, <em>Choose a banner</em>); choosing on the isle sails you to that side's capital at once, and no ship takes a hero with a side back. Dying on the isle costs no gold, and nobody may fight another hero there.</li>
-        <li><strong>The Moot's end and first days</strong> (v0.20.8): the Hearth Moot quest ends with the Briarsworn assassin, a level 6 boss in Mossy Hollow (use Call for help if he is too strong). Story quests open as a short scene. In your capital (or Ashcross) the Steward's hall gives three quests only to your side. Every story page you have heard is kept in the <em>Chronicle</em> tab of this guide.</li>
+        <li><strong>The Moot's end and first days</strong> (v0.20.8): the Hearth Moot quest ends with the Briarsworn assassin, a level 6 boss in Mossy Hollow (use Call for help if he is too strong). Story quests open as a short scene. In your capital (or Ashcross) the Steward's hall gives quests only to your side. Every story page you have heard is kept in the <em>Chronicle</em> tab of this guide.</li>
         <li><strong>The endless wars</strong> (v0.20.6): seven fronts run between the crowns (and two against the Thornwild). Each front has a war meter that moves every 6 hours: a little by chance, and by monsters slain in the front's lands, open-world fights won against the other side and war contracts finished. The Briar King pushes on his own. When a meter is full, the loser's front land nearest the line falls to the winner and world chat hears of it; cities, towns and guild-held lands never fall this way. Open the <strong>⚔ War board</strong> from your side line on the Hero page. At the war board in your own capital you can take one <strong>war contract</strong> at a time: slay 25 monsters in a front's lands within 24 hours for 20 gold a level.</li>
         <li><strong>Kingdom lands</strong> (v0.20.4): each kingdom's wedge is full of hunting lands with that kingdom's own monster families, from about level 8 near the capital to 35 at the crater and the coast. The Thornwild is level 32-38 and the lands around Ashcross 36-40. Each land has a hunting ground (three monsters), a warlord's lair, a garrison, a mine and a herb patch or wood. Every monster drops its own signature piece, every land has a keepsake, and each warlord rules its land until a guild takes it.</li>
         <li>The Adventure tab <strong>is</strong> the map, and everything starts from it. It has two layers: the <strong>world map</strong> with every land, and a land's <strong>region map</strong>. The trail at the top left (World › land › area) shows where you are looking; tap a step to go back up.</li>
@@ -1592,7 +1596,7 @@
         <li>Tap an area to open its <strong>panel</strong> (on the right, or the sheet at the bottom on a phone): <strong>Walk here</strong> (the whole shortest way, however many areas lie between: you walk on from place to place by yourself, offline too), or <strong>🧭 Plan my own route</strong>: tap places on the map to pass through them in that order (a numbered red marker shows each, tap again to take one out), see the route drawn as a dashed line with its total time, then press <strong>Walk this route</strong>. While you walk, your route is drawn in blue and the status line shows how many stops are left; <strong>Stop at the next place</strong> ends it where you arrive. If something ambushes you at a stop, the walk goes on after the fight (unless you lose).</li>
         <li><strong>The tabs of a place.</strong> <strong>Monsters</strong> lists what lives there, each with <strong>Fight</strong> and <strong>⟳ Auto-Battle</strong>; tap a monster's name for its stats, resistances and every item it can drop with its chance. In a city the first tab shows its <strong>Buildings</strong>, or the building you are in. <strong>People</strong> are those with quests or something to say. <strong>Here now</strong> lists heroes, your party and the fights in the area, <strong>Ground</strong> what lies dropped there (the tab shows only when something does), <strong>Journal</strong> your log and fights. On a phone the panel is a sheet: drag its handle up for full height or down to fold it (▴ does the same), so the map stays in view while you travel.</li>
         <li><strong>Fights</strong> open in a window over the map. Press <strong>Hide to map</strong> to look around (the fight waits for you; ⚔ Back to the fight brings it back). Auto-combat, walks and long roads show as small cards on the map.</li>
-        <li><strong>Call for help:</strong> in a manual fight, press 📣 <strong>Call for help</strong>. Heroes standing in the same area see your fight under <strong>Here now</strong> (a 🆘 count marks the tab) and can press <strong>Join fight</strong>, up to 20 heroes. It then plays like a party fight: each hero who joins adds 75% of the monster's base HP (150% past the fourth), from 3 heroes it strikes twice a turn, the turn timer applies, and everyone who wins gets full XP and 75% of the gold, less with more than four heroes (see Party &amp; PvP, Parties). No calls on road ambushes or settlement raids.</li>
+        <li><strong>Call for help:</strong> in a manual fight, press 📣 <strong>Call for help</strong>. Heroes standing in the same area see your fight under <strong>Here now</strong> (a 🆘 count marks the tab) and can press <strong>Join fight</strong>, up to 20 heroes. Your party, your guild and your friends who are in the game get a card, wherever they are: it says where you fight and leads them there. It then plays like a party fight: each hero who joins adds 75% of the monster's base HP (150% past the fourth), from 3 heroes it strikes twice a turn, the turn timer applies, and everyone who wins gets full XP and 75% of the gold, less with more than four heroes (see Party &amp; PvP, Parties). No calls on road ambushes or settlement raids.</li>
       </ul>
     </section>
 
@@ -1746,7 +1750,7 @@
     <section data-tab="world" class:off={tab !== 'world'}>
       <h2>🧭 Travel</h2>
       <ul>
-        <li>Travel has two scales. The world is made of <strong>lands</strong> laid out in rings around Hearthmoor Vale (level 1): the further from Hearthmoor you go, in any direction, the more dangerous it gets. Easy lands (levels 3 to 14) lie close by, middle lands (15 to 27) in the next ring, and the hardest (29 to 39) all around the edge of the map. Each land looks like what lives there: a volcano means fire monsters, so dress for it. Each land holds one or more <strong>places</strong>. The map is big: drag it to look around, zoom with ＋/－, the mouse wheel or two fingers, and press Whole map to see everything.</li>
+        <li>Travel has two scales. The world is made of <strong>lands</strong>. The home continent holds levels 1 to 40: quiet around the capitals, harder toward the crater in the middle and toward the coasts. The islands and continents across the sea go on from there, up to level 100. Each land looks like what lives there: a volcano means fire monsters, so dress for it. Each land holds one or more <strong>places</strong>. The map is big: drag it to look around, zoom with ＋/－, the mouse wheel or two fingers, and press Whole map to see everything.</li>
         <li>Most lands have two places; the smaller ones, <strong>provinces</strong>, have one place with three monsters and a warlord boss. Every province starts in the <strong>realm</strong> of the land next to it.</li>
         <li>A <strong>realm</strong> is all the lands one ruler holds. The World map draws a realm inside one coloured border with its name, and lists every realm and how many lands it has under the map. When a guild takes lands, they form that guild's realm.</li>
         <li><strong>Inside a land</strong> you walk area to area on its region map: open an area and press Walk here, and you follow the shortest path there, stop after stop, without clicking each one; or plan your own route through the places you choose. Each step takes about 1 to 6 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
@@ -1763,7 +1767,7 @@
     <section data-tab="world" class:off={tab !== 'world'}>
       <h2>🐎 Horses</h2>
       <ul>
-        <li><strong>Horses</strong> (Stables in Hearthmoor, worn in the Mount slot) make all travel faster: city walks, paths and long roads. A horse's bonus is real speed: <strong>+400%</strong> means five times as fast, so a journey takes a fifth of the time. Hill Pony (level 5) +75%, Vale Cob (12) +150%, Fen Courser (20) +250%, Thornbred Charger (30) +400%. On the <strong>long roads between lands</strong> a horse counts <strong>five times</strong> its bonus: a road takes about 6 to 13 minutes on a Hill Pony, 3.5 to 7 on a Vale Cob, 2 to 4.5 on a Fen Courser and 1.5 to 3 on a Thornbred. This stacks with skill tree travel bonuses; long roads still take at least 1 minute and paths at least 10 seconds.</li>
+        <li><strong>Horses</strong> (Stables in every city, worn in the Mount slot) make all travel faster: city walks, paths and long roads. A horse's bonus is real speed: <strong>+400%</strong> means five times as fast, so a journey takes a fifth of the time. Hill Pony (level 5) +75%, Vale Cob (12) +150%, Fen Courser (20) +250%, Thornbred Charger (30) +400%. On the <strong>long roads between lands</strong> a horse counts <strong>five times</strong> its bonus: a road takes about 6 to 13 minutes on a Hill Pony, 3.5 to 7 on a Vale Cob, 2 to 4.5 on a Fen Courser and 1.5 to 3 on a Thornbred. This stacks with skill tree travel bonuses; long roads still take at least 1 minute and paths at least 10 seconds.</li>
         <li><strong>Horse training</strong>: Hobb at the Stables trains the horse in your Mount slot. <strong>Gait</strong> (+10% travel speed per level, 10 levels), <strong>Saddlebags</strong> (+2 bag slots and +200 resource capacity, 5 levels) and <strong>Barding</strong> (10% fewer road ambushes per level, 5 levels). Each level costs more; training stays with that horse when you sell or trade it. On long roads Gait counts five times too (+50% per level).</li>
       </ul>
     </section>
@@ -1839,7 +1843,7 @@
       <h2>⛏ Gathering</h2>
       <ul>
         <li><strong>Where:</strong> every land has gathering areas: ⛏ mines (ore, and gems now and then), 🌲 timberwoods (logs) and 🌿 herb glades (herbs). Most lands have two of the three; Hearthmoor Vale has all three. They are areas on the land's region map, a short walk from where the road arrives. The Item database lists every place for each material.</li>
-        <li><strong>Tier:</strong> a place gives materials of its land's tier: Copper in lands of level 1-4, Iron (5-9), Silver (10-14), Blackiron (15-19), Starsilver (20-24), Emberite (25-29), Thornheart (30-34), and so on, a new tier every five levels up to Vaelsteel (70). Godmarrow's tier (item level 75) lies on Whalefall and nowhere else. Gloomsilver's (item level 80) lies on the Sunless Coast. The highest does not lie in any land we know: a floor guardian of level 65 or more in a dungeon lies on one kind of raw material, Vaelsteel's tier on floors 1 to 6, Worldsteel's on floor 7. You find it when you beat it.</li>
+        <li><strong>Tier:</strong> a place gives materials of its land's tier: Copper in lands of level 1-4, Iron (5-9), Silver (10-14), Blackiron (15-19), Starsilver (20-24), Emberite (25-29), Thornheart (30-34), and so on, a new tier every five levels up to Vaelsteel (70). Godmarrow's tier (item level 75) lies on Whalefall and nowhere else. Gloomsilver's (item level 80) lies on the Sunless Coast. The highest, Worldsteel (90), lies at Worldsend. A floor guardian of level 65 or more in a dungeon also lies on a hoard of one raw material of Vaelsteel's tier. You find it when you beat it.</li>
         <li><strong>Tools:</strong> a pickaxe for mines, a woodaxe for timber, a sickle for herbs, in all 18 tiers. A tool only works while worn in its own slot (Hero tab, Tools row); worn tools take no bag room, and you cannot swap them while you are gathering. Tools from Iron up need the matching skill (5, 10, 20 and so on up to 100) and Strength (pickaxe 6 per tier above the first, woodaxe 5) or Agility (sickle 5). The Toolmaker sells Copper and Iron; the rest are made at the General Workshop.</li>
         <li><strong>Chance to find something on a try:</strong> 30% with a bare hand's worth of luck, +25% for holding any tool of the right kind, +20% for each tier the tool is above the place (−20% for each tier below), +0.4% per level of the skill. Never below 5% or above 97%. So bare hands at a Copper place find something 10% of the time, a same-tier tool 55%, one tier better 75%, two tiers better 95%.</li>
         <li><strong>Time for a try:</strong> (20 seconds + 5 per tier of the place) ÷ (1 + 2% per level of the skill + 10% per tier of the tool), never under 4 seconds. A Copper place takes 25 s with bare hands and no skill; with a Copper tool and skill 10 it takes 19.2 s; with skill 50 and a Blackiron tool, 10.4 s.</li>
@@ -1906,7 +1910,7 @@
       <ul>
         <li><strong>Fishing</strong> (v0.21.7) is the fifth gathering trade. About half the lands have a 🎣 fishing spot by the water: a <strong>shore</strong> on coasts and on many lands across the sea, a <strong>lake</strong> or <strong>river</strong> inland, <strong>fen pools</strong> in fens and <strong>ice holes</strong> on the ice. Hearthmoor Vale has a shore. Fishing works exactly like the other gathering (chance, time, haul, ×10, ×50 and Auto-Gather, skill up to 100), with a <strong>fishing rod</strong> worn in its own tool slot. The Toolmaker sells Copper and Iron; better rods are made at the General Workshop with Woodworking (planks and leather).</li>
         <li><strong>The catch</strong> depends on the water and the tier: sea fish, shellfish, roe and kelp on shores; lake and river fish and crayfish inland; eels and loaches in fens; cold-water fish under the ice. Fish come three times as often as the rest. Now and then a gem comes up on the hook (2% a find).</li>
-        <li><strong>Ingredients</strong> are a new kind of material (they go in the Resource Bag) for Cooking, which comes in the next update. They come from six places: <strong>fishing</strong>; <strong>beasts</strong>, which leave meat 30% of the time (+0.2% per Skinning level) and sometimes fat, bones, eggs, honeycomb or a venom gland (people, the dead, spirits and constructs leave none); <strong>herb glades</strong> (culinary herbs, spices and berries, 12% a find); <strong>timberwoods</strong> (nuts, mushrooms, fruit, sap and honey, 12% a find); <strong>mines</strong> (salt, 6% a find); and the <strong>Grocer</strong> in every city's market, who sells grain, vegetables, milk, eggs and cheese (up to the Silver tier in Hearthmoor, Thornheart in the kingdoms, Duskiron to Heartstone in the ports across the sea) and gives well water for nothing.</li>
+        <li><strong>Ingredients</strong> are a new kind of material (they go in the Resource Bag) for <strong>Cooking</strong>. They come from six places: <strong>fishing</strong>; <strong>beasts</strong>, which leave meat 30% of the time (+0.2% per Skinning level) and sometimes fat, bones, eggs, honeycomb or a venom gland (people, the dead, spirits and constructs leave none); <strong>herb glades</strong> (culinary herbs, spices and berries, 12% a find); <strong>timberwoods</strong> (nuts, mushrooms, fruit, sap and honey, 12% a find); <strong>mines</strong> (salt, 6% a find); and the <strong>Grocer</strong> in every city's market, who sells grain, vegetables, milk, eggs and cheese (up to the Silver tier in Hearthmoor, Thornheart in the kingdoms, Duskiron to Heartstone in the ports across the sea) and gives well water for nothing.</li>
         <li><strong>Every ingredient carries numbers</strong> that Cooking will use: eight virtues (Hearty, Vigor, Bright, Fiery, Stony, Keen, Swift, Lucky) that decide a dish's bonus, and six tastes (savory, sweet, sour, bitter, spicy, salty) that decide how well things go together. The Item database shows where each one comes from.</li>
       </ul>
     </section>
@@ -2069,14 +2073,14 @@
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>🏭 Workshops and alchemy</h2>
       <ul>
-        <li>Hearthmoor and every guild city have <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
+        <li>Every city has <strong>five workshops</strong> and a <strong>Herb Garden</strong>, each with its own trade:
           <ul>
             <li><strong>General Workshop</strong> (Tilda Brandt): smelts ore into ingots, saws planks, tans leather and cuts gems; makes tools; <strong>Gear</strong>: backpacks (6 to 30 slots) and belts.</li>
             <li><strong>Melee Workshop</strong> (Brann Ironhand): swords, axes, daggers, maces, polearms, quarterstaves, brass knuckles, spiked gauntlets, chain blades, vowblades, twinblades, banner spears, clock hands, grave spades and tridents, heavy and medium armor, every shield (spiked ones too).</li>
             <li><strong>Ranged Workshop</strong> (Ysolde Quill): bows, crossbows, lutes, arrows and light armor (with the light headgear of the classes).</li>
             <li><strong>Arcane Workshop</strong> (Orrin Vael): staves, wands, grimoires, scythes, totems, quills, decks of cards, robes (bone circlets too), cloth from rags, and fusing or splitting essence. Antler crowns are medium armor, made at the Melee Workshop.</li>
             <li><strong>Jewelry Workshop</strong> (Linnea Goldwright): rings (Might, Swiftness, Insight) and pendants (Ward, Fang, Focus) by Gemcutting, artifacts (Idol, Lens) by Enchanting. Rings and pendants take ingots and cut gems; artifacts take essence, a cut gem and planks or ingots. It also sets second stones and hearts into jewelry.</li>
-            <li><strong>Herb Garden</strong> (Old Mag's alchemy bench in Hearthmoor, under her quests; a garden with its own bench in guild cities): every alchemy recipe.</li>
+            <li><strong>Herb Garden</strong> (in Hearthmoor it is Old Mag's bench, under her quests): every alchemy recipe.</li>
           </ul>
           Everything that is worn or used is made in the <strong>forge window</strong>: pick the piece, its shape, its body (the tier) and its temper, second stone, handle or lining, and see it before you make it. Materials and brews stand in a list with a Type and Tier filter. <strong>Tap a recipe's name</strong> to open everything about what it makes: tier, slot, weapon or armor type and what that type does, every stat, each requirement ticked ✓ or ✗ for your hero, a comparison with what you wear, and the Junk Dealer's price. Materials and brews open the same way. Crafted gear rolls quality and rarity like a drop. Starter tools are sold at the Toolmaker.</li>
         <li><strong>No fee:</strong> build a workshop of your own on Craftsmen's Row (see Cities, Your own workshop). It is worth it when you craft a lot.</li>
@@ -2112,7 +2116,7 @@
       <ul>
         <li><strong>Magical Essence</strong> (18 tiers, from Faint Mote to Endless Essence): the undead, spirits and horrors always leave essence of their tier: 1 from a normal one, 2 from an ambusher, 5 from a boss, and twice that from Emberite on. Anything else that strikes with ✦ arcane, 🔥 fire, ❄ frost, ⚡ lightning or ☾ shadow damage leaves some one time in four. Essence goes into your Resource Bag and raises <strong>Enchanting</strong>.</li>
         <li>At the <strong>Arcane Workshop</strong> (Materials) you can <strong>fuse</strong> 3 essence into 1 of the next tier, or <strong>split</strong> 1 into 2 of the tier below, so you are never stuck on one tier. Wands, staves and grimoires need 1 essence of their tier. Essence also feeds enchanting, runes and some alchemy.</li>
-        <li><strong>Enchanting</strong> (Enhancement Center, ✧ Enchanting tab, in Hearthmoor or any guild city): pick a piece of gear (weapons, armour, shields, jewellery, artifacts, belts).
+        <li><strong>Enchanting</strong> (Enhancement Center, ✧ Enchanting tab, in any city): pick a piece of gear (weapons, armour, shields, jewellery, artifacts, belts).
           <ul>
             <li><strong>Random enchant</strong>: cheap (2 essence of the item's tier per line, plus a little gold). Rolls random stats at 50-100% of their best.</li>
             <li><strong>Targeted enchant</strong> (Enchanting 10+): you choose the stats; each rolls 75-100% of its best. Costs 6 essence, 1 cut gem of the item's tier and more gold per line.</li>
@@ -2219,7 +2223,7 @@
         <li><strong>Skill above the pattern</strong>: +1% for every profession level you are above the level the pattern asks for, at most <strong>+30%</strong>. A Smith of level 40 working a level 25 pattern gets +15%; working a level 40 pattern, nothing. Easy patterns come out better; a pattern above your skill gets nothing here and can fail as well.</li>
         <li><strong>The crafting tool</strong> you carry in its tool slot (smithing hammer, carpenter's saw, tanner's knife, tailor's needle, gem chisel, enchanting rod): <strong>+4% per tier</strong>, so +4% for a Copper tool and +40% for a Heartstone one. This is on top of what the tool already does for the craft.</li>
         <li><strong>Upgrades of that tool</strong> at the Enhancement Center: <strong>+2% per upgrade level</strong>, at most <strong>+20%</strong> (a +10 tool). Upgrades are unlimited for the tool's own numbers, but quality stops counting at +10.</li>
-        <li><strong>Training from the Master</strong>: the lesson <em>Fine Finish</em>, taught by the Master of each of the six item-making crafts in the Profession Masters district of Hearthmoor. <strong>+6% a rank, 5 ranks, +30%</strong> in all. The first rank needs profession level 10 and each further rank 12 levels more (10, 22, 34, 46, 58). It costs 300 gold for the first rank and 1.8 times more for each next one (300, 540, 972, 1,750, 3,149). A lesson counts only for its own craft: the Master Smith's Fine Finish does nothing for a ring you cut as a Gemcutter.</li>
+        <li><strong>Training from the Master</strong>: the lesson <em>Fine Finish</em>, taught by the Master of each of the six item-making crafts in the Profession Masters district of any city. <strong>+6% a rank, 5 ranks, +30%</strong> in all. The first rank needs profession level 10 and each further rank 12 levels more (10, 22, 34, 46, 58). It costs 300 gold for the first rank and 1.8 times more for each next one (300, 540, 972, 1,750, 3,149). A lesson counts only for its own craft: the Master Smith's Fine Finish does nothing for a ring you cut as a Gemcutter.</li>
         <li>All four together reach +108% today (30 + 28 + 20 + 30); the bonus itself is capped at <strong>+150%</strong>.</li>
       </ul>
       <h3>How the Masters shape a crafted piece</h3>
@@ -2249,8 +2253,8 @@
     <section data-tab="city" class:off={tab !== 'city'}>
       <h2>🏰 Hearthmoor, the starting city</h2>
       <ul>
-        <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes start at its gate, and every long road back to the Vale ends there. To use anything in it you have to be there.</li>
-        <li>On the Vale's region map Hearthmoor is five areas, its <strong>districts</strong>: <strong>Central Square</strong> ⛲ (the gate, the bounty board, the guild hall, the tavern and townsfolk), <strong>Shops</strong> 🏪, <strong>Workshops</strong> ⚒ (the five workshops, the Herb Garden with its alchemy bench, and the Enhancement Center) and the two wings of the Hall of Masters: <strong>Class Masters</strong> 🏛 (the eight class trainers) and <strong>Profession Masters</strong> 🎓 (the twelve gathering and crafting Masters). Tap a district for its banner and a tile for every building in it, with who works there and the walk time. The district you stand in opens by default. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the Enhancement Center, craft at the workshop for that kind of item (jewelry at the Jewelry Workshop, brews at the Herb Garden), trade at the auction house.</li>
+        <li>Hearthmoor is a <strong>place in Hearthmoor Vale</strong>, next to Mossy Hollow (45 s) and the Old Mill Road (90 s). New heroes wash ashore at the Wreck of the Gull and walk up to it. Whoever has sailed from its harbour does not come back: the cities of the mainland have everything it has. To use anything in it you have to be there.</li>
+        <li>On the Vale's region map Hearthmoor is five areas, its <strong>districts</strong>: <strong>Central Square</strong> ⛲ (the gate, the bounty board, the guild hall, the tavern and townsfolk), <strong>Shops</strong> 🏪, <strong>Workshops</strong> ⚒ (the five workshops, the Herb Garden with its alchemy bench, and the Enhancement Center) and the two wings of the Hall of Masters: <strong>Class Masters</strong> 🏛 (the class trainers) and <strong>Profession Masters</strong> 🎓 (the twelve gathering and crafting Masters). Tap a district for its banner and a tile for every building in it, with who works there and the walk time. The district you stand in opens by default. You stand at one spot; tap a place to <strong>walk</strong> there: a few seconds across town (about 30 s from the gate to the class hall). Every service only works where it stands: hand quests to the person who gave them, buy at the apothecary, repair and upgrade at the Enhancement Center, craft at the workshop for that kind of item (jewelry at the Jewelry Workshop, brews at the Herb Garden), trade at the auction house.</li>
         <li>Arriving from the road always puts you at the gate. You can leave from anywhere in town: the paths and the World map are under the city.</li>
       </ul>
     </section>
@@ -2385,7 +2389,7 @@
     <section data-tab="city" class:off={tab !== 'city'}>
       <h2>🪙 The Junk Dealer</h2>
       <ul>
-        <li><strong>Junk Dealer</strong> (Magpie Venn, Shops): the <strong>only place to sell</strong> items and materials for gold, in Hearthmoor or in any guild city that has built one. Tick several items to sell them at once, or sell all trash. One sale takes <strong>as much as you like</strong>: tick any number of bag items, type how many of each material to sell (or <em>all</em>, or <em>Pick all shown</em>), and add spare consumables from your pouch (he pays a quarter of the Apothecary price), then press <strong>Sell</strong> once for everything. Tap an item's name in the sell list, or <strong>All details</strong> on a lot, to see its tier, every stat and what it needs. His cart of odd things (3 strange curios, 2 pawned finds, one of them a high-end piece, a crafted piece, a tool, a bundle of brews and one of materials) changes every hour. <strong>Every city's dealer has his own cart</strong>: everyone in that city bids on the same cart, but the cart in another city is a different one, and a guild city's dealer leans towards finds and materials for his land's level. Everything is settled the same way, and <strong>everything on it is auctioned</strong>: the first bid must meet the starting price (much higher for high-level pieces), each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong> the top bidder wins. Your gold is held while you lead and comes back if you are outbid; you get what you win even while away: ended auctions are settled by the server every minute, whether or not anyone has the game open. Lots nobody bid on leave at the top of the hour. <strong>Buyer beware</strong>: a curio has about a 35% chance and a find about 25% to carry a <strong>hidden curse</strong> (lower attributes, a harmful passive, or worse). A curse shows itself only after your first fight wearing the item. Lift it at the Enhancement Center for five times the item's value (at least 200 gold).</li>
+        <li><strong>Junk Dealer</strong> (Magpie Venn, Shops): the <strong>only place to sell</strong> items and materials for gold, in any city. Tick several items to sell them at once, or sell all trash. One sale takes <strong>as much as you like</strong>: tick any number of bag items, type how many of each material to sell (or <em>all</em>, or <em>Pick all shown</em>), and add spare consumables from your pouch (he pays a quarter of the Apothecary price), then press <strong>Sell</strong> once for everything. Tap an item's name in the sell list, or <strong>All details</strong> on a lot, to see its tier, every stat and what it needs. His cart of odd things (3 strange curios, 2 pawned finds, one of them a high-end piece, a crafted piece, a tool, a bundle of brews and one of materials) changes every hour. <strong>Every city's dealer has his own cart</strong>: everyone in that city bids on the same cart, but the cart in another city is a different one, and a guild city's dealer leans towards finds and materials for his land's level. Everything is settled the same way, and <strong>everything on it is auctioned</strong>: the first bid must meet the starting price (much higher for high-level pieces), each new bid must beat the last by 5%, and when nobody outbids for <strong>5 minutes</strong> the top bidder wins. Your gold is held while you lead and comes back if you are outbid; you get what you win even while away: ended auctions are settled by the server every minute, whether or not anyone has the game open. Lots nobody bid on leave at the top of the hour. <strong>Buyer beware</strong>: a curio has about a 35% chance and a find about 25% to carry a <strong>hidden curse</strong> (lower attributes, a harmful passive, or worse). A curse shows itself only after your first fight wearing the item. Lift it at the Enhancement Center for five times the item's value (at least 200 gold).</li>
         <li><strong>What he pays</strong>: the full price for gear that a hero made, half of its value for gear that was found or bought, and his list price for materials.</li>
         <li><strong>Where you can sell</strong>: a gold coin ◉ marks every place that buys from you, on the map and in a city's list of buildings. <strong>Buys your items</strong> is the Junk Dealer (items, materials and spare consumables); <strong>Buys trade goods</strong> is a Market or a village's trade post; <strong>Sell to other heroes</strong> is the auction house. At the Junk Dealer's stall, <strong>Sell to him</strong> and <strong>Buy from his cart</strong> are two tabs, and selling opens first.</li>
       </ul>
@@ -2404,7 +2408,7 @@
     <section data-tab="guilds" class:off={tab !== 'guilds'}>
       <h2>⚑ Founding and running a guild</h2>
       <ul>
-        <li>A <strong>guild</strong> is a company of adventurers. Hearthmoor's <strong>Guild hall</strong> is where you found one or ask to join one: walk there first.</li>
+        <li>A <strong>guild</strong> is a company of adventurers. The <strong>Guild hall</strong> of any city is where you found one or ask to join one, once you have chosen your side: walk there first.</li>
         <li><strong>Founding</strong> costs 500 gold and needs level 10. Choose a name (3-24 letters) and a tag of 2-4 letters or numbers. You become the leader.</li>
         <li><strong>Joining:</strong> pick a guild at the Guild hall and ask. An officer or the leader accepts or refuses, from anywhere. You can have 3 requests out at once. Open guilds let anyone at a guild hall join without asking. A guild holds up to 30 members, and you can be in one guild at a time.</li>
         <li><strong>Ranks:</strong> the <strong>leader</strong> promotes members to officer and back, hands leadership to someone else, and can disband the guild. <strong>Officers</strong> answer requests, remove members, and change the motto, banner colour and whether joining is open. A leader must hand over leadership before leaving, unless they are the last member (then leaving disbands the guild).</li>
@@ -2599,10 +2603,10 @@
       <h3>Chance to find something on a try (before the skill's +0.4% per level)</h3>
       <div class="scroll">
         <table class="grid">
-          <thead><tr><th>Tool tier ↓ / place tier →</th>{#each PLACES as t (t)}<th class="n"><Metal {t} coin /></th>{/each}</tr></thead>
+          <thead><tr><th>Tool tier ↓ / place tier →</th>{#each TIERS as t (t)}<th class="n"><Metal {t} coin /></th>{/each}</tr></thead>
           <tbody>
             {#each [0, ...TIERS] as tool (tool)}
-              <tr><th>{#if tool}<Metal t={tool} />{:else}Bare hands{/if}</th>{#each PLACES as t (t)}<td class="n">{pc(gatherChance(tool, t))}</td>{/each}</tr>
+              <tr><th>{#if tool}<Metal t={tool} />{:else}Bare hands{/if}</th>{#each TIERS as t (t)}<td class="n">{pc(gatherChance(tool, t))}</td>{/each}</tr>
             {/each}
           </tbody>
         </table>
@@ -2612,7 +2616,7 @@
         <table class="grid">
           <thead><tr><th>Place tier</th><th class="n">Base</th><th class="n">Same-tier tool, skill at the tier's need</th><th class="n">Same-tier tool, skill 25 above</th><th class="n">Same-tier tool, skill 100</th></tr></thead>
           <tbody>
-            {#each PLACES as t (t)}
+            {#each TIERS as t (t)}
               <tr><th><Metal {t} /></th><td class="n">{Math.round(20 + 5 * tierPow(t))}</td><td class="n">{gatherTime(t, PROF_NEED[t - 1], t)}</td><td class="n">{gatherTime(t, Math.min(100, PROF_NEED[t - 1] + 25), t)}</td><td class="n">{gatherTime(t, 100, t)}</td></tr>
             {/each}
           </tbody>
@@ -2623,7 +2627,7 @@
         <table class="grid">
           <thead><tr><th>Place tier</th><th class="n">Bare hands, skill at need</th><th class="n">Tool one tier below</th><th class="n">Same-tier tool</th><th class="n">Same-tier tool, skill 25 above</th><th class="n">Tool one tier above</th><th class="n">Vaelsteel tool, skill 100</th></tr></thead>
           <tbody>
-            {#each PLACES as t (t)}
+            {#each TIERS as t (t)}
               <tr><th><Metal {t} /></th><td class="n">{gatherHour(t, PROF_NEED[t - 1], 0)}</td><td class="n">{t > 1 ? gatherHour(t, PROF_NEED[t - 1], t - 1): '-'}</td><td class="n">{gatherHour(t, PROF_NEED[t - 1], t)}</td>
                 <td class="n">{gatherHour(t, Math.min(100, PROF_NEED[t - 1] + 25), t)}</td><td class="n">{gatherHour(t, PROF_NEED[t], t + 1)}</td><td class="n">{gatherHour(t, 100, 15)}</td></tr>
             {/each}
@@ -2819,13 +2823,14 @@
   section.off { display: none; }
   .searching section { display: none; }
   .searching :global(section.hit) { display: block; }
-  section :global(> h2) { display: flex; align-items: center; gap: 0.5rem; min-height: 2.9rem; margin: 0; padding: 0.3rem 0; font-size: 1.08rem; scroll-margin-top: 0.6rem; cursor: pointer; }
-  section :global(> h2)::after { content: '▾'; margin-left: auto; color: var(--muted); font-size: 0.9rem; transition: transform 0.15s; }
+  section :global(> h2) { margin: 0; font-size: 1.08rem; scroll-margin-top: 0.6rem; }
+  section :global(> h2 > .hb) { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 2.9rem; padding: 0.3rem 0; background: none; border: 0; font: inherit; letter-spacing: inherit; color: inherit; text-align: left; }
+  section :global(> h2 > .hb)::after { content: '▾'; margin-left: auto; color: var(--muted); font-size: 0.9rem; transition: transform 0.15s; }
   section :global(> h2):hover { color: var(--accent); }
   section:not(:global(.open)) > :global(:not(h2)) { display: none; }
   section:global(.open) { padding-bottom: 1rem; }
   section:global(.open) > :global(h2) { margin-bottom: 0.5rem; border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); color: var(--accent); }
-  section:global(.open) > :global(h2)::after { transform: rotate(180deg); }
+  section:global(.open) > :global(h2 > .hb)::after { transform: rotate(180deg); }
   .searching :global(section.hit > *) { display: revert; }
   h3 { margin: 0.9rem 0 0.25rem; font-size: 0.98rem; color: var(--accent); }
   ol { padding-left: 1.3rem; margin: 0.3rem 0; }

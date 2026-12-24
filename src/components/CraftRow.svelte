@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import LoadLine from './LoadLine.svelte';
   // v0.36.5: Craftsmen's Row: six building plots. A finished workshop is the same bench as the city's, without a fee and with the bonuses of its grade.
   // v0.37.3: it can be open to others for a part of the city's fee, and the hero can work in theirs.
@@ -10,7 +11,7 @@
   import Metal from './Metal.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
   import Tabs from './Tabs.svelte';
-  import Workshop from './Workshop.svelte';
+  const Workshop = lazy('Workshop');
   import { screen } from '../lib/screen.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';

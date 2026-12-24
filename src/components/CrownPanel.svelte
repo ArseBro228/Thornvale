@@ -25,7 +25,7 @@
     if (ok(grant) && grantTo && await grantGold(grantTo, grant!)) grant = null;
   }
   async function quit() {
-    if (await confirm(`Give up the crown of ${crown.name}? The kingdom ends for good, its guilds become independent and its heroes choose a new side. The crown treasury returns to your guild, and your guild must wait 30 days before it can found another kingdom.`)) await abdicate();
+    if (await confirm(`Give up the crown of ${crown.name}? The kingdom ends for good, its guilds become independent and its heroes choose a new side. The crown treasury returns to your guild, and your guild must wait 30 days before it can found another kingdom.`, { yes: 'Give it up', danger: true })) await abdicate();
   }
 </script>
 

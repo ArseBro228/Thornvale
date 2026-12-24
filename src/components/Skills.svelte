@@ -55,7 +55,7 @@
       : c.class
       ? { cat: 'class', title: `${className(c.class)} skills`, chooser: false, note: null, list: game.skills.filter((s) => s.scope === 'class' && s.class === c.class) }
       : { cat: 'class', title: 'Classless skills', chooser: false,
-          note: 'Tricks of the open road that only heroes without a class can use. Taking a class later clears them and gives their skill points back. A trainer in the Hearthmoor class hall can start you on a class.',
+          note: 'Tricks of the open road that only heroes without a class can use. Taking a class later clears them and gives their skill points back. A class trainer can start you on a class, in Hearthmoor or in a city of the mainland.',
           list: game.skills.filter((s) => s.scope === 'classless') },
     ...(!c.class && wandererOpen()
       ? [{ cat: 'class', title: "Wanderer's Path skills", chooser: false,
@@ -402,9 +402,11 @@
     .tile.locked { display: none; }
     .loadout { position: static; }
     .tile { padding: 0.35rem 0.4rem; gap: 0.35rem; }
+    /* v0.40.3: two tiles a row leave little: the name keeps its words whole at every text size. */
+    .tile .tx strong { font-size: calc(0.86rem / var(--fs-scale)); }
   }
   /* v0.26.2: narrow tiles cut a skill name to "Тяжёл…"; names and the line under them take up to two lines. */
-  .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+  .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
   .filt { display: flex; flex-direction: column; gap: 0.4rem; }
   .filt p { margin: 0; }
   .chip { border-radius: 999px; padding: 0.15rem 0.7rem; min-height: 34px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }

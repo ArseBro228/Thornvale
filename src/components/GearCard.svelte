@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.39.0: the card of a piece or of a place on the hero. It opens beside what you tapped; on phones it slides up from the bottom and shows the hero trying the piece on.
+  import { onBack } from '../lib/modal';
   import { untrack } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
   import type { Figure, Outfit } from '../lib/dollart';
@@ -7,6 +8,7 @@
   import { alsoOff, bestPlace, canWear, heldBy, isBetter, oneHanded, PLACE_LABEL, placesOf, type Worn } from '../lib/gearslots';
   import { dropItem } from '../lib/ground.svelte';
   import { __t } from '../lib/i18n/index.svelte';
+  import { precious } from '../lib/precious';
   import { prefs } from '../lib/prefs.svelte';
   import { type EquipSlot, type InventoryEntry } from '../lib/types';
   import GearTile from './GearTile.svelte';
@@ -65,21 +67,21 @@
   async function wear(x: InventoryEntry, s?: EquipSlot) { await equip(x.id, s); const now = mine(x.id); if (!now || now.equipped) onclose(); }
   async function takeOff(x: InventoryEntry) { await unequip(x.id); if (!mine(x.id)?.equipped) onclose(); }
   async function sellIt(x: InventoryEntry) {
-    if (prefs.confirmSell && !await confirm(`Sell ${nameOf(x)} for ${valueOf(x)} gold?`)) return;
+    if ((prefs.confirmSell || (prefs.confirmGood && precious(x))) && !await confirm(`Sell ${nameOf(x)} for ${valueOf(x)} gold?`, { yes: 'Sell' })) return;
     void sell(x.id); onclose();
   }
   async function breakIt(x: InventoryEntry) {
-    if (prefs.confirmDismantle && !await confirm(`Dismantle ${nameOf(x)} into ${resText(x.salvage)}?`)) return;
+    if (prefs.confirmDismantle && !await confirm(`Dismantle ${nameOf(x)} into ${resText(x.salvage)}?`, { yes: 'Dismantle', danger: true })) return;
     void dismantle([x.id]); onclose();
   }
   // v0.11.4: anyone here can pick it up for 30 minutes.
   async function dropIt(x: InventoryEntry) {
-    if (!await confirm(`Drop ${nameOf(x)} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`)) return;
+    if (!await confirm(`Drop ${nameOf(x)} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`, { yes: 'Drop', danger: true })) return;
     void dropItem(x.id, nameOf(x)); onclose();
   }
 </script>
 
-<aside class="gearcard" bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" aria-label={e ? nameOf(e) : place ? PLACE_LABEL[place] : undefined}>
+<aside class="gearcard" {@attach onBack} bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" aria-label={e ? nameOf(e) : place ? PLACE_LABEL[place] : undefined}>
   <header>
     {#if e}
       <ItemIcon {e} size={72} />

@@ -7,7 +7,7 @@ Back to the [game page](../README.md).
 | Part | Tech |
 | --- | --- |
 | Client | Svelte 5 + TypeScript, built with Vite, plain CSS |
-| Backend | Supabase: Postgres (all game rules as SQL functions), Auth (guest + email link), Realtime (chat, boss, presence) |
+| Backend | Supabase: Postgres (all game rules as SQL functions), Auth (guest + email link), Realtime (chat, boss, duels, nudges) |
 | Hosting | Cloudflare Pages: players get the branch `release`, testers get `main` ([RELEASES.md](RELEASES.md)) |
 
 The browser never writes game tables directly. Every action (hunt, equip, attack the boss…) is a Postgres
@@ -35,6 +35,7 @@ This is for a new hosted project. To work on the game you do not need one: see "
 1. The database needs **every** file of `supabase/migrations/`, in the order of their numbers, each one run on its own.
    With the connection string of the project (**Connect** in the dashboard) `psql` does it:
    `for f in supabase/migrations/*.sql; do psql "$DB" -v ON_ERROR_STOP=1 --single-transaction -f "$f" || break; done`
+   and then `node scripts/release-bundle.mjs --after 0307 --log` prints the statement that notes the later files in `migration_log`: run it, too
    (pasting them into the **SQL Editor** one by one works too). Before the first file run the three `alter default
    privileges` lines of `scripts/lib/migrate.mjs`, so that nothing new is open to players unless a migration says so. How an existing project gets the new ones: [RELEASES.md](RELEASES.md).
 2. **Authentication → Sign In / Providers**: turn on **Allow anonymous sign-ins** (for "Play as guest").
@@ -168,7 +169,8 @@ What a player asks for counts once, however many requests arrive together. Two l
   0304). A request that may write takes the lock of its account (`account_queue()`), held to the end of the request. Tables, stable functions,
   'read' calls of `play_rules`, screens (`*_state`), `admin_*` and `lab_*` do not queue; `play()` queues itself when it carries an act or `sync`.
   Four requests of one account wait for five seconds at most; the rest get `e_play_busy` at once, and `net.ts` asks again quietly.
-  Give a function that changes something no name on `_state`. Off switch: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`.
+  Give a function that changes something no name on `_state`. Off switch: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`
+  (it takes the limit of v0.39.9 with it; the limit alone: `update public.net_tune set val = 0 where key = 'direct_per_min';`).
 - **The functions.** Row locks in one order: ship, then trade / order / lot, then heroes by id, then items by id.
   - Start with the locked hero: `my_hero()` (not `my_character()`), `city_require()`, `craft_require()`, `home_require()`. A deal between two heroes begins with
     `heroes_lock(array[a, b])`, before anything that locks one of them.
@@ -178,6 +180,33 @@ What a player asks for counts once, however many requests arrive together. Two l
 - **Trades:** `trade_json` has a `stamp` of both offers, and `trade_accept(p_trade, p_seen)` counts only for that offer. When it does not count, the answer
   is the trade as it is now, with `refused: { message, details }`.
 - `tests/db/steady_queue.test.mjs` uses two connections and saved heroes, and deletes them at the end.
+
+## Who may read, call and hear what (v0.39.9)
+
+Migration 0307. The rule everywhere: closed, until a migration opens it by name.
+
+- **Rows.** A player reads the rows of their own hero (`characters` and what hangs on it) and of their own guild. What the game shows of
+  others comes from functions (`nearby`, `hero_look`, `friends_state`...), which choose the columns. Admins read every hero: `/watch` does.
+  Players write no table: there is no grant for it, and `tests/db/house_rules.test.mjs` keeps it so.
+- **Functions.** Postgres opens every new function to everybody (PUBLIC); 0307 took that away for old and new ones. A function the client
+  calls needs `grant execute on function public.x(...) to authenticated;` in its migration. **So does a plain helper (not `security definer`)
+  that `play()` or another plain function calls**: it runs with the player's rights. Helpers of `security definer` functions need nothing.
+  `create or replace` keeps the rights, `drop` and `create` loses them. `tests/db/client_calls.test.mjs` and `house_rules.test.mjs` notice.
+- **Visitors** (no account) may call what `visitor_functions()` lists, eight functions, and the test holds the same list. One more is a decision:
+  its cost is paid for everybody on the internet. The list is applied by the migration that changes it (revoke and grant), not by itself.
+- **How often.** `play()` counts its calls (`net_tune`: `reqs_per_min`, `calls_per_min`). A call that changes something and travels on its own is
+  counted by `call_count()`, from `before_request()`, right after it got its place in the queue: 300 a minute and account (`direct_per_min`; 0 = no
+  limit). Three windows with a fight each need about a hundred. It costs about 0.4 ms. Any trouble in the counter lets the call through; a call
+  that fails is not counted. 'read' calls and screens on their own are not counted, neither are visitors: those are for the limits of Supabase and Cloudflare.
+- **Contact.** Whatever reaches another hero unasked (friend, party, guild, trade, duel) goes through `contact_gate(from, to, name, kind)`: true = write
+  the line into their log. A new kind of request to another hero uses it too.
+- **Words.** What a player says to others passes `chat_gate()` (muted?) and `chat_clean()` (filter). Letters do since 0307, and `report_chat` knows them as `mail`.
+- **Realtime.** Private topics only, sent by the database (`rt_send`), and `rt_can_listen()` says who may join: `tv:world`, `tv:me:<hero>`, `tv:guild:<id>`,
+  `tv:party:<id>`, `tv:place:<zone>`, `tv:admin`, `tv:pvp:<fight>` (fighters and who stands there), `tv:settlements`, `tv:sieges`. The client listens with
+  `listen()` or `watchLands()`, never with `supabase.channel()`. Who is online is `online_now()`: whose game sent a batch in the last four minutes.
+- **Login by hero name** (`login_email`). Wrong passwords are counted for a name, for an address and for both together; an address the account has
+  logged in from before answers only for its own. The numbers stand in the function. The address comes from `cf-connecting-ip` or the first `x-forwarded-for`,
+  and is kept as a keyed hash. Without either header everybody counts as one address.
 
 ## What a request costs (v0.39.7)
 
@@ -233,7 +262,7 @@ lists (`lab_hero_names()`).
 **Life on the server (v0.31.6, migration 0225).** Autopilot needs an admin's open tab; "🌙 Live on the server" does
 not. `lab_live_set(bots, mode)` marks heroes as living (`lab_bots.live`, null stops it) and the cron job
 `tv-lab-life` calls the procedure `lab_live_run()` every minute. It refreshes `seen_at` of the living heroes (so
-they stay in "who is here" and in `online_now()`, which the client adds to the presence list) and then gives the
+they stay in "who is here" and in `online_now()`, the list of who is online) and then gives the
 heroes whose time has come a turn, five at a time with a commit after each batch (`lab_live_tick(5)`), at most
 `lab_switch.live_batch` (60) turns a minute and 25 seconds of work. One turn (`lab_live_one`) is: the hero's own
 `sync()`, answers to invitations (`lab_step_core`), then one of: a blow in its fight (turns left alone are played
@@ -338,6 +367,24 @@ raise exception 'Need level %', lvl using detail = public.err_ev('e_need_level_x
 then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the template to the catalog.
 `tests/db/textcodes.test.mjs` fails if a line or error has no code, or a code is missing from the catalog.
 `node scripts/textcodes.mjs --migrate <number>` writes a migration that adds codes to every plain one it finds.
+
+## What a player downloads (v0.40.1)
+
+A first visit loads what `App.svelte` imports (about 560 kB compressed, it was 1,265); every other screen is a file of its own.
+`npm run build && npm run size` prints the numbers and fails when they are over the budget at the top of `scripts/size.mjs`; every pull request runs it.
+
+- **A new screen or window**: a line in `src/lib/screens.ts`, and `const Name = lazy('Name');` instead of the import where it is used. It is then used like
+  the component itself, only `bind:` does not reach through. One plain import of it anywhere puts it back into the start (`tests/unit/screens.test.ts`).
+  A window that decides by itself whether it shows must be mounted only when there is something to show (see `PvpArena`, `SeaBattle` in `App.svelte`), with `quiet`.
+- **Which file a module goes into**: `scripts/lib/chunks.mjs`. The files form layers and import only downwards. `boot` stays apart from the game because labels are
+  built while modules load, and the language must be there first.
+- **What a release costs**: only files whose own content changed. A file that merely names a changed file has a new name too, but the service worker makes it out of the old one
+  (`/parts.json`, `scripts/lib/parts.mjs`, `remade()` in `pwa/sw.js`), checks it against a checksum, and downloads it when anything is wrong. One changed line in `types.ts`
+  renames about 100 files and costs 22 kB. So keep what differs from release to release out of the code: the version stands in the start page (`<html data-version>`;
+  `__APP_VERSION__` reads it there).
+- **Patch notes** are written in `src/lib/patchnotes.ts` as before. The build puts the newest minor versions into What's new and the rest into a file that only "Show older updates" loads.
+- **World data** (`lib/contentcache.ts`): a translated player keeps the English rows as well, so a corrected word is put in on the device (`lib/contentcopy.ts`). A `load` for `keptRows`
+  must put `en(...)` around its queries.
 
 ## Releasing an update
 
@@ -652,7 +699,7 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 
 ## Starting the game while a release spreads (v0.39.1)
 
-- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through every file of the release, asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
+- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through the files the game starts with (the start page names them all), asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
 - After `git push origin main:release` do not open the players' site before a minute has passed.
 
 ## When the server or a file does not answer (v0.39.8)
@@ -660,8 +707,8 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
   the game says "The road is blocked" and tries again by itself (`initAuth` in `lib/game.svelte.ts`). Log-out and a change of account reload the page.
 - **Reading a screen's data**: `loadInto('rpc_name', apply)` from `lib/loading.svelte.ts`. It keeps what the screen shows when the call fails, and `<LoadLine />` says so
   with a Try again. `noFunction(error)` (`lib/textcodes.ts`) is the only test for "this server does not know the function yet".
-- **Windows and screens in files of their own**: `lazy(() => import('./components/X.svelte'), { name: 'X', window: true })` from `lib/lazy.ts`. It shows the loading,
-  a retry, and "a new version is out" when the file belongs to an older release. Wrap windows in `<Safe what="..." window onclose={...}>`.
+- **Windows and screens in files of their own**: see the next section. `LazyHost.svelte` shows the loading, a retry, and "a new version is out" when the
+  file belongs to an older release, and it is the `<Safe>` of the screen: give a window its `onclose`.
 - **The device's storage**: only through `lib/store.ts`; with storage blocked it lasts as long as the page.
 - **Server times**: compare them with `serverNow()`, never with `Date.now()` (`tests/unit/linetrouble.test.ts` looks for it).
 - **Error reports**: `report(kind, error, place)` (`lib/report.ts`) sends a crash to `report_error` (migration 0306): cut short, without e-mail addresses, tokens
@@ -672,6 +719,58 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 ## Tables that the client reads (v0.39.1)
 
 - A new table on the hosted projects is closed to players until a migration says `grant select on public.x to anon, authenticated;`. A policy alone is not enough. `scripts/test-db.mjs` takes the image's own default grants away, so `tests/db/client_tables.test.mjs` notices a forgotten grant (every table named in `.from()`, `content()`, `allRows()`, `all()`).
+
+## No dead ends (v0.40.0, migration 0308)
+
+- `isle_quests_settle(hero)` runs when a hero sails: it pays ready quests of the isle through `quest_pay()` and strikes out the others. A quest for the mainland must therefore have a giver there. `no_dead_ends.test.mjs` fails for a quest that is given on the isle and done beyond the sea.
+- Trials of a class: on the isle only Mossy Hollow counts, with a side every monster of `trial_level()` or higher. Three functions count wins (`battle_quest_progress`, `kill_credit`, `auto_ff_wins`): a new way to win has to ask there too.
+- The Briar King: `boss_strike()` is what a hero of a level does with one strike, `boss_health()` his health from the heroes of the last three days, `boss_pay()` and `boss_drop()` what he leaves. The numbers are guesses; change them there and nowhere else.
+- `while_away()` gives what happened since the last visit (`hero_visits`), from tables that exist anyway. The client shows it once, in the same window as the report of Auto-Battle (`AutoReport.svelte`): do not add a second window at the start.
+- The journal keeps 50 fights and finds and 50 of everything else. A new kind of log line falls under "News" unless the function that trims it says otherwise.
+- `help_send()` tells party, guild and friends (`help_circle()`), `help_far()` lists their calls with the way there. Joining needs what it always needed: to stand in the same place.
+- `hero_days` (who played on which day) and `world_days` (one line a day: heroes, gold, sales) are written by the part `days` of `minute_run()`. `admin_stats()` reads them for Admin > Numbers. No outside service counts players.
+- The picture for shared links is `public/og.jpg`, made by `scripts/og-image.py`. The address of the game stands in full in `index.html`, because link previews do not follow relative ones.
+- The Discord invite is one constant in `src/lib/contact.ts`.
+
+## Your account and data (v0.40.2, migration 0309)
+
+Settings, Account: a fold with the file of one's data, another e-mail address and deleting the account (`AccountData.svelte`,
+`src/lib/account.ts`). The same fold stands where there are no Settings: before a hero is made and on the ban screen.
+
+**Deleting.** `delete_my_account(name)` takes no id: it can only mean the caller. The hero's name is typed as the confirmation.
+`hero_leaves` settles what others have a share in, then the hero's row goes (its tables follow by foreign key), then the row in
+`auth.users` (logins, sessions and identities follow). It refuses with a code while others wait: a fight (`e_leave_fight`; a fight
+alone that runs by itself is no reason), a battle at sea (`e_leave_sea`), a trade both are in (`e_leave_trade`), the assault of a siege when
+the hero is the last of the guild (`e_leave_siege`), and for admins (`e_leave_admin`).
+
+| What | What happens |
+| --- | --- |
+| Hero, bags, skills, quests, journal, bank, homes, camps, own ships, own lots, court, deeds, days | go with the hero (cascade). A loan is written off |
+| Guild | led by the next in rank, then the longest in it; without anybody it ends like when its last member leaves. The galleon is handed on |
+| Party | goes on under another leader; `party_tidy` ends one of a single hero |
+| People aboard a ship of the hero | are brought to the nearest harbour, free |
+| Parcels to the hero nobody collected | go back to the sender |
+| Letters by the hero, chat lines | stay with the others as long as any line does, by "a hero who left" |
+| Highest bid at the Junk Dealer | the lot is free again |
+| Finished duels | go for both sides |
+| Maker's name on pieces of others | `farewell_run` (every minute, twenty heroes at a time) writes "a hero who left" |
+| First to find a dish, combo, rune word or secret, lamps, the admins' log | the entry stays without the name |
+| Reports by the hero | stay without the writer; those about the hero go |
+| A running ban | `banned_mails`: a keyed hash of the address and the end. The next hero of that address takes the ban over |
+
+`tests/db/your_account.test.mjs` fails when a new column names a hero and nobody has decided what happens: a foreign key to
+`characters` needs `on delete cascade` or `set null`, an id without one a line in `LOOSE`, and a table of the hero belongs into
+`export_tables()` or `NOT_EXPORTED`. Text columns with a name in them are not found by the test: think of `hero_leaves`.
+
+**The file.** `export_my_data()`: three times in 24 hours. Ids of others are left out; names stand only where the player sees them anyway.
+
+**Another e-mail address.** `supabase.auth.updateUser`. A saved account always gets letters, also where new players need none.
+With "Secure email change" on, both the old and the new address have to be confirmed. Where no letter can be sent nothing changes,
+and the player is told so.
+
+**Privacy and terms.** `public/privacy.html`, `public/terms.html` and `-uk`: no scripts, not part of the game's pages in the service worker.
+They name how long things are kept. Whoever changes `retention_sweep`, the length of a chat or the journal, `login_email` or
+`report_error`, or stores something new about players, changes these pages too, with their date.
 
 ## The scene of a fight (v0.39.4)
 

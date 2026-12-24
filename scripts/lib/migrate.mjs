@@ -51,6 +51,8 @@ export const CLOSED_BY_DEFAULT = `
   alter default privileges for role postgres in schema public revoke select, insert, update, delete on tables from anon, authenticated, service_role;
   alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated, service_role;
   alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated, service_role;`;
+// What Postgres itself opens to everybody (PUBLIC may call any new function) is closed by migration 0307, here as on the hosted
+// databases. Not before: the older migrations count on it, and 0307 writes down by name what was open until then.
 
 /**
  * Applies every migration the database does not have yet. What ran is remembered in public._test_migrations with the
@@ -81,6 +83,10 @@ export async function applyMigrations(url, { fresh = 'Start again with a fresh d
       await c.query('begin');
       await c.query(readFileSync(join(migrationsDir, f.name), 'utf8'));
       await c.query('insert into public._test_migrations (name, md5) values ($1, $2)', [f.name, f.md5]);
+      // The list a hosted database keeps (since 0307), written by scripts/release-bundle.mjs there.
+      if ((await c.query(`select to_regclass('public.migration_log') is not null as ok`)).rows[0].ok) {
+        await c.query('insert into public.migration_log (name, md5) values ($1, $2) on conflict (name) do update set md5 = excluded.md5', [f.name, f.md5]);
+      }
       await c.query('commit');
       if (++applied % 50 === 0) log(`  ${f.name} (${applied} so far)`);
     } catch (e) {

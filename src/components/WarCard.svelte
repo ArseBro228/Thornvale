@@ -85,7 +85,7 @@
     if (await confirm(`Accept peace on these terms? ${termsText(war.peace_terms)}`)) void answerPeace(war, true);
   }
   async function callOff() {
-    if (await confirm(`Call the war off? Half the cost (${Math.floor(war.cost / 2)} gold) comes back, and your Standing drops by 5.`)) void callOffWar(war);
+    if (await confirm(`Call the war off? Half the cost (${Math.floor(war.cost / 2)} gold) comes back, and your Standing drops by 5.`, { yes: 'Call it off', danger: true })) void callOffWar(war);
   }
 
   // Enforced terms.

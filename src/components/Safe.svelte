@@ -4,6 +4,7 @@
   // v0.39.8: every window has one too (`window`): the notice is then a small window of its own with a Close button, because a
   // crash in a window used to be a tap that did nothing. What cannot be closed for good (a duel, a trade) is tried again
   // some seconds later. And the admins hear of it (lib/report.ts).
+  import { holdFocus } from '../lib/modal';
   import type { Snippet } from 'svelte';
   import { report } from '../lib/report';
 
@@ -32,7 +33,7 @@
   {#snippet failed(error, reset)}
     {#if win}
       {#if !away}<div class="back" role="presentation">
-        <div class="panel win" role="dialog" aria-label="This part of the screen could not be shown." tabindex="-1" onkeydown={(e) => e.key === 'Escape' && close(reset)}>{@render notice(error, reset)}</div>
+        <div class="panel win" role="dialog" aria-label="This part of the screen could not be shown." tabindex="-1" {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && close(reset)}>{@render notice(error, reset)}</div>
       </div>{/if}
     {:else}
       {@render notice(error, reset)}

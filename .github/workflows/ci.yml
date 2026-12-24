@@ -35,6 +35,7 @@ jobs:
           # Any address will do: the build only writes it down.
           VITE_SUPABASE_URL: http://127.0.0.1:54321
           VITE_SUPABASE_ANON_KEY: ci
+      - run: npm run size
 
   database:
     runs-on: ubuntu-latest

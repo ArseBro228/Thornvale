@@ -6,6 +6,7 @@
 //   node scripts/release-bundle.mjs --after 0303 --go > release.sql the real run
 //   ... --to 0306       stop after this one (the release does not take the newest)
 //   ... --no-log        the database has no table migration_log yet (before 0307)
+//   --after 0307 --log  only the statement that notes the files in migration_log, for a new project that got them one by one
 //
 // --after is the last migration the database has:
 //   select name from public.migration_log order by name desc limit 1;
@@ -21,7 +22,7 @@ const value = (n) => { const i = args.indexOf(n); return i < 0 ? null : args[i +
 const fail = (text) => { console.error(text); process.exit(1); };
 const dir = value('--dir') ?? fileURLToPath(new URL('../supabase/migrations', import.meta.url));
 const after = value('--after') ?? '', to = value('--to'), go = args.includes('--go'), log = !args.includes('--no-log');
-const known = ['--dir', '--after', '--to', '--go', '--no-log'];
+const known = ['--dir', '--after', '--to', '--go', '--no-log', '--log'];
 const odd = args.filter((a) => a.startsWith('--') && !known.includes(a));
 if (odd.length) fail(`Unknown: ${odd.join(', ')}`);
 if (!/^\d{4}/.test(after)) fail('Say which migration the database has last: --after 0303');
@@ -40,6 +41,11 @@ const texts = todo.map((name) => ({ name, text: readFileSync(join(dir, name), 'u
 const bare = (t) => t.replace(/--.*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|\$(\w*)\$[\s\S]*?\$\1\$/g, ' ');
 const alone = texts.filter((t) => /(^|;)\s*(begin|start\s+transaction|commit|end|rollback|vacuum)\b|\bconcurrently\b/i.test(bare(t.text)));
 if (alone.length) fail(`${alone.map((t) => t.name).join(', ')}: has its own begin or commit, or cannot run in a transaction. Release up to the one before (--to), run it by itself, note it in migration_log, then go on after it.`);
+
+// A new project that got every file one by one (docs/DEVELOPMENT.md): only the note of what has run.
+const rows = texts.map((t) => `(${q(t.name)}, ${q(createHash('md5').update(t.text).digest('hex'))})`).join(', ');
+const noted = `insert into public.migration_log (name, md5) values ${rows}\n    on conflict (name) do update set md5 = excluded.md5;`;
+if (args.includes('--log')) { console.log(noted); process.exit(0); }
 
 const out = [
   `-- Thornvale, ${go ? 'THE REAL RUN' : 'a trial: everything is rolled back'}. After ${before.at(-1)}: ${todo.join(', ')}`,
@@ -68,8 +74,7 @@ out.push(
   '-- ================ what has run',
   'do $log$ begin',
   `  if to_regclass('public.migration_log') is not null then`,
-  `    insert into public.migration_log (name, md5) values ${texts.map((t) => `(${q(t.name)}, ${q(createHash('md5').update(t.text).digest('hex'))})`).join(', ')}`,
-  '    on conflict (name) do update set md5 = excluded.md5;',
+  `    ${noted}`,
   '  end if;',
   'end $log$;',
   go ? `commit;\nselect 'DONE: ${todo.length} migrations, now at ${no(todo.at(-1))}' as result;`

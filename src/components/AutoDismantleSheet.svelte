@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
   import { confirm } from '../lib/ask.svelte';
   // v0.18.1: the auto-dismantle settings, redesigned (direction B of the UX review): Simple mode is a
@@ -23,7 +24,7 @@
   const wname = (id: string) => game.weaponTypes[id]?.name ?? id;
 
   async function close() {
-    if (editing && !await confirm('Leave without saving this rule?')) return;
+    if (editing && !await confirm('Leave without saving this rule?', { yes: 'Leave', danger: true })) return;
     editing = null;
     salv.open = false;
   }
@@ -101,7 +102,7 @@
   let running = $state(false);
   async function runNow() {
     const ids = going.map((x) => x.v.id);
-    if (!ids.length || !await confirm(`Dismantle these ${ids.length} item${ids.length === 1 ? '' : 's'} from your bag now, into ${resText(yieldOf)}? This can't be undone.`)) return;
+    if (!ids.length || !await confirm(`Dismantle these ${ids.length} item${ids.length === 1 ? '' : 's'} from your bag now, into ${resText(yieldOf)}? This can't be undone.`, { yes: 'Dismantle', danger: true })) return;
     running = true;
     await dismantle(ids);
     running = false;
@@ -114,10 +115,8 @@
   const why = (k: string | undefined) => (k ? (KEEP_WHY[k] ?? k) : '');
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && close()} />
-
 <div class="backdrop" role="presentation" onclick={(e) => e.target === e.currentTarget && close()}>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Auto-dismantle">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Auto-dismantle" tabindex="-1" {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && close()}>
     <header>
       <h2>🔨 Auto-dismantle</h2>
       <label class="sw" class:on={c.on}>

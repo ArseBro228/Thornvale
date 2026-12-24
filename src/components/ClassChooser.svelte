@@ -2,6 +2,7 @@
   // v0.34.2: the classes side by side, with your own hero in each one's gear, before you walk to a trainer.
   // Until now a new hero had to walk from trainer to trainer to compare them. Choosing here only leads to the
   // trainer; the class itself still comes with the initiation.
+  import { holdFocus } from '../lib/modal';
   import { act, game } from '../lib/game.svelte';
   import { TRAINERS, city } from '../lib/city.svelte';
   import { CLASSES, type ClassId } from '../lib/types';
@@ -32,10 +33,8 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (e.key === 'Escape') onclose(); }} />
-
 <div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="cc-title" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={() => {}}>
+  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="cc-title" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread top">
       <h2 id="cc-title">Choose your class</h2>
       <span class="row">

@@ -10,12 +10,15 @@
   import { rarityName } from '../lib/types';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import ReportLine from './ReportLine.svelte';
   import {
     mail, loadMail, sendMail, readMail, collectMail, returnMail, deleteMail, postage, needsLook, type Letter,
   } from '../lib/mail.svelte';
 
   let view = $state<'inbox' | 'write' | 'road'>('inbox');
   let open = $state<number | null>(null);
+  /** The letter whose reasons for a report are open. */
+  let reporting = $state<number | null>(null);
   let now = $state(serverNow());
 
   // The letter being written.
@@ -105,6 +108,7 @@
   }
   function pick(m: Letter) {
     open = open === m.id ? null : m.id;
+    reporting = null;
     if (open === m.id) void readMail(m);
   }
   const friendNames = $derived(friends.list.map((f) => f.name));
@@ -113,7 +117,7 @@
 <div class="stack">
   <ScreenHead title="Mail" art="scene-mail">
     {#snippet info()}<Info>Letters can be read anywhere. To send mail or collect a parcel, go to a post: every city and every guild village or city has one.</Info>{/snippet}
-    {#snippet sub()}{#if mail.here}<span class="here">📮 {__t('At the post in {0}', [trData(mail.here.name)])}</span> · {/if}sent today {mail.sentToday}/{mail.dailyMax}{/snippet}
+    {#snippet sub()}{#if mail.here}<span class="here">📮 {__t('At the post in {0}', [trData(mail.here.name)])}</span>{' · '}{/if}sent today {mail.sentToday}/{mail.dailyMax}{/snippet}
   </ScreenHead>
   <Tabs label="Mail" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
     { id: 'inbox', label: 'Inbox', points: mail.inbox.filter(needsLook).length || undefined }, { id: 'write', label: 'Write' },
@@ -177,7 +181,11 @@
                     {/if}
                     <button disabled={game.busy} onclick={() => deleteMail(m)}>🗑 Delete</button>
                   {/if}
+                  {#if (m.subject || m.body) && !m.returned && m.from_id && m.from_id !== game.me?.character.id}
+                    <button aria-expanded={reporting === m.id} onclick={() => (reporting = reporting === m.id ? null : m.id)}>🚩 Report</button>
+                  {/if}
                 </div>
+                {#if reporting === m.id}<ReportLine channel="mail" id={m.id} ondone={() => (reporting = null)} />{/if}
               </div>
             {/if}
           </li>
@@ -281,7 +289,7 @@
   .seg { display: flex; gap: 0.3rem; flex-wrap: wrap; }
   .write label { display: flex; flex-direction: column; gap: 0.2rem; }
   .write label.check { flex-direction: row; align-items: center; gap: 0.4rem; }
-  .write textarea { width: 100%; resize: vertical; font: inherit; padding: 0.5rem; }
+  .write textarea { width: 100%; }
   .parcel-edit { border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem; }
   .cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.3rem; max-height: 260px; overflow: auto; }
   .cell { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.3rem; font-size: 0.78em; }

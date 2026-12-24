@@ -1,12 +1,14 @@
 <script lang="ts">
   // v0.33.9: the Cooking & camp window (🍲 in the top bar, key K). Cook: the pot. Eat & drink: the Larder, Hunger and
   // Thirst and auto-eat. Camp: CampPanel. Arsen asked to set up camp "via the icon related to cooking".
+  import { holdFocus } from '../lib/modal';
+  import { lazy } from '../lib/lazy';
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
   import { game } from '../lib/game.svelte';
   import { campTab, loadCampInfo, setFoodAuto } from '../lib/clime.svelte';
   import CampPanel from './CampPanel.svelte';
-  import Kitchen from './Kitchen.svelte';
+  const Kitchen = lazy('Kitchen');
 
   let { onclose }: { onclose: () => void } = $props();
   const inCity = $derived(game.zones.some((z) => z.city && z.id === game.me?.character.location));
@@ -15,7 +17,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel stack modal" role="dialog" aria-label="Cooking and camp" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
+  <div class="panel stack modal" role="dialog" aria-label="Cooking and camp" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread">
       <h2>🍲 Cooking &amp; camp</h2>
       <button class="x" onclick={onclose} aria-label="Close">✕</button>

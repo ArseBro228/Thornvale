@@ -7,7 +7,7 @@
   import { supabase } from '../lib/supabase';
   import { adminCall, game, toast } from '../lib/game.svelte';
   import { errText } from '../lib/logtext.svelte';
-  import { i18n, pluralCategories, announcementTemplate, setLang, type LangInfo } from '../lib/i18n/index.svelte';
+  import { i18n, pluralCategories, announcementTemplate, loadPhrases, setLang, type LangInfo } from '../lib/i18n/index.svelte';
 
   type Section = 'ui' | 'code' | 'content';
   type Status = 'missing' | 'outdated' | 'done' | 'unused';
@@ -292,7 +292,7 @@
       renameNative = cur?.native ?? '';
       lists = (content ? 0 : 1) + (lang ? 1 : 0);
       const [cat0, cont] = await Promise.all([
-        catalog ?? fetch('/i18n-catalog.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        catalog ?? loadPhrases().then(() => fetch('/i18n-catalog.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null),
         content ?? fetchContent(),
         loadRows(),
       ]);

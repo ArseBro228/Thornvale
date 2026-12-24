@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import LoadLine from './LoadLine.svelte';
   import { store } from '../lib/store';
   import { said } from '../lib/said';
@@ -7,7 +8,7 @@
   import { confirm } from '../lib/ask.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
   import SellTag from './SellTag.svelte';
-  import FallenBoard from './FallenBoard.svelte';
+  const FallenBoard = lazy('FallenBoard');
   import { __t, fmtDur, U } from '../lib/i18n/index.svelte';
   import { noticeOrder, noticeSeconds } from '../lib/nextstep.svelte';
   import { cityAt } from '../lib/settlement.svelte';
@@ -26,7 +27,7 @@
     type ShopNpc,
     NPCS,
     TRAINERS,
-    abandonQuest,
+    askAbandon,
     questGoal,
     questPlace,
     acceptQuest,
@@ -59,31 +60,31 @@
   import PeopleHere from './PeopleHere.svelte';
   import StoryTag from './StoryTag.svelte';
   import { STORY } from '../lib/storyline';
-  import Guild from './Guild.svelte';
-  import Stable from './Stable.svelte';
-  import Tavern from './Tavern.svelte';
-  import Shop from './Shop.svelte';
-  import AuctionHouse from './AuctionHouse.svelte';
-  import JunkDealer from './JunkDealer.svelte';
-  import Grocer from './Grocer.svelte';
-  import TradePost from './TradePost.svelte';
-  import Kitchen from './Kitchen.svelte';
-  import RoyalCourt from './RoyalCourt.svelte';
-  import Embassy from './Embassy.svelte';
-  import Bank from './Bank.svelte';
-  import HomeStreet from './HomeStreet.svelte';
-  import CraftRow from './CraftRow.svelte';
-  import Shipyard from './Shipyard.svelte';
-  import Harbour from './Harbour.svelte';
-  import Charters from './Charters.svelte';
-  import SiegeEngines from './SiegeEngines.svelte';
+  const Guild = lazy('Guild');
+  const Stable = lazy('Stable');
+  const Tavern = lazy('Tavern');
+  const Shop = lazy('Shop');
+  const AuctionHouse = lazy('AuctionHouse');
+  const JunkDealer = lazy('JunkDealer');
+  const Grocer = lazy('Grocer');
+  const TradePost = lazy('TradePost');
+  const Kitchen = lazy('Kitchen');
+  const RoyalCourt = lazy('RoyalCourt');
+  const Embassy = lazy('Embassy');
+  const Bank = lazy('Bank');
+  const HomeStreet = lazy('HomeStreet');
+  const CraftRow = lazy('CraftRow');
+  const Shipyard = lazy('Shipyard');
+  const Harbour = lazy('Harbour');
+  const Charters = lazy('Charters');
+  const SiegeEngines = lazy('SiegeEngines');
   import { baseStats, bonusList, curseList, grandLine } from '../lib/itemtext';
-  import Workshop from './Workshop.svelte';
-  import Trainings from './Trainings.svelte';
+  const Workshop = lazy('Workshop');
+  const Trainings = lazy('Trainings');
   import { MASTER_NAME, PROF_LABEL, profLevel, profXpFor } from '../lib/types';
-  import Enchanting from './Enchanting.svelte';
-  import Runes from './Runes.svelte';
-  import CityWorks from './CityWorks.svelte';
+  const Enchanting = lazy('Enchanting');
+  const Runes = lazy('Runes');
+  const CityWorks = lazy('CityWorks');
   import ArtSlot from './ArtSlot.svelte';
   import HScroll from './HScroll.svelte';
   import Info from './Info.svelte';
@@ -256,7 +257,7 @@
   const manaQty = $derived(cs && cs.belt_mana ? (cs.pouch[cs.belt_mana] ?? 0) : 0);
   // ---- quests ----
   // v0.15.7: the goal and the place in the map's own words (land bounties, boss lairs, far lands).
-  const goal = (q: Pick<Quest, 'kind' | 'need' | 'target'>) => {
+  const goal = (q: Pick<Quest, 'kind' | 'need' | 'target'> & { id?: string }) => {
     const where = questPlace(q);
     return questGoal(q) + (where && q.kind !== 'land' ? ` · ${q.kind === 'kill' ? 'at' : 'in'} ${where}` : '');
   };
@@ -479,7 +480,7 @@
                 {switching ? `Switch class (${town?.class_switch_cost.toLocaleString()}g)` : `Become ${aClass(trainer)}`}
               </button>
             {:else if q.status === 'active'}
-              <button class="small" disabled={game.busy} onclick={() => abandonQuest(q.id)}>Abandon</button>
+              <button class="small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
             {:else}
               <button class="primary" disabled={game.busy || activeCount >= cs.quest_max_active} onclick={() => acceptQuest(q.id)}>Accept</button>
             {/if}
@@ -527,7 +528,7 @@
                 <div class="switch-row">
                   {#each game.roles.filter((x) => x.class === c.class && x.id !== c.role) as x (x.id)}
                     <button class="small" disabled={game.busy || gold < spendCost}
-                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? __t('old path')} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`)) void switchRole(x.id); }}>{x.name} ({x.role})</button>
+                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? __t('old path')} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`, { yes: 'Change path', danger: true })) void switchRole(x.id); }}>{x.name} ({x.role})</button>
                   {/each}
                 </div>
               </div>
@@ -628,7 +629,7 @@
               {#if q.status === 'ready'}
                 <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>
               {:else if q.status === 'active'}
-                <button class="small" disabled={game.busy} onclick={() => abandonQuest(q.id)}>Abandon</button>
+                <button class="small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
               {:else if wait}
                 <span class="muted small">Done{q.times_done > 1 ? ` ${q.times_done} times` : ''}. New bounty in {wait}.</span>
               {:else}

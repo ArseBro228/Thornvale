@@ -24,7 +24,7 @@
 
   async function buy(u: HallUpgrade) {
     const mats = u.mats.map((m) => `${m.qty} ${m.name ?? m.id}`).join(', ');
-    if (!await confirm(`Buy the ${u.name} for ${u.gold} gold from the treasury${mats ? __t(' and {0}', [mats]) : ''}?`)) return;
+    if (!await confirm(`Buy the ${u.name} for ${u.gold.toLocaleString()} gold from the treasury${mats ? __t(' and {0}', [mats]) : ''}?`)) return;
     await buyUpgrade(u);
   }
 </script>
@@ -57,7 +57,7 @@
                 <div class="muted">{u.blurb}</div>
                 {#if !u.owned}
                   <div class="muted">
-                    {u.gold} gold{#each u.mats as m (m.id)} · <span class:bad={short(m)}>{m.qty} {m.name ?? m.id} ({m.store + m.bag})</span>{/each}
+                    {u.gold.toLocaleString()} gold{#each u.mats as m (m.id)} · <span class:bad={short(m)}>{m.qty} {m.name ?? m.id} ({m.store + m.bag})</span>{/each}
                   </div>
                 {/if}
               </div>

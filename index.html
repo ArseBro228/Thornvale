@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#14120f" />
     <meta name="description" content="Thornvale: a free online text fantasy RPG. Build a hero, hunt, loot and fight the world boss with everyone else." />
+    <!-- v0.40.0: how a link to the game looks in a chat (public/og.jpg is made by scripts/og-image.py). -->
+    <link rel="canonical" href="https://thornvale.pages.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Thornvale" />
+    <meta property="og:title" content="Thornvale: a free online fantasy RPG" />
+    <meta property="og:description" content="Build a hero, hunt, craft, sail and fight for one of six kingdoms together with everybody else. In the browser, on phone and computer." />
+    <meta property="og:url" content="https://thornvale.pages.dev/" />
+    <meta property="og:image" content="https://thornvale.pages.dev/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Thornvale" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -46,9 +58,10 @@
             if (seen[name]) return;
             seen[name] = 1;
             var text = await good('/assets/' + name, 6);
-            // The files this one names, but not those for admins only, and not the old Russian guide.
-            var named = Array.from(text.matchAll(/["'`(](?:\.\/|\/?assets\/)([\w.-]+-[\w-]{8}\.(?:js|css))/g));
-            await Promise.all(named.map(function (m) { return m[1]; }).filter(function (n) { return !/^(Admin|GuideRu)/.test(n); }).map(walk));
+            // v0.40.1: the files this one cannot start without. The page names them all (vite.config.ts); the screens, some hundred
+            // files, are fetched when they are opened, and mended there (lib/lazy.ts).
+            var named = Array.from(text.matchAll(/\b(?:from|import)\s*["']\.\/([\w.-]+-[\w-]{8}\.js)["']/g));
+            await Promise.all(named.map(function (m) { return walk(m[1]); }));
           }
           var page = await (await fetch('/', { cache: 'no-store' })).text();
           await Promise.all((page.match(/\/assets\/[\w.-]+\.(?:js|css)/g) || []).map(function (f) { return walk(f.slice(8)); }));
@@ -57,14 +70,19 @@
         try { ua = (localStorage.getItem('tv-lang') || (/^uk/i.test(navigator.language) ? 'ua' : '')) === 'ua'; } catch (e) {}
         function sorry() {
           if (app.childElementCount) return;
+          // v0.39.9: the button gets its click from here: the site's rules (public/_headers) allow no handlers in the markup.
           app.innerHTML = '<p style="max-width:26rem;margin:20vh auto 1rem;padding:0 1rem;text-align:center;color:#e8dfcc;font:16px/1.5 system-ui,sans-serif">' +
             (ua ? 'Гра не завантажилася. Перевірте з’єднання та спробуйте ще раз.' : 'The game did not load. Check your connection and try again.') +
-            '</p><p style="text-align:center"><button onclick="location.reload()">' + (ua ? 'Спробувати ще раз' : 'Try again') + '</button></p>';
+            '</p><p style="text-align:center"><button>' + (ua ? 'Спробувати ще раз' : 'Try again') + '</button></p>';
+          app.querySelector('button').addEventListener('click', function () { location.reload(); });
         }
         // A style that came back as a page is dropped without an error: the game would stand there without its looks.
+        // v0.40.1: only the styles this page names itself (the styles of a screen are LazyHost's business), and one that is
+        // still on its way is not a missing one.
+        var own = Array.from(document.querySelectorAll('link[href*="/assets/"][href$=".css"]'), function (l) { return l.href; });
         function bare() {
           return Array.from(document.querySelectorAll('link[rel=stylesheet][href*="/assets/"]')).some(function (l) {
-            try { return !l.sheet || !l.sheet.cssRules.length; } catch (e) { return false; }
+            try { return own.indexOf(l.href) >= 0 && (l.sheet ? !l.sheet.cssRules.length : !!app.dataset.up); } catch (e) { return false; }
           });
         }
         async function stuck() {

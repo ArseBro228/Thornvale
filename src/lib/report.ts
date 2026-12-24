@@ -82,4 +82,12 @@ export function report(kind: string, error: unknown, place = '') {
 export function watchErrors() {
   addEventListener('error', (e) => { if (e.error || e.message) report('error', e.error ?? e.message, e.error ? '' : `${e.filename}:${e.lineno}`); });
   addEventListener('unhandledrejection', (e) => report('promise', e.reason));
+  // v0.39.9: something the site's own rules (public/_headers) stopped, or would have: which rule, and what kind of thing. Twice at
+  // most, so that it leaves room for crashes. What browser extensions put into the page is not ours to tell.
+  let stopped = 0;
+  addEventListener('securitypolicyviolation', (e) => {
+    const what = `${e.effectiveDirective} ${/^https?:/.test(e.blockedURI) ? new URL(e.blockedURI).host : e.blockedURI.split(':')[0]}`;
+    if (EXTENSION.test(`${e.sourceFile} ${e.blockedURI}//`) || /-extension$/.test(what) || ++stopped > 2) return;
+    report('policy', what, e.sourceFile ? `${e.sourceFile}:${e.lineNumber}` : '');
+  });
 }

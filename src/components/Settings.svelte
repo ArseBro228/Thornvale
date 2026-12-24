@@ -1,13 +1,18 @@
 <script lang="ts">
+  import { holdFocus } from '../lib/modal';
+  import { DISCORD } from '../lib/contact';
   import Tabs from './Tabs.svelte';
   import { friends, setFriendNotices } from '../lib/friends.svelte';
   // v0.6.8: Settings menu (top-right gear button). Account, login and email moved here from the Hero tab.
   import { changePassword, game, leave } from '../lib/game.svelte';
   import { saveStep } from '../lib/authlink';
   import SaveHero from './SaveHero.svelte';
+  import { lazy } from '../lib/lazy';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
   import { LANGS, i18n, setLang } from '../lib/i18n/index.svelte';
   import { app, installApp } from '../lib/pwa.svelte';
+
+  const AccountData = lazy('AccountData');
 
   let { onclose, onnews, start = 'display' }: { onclose: () => void; onnews: () => void; start?: 'display' | 'account' | 'app' } = $props();
 
@@ -22,6 +27,7 @@
   $effect(() => {
     void prefs.flavor;
     void prefs.confirmSell;
+    void prefs.confirmGood;
     void prefs.confirmDismantle;
     void prefs.chatHidden;
     void prefs.textSize;
@@ -32,7 +38,7 @@
 </script>
 
 <div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel stack modal" role="dialog" aria-label="Settings" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
+  <div class="panel stack modal" role="dialog" aria-label="Settings" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
     <div class="spread">
       <h2>Settings</h2>
       <button class="x" onclick={onclose} aria-label="Close">✕</button>
@@ -62,6 +68,7 @@
         </div>
       </div>
       <label class="opt"><input type="checkbox" bind:checked={prefs.flavor} /> <span>Show flavor text on items</span></label>
+      <label class="opt"><input type="checkbox" bind:checked={prefs.confirmGood} /> <span>Ask before selling a rare, upgraded or enchanted item</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmSell} /> <span>Ask before selling a single item</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmDismantle} /> <span>Ask before dismantling a single item</span></label>
       <label class="opt"><input type="checkbox" checked={friends.notices} onchange={(e) => setFriendNotices(e.currentTarget.checked)} /> <span>Tell me when a friend comes online</span></label>
@@ -110,6 +117,7 @@
     <button
       class="danger"
       onclick={() => void leave()}>Log out</button>
+    <section><AccountData /></section>
     {:else}
     <!-- v0.25.9: the game as an installed app. -->
     <section class="stack">
@@ -137,6 +145,7 @@
     <section class="row foot">
       <button onclick={() => { onclose(); game.guideOpen = true; }}>? Guide</button>
       <button onclick={() => { onclose(); onnews(); }}>What's new (v{__APP_VERSION__})</button>
+      <a class="small" href={DISCORD} target="_blank" rel="noopener noreferrer">💬 Help and ideas: Discord</a>
     </section>
   </div>
 </div>
@@ -156,5 +165,5 @@
   .seg button.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .steps { margin: 0; padding-left: 1.3rem; }
   .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
-  section + section, section + button { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  section + section, section + button, button + section { border-top: 1px solid var(--line); padding-top: 0.75rem; }
 </style>

@@ -413,6 +413,10 @@
    "city_build_cancel"
   ],
   [
+   "{0} calls for help against {1} (level {2}) at {3}.",
+   "help_send"
+  ],
+  [
    "{0} calls, and the water comes. It is high tide.",
    "tide_go_p"
   ],
@@ -825,7 +829,7 @@
   ],
   [
    "{0} joined the party.",
-   "party_members_note"
+   "hero_leaves"
   ],
   [
    "{0} joins the party.",
@@ -836,7 +840,7 @@
    "join_fight_v0215"
   ],
   [
-   "{0} landed the final blow on the {1}! It will regrow stronger.",
+   "{0} landed the final blow on the {1}! Its roots are stirring again.",
    "attack_boss",
    "chat"
   ],
@@ -882,7 +886,7 @@
   ],
   [
    "{0} left the party.",
-   "party_members_note"
+   "hero_leaves"
   ],
   [
    "{0} lines from the last {1} h",
@@ -1555,6 +1559,10 @@
    "siege_engines_home"
   ],
   [
+   "A ban of the account that was deleted goes on",
+   "ban_follow"
+  ],
+  [
    "A blow that {0} left for later hits",
    "cm_apply_p"
   ],
@@ -1593,6 +1601,10 @@
   [
    "A fishing boat answers your signal fire and takes you to {0} for {1} gold.",
    "sea_rescue"
+  ],
+  [
+   "a hero who left",
+   "gone_name"
   ],
   [
    "A kingdom founded by {0} [{1}], crowned in {2}.",
@@ -2547,8 +2559,16 @@
    "cm_apply"
   ],
   [
+   "One of the party has left Thornvale for good.",
+   "hero_leaves"
+  ],
+  [
    "One of their candles goes out, and its light goes into the blow.",
    "cm_pre_skill"
+  ],
+  [
+   "One of us has left Thornvale for good.",
+   "hero_leaves"
   ],
   [
    "One of your candles goes out, and its light goes into the blow.",
@@ -2648,7 +2668,7 @@
   ],
   [
    "Quest done: {0}. Reward: {1}.",
-   "claim_quest_core"
+   "quest_pay"
   ],
   [
    "raises a shield of {0}",
@@ -3439,6 +3459,10 @@
    "cm_apply_p"
   ],
   [
+   "The tasks you had not finished on Hearthmoor Isle stay behind.",
+   "isle_quests_settle"
+  ],
+  [
    "The thief got away with {0} of your gold.",
    "battle_conclude"
   ],
@@ -3655,32 +3679,16 @@
    "chat_drop"
   ],
   [
-   "tv:guild:%",
-   "rt_can_listen"
-  ],
-  [
    "tv:me:{0}",
    "admin_mod_lift"
-  ],
-  [
-   "tv:me:%",
-   "rt_can_listen"
   ],
   [
    "tv:party:{0}",
    "chat_drop"
   ],
   [
-   "tv:party:%",
-   "rt_can_listen"
-  ],
-  [
    "tv:place:{0}",
    "chat_drop"
-  ],
-  [
-   "tv:place:%",
-   "rt_can_listen"
   ],
   [
    "Two runes lock into each other: you know the {0} now.",

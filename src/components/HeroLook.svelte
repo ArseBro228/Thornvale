@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.39.0: another hero in full gear: the same mannequin as your own, and a tap on a piece tells what it is, beside what you wear yourself.
+  import { holdFocus } from '../lib/modal';
   import { heldBy, outfit, PLACE_LABEL } from '../lib/gearslots';
   import { game } from '../lib/game.svelte';
   import { seen, wornBy } from '../lib/herolook.svelte';
@@ -24,8 +25,6 @@
   const line = $derived([__t('Level {0}', [h.level]), h.race && raceName(h.race), game.subclasses.find((x) => x.id === h.subclass)?.name ?? className(h.class as ClassId | null)].filter(Boolean).join(' · '));
   const close = () => (seen.hero = null);
   const pick = (s: EquipSlot) => { if (worn[s] ?? heldBy(worn, s)) place = place === s ? null : s; };
-  let box = $state<HTMLElement | null>(null);
-  $effect(() => { box?.focus(); });
   // "Where it comes from" opens the guide: this window makes room for it.
   $effect(() => { if (game.guideOpen) close(); });
 </script>
@@ -37,7 +36,7 @@
 {/snippet}
 
 <div class="backdrop" role="presentation" onclick={close}>
-  <div class="panel modal" class:wide={!!open} bind:this={box} role="dialog" aria-label={h.name} tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); if (open) place = null; else close(); } }}>
+  <div class="panel modal" class:wide={!!open} role="dialog" aria-label={h.name} tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); if (open) place = null; else close(); } }}>
     <header>
       <div>
         <h2>{#if h.guild}<span class="tag" style:border-color={h.guild.color ?? undefined} title={h.guild.name}>{h.guild.tag}</span> {/if}{h.name}</h2>

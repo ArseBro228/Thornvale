@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { TRADE_SIZE } from '../lib/trade';
@@ -17,8 +18,8 @@
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
   import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
-  import SiegePanel from './SiegePanel.svelte';
-  import SettlementsPanel from './SettlementsPanel.svelte';
+  const SiegePanel = lazy('SiegePanel');
+  const SettlementsPanel = lazy('SettlementsPanel');
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
   import SettlementArt from './SettlementArt.svelte';
   import { artUrl, heroArt } from '../lib/art';
@@ -30,18 +31,18 @@
   import { bboxOf, cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, seedOf, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
   import { FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
-  import { loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
+  import { capitalId, loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
   import { TileStore } from '../lib/maptiles';
-  import type { Fog } from '../lib/maptiledraw';
+  import type { Fog, TileWorld } from '../lib/maptiledraw';
   import { drawMap, hitAt, landRadius, tilesWanted, whenPicture, type BigName, type Hit, type LandMark, type PlaceMark, type RoadLine, type Scene } from '../lib/mapdraw';
   import { bakedAssets, groupShapes, mix, tileWorld, type Territory } from '../lib/mapworld';
   import { geoCached } from '../lib/geocache';
   import { hashOf } from '../lib/bake';
   import AreaPanel from './AreaPanel.svelte';
   import SeaMarks from './SeaMarks.svelte';
-  import SeaPanel from './SeaPanel.svelte';
+  const SeaPanel = lazy('SeaPanel');
   import { drawSea, seaCells, type SeaChart } from '../lib/seadraw';
   import { atSea, chart, chartShip, firstWaters, loadCatalog, loadWaters, shipAt, ships, watchShips, waterOf, waterUnder, wayTo, windTo } from '../lib/ships.svelte';
   import CityWards from './CityWards.svelte';
@@ -50,7 +51,7 @@
   import { social } from '../lib/social.svelte';
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
   import { climeData, lampOf, loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
-  import WorldNews from './WorldNews.svelte';
+  const WorldNews = lazy('WorldNews');
   import { mountMul } from '../lib/types';
   import { onMount, untrack, type Snippet } from 'svelte';
 
@@ -275,19 +276,21 @@
   const solid = $derived(far.length ? [...game.regions, ...far] : game.regions);
   const sea = $derived.by((): Region[] => {
     if (!hasSea) return [];
-    const pts = seaPoints(solid.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R);
+    const pts = geoCached<Pt[]>('sea', hashOf(`${__APP_VERSION__}|${DISC_R}|${WORLD_R}|${solid.map((r) => `${r.x},${r.y}`).join(';')}`),
+      () => seaPoints(solid.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R), (v) => v, (v) => (Array.isArray(v) ? (v as Pt[]) : null));
     return pts.map(([x, y], i) => ({ id: `~sea${i}`, name: 'The Open Sea', description: '', min_level: 41, x, y, entry: null, open: false,
       sort: 0, terrain: 'coast', water: true, owner_kind: 'none' }) as Region);
   });
   type Cell = { poly: Pt[]; across: number[] | null; d: string };
+  const all = $derived(hasSea ? [...solid, ...sea] : solid);
+  /** Where the lands are: everything drawn from their shapes depends on it. */
+  const landsKey = $derived(hashOf(`${hasSea}|${STEP}|${all.map((r) => `${r.id}:${r.x}:${r.y}`).join(';')}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}`));
   const territories = $derived.by(() => {
     if (!game.regions.length) return [];
-    const all = hasSea ? [...solid, ...sea] : solid;
     // v0.26.4: the shapes only depend on where the lands are, so they are kept on the device (lib/geocache.ts).
-    const key = hashOf(`${hasSea}|${STEP}|${all.map((r) => `${r.id}:${r.x}:${r.y}`).join(';')}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}`);
     const geo = geoCached<Cell[]>(
       'territories',
-      key,
+      landsKey,
       () => {
         if (hasSea) {
           const cs = cellsNear(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline, 4 * STEP);
@@ -357,13 +360,18 @@
       const k = keys[i];
       if (k && k !== '~') groups.set(k, [...(groups.get(k) ?? []), t.r]);
     });
-    const placed: { x: number; y: number; w: number }[] = [];
-    return [...groups.entries()]
+    const list = [...groups.entries()]
       .filter(([, rs]) => rs.length > 1)
       .sort((a, b) => b[1].length - a[1].length)
       .map(([key, rs]) => {
         const seat = rs.find((r) => !r.parent) ?? rs[0];
-        const title = realmTitle(seat);
+        return { key, lands: rs, seat, title: realmTitle(seat), color: ownerColor(seat) };
+      });
+    // v0.40.1: borders and places of the names are kept on the device, too, until a land changes hands.
+    type Drawn = { d: string; x: number; y: number; shown: boolean };
+    const drawn = geoCached<Drawn[]>('realms', hashOf(`${__APP_VERSION__}|${landsKey}|${keys.join()}|${list.map((x) => x.title).join()}`), () => {
+      const placed: { x: number; y: number; w: number }[] = [];
+      return list.map(({ key, lands: rs, title }) => {
         const mine = territories.filter((t) => rs.includes(t.r)).map((t) => t.poly);
         // The name goes inside the realm, clear of every land's node and name, and of other realm names.
         const w = title.length * 10.5 + 16;
@@ -383,8 +391,10 @@
         }
         const [x, y] = best ?? [cx, cy];
         if (best) placed.push({ x, y, w });
-        return { key, lands: rs, seat, title, color: ownerColor(seat), d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
+        return { d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
       });
+    }, (v) => v, (v) => (Array.isArray(v) && v.length === list.length ? (v as Drawn[]) : null));
+    return list.map((x, i) => ({ ...x, ...drawn[i] }));
   });
   // --- Kingdoms (v0.20.3): one wide border and one big name per kingdom, and for the Free City ------------
   $effect(() => void loadSides());
@@ -392,9 +402,12 @@
     if (!round || !territories.length) return [];
     const keys = territories.map((t) => t.r.side ?? null);
     const polys = territories.map((t) => t.poly);
-    return [...new Set(keys.filter((k): k is string => !!k))].map((side) => {
+    const sides = [...new Set(keys.filter((k): k is string => !!k))];
+    const borders = geoCached<string[]>('kingdoms', hashOf(`${__APP_VERSION__}|${landsKey}|${keys.join()}`), () => sides.map((side) => groupBorder(polys, keys, side, 7)),
+      (v) => v, (v) => (Array.isArray(v) && v.length === sides.length ? (v as string[]) : null));
+    return sides.map((side, i) => {
       const s = sideOf(side);
-      const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === s?.capital?.toLowerCase())
+      const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === capitalId(s))
         ?? game.regions.find((r) => r.side === side && r.owner_ref === side);
       // The name sits on the outer part of the wedge, beyond the capital (the Free City's above the crater).
       const k = side === 'ashcross' ? 0 : 1.4;
@@ -406,7 +419,7 @@
         const mid = ls.reduce((a, r) => (Math.hypot(r.x - mx, r.y - my) < Math.hypot(a.x - mx, a.y - my) ? r : a));
         [x, y] = [mid.x * STEP, mid.y * STEP];
       }
-      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', d: groupBorder(polys, keys, side, 7), x, y };
+      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', d: borders[i], x, y };
     });
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
@@ -966,7 +979,9 @@
   function visibleH() {
     return narrow ? cam.h * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : cam.h;
   }
+  /** Out of an opened land to the lands around it; from there (v0.40.3) to the whole world. */
   function toWorld() {
+    if (!focus) return fitAll();
     const id = focus;
     focus = null;
     centreOn(id ?? hereRegion, narrow ? 0.8 : 1);
@@ -1168,7 +1183,8 @@
     if (!shapes || !territories.length || !valleyPath) return;
     const [m, terr, b, path, shore] = [shapes, territories as Territory[], { ...box }, valleyPath, coast];
     untrack(() => {
-      store.setWorld(tileWorld(m, terr, outline, path, shore, b, STEP));
+      const key = hashOf(`${__APP_VERSION__}|${landsKey}|${[...m.keys()].join()}|${Object.values(b).join()}|${terr.map((t) => `${t.r.terrain ?? ''}:${t.r.water ? 1 : 0}:${t.r.parent ?? ''}`).join()}`);
+      store.setWorld(geoCached<TileWorld>('world', key, () => tileWorld(m, terr, outline, path, shore, b, STEP), (v) => v, (v) => ((v as TileWorld).syms instanceof Float32Array ? (v as TileWorld) : null)));
       void store.load(() => bakedAssets(m, terr, path, b));
     });
   });
@@ -1603,7 +1619,7 @@
         {/if}
       </div>
       <div class="ov crumbs">
-        <button class="link" onclick={toWorld} disabled={!focus}>🌍 World</button>
+        <button class="link" onclick={toWorld} title={focus ? undefined : 'Show the whole map'}>🌍 World</button>
         {#if focus}<span class="muted">›</span><button class="link" onclick={() => pickLand(focus!)}>{byId[focus]?.name}</button>{/if}
         {#if focus && pickedArea && pickedArea.area.land === focus}<span class="muted">›</span><span>{pickedArea.area.name}</span>{/if}
         {#if !focus}<span class="muted small hint">{seaOn ? (narrow ? 'tap a water to sail there' : 'click a water to plan the way there') : narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
@@ -1841,7 +1857,6 @@
   .ov.crumbs { left: 0.6rem; top: 0.6rem; display: flex; gap: 0.45rem; align-items: center; padding: 0.35rem 0.7rem;
     background: rgba(29, 26, 22, 0.94); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); max-width: calc(100% - 5rem); }
   .ov.crumbs button, .ov.crumbs span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ov.crumbs button:disabled { color: var(--text); opacity: 1; cursor: default; }
   .ov.tools { right: 0.6rem; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 0.35rem; }
   .ov.tools button { width: 2.3rem; height: 2.3rem; padding: 0; background: rgba(29, 26, 22, 0.94); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
   .ov.floats { left: 0.6rem; top: 3.4rem; width: min(360px, calc(100% - 4.5rem)); display: flex; flex-direction: column; gap: 0.4rem; pointer-events: none; }
@@ -1858,8 +1873,8 @@
   .area-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.3rem 0; }
   .area-chips .chip { font-size: max(0.78rem, var(--fs-min)); padding: 0.15rem 0.55rem; border-radius: 999px; }
   .grab-row { position: relative; flex: none; }
-  .grab { display: block; width: 100%; background: none; border: none; padding: 0.55rem 0 0.35rem; touch-action: none; min-height: 0; }
-  .grow-btn { position: absolute; right: 0.7rem; top: 0.15rem; font-size: 1rem; }
+  .grab { display: block; width: 100%; background: none; border: none; padding: 0.75rem 0 0.55rem; touch-action: none; min-height: 0; }
+  .grow-btn { position: absolute; z-index: 1; right: 0; top: 0; min-width: 44px; height: 44px; margin-bottom: -44px; font-size: 1.15rem; }   /* v0.40.3: it was 9 by 24 */
   .grab i { display: block; width: 44px; height: 5px; border-radius: 3px; background: #4a4236; margin: 0 auto; }
   .umap.narrow { flex-direction: column; gap: 0; position: relative; }
   .umap.narrow .side { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 62%; z-index: 5; border-radius: 16px 16px 0 0;
@@ -1877,8 +1892,8 @@
   .umap.narrow .ov.tools button { width: 2.5rem; height: 2.5rem; font-size: 1.1rem; }
   /* v0.22.17: on phones you zoom with two fingers, so the + and - buttons go and the map is clearer. */
   .umap.narrow .ov.tools .zoomb { display: none; }
-  .umap.narrow .ov.crumbs { font-size: 0.9rem; padding: 0.35rem 0.6rem; }
-  .umap.narrow.folded .ov.tools { bottom: 4rem; }
+  .umap.narrow .ov.crumbs { font-size: 0.9rem; padding: 0.1rem 0.4rem; }
+  .umap.narrow.folded .ov.tools { bottom: 5.1rem; }   /* v0.40.3: clear of the folded sheet */
   .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* areas */
   /* Lines keep their width on screen at any zoom (the stage is scaled, so widths are divided by the zoom: --k). */

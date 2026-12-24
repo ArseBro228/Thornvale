@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { lazy } from '../lib/lazy';
   import { store } from '../lib/store';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
@@ -17,7 +18,7 @@
   import { sideOf, loadSides, sideChangeCost, SIDE_CHANGE_DAYS } from '../lib/sides.svelte';
   import { openWars, wars } from '../lib/wars.svelte';
   import WarBoard from './WarBoard.svelte';
-  import SidePicker from './SidePicker.svelte';
+  const SidePicker = lazy('SidePicker');
   import { trData } from '../lib/i18n/index.svelte';
   import { CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, gripKey, gearSpikes, STAT_NAMES, STAT_BLURB, type StatId } from '../lib/types';
 
@@ -277,7 +278,7 @@
   .bad { color: var(--bad); margin: 0; }
   /* The row of views stays in sight; on phones it covers the gap above it. */
   .views { position: sticky; top: 0; z-index: 2; background: var(--bg); }
-  @media (max-width: 860px) { .views { top: -0.75rem; margin-top: -0.75rem; padding-top: 0.4rem; } }
+  @media (max-width: 860px) { .views { top: -0.75rem; padding-top: 0.4rem; } }
   /* v0.22.20: unspent attribute points, in sight all the way down the list. */
   .points { position: sticky; top: 3rem; z-index: 1; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 10px;
     border: 1px solid var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); }

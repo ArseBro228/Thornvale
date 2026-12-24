@@ -29,7 +29,7 @@
 
   async function go() {
     if (!r || !capital) return;
-    if (!await confirm(`Proclaim the Kingdom of ${name.trim()} with ${city?.name} as its capital, for ${r.gold.toLocaleString()} gold and the Crown regalia? For ${d?.days ?? 7} days any guild may declare war on you.`)) return;
+    if (!await confirm(`Proclaim the Kingdom of ${name.trim()} with ${city?.name} as its capital, for ${r.gold.toLocaleString()} gold and the Crown regalia? For ${d?.days ?? 7} days any guild may declare war on you.`, { yes: 'Proclaim' })) return;
     await proclaim(name.trim(), capital, edict);
   }
   async function swear(x: { id: string; name: string; tag: string; kingdom: string | null }) {
@@ -40,7 +40,7 @@
   }
   async function giveUp() {
     if (!mine) return;
-    if (!await confirm(`Give up the coronation of ${mine.name}? Half the gold (${Math.floor(mine.gold * (d?.refund ?? 0.5)).toLocaleString()}) comes back.`)) return;
+    if (!await confirm(`Give up the coronation of ${mine.name}? Half the gold (${Math.floor(mine.gold * (d?.refund ?? 0.5)).toLocaleString()}) comes back.`, { yes: 'Give it up', danger: true })) return;
     await abandonCrown();
   }
 </script>

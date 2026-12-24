@@ -1,76 +1,83 @@
 <script lang="ts">
-  import { store } from './lib/store';
+  import { DISCORD } from './lib/contact';
+  import { store, visit } from './lib/store';
+  import { holdFocus, revealed } from './lib/modal';
   import Safe from './components/Safe.svelte';
-  import { lazy } from './lib/lazy';
-  import { onMount } from 'svelte';
+  import { ahead, lazy } from './lib/lazy';
+  import { onMount, tick, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
-  import TradeWindow from './components/TradeWindow.svelte';
-  import HeroLook from './components/HeroLook.svelte';
+  const TradeWindow = lazy('TradeWindow');
+  const HeroLook = lazy('HeroLook');
   import { seen } from './lib/herolook.svelte';
   import AskWindow from './components/AskWindow.svelte';
-  import AutoDismantleSheet from './components/AutoDismantleSheet.svelte';
+  const AutoDismantleSheet = lazy('AutoDismantleSheet');
   import { salv } from './lib/autosalv.svelte';
-  import PvpArena from './components/PvpArena.svelte';
-  import SeaBattle from './components/SeaBattle.svelte';
+  const PvpArena = lazy('PvpArena');
+  const SeaBattle = lazy('SeaBattle');
   import SecretFound from './components/SecretFound.svelte';
+  import HelpCards from './components/HelpCards.svelte';
+  import { loadHelp } from './lib/social.svelte';
+  import { autoS } from './lib/auto.svelte';
+  import AutoSummary from './components/AutoSummary.svelte';
   import NewVersion from './components/NewVersion.svelte';
   import InstallHint from './components/InstallHint.svelte';
   import SaveCard from './components/SaveCard.svelte';
   import { saveStep } from './lib/authlink';
   import { app, escapeClosesTopWindow, handleBackButton, installApp, installable, startServiceWorker } from './lib/pwa.svelte';
-  import { startPvpWatch } from './lib/pvp.svelte';
+  import { pvp, startPvpWatch } from './lib/pvp.svelte';
+  import { trade } from './lib/trade.svelte';
   import { loadWars } from './lib/guildwar.svelte';
   import { onPulse } from './lib/pulse';
-  import { resetShips, startShips } from './lib/ships.svelte';
-  import { resetSea } from './lib/seabattle.svelte';
-  import { configured } from './lib/supabase';
+  import { resetShips, ships, startShips } from './lib/ships.svelte';
+  import { resetSea, seaFight } from './lib/seabattle.svelte';
+  import { configured, kept } from './lib/supabase';
   import { line } from './lib/line.svelte';
   import { game, initAuth, onIsle, refresh, retryLogin, leave, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
-  // v0.21.0: big windows that most sessions never open (guide, admin, patch notes, skill tree) load on first use,
-  // so the game starts from a much smaller download.
-  // v0.39.8: made with lazy(), which says so when a file does not come (lib/lazy.ts).
-  const WhatsNew = lazy(() => import('./components/WhatsNew.svelte'), { name: "What's new", window: true });
-  const Guide = lazy(() => import('./components/Guide.svelte'), { name: 'Guide', window: true });
-  const GuideRu = lazy(() => import('./components/GuideRu.svelte'), { name: 'Guide (Russian)', window: true });
-  const Admin = lazy(() => import('./components/Admin.svelte'), { name: 'Admin' });
-  const SkillTree = lazy(() => import('./components/SkillTree.svelte'), { name: 'Skill tree' });
-  import ComboBook from './components/ComboBook.svelte';
+  // v0.40.1: only what the first screen shows is imported here. Every other screen is a file of its own (lib/screens.ts), so the
+  // game starts from a much smaller download and a release changes few files. lazy() says so when a file does not come.
+  const WhatsNew = lazy('WhatsNew');
+  const Guide = lazy('Guide');
+  const GuideRu = lazy('GuideRu');
+  const Admin = lazy('Admin');
+  const SkillTree = lazy('SkillTree');
+  const ComboBook = lazy('ComboBook');
   // v0.31.4: where the lab is switched on an admin also gets the Test lab's script interface (window.tvlab) at login.
   // Players never load it, and on the players' server it does not even ask.
   $effect(() => { if (game.isAdmin) void import('./lib/lab.svelte').then((m) => m.labInit()).catch(() => {}); });
-  import Login from './components/Login.svelte';
-  import CreateHero from './components/CreateHero.svelte';
-  import RacePicker from './components/RacePicker.svelte';
-  import SidePicker from './components/SidePicker.svelte';
-  import StoryScene from './components/StoryScene.svelte';
-  import DialogueWindow from './components/DialogueWindow.svelte';
-  import Social from './components/Social.svelte';
+  const Login = lazy('Login');
+  const CreateHero = lazy('CreateHero');
+  const RacePicker = lazy('RacePicker');
+  const SidePicker = lazy('SidePicker');
+  const StoryScene = lazy('StoryScene');
+  const DialogueWindow = lazy('DialogueWindow');
+  const Social = lazy('Social');
   import { mail, countMail } from './lib/mail.svelte';
   import { friends, loadFriends, noticeOnline } from './lib/friends.svelte';
-  import NewPassword from './components/NewPassword.svelte';
+  const NewPassword = lazy('NewPassword');
   import HeroBar from './components/HeroBar.svelte';
   import Tabs from './components/Tabs.svelte';
   import NavIcon, { type NavIconName } from './components/NavIcon.svelte';
   import Adventure from './components/Adventure.svelte';
-  import Hero from './components/Hero.svelte';
-  import Boss from './components/Boss.svelte';
+  const Hero = lazy('Hero');
+  const Boss = lazy('Boss');
   import Chat from './components/Chat.svelte';
   import { i18n } from './lib/i18n/index.svelte';
-  import Skills from './components/Skills.svelte';
-  import QuestLog from './components/QuestLog.svelte';
-  import Guild from './components/Guild.svelte';
-  import Settings from './components/Settings.svelte';
-  import ClassChooser from './components/ClassChooser.svelte';
+  const Skills = lazy('Skills');
+  const QuestLog = lazy('QuestLog');
+  const Guild = lazy('Guild');
+  const Settings = lazy('Settings');
+  const AccountData = lazy('AccountData');
+  const ClassChooser = lazy('ClassChooser');
   import NextStep from './components/NextStep.svelte';
   import { followTrail, trail } from './lib/nextstep.svelte';
-  import Pouch from './components/Pouch.svelte';
-  import CookCamp from './components/CookCamp.svelte';
+  const Pouch = lazy('Pouch');
+  const CookCamp = lazy('CookCamp');
   import { prefs, savePrefs } from './lib/prefs.svelte';
   import { chat } from './lib/chat.svelte';
   import { climeData } from './lib/clime.svelte';
-  import SkyWindow from './components/SkyWindow.svelte';
+  const SkyWindow = lazy('SkyWindow');
   import { guild, loadGuild, stopGuild } from './lib/guild.svelte';
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
@@ -181,6 +188,15 @@
   $effect(() => { if (heroId) store.set('tv-known', '1'); });
   // v0.39.8: only now is there room on the line for the worker that brings the rest of the game onto the device.
   $effect(() => { if (heroId && game.ready) startServiceWorker(); });
+  // v0.40.1: the screens somebody is about to open, fetched while nothing else is going on.
+  if (!kept()) void Login.load();
+  const next = $derived(!game.ready ? '' : heroId ? 'game' : game.session ? '' : 'start');
+  $effect(() => {
+    if (next === 'start') ahead(['CreateHero', 'RacePicker', 'StoryScene']);
+    else if (next === 'game') ahead(['Fight', 'Hero', 'Skills', 'QuestLog']);
+  });
+  /** SeaBattle finds out by itself whether there is a battle, for everybody who has a ship, is on one or sails. */
+  const atSea = $derived(!!(seaFight.now || ships.state?.aboard || ships.state?.ships.length || (game.me?.character.action === 'sail' && !game.me.character.action_ends_at)));
   $effect(() => {
     if (!heroId) return;
     return startPvpWatch();
@@ -223,8 +239,22 @@
   // label is readable and the bar is one row. Wide screens keep the row of text tabs.
   const TAB_ICON: Record<Tab, NavIconName> = { adventure: 'map', quests: 'quests', hero: 'hero', perks: 'skills', guild: 'guild', friends: 'social', boss: 'boss', chat: 'chat', admin: 'admin' };
   const MAIN_TABS: Tab[] = ['adventure', 'quests', 'hero', 'perks'];
+  // v0.40.3: a reload comes back to the screen it left. A fight is a window of the Adventure screen, so it wins.
+  let tabFor = '';
+  $effect.pre(() => {
+    const id = game.me?.character.id;
+    if (!id) return;
+    if (tabFor !== id) {
+      tabFor = id;
+      const [who, t] = (visit.get('tv-tab') ?? '').split(':');
+      if (who === id && t in TAB_ICON && (t !== 'admin' || game.isAdmin) && !untrack(() => game.me?.battle || game.wantTab)) tab = t as Tab;
+    }
+    visit.set('tv-tab', `${id}:${tab}`);
+  });
+  $effect(() => { void tab; void tick().then(revealed); });
   let moreOpen = $state(false);
   let navH = $state(56);
+  let headH = $state(0);
   const tabDot = (id: Tab) =>
     (id === 'quests' && questsReady) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
     (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
@@ -274,7 +304,8 @@
     const f = onPulse('friends', () => (game.me ? loadFriends() : undefined));
     const m = onPulse('mail', () => (game.me ? countMail() : undefined));
     const w = onPulse('war', () => (game.me ? loadWars() : undefined));   // v0.33.3: the war badge
-    return () => { f(); m(); w(); };
+    const h = onPulse('help', () => (game.me ? loadHelp() : undefined));   // v0.40.0: somebody of mine calls for help
+    return () => { f(); m(); w(); h(); };
   });
   // v0.37.2: a ship somebody else commands sets sail or comes into port while you are aboard.
   $effect(() => {
@@ -283,6 +314,8 @@
     return () => { stop(); resetShips(); resetSea(); };
   });
   $effect(() => { noticeOnline([...game.online]); });
+  // v0.40.0: what happened while you were away waits until the patch notes are read.
+  $effect(() => { autoS.hold = notesOpen; });
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -313,14 +346,15 @@
   <div class="panel stack banned">
     <h2>⛔ Banned</h2>
     <p>{game.banned}</p>
-    <p class="small muted">If you think this is a mistake, contact the admins.</p>
+    <p class="small muted">If you think this is a mistake, write to the admins on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
     <div class="row"><button onclick={() => void refresh()}>Check again</button><button onclick={() => void leave()}>Log out</button></div>
+    <AccountData />
   </div>
 {:else if !game.me}
   <CreateHero />
 {:else}
   <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
-    <header>
+    <header bind:offsetHeight={headH}>
       <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)} /></Safe>
     </header>
     {#if narrow}
@@ -361,6 +395,7 @@
     </nav>
     {/if}
     <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
+      <h1 class="sr">{tabs.find((t) => t.id === tab)?.label}</h1>
       <Safe what="The {tab} screen">
       <!-- v0.26.4: the map is built once and kept: other tabs only hide it, so coming back to Adventure is instant
            instead of rebuilding the whole map (it took 1-2 s). -->
@@ -386,7 +421,7 @@
     {#if moreOpen && narrow}
       <!-- v0.22.17: everything that is not one of the four main screens, as big tiles above the tab bar. -->
       <div class="more-back" style="bottom:{navH}px" role="presentation" onclick={() => (moreOpen = false)}>
-        <div class="more" role="dialog" aria-label="More" tabindex="-1" onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (moreOpen = false)}>
+        <div class="more" role="dialog" aria-label="More" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && (moreOpen = false)}>
           <div class="tiles">
             {#each moreTabs as t (t.id)}
               <button class="tile" class:active={tab === t.id} onclick={() => openTab(t.id)}>
@@ -418,28 +453,32 @@
 {/if}
 
 {#if game.me && !game.me.character.race}
-  <Safe what="Race choice" window><RacePicker /></Safe>
+  <RacePicker />
 {:else if game.me && !game.me.character.side && story.board}
   <!-- v0.21.5: on Hearthmoor Isle the banner is chosen at the harbour, from the Harbourmaster. -->
-  <Safe what="Banner choice" window onclose={() => (story.board = false)}><SidePicker onclose={() => (story.board = false)} /></Safe>
+  <SidePicker onclose={() => (story.board = false)} />
 {:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle()}
   <SidePicker />
 {/if}
 
-{#if game.me && story.classes}<Safe what="Class choice" window onclose={() => (story.classes = false)}><ClassChooser onclose={() => (story.classes = false)} /></Safe>{/if}
+{#if game.me && story.classes}<ClassChooser onclose={() => (story.classes = false)} />{/if}
 
 {#if game.me}
   <!-- v0.39.8: each window crashes for itself, says so and can be closed. -->
-  <Safe what="Story scene" window onclose={() => (story.scene = null)}><StoryScene /></Safe>
-  <Safe what="Conversation" window onclose={() => (dialogue.with = null)}><DialogueWindow /></Safe>
-  <Safe what="Trade" window><TradeWindow /></Safe>
-  {#if seen.hero}{#key seen.hero.id}<Safe what="Hero look" window onclose={() => (seen.hero = null)}><HeroLook /></Safe>{/key}{/if}
-  <Safe what="Duel" window><PvpArena /></Safe>
-  <Safe what="Sea battle" window><SeaBattle /></Safe>
+  <!-- v0.40.1: and its file is fetched when there is something to show, so what it watches for must be asked here. -->
+  {#if story.scene}<StoryScene onclose={() => (story.scene = null)} />{/if}
+  {#if dialogue.with}<DialogueWindow onclose={() => (dialogue.with = null)} />{/if}
+  {#if (autoS.showing || autoS.away) && !autoS.hold}<AutoSummary />{/if}
+  {#if trade.current || trade.offers.length}<TradeWindow />{/if}
+  {#if seen.hero}{#key seen.hero.id}<HeroLook onclose={() => (seen.hero = null)} />{/key}{/if}
+  {#if pvp.fight || pvp.challenges.length}<PvpArena />{/if}
+  {#if atSea}<SeaBattle />{/if}
   <Safe what="Secret found" window><SecretFound /></Safe>
+  <Safe what="Calls for help"><HelpCards /></Safe>
   <NewVersion />
-  {#if !notesOpen}
-    <SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} /></SaveCard>
+  <!-- v0.40.3: on a phone these cards lay over the line where you write: not in the chat, and not while you type. -->
+  {#if !notesOpen && !(narrow && tab === 'chat')}
+    <div class="cards"><SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} /></SaveCard></div>
   {/if}
 {/if}
 
@@ -450,19 +489,19 @@
 {/if}
 
 {#if settingsOpen && game.me}
-  <Safe what="Settings" window onclose={() => (settingsOpen = false)}><Settings start={settingsAt} onclose={() => (settingsOpen = false)} onnews={() => { allNotes = true; notesOpen = true; }} /></Safe>
+  <Settings start={settingsAt} onclose={() => (settingsOpen = false)} onnews={() => { allNotes = true; notesOpen = true; }} />
 {/if}
 
 {#if climeData.open && game.me}
-  <Safe what="Sky" window onclose={() => (climeData.open = false)}><SkyWindow /></Safe>
+  <SkyWindow onclose={() => (climeData.open = false)} />
 {/if}
 
 {#if game.pouchOpen && game.me}
-  <Safe what="Pouch" window onclose={() => (game.pouchOpen = false)}><Pouch onclose={() => (game.pouchOpen = false)} /></Safe>
+  <Pouch onclose={() => (game.pouchOpen = false)} />
 {/if}
 
 {#if game.cookOpen && game.me}
-  <Safe what="Cooking and camp" window onclose={() => (game.cookOpen = false)}><CookCamp onclose={() => (game.cookOpen = false)} /></Safe>
+  <CookCamp onclose={() => (game.cookOpen = false)} />
 {/if}
 
 {#if game.guideOpen}
@@ -474,7 +513,7 @@
   {/if}
 {/if}
 
-{#if salv.open && game.me}<Safe what="Auto-Dismantle" window onclose={() => (salv.open = false)}><AutoDismantleSheet /></Safe>{/if}
+{#if salv.open && game.me}<AutoDismantleSheet onclose={() => (salv.open = false)} />{/if}
 
 {#if notices.list.length && game.me}
   <!-- v0.16.1: what ended on its own, at the top of the screen; tap to dismiss. -->
@@ -485,9 +524,12 @@
   </div>
 {/if}
 
-{#if game.toast}
-  <button class="toast {game.toast.kind}" role={game.toast.kind === 'error' ? 'alert' : 'status'} onclick={() => (game.toast = null)} title="Dismiss">{game.toast.kind === 'error' ? '⚠ ' : ''}{game.toast.text}</button>
-{/if}
+<!-- v0.40.3: the two places that are read out stand here from the start; one that comes together with its text is often not read. -->
+{#snippet toastOf(kind: 'error' | 'ok')}
+  {#if game.toast?.kind === kind}<button class="toast {kind}" style:--header="{headH}px" onclick={() => (game.toast = null)} title="Dismiss">{kind === 'error' ? '⚠ ' : ''}{game.toast.text}</button>{/if}
+{/snippet}
+<div role="status" aria-live="polite">{@render toastOf('ok')}</div>
+<div role="alert">{@render toastOf('error')}</div>
 
 <style>
   /* v0.34.0: menu | screen | chat, the same frame on every screen, so nothing jumps when you change tabs. */
@@ -508,6 +550,7 @@
   .layout.mapmode aside:not(.folded) { position: fixed; left: 6rem; bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }
   main.mapmain > :global(*) { flex: 1; min-height: 0; }
+  main > .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .advhost { display: flex; flex-direction: column; min-height: 0; }
   .advhost > :global(*) { flex: 1; min-height: 0; }
   .advhost.off { display: none; }
@@ -603,8 +646,11 @@
     min-height: 0; text-align: center; color: inherit; font-size: 0.95rem;
   }
   .toast.error { border: 2px solid var(--bad); color: #f3c2b8; font-weight: 600; }
-  /* v0.22.17: on phones the toast sits at the top, clear of the tab bar and of the fight buttons. */
-  @media (max-width: 860px) { .toast { bottom: auto; top: 0.6rem; width: max-content; max-width: 94vw; } }
+  /* v0.22.17: on phones the toast sits at the top, clear of the tab bar and of the fight buttons. v0.40.3: under the hero bar, which it covered. */
+  @media (max-width: 860px) {
+    .toast { bottom: auto; top: calc(var(--header, 0px) + 0.4rem); width: max-content; max-width: 94vw; }
+    :global(body:has(input:focus:not([type='checkbox']):not([type='radio']):not([type='range']), textarea:focus)) .cards { display: none; }
+  }
   .banned { max-width: 32rem; margin: 20vh auto 0; text-align: center; }
   .banned .row { justify-content: center; }
 </style>

@@ -61,7 +61,7 @@
   const back = $derived(Math.floor((home?.paid ?? 0) * (st?.refund ?? 0.5)));
   const empty = $derived(!!home && !home.items.length && !goodsUsed);
   async function sell() {
-    if (await confirm(__t('Sell your house in {0} with all its rooms? You get {1} gold back, half of what you paid for it.', [cityName, back.toLocaleString()]))) void sellHome();
+    if (await confirm(__t('Sell your house in {0} with all its rooms? You get {1} gold back, half of what you paid for it.', [cityName, back.toLocaleString()]), { yes: 'Sell', danger: true })) void sellHome();
   }
 </script>
 

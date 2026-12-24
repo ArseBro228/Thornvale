@@ -10,6 +10,8 @@
 //   - Files of the last few releases (KEEP_RELEASES) are kept, so a tab still open on an old version can still open
 //     its windows; v0.39.8: it was one release, and on some days several come out. Paintings a player has already
 //     loaded stay as long as a kept release uses them. Older files go.
+//   - v0.40.1: a file of a new release that differs from a kept one only in the names of the files it loads is not
+//     downloaded: it is made from the kept one (remade below). Those are most files of most releases.
 //   - Nothing from the game server (Supabase) is cached here: hero state is always live. The world's unchanging
 //     data and the map pictures are kept in IndexedDB by the game itself (localstore.ts, contentcache.ts).
 const VERSION = '__VERSION__';
@@ -25,6 +27,8 @@ const PAGES = 'thornvale-pages';
 const ASSETS = 'thornvale-assets';
 /** Where the file lists of the releases before are noted (a made-up address, never fetched): [{ v, files }], newest first. */
 const PREV = '/__sw/prev-files';
+/** What the scripts of a kept release are made of (its /parts.json, see scripts/lib/parts.mjs): '/__sw/parts/<version>'. */
+const PARTS = '/__sw/parts/';
 /** How many releases, this one included, keep their files on the device. */
 const KEEP_RELEASES = 5;
 const PAGE_WAIT_MS = 4000;
@@ -33,16 +37,21 @@ self.addEventListener('install', (e) => {
   e.waitUntil(
     (async () => {
       const assets = await caches.open(ASSETS);
+      const parts = await partsOf();
       // Files a former worker already has (same name = same content) are not downloaded again.
       await Promise.allSettled(
         FILES.map(async (f) => {
           if (await assets.match(f)) return;
           const old = await caches.match(f);
           if (old) return assets.put(f, old);
+          const made = await remade(f, assets).catch(() => null);
+          if (made) return assets.put(f, made);
           const res = await real(f, () => fetch(f, { cache: 'no-cache' }), 5);
           if (res.ok && !isHtml(res)) await assets.put(f, res);
         }),
       );
+      if (parts?.v === VERSION) await assets.put(PARTS + VERSION, new Response(JSON.stringify(parts), { headers: { 'content-type': 'application/json' } }));
+      kept = asked = null;   // (looked up again when a page wants a file of the next release)
       // The start page that goes with these files, for offline and slow starts.
       const pages = await caches.open(PAGES);
       await Promise.allSettled([
@@ -68,7 +77,8 @@ self.addEventListener('activate', (e) => {
       const releases = [{ v: VERSION, files: [...FILES, ...LATER] }, ...before.filter((r) => r.v !== VERSION)].slice(0, KEEP_RELEASES);
       const keep = new Set(releases.flatMap((r) => r.files).map((f) => new URL(f, self.location.origin).href));
       for (const req of await assets.keys()) {
-        if (new URL(req.url).pathname === PREV) continue;
+        const path = new URL(req.url).pathname;
+        if (path === PREV || (path.startsWith(PARTS) && releases.some((r) => PARTS + r.v === path))) continue;
         if (!keep.has(req.url)) await assets.delete(req);
       }
       await assets.put(PREV, new Response(JSON.stringify(releases), { headers: { 'content-type': 'application/json' } }));
@@ -99,18 +109,74 @@ async function real(url, first, tries) {
   return res;
 }
 
+// ---- v0.40.1: files made on the device ----
+/** A name with a fingerprint, as it stands in a script. The same line is in scripts/lib/parts.mjs. */
+const NAMED = /[\w.-]+-[\w-]{8}\.\w+/g;
+/** The newest /parts.json, asked for once, and again when it does not know a file that is wanted. Null: there is none, or it is slow. */
+let asked = null, askedAt = 0;
+async function partsOf(name) {
+  if (!asked || (name && !(await asked)?.names.includes(name) && Date.now() - askedAt > 5000)) {
+    askedAt = Date.now();
+    asked = Promise.race([
+      fetch('/parts.json', { cache: 'no-cache' }).then(async (r) => { const p = r.ok && !isHtml(r) ? await r.json() : null; return Array.isArray(p?.names) && Array.isArray(p.parts) ? p : null; }),
+      new Promise((go) => setTimeout(() => go(null), 3000)),
+    ]).catch(() => null);
+  }
+  return asked;
+}
+/** The scripts of the kept releases by their shape: { name, names of its release }. Read once. */
+let kept = null;
+async function shapes(assets) {
+  const all = new Map();
+  for (const req of await assets.keys()) {
+    if (!new URL(req.url).pathname.startsWith(PARTS)) continue;
+    const p = await (await assets.match(req)).json().catch(() => null);
+    const names = new Set(p?.names);
+    for (const [i, shape] of p?.parts ?? []) all.set(shape, [...(all.get(shape) ?? []), { name: p.names[i], names }]);
+  }
+  return all;
+}
+const sum = async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 20);
+/**
+ * The script `path` of a newer release, made from a kept one that differs only in the names of the files it loads. Null when there is
+ * none, or when what came out is not, letter for letter, the file it should be: then it is downloaded.
+ */
+async function remade(path, assets) {
+  if (!path.endsWith('.js')) return null;
+  const olds = await (kept ??= shapes(assets));
+  if (!olds.size) return null;
+  const name = path.slice('/assets/'.length), now = await partsOf(name);
+  const part = now?.parts.find((p) => now.names[p[0]] === name);
+  if (!part) return null;
+  const [, shape, right, refs] = part;
+  for (const old of olds.get(shape) ?? []) {
+    const was = await assets.match(`/assets/${old.name}`);
+    if (!was) continue;
+    let i = 0;
+    const text = (await was.text()).replace(NAMED, (m) => (old.names.has(m) ? now.names[refs[i++]] : m));
+    if (await sum(text) === right) return new Response(text, { headers: { 'content-type': 'text/javascript; charset=utf-8' } });
+  }
+  return null;
+}
+
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   // Always straight from the network: how new releases are noticed, and the admin's text list.
-  if (url.pathname === '/sw.js' || url.pathname === '/version.json' || url.pathname === '/i18n-catalog.json') return;
+  if (url.pathname === '/sw.js' || url.pathname === '/version.json' || url.pathname === '/parts.json' || url.pathname === '/i18n-catalog.json') return;
 
   if (url.pathname.startsWith('/assets/')) {
     e.respondWith(
       caches.open(ASSETS).then(async (c) => {
-        const hit = await c.match(req, { ignoreSearch: true });
+        // ignoreVary: the copy was fetched by this worker, the page asks with other headers; a file name always means the same file.
+        const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
         if (hit) return hit;
+        const made = await remade(url.pathname, c).catch(() => null);
+        if (made) {
+          void c.put(req, made.clone());
+          return made;
+        }
         const res = await real(req.url, () => fetch(req), 1);
         // (A missing file can come back as the game's start page: that is never kept as a script.)
         if (res.ok && !isHtml(res)) void c.put(req, res.clone());
@@ -120,8 +186,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // v0.30.9: the /watch page is fetched as it is, never kept as the game's page.
-  if (req.mode === 'navigate' && !url.pathname.startsWith('/watch')) {
+  // v0.30.9: the /watch page is fetched as it is, never kept as the game's page. v0.40.2: so are the pages about privacy and terms.
+  if (req.mode === 'navigate' && !/^\/(watch|privacy|terms)/.test(url.pathname)) {
     e.respondWith(page(e));
     return;
   }
@@ -130,7 +196,7 @@ self.addEventListener('fetch', (e) => {
     // The copy on the device at once, refreshed in the background.
     e.respondWith(
       caches.open(PAGES).then(async (c) => {
-        const hit = await c.match(req, { ignoreSearch: true });
+        const hit = await c.match(req, { ignoreSearch: true, ignoreVary: true });
         const fresh = fetch(req).then((res) => {
           if (res.ok) void c.put(url.pathname, res.clone());
           return res;

@@ -256,9 +256,17 @@ export async function acceptChallenge(id: number) {
 
 /** v0.12.8: ask everyone in this area to join my fight. */
 export async function callForHelp() {
-  const r = await call('call_for_help', {}, 'You call for help. Heroes in this area can join you.');
+  const r = await call('call_for_help', {}, 'You call for help. Your party, your guild and your friends hear it, and heroes in this area can join you.');
   if (r) await Promise.all([refresh(), refreshParty()]);
   return !!r;
+}
+
+/** v0.40.0: a call for help from my party, my guild or a friend, wherever it is. Joining still means standing there. */
+export interface FarCall { id: number; by: string; monster: string; level: number; kind: string; zone: string; here: boolean; n: number }
+export const helpCalls = $state<{ list: FarCall[]; hidden: number[] }>({ list: [], hidden: [] });
+export async function loadHelp() {
+  const { data, error } = await supabase.rpc('help_far');   // an older server does not know it: no card
+  if (!error) helpCalls.list = (data ?? []) as FarCall[];
 }
 
 /** v0.12.8: join a fight someone in this area called help for. */

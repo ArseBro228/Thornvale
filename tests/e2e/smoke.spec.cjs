@@ -107,6 +107,21 @@ test('every window of the side menu opens and closes', async ({ page, isMobile }
   expect(bad).toEqual([]);
 });
 
+test('the screens nobody opened yet come behind the game, and a slow one does not start it again', async ({ page }) => {
+  const bad = guard(page), files = [];
+  page.on('response', (r) => files.push(new URL(r.url()).pathname));
+  await page.route(/\/assets\/(Hero|Skills)-[\w-]+\.css$/, async (r) => { await new Promise((go) => setTimeout(go, 7000)); await r.continue(); });
+  await page.goto('/');
+  await expect(page.locator('button.primary.big')).toBeVisible();
+  expect(files.filter((f) => /\/(City|Fight|Guild|Hero|Skills|WhatsNew|Guide)-/.test(f))).toEqual([]);
+  await newHero(page);
+  await page.evaluate(() => { window.sameGame = true; });
+  await expect.poll(() => files.some((f) => /\/QuestLog-/.test(f)), { timeout: 40_000 }).toBe(true);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.sameGame)).toBe(true);
+  expect(bad).toEqual([]);
+});
+
 test('two players: one says a line, the other reads it at once', async ({ browser, isMobile }) => {
   test.skip(isMobile, 'the same code as on a PC');
   const open = async () => {
@@ -122,4 +137,52 @@ test('two players: one says a line, the other reads it at once', async ({ browse
   await expect(b.locator('aside').getByText(line)).toBeVisible({ timeout: 10_000 });
   await a.context().close();
   await b.context().close();
+});
+
+test('a guest takes the data along and deletes the account; the pages about it open', async ({ page, isMobile }) => {
+  const bad = guard(page);
+  const name = await newHero(page);
+  if (isMobile) {
+    await page.locator('nav.tabbar button').last().click();
+    await page.locator('.more .tile', { hasText: 'Settings' }).click();
+  } else await page.locator('nav.rail button', { hasText: 'Settings' }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await settings.getByRole('tab', { name: 'Account' }).click();
+  await settings.getByText('Your account and data').click();
+  await expect(settings.getByRole('button', { name: 'Change email' })).toHaveCount(0); // a guest has none
+
+  const file = page.waitForEvent('download');
+  await settings.getByRole('button', { name: 'Download my data' }).click();
+  const got = await file;
+  expect(got.suggestedFilename()).toContain(name);
+  const data = JSON.parse(require('node:fs').readFileSync(await got.path(), 'utf8'));
+  expect(JSON.stringify(data)).toContain(name);
+
+  for (const p of ['privacy', 'terms']) {
+    const [tab] = await Promise.all([page.waitForEvent('popup'), settings.locator(`a[href="/${p}"]`).click()]);
+    const seen = guard(tab);
+    await expect(tab.locator('h1')).toHaveText(p === 'privacy' ? 'Privacy' : 'Terms');
+    await tab.getByRole('link', { name: 'Українською' }).click();
+    await expect(tab.locator('html')).toHaveAttribute('lang', 'uk');
+    expect(await tab.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(seen).toEqual([]);
+    await tab.close();
+  }
+  expect(bad).toEqual([]);
+
+  const remove = async (typed) => {
+    await settings.getByRole('button', { name: 'Delete my account' }).click();
+    const ask = page.getByRole('dialog', { name: 'Question' });
+    await ask.locator('input').fill(typed);
+    await ask.getByRole('button', { name: 'OK' }).click();
+  };
+  await remove('Somebody');
+  await expect(page.getByText('That is not the name of your hero')).toBeVisible();
+  await remove(name.toLowerCase());
+  await expect(page.getByText('Your account is deleted.')).toBeVisible();
+  await page.getByRole('dialog', { name: 'Question' }).getByRole('button', { name: 'OK' }).click();
+  await expect(page.getByText('Forgot your password?')).toBeVisible(); // the login screen of a device that has played
+  await page.reload();
+  await expect(page.getByText('Forgot your password?')).toBeVisible();
+  await expect(page.getByText(name)).toHaveCount(0);
 });

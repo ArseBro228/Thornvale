@@ -65,7 +65,7 @@
     if (await buildStart(city.id, f.id)) await load();
   }
   async function cancel(f: CityFacility) {
-    if (!await confirm(`Call off the ${f.name}? What was delivered goes to the treasury and storehouse.`)) return;
+    if (!await confirm(`Call off the ${f.name}? What was delivered goes to the treasury and storehouse.`, { yes: 'Call it off', danger: true })) return;
     if (await buildCancel(city.id, f.id)) await load();
   }
   let qty = $state<Record<string, number>>({});

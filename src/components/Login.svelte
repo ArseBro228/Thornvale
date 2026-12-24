@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { DISCORD, legal } from '../lib/contact';
+  import { i18n } from '../lib/i18n/index.svelte';
   import { store } from '../lib/store';
   import { game, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/game.svelte';
   import LangPicker from './LangPicker.svelte';
@@ -15,15 +17,17 @@
 
   function go(m: typeof mode) {
     mode = m;
-    game.unconfirmedEmail = null;
+    game.unconfirmedEmail = game.authError = null;
     if (m === 'signup' || m === 'forgot') {
       if (login.includes('@') && !email) email = login;
     }
   }
 </script>
 
+{#snippet wrong()}{#if game.authError}<p class="small bad" role="alert">{game.authError}</p>{/if}{/snippet}
+
 <ArtSlot slot="login" mode="backdrop" />
-<div class="wrap">
+<main class="wrap">
   <div class="panel stack">
     <div class="spread top">
       <h1>Thornvale</h1>
@@ -45,8 +49,8 @@
       </div>
     {:else}
     <div class="tabs" role="tablist">
-      <button role="tab" class:active={mode === 'login'} onclick={() => go('login')}>Log in</button>
-      <button role="tab" class:active={mode === 'signup'} onclick={() => go('signup')}>Create account</button>
+      <button role="tab" aria-selected={mode === 'login'} class:active={mode === 'login'} onclick={() => go('login')}>Log in</button>
+      <button role="tab" aria-selected={mode === 'signup'} class:active={mode === 'signup'} onclick={() => go('signup')}>Create account</button>
     </div>
 
     {#if game.unconfirmedEmail}
@@ -75,8 +79,9 @@
         </label>
         <label class="field small">
           Password
-          <input type={showPw ? 'text' : 'password'} autocomplete="current-password" bind:value={password} required />
+          <input type={showPw ? 'text' : 'password'} autocomplete="current-password" bind:value={password} required aria-invalid={!!game.authError} />
         </label>
+        {@render wrong()}
         <label class="row small muted"><input type="checkbox" bind:checked={showPw} /> Show password</label>
         <button class="primary" type="submit" disabled={game.busy}>Log in</button>
         <button class="link small" type="button" onclick={() => go('forgot')}>Forgot your password?</button>
@@ -101,7 +106,7 @@
           Password again
           <input type={showPw ? 'text' : 'password'} autocomplete="new-password" bind:value={password2} required />
         </label>
-        {#if mismatch}<p class="small bad">The passwords don't match.</p>{/if}
+        {#if mismatch}<p class="small bad">The passwords don't match.</p>{:else}{@render wrong()}{/if}
         <label class="row small muted"><input type="checkbox" bind:checked={showPw} /> Show password</label>
         <button class="primary" type="submit" disabled={game.busy || mismatch}>Create account</button>
         <p class="muted small">
@@ -118,9 +123,10 @@
         }}
       >
         <p class="small">Enter your account's email and we'll send you a link to set a new password.</p>
-        <input type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
+        <input class="wide" type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
+        {@render wrong()}
         <button class="primary" type="submit" disabled={game.busy}>Send reset link</button>
-        <p class="muted small">No email arriving? Ask an admin in chat or on Discord: they can set a new password for your hero.</p>
+        <p class="muted small">No email arriving? Ask an admin in chat or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>: they can set a new password for your hero.</p>
         <button class="link small" type="button" onclick={() => go('login')}>Back to log in</button>
       </form>
     {/if}
@@ -128,8 +134,10 @@
     <hr />
     <button class="link small" type="button" onclick={() => go('start')}>New here? Play now without an account</button>
     {/if}
+    <p class="muted small">Questions or trouble? We are on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
+    <p class="muted small"><a href={legal('privacy', i18n.lang)} target="_blank" rel="noopener">Privacy</a> · <a href={legal('terms', i18n.lang)} target="_blank" rel="noopener">Terms</a></p>
   </div>
-</div>
+</main>
 
 <style>
   .wrap { position: relative; z-index: 1; max-width: 480px; margin: 8vh auto; padding: 1rem; }
@@ -143,7 +151,7 @@
   .tabs button { flex: 1; }
   .tabs button.active { background: var(--accent); color: var(--bg); }
   .field { display: flex; flex-direction: column; gap: 0.3rem; }
-  .field input { width: 100%; }
+  .field input, .wide { width: 100%; }
   form > button { display: block; width: 100%; }
   form > button.link { width: auto; margin-left: auto; margin-right: auto; }
   .bad { color: var(--bad); margin: 0; }

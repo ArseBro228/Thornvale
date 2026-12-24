@@ -1,6 +1,7 @@
 // v0.6.9: one small icon system for items, materials and skills.
 // Item icons: line glyphs (SlotIcon) on a tile tinted by rarity. Skill icons: a filled glyph on a
 // colourful gradient by damage type, so skills read as a little more vivid than items.
+import { englishOf } from './i18n/index.svelte';
 import type { DmgType, ItemTemplate, Skill, WeaponType } from './types';
 
 /** Filled glyphs for skills, 32x32 viewBox. */
@@ -133,7 +134,7 @@ export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill,
   if (fx.coin || fx.toll || fx.cross) return 'coin';
   if (fx.out || fx.gone || fx.slip || fx.tear) return 'ghost';
   if (/^(first_shovel|loose_earth|six_feet|mind_the_roots|straight_edges|a_stone_on_top)$/.test(s.id ?? '')) return 'spade';
-  const text = `${s.name} ${s.id ?? ''}`;
+  const text = `${englishOf(s.name)} ${s.id ?? ''}`;
   for (const [re, g] of RULES) if (re.test(text)) return g;
   if (Number(s.heal_pct ?? 0) > 0) return 'cross';
   if (Number(s.shield_pct ?? 0) > 0 || s.guard) return 'shield';
@@ -150,7 +151,7 @@ export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill,
 }
 
 /** Which line icon (SlotIcon kind) fits an item: weapon family in the hands, the slot elsewhere. */
-export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: string | null; tool_kind?: string | null }, wtypes: Record<string, WeaponType> = {}): string {
+export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name' | 'name_en'> & { wtype?: string | null; tool_kind?: string | null }, wtypes: Record<string, WeaponType> = {}): string {
   if (t.slot === 'weapon') {
     switch (wtypes[t.wtype ?? '']?.family ?? t.wtype) {
       case 'bow': return 'bow';
@@ -170,7 +171,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name'> & { wtype?: str
       case 'pierce': return 'dagger';
       case 'polearm': return 'spear';
       case 'unarmed': return 'hands';
-      default: return /axe/i.test(t.name) ? 'axe' : 'weapon';
+      default: return /axe/i.test(t.name_en ?? englishOf(t.name)) ? 'axe' : 'weapon';
     }
   }
   if (t.slot === 'tool') return t.tool_kind === 'axe' ? 'axe' : t.tool_kind === 'sickle' ? 'sickle' : 'tool';

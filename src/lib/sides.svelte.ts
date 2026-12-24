@@ -2,7 +2,7 @@
 import { supabase } from './supabase';
 import { contentRevs, keptQuery } from './contentcache';
 import { act } from './game.svelte';
-import { trData } from './i18n/index.svelte';
+import { englishOf, trData } from './i18n/index.svelte';
 
 export interface Side {
   id: string;
@@ -47,6 +47,8 @@ export async function reloadSides() {
 export const openSides = (): Side[] => sides.list.filter((s) => s.kind !== 'fallen');
 
 export const sideOf = (id: string | null | undefined): Side | null => (id ? sides.list.find((s) => s.id === id) ?? null : null);
+/** v0.40.3: the id of a kingdom's capital (a zone). Its name is in the player's language, so the name is no id. */
+export const capitalId = (side: Side | null | undefined): string | undefined => (side ? englishOf(side.capital).toLowerCase() : undefined);
 export function sideName(id: string | null | undefined): string {
   const s = sideOf(id);
   return s ? trData(s.name) : id ?? '';

@@ -50,11 +50,13 @@
   });
 </script>
 
-<button bind:this={btn} type="button" class="info-b" class:open aria-label={label} title={label} aria-expanded={open} aria-controls={uid} onclick={click}>i</button>
+<!-- v0.40.3: the word joiner (&#8288;) keeps the sign on the line of the word before it. -->
+<span class="info-w">&#8288;<button bind:this={btn} type="button" class="info-b" class:open aria-label={label} title={label} aria-expanded={open} aria-controls={uid} onclick={click}>i</button></span>
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 <div bind:this={card} id={uid} popover="auto" class="info-c" style={pos} ontoggle={onToggle} onclick={(e) => e.stopPropagation()}>{#if open}{@render children()}{/if}</div>
 
 <style>
+  .info-w { flex: none; white-space: nowrap; }
   .info-b { position: relative; display: inline-grid; place-items: center; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0 0 0 0.4rem; padding: 0; vertical-align: middle;
     border-radius: 50%; border: 1px solid color-mix(in srgb, var(--muted) 60%, transparent); background: none; color: var(--muted);
     font: italic 700 0.8rem/1 Georgia, serif; letter-spacing: 0; text-transform: none; }

@@ -5,13 +5,16 @@
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import Fold from './Fold.svelte';
+  import { lazy } from '../lib/lazy';
+
+  const AccountData = lazy('AccountData');
 
   let name = $state('');
   const valid = $derived(/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name));
 </script>
 
 <ArtSlot slot="login" mode="backdrop" />
-<div class="wrap">
+<main class="wrap">
   <form
     class="panel stack"
     onsubmit={(e) => {
@@ -25,7 +28,8 @@
     </div>
     <label class="stack">
       <span class="muted small">Name (3-16 letters, numbers or _). It is also your username for logging in.</span>
-      <input bind:value={name} maxlength="16" autocomplete="off" />
+      <input bind:value={name} maxlength="16" autocomplete="off" oninput={() => (game.authError = null)} aria-invalid={!!game.authError} />
+      {#if game.authError}<span class="small bad" role="alert" style="display:block">{game.authError}</span>{/if}
       <span class="small en-note">Names must be written in English (Latin letters A-Z).</span>
     </label>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>
@@ -49,12 +53,14 @@
       <button class="link small" type="button" onclick={signOut}>Log out</button>
     </div>
   </form>
-</div>
+  <div class="panel own"><AccountData /></div>
+</main>
 
 <style>
   .wrap { position: relative; z-index: 1; max-width: 560px; margin: 6vh auto; padding: 1rem; }
   @media (max-aspect-ratio: 1/1) { .wrap { margin-top: calc(56.25vw - 2.5rem); } }
   form > button.primary { width: 100%; }
+  .own { margin-top: 0.75rem; padding: 0.2rem 1rem; }
   .top h1 { margin: 0; }
   label.stack { display: block; }
   input { width: 100%; }

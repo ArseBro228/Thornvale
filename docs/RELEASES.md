@@ -63,6 +63,54 @@ therefore not break the calls the released client makes.
   smaller steps with `--to`.
 - An applied migration is never edited. A mistake in one is corrected by the next.
 
+## After 0307 (v0.39.9)
+
+Look once, first on the test project:
+
+- `select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1;` names the
+  eight of `select public.visitor_functions();`.
+- Which address does the login see? After one wrong login by hero name: `select name_lower, addr from public.login_attempts order by at desc limit 3;`.
+  `addr` holds a long code, and another one from another connection (a phone without Wi-Fi). Empty: the server is told no address, and the limit
+  counts by name alone, as before.
+- Tabs that were open before the release keep the way they listen. **A week after the release** it is not needed any more:
+  switch off **Realtime → Settings → Allow public access**, and in a later migration take `settlements` and `sieges` out of the publication
+  `supabase_realtime`.
+
+## After 0309 (v0.40.2)
+
+Once on the test project, with accounts made for it (never with a real player's):
+
+- Delete an account under Settings, Account. Then `select count(*) from auth.users where id = '...';` answers 0, and the same for
+  `auth.identities` and `auth.sessions` by `user_id`. The function runs as `postgres`, which may delete from `auth.users` on the local
+  Supabase; on a hosted one this is the first thing to look at.
+- `select * from public.tick_log where part = 'farewell';` has run in the last two minutes and has no `last_error`.
+- Change the e-mail address of a saved account: which letters come, and does the link bring the player back? See docs/EMAIL.md for the
+  sender and "Secure email change". The address must be among the redirect addresses.
+- `/privacy`, `/privacy-uk`, `/terms` and `/terms-uk` open on the site, also in a browser that had the game open before.
+
+## Security headers
+
+`public/_headers` tells the browser what a page of the site may do. The build works out the content security policy (`scripts/headers.mjs`) and
+writes it into `dist/_headers`; `vite preview` and so `npm run test:e2e` run with the policy enforced. On the sites it only reports, for now:
+what it would have stopped is in the admin panel, Errors, kind `policy`. To enforce it, take `-Report-Only` off the name of the header, when
+
+1. test.thornvale.pages.dev was played with Safari, Firefox and a phone (map, fight, hero screens, guide, `/watch`), and
+2. a week on the players' site brought no `policy` line that belongs to the game.
+
+If Cloudflare Web Analytics is switched on for the project, its script (`static.cloudflareinsights.com`) shows up there: allow it or switch it off.
+Something new on a page (a font, a picture or a service from another address) has to be allowed in `scripts/headers.mjs` first.
+
+## Settings for new accounts
+
+These are switches in the dashboards, by hand, on both projects:
+
+1. Supabase → **Authentication → Rate Limits**: keep the limit for anonymous sign-ins per hour and address low (30 is the default) and look at the ones for
+   sign-ups and token refreshes. Several players behind one mobile network share an address, so do not go far below it.
+2. Admin panel → **Moderation → chat settings**: global chat from level 3 to 5. It holds for everybody, not only for guests.
+3. A captcha (Supabase → **Authentication → Attack Protection**, Cloudflare Turnstile) is the real answer, but **do not switch it on yet**: the game does not send
+   the captcha's token, so nobody could log in or start as a guest. The client has to learn it first (`options.captchaToken` in the calls of
+   `supabase.auth`, and `https://challenges.cloudflare.com` in `script-src` and `frame-src` of the policy).
+
 ## What GitHub should ask for
 
 `.github/workflows/ci.yml` checks every pull request; nothing makes GitHub wait for it until a rule says so. By hand, once
@@ -93,7 +141,10 @@ newest 14 stay. It says how many heroes it saw: compare that with the admin pane
 - When: before every migration on the live database, and at least once a week.
 - The files hold e-mail addresses and password hashes. Never into the repository, an artifact of a build, a chat or a shared folder.
 - What is in it: the schemas `public` (the game) and `auth` (accounts). Not in it: the cron jobs (they come back with migrations
-  0305 and 0225: run the last block of 0305 again), settings of the Supabase dashboard, files in Storage.
+  0305 and 0225: run the last block of 0305 again), settings of the Supabase dashboard, files in Storage. Three more things live
+  outside those schemas and are missing in a new project: the policy "tv listen" on `realtime.messages` (0138: without it nobody
+  hears live news), the tables of the publication `supabase_realtime` (0307 names those that are left), and the request hook
+  (0304: `alter role authenticator set pgrst.db_pre_request = 'public.before_request'; notify pgrst, 'reload config';`).
 
 **Putting one back.** Into a new or a spare project, never straight over the live one:
 

@@ -6,6 +6,7 @@
 | --- | --- |
 | `db-local.mjs` | `npm run db:local`: the whole backend on your own machine |
 | `test-db.mjs` | `npm run test:db`: the server tests |
+| `size.mjs` | `npm run size`: what a player downloads, against a budget |
 | `sql-current.mjs` | `npm run sql:current`: writes `supabase/current/` (not in git): the server as it is now |
 | `release-bundle.mjs`, `fingerprint.sql` | a release to a hosted database ([docs/RELEASES.md](../docs/RELEASES.md)) |
 | `sim.mjs` | `npm run sim`: fight simulator for balance |
@@ -14,6 +15,7 @@
 | `placegen.ts` | spots for new places on the map |
 | `shapes/fit.mjs` | measures the drawings of shapes and brews, after one has changed |
 | `icons.mjs`, `art/` | icons and pictures |
+| `headers.mjs` | the security headers of the site: part of the build ([docs/RELEASES.md](../docs/RELEASES.md), "Security headers") |
 | `lib/` | what several of them share |
 
 **Sources of old migrations.** Everything else wrote one migration (or its Ukrainian: `l10nNNNN/`), and is kept because the

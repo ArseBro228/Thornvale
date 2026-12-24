@@ -1,6 +1,7 @@
 <script lang="ts">
   // "Battles at Sea": the window of a battle between the ship the hero is on and corsairs, a beast, or (duel) a ship of other players. What the other side is about to do stands in the middle;
   // every post gets one order a turn: the hero's own post, and for the captain every post that nobody has. It opens by itself on every page of the game, and can be put away to look at the map.
+  import { holdFocus } from '../lib/modal';
   import Info from './Info.svelte';
   import SeaScene, { type SeaFx } from './SeaScene.svelte';
   import { game, serverNow } from '../lib/game.svelte';
@@ -136,7 +137,7 @@
 {#if show && b && st}
   <div class="sea-backdrop" role="presentation">
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-    <div class="panel seawin" role="dialog" aria-modal="true" aria-label="A battle at sea" tabindex="-1" bind:this={win} onkeydown={keys}>
+    <div class="panel seawin" role="dialog" aria-modal="true" aria-label="A battle at sea" tabindex="-1" {@attach holdFocus} bind:this={win} onkeydown={keys}>
       <div class="head">
         <div class="ttl"><h2>{b.foe.name}</h2><span class="small muted">{#if duel}{b.foe.title}, captain {b.foe.captain}, lv {b.foe.level}{#if b.foe.guild}{' '}[{b.foe.guild}]{/if}{:else}{b.foe.title === b.foe.name ? '' : `${b.foe.title}, `}lv {b.level}{/if}{' · '}{waterName(b.water)}</span></div>
         {#if !over && duel}<Info label="How a battle works">
@@ -186,7 +187,7 @@
           </ul>
           {#if goods.length}<p class="small muted">The materials are in the hold.{#if b.loot.gone}{' '}{plural(b.loot.gone, 'piece', 'pieces')} did not fit and went back to the sea.{/if}</p>
           {:else if end.good === false && b.loot.gone}<p class="small bad">{plural(b.loot.gone, 'piece', 'pieces')} of the cargo are gone.</p>{/if}
-          <p class="small">{#if b.loot.men}{plural(b.loot.men, 'sailor', 'sailors')} will not come back. {/if}{#if b.loot.port}You are in {place(b.loot.port)}. The shipyard repairs the hull.{:else if b.loot.on}The voyage goes on.{:else}The ship lies at anchor.{/if}</p>
+          <p class="small">{#if b.loot.men}{plural(b.loot.men, 'sailor', 'sailors')} will not come back.{' '}{/if}{#if b.loot.port}You are in {place(b.loot.port)}. The shipyard repairs the hull.{:else if b.loot.on}The voyage goes on.{:else}The ship lies at anchor.{/if}</p>
           <div class="row"><button class="primary" onclick={closeSea}>Go on</button></div>
         </div>
       {:else if b.status === 'boarding'}
@@ -225,7 +226,7 @@
           {#if b.ready}<span>{#if waiting.length}Waiting for {waiting.join(', ')}…{:else}…{/if}</span>
           {:else if own.length}<button class="primary" disabled={game.busy} onclick={send}>{own.length > 1 ? __t('Give the orders') : __t('Give the order')}</button>
           {:else}<span class="small">Choose a post, or watch.</span>{/if}
-          <span class="time" class:low={left <= 10}><span class="track"><span style="width:{Math.min(100, (100 * left) / 45)}%"></span></span><span class="n">{left}</span></span>
+          <span class="time" class:low={left <= 10}><span class="track"><span style:transform="scaleX({Math.min(1, left / 45)})"></span></span><span class="n">{left}</span></span>
           <span class="small muted">Turn {st.turn}</span>
         </div>
       {/if}
@@ -283,6 +284,7 @@
   .give button { min-width: 11rem; }
   .time { flex: 1; display: flex; align-items: center; gap: 0.5rem; }
   .time .track { flex: 1; }
+  .time .track > span { transform-origin: left; transition: transform 0.6s ease-out; will-change: transform; }
   .time.low .track > span { background: var(--bad); }
   .time.low .n { color: var(--bad); }
   .log { list-style: none; margin: 0; padding: 0.4rem 0.6rem; max-height: 11rem; overflow: auto; background: var(--bg); border-radius: 8px; }
@@ -304,11 +306,13 @@
     .ttl h2 { font-size: 1.1rem; line-height: 1.2; }
     .wn, .help { display: none; }
     .helpi { display: block; margin-left: auto; }
-    .m { grid-template-columns: 5.4em 1fr 1.9em; gap: 0.3rem; line-height: 1.2; }
+    /* v0.40.3: with the biggest text the names had left no room for the bars. */
+    .m { grid-template-columns: calc(5.4em / var(--fs-scale, 1)) minmax(1.2rem, 1fr) 2.1em; gap: 0.3rem; line-height: 1.2; }
     .huge .m { grid-template-columns: 4.6em 1fr 2.5em; }
     .ph { min-height: 0; height: 1.5rem; }
     .os button { padding: 0.15rem 0.1rem; }
     .os .o { font-size: max(0.8rem, var(--fs-min)); }
+    .give { gap: 0.5rem; } .give button { min-width: min(11rem, 52vw); } .give > .muted { white-space: nowrap; }
     .posts { grid-template-columns: 1fr; gap: 0.2rem; }
     .post { gap: 0.1rem; }
     .os button { min-height: 2.7rem; }
