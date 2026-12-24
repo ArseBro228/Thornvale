@@ -139,6 +139,7 @@
   h2, h3, p { margin: 0; }
   .go { position: relative; overflow: hidden; width: 100%; min-height: 3rem; font-size: 1.05rem; }
   .go span { position: relative; }
+  .go:disabled { opacity: 1; background: color-mix(in srgb, var(--accent) 28%, var(--panel)); color: var(--text); }
   .rest { position: absolute; inset: 0 auto 0 0; background: rgba(0, 0, 0, 0.28); transition: width 0.5s linear; }
   .dropr { display: flex; align-items: center; }
   .drop { flex: 1; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
