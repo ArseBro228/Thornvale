@@ -1893,7 +1893,7 @@
   /* v0.22.17: on phones you zoom with two fingers, so the + and - buttons go and the map is clearer. */
   .umap.narrow .ov.tools .zoomb { display: none; }
   .umap.narrow .ov.crumbs { font-size: 0.9rem; padding: 0.35rem 0.6rem; }
-  .umap.narrow.folded .ov.tools { bottom: 4rem; }
+  .umap.narrow.folded .ov.tools { bottom: 5.1rem; }   /* v0.40.3: clear of the folded sheet */
   .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* areas */
   /* Lines keep their width on screen at any zoom (the stage is scaled, so widths are divided by the zoom: --k). */

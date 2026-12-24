@@ -309,4 +309,11 @@
   .danger { border-color: #a33; color: #ef5a5a; }
   .notice { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.5rem; border: 1px solid #c9a14a; border-radius: 6px; background: color-mix(in srgb, #c9a14a 10%, transparent); }
   .notice p { margin: 0; }
+  /* v0.40.3: on a phone the hint in the box has room (the lit tab says where you talk); on a narrow one the channels and "News" share one row. */
+  form input { text-overflow: ellipsis; }
+  @media (max-width: 860px) { .tag { display: none; } }
+  @media (max-width: 380px) {
+    .channels { gap: 0.15rem; }
+    .chan { padding: 0.15rem 0.34rem; font-size: max(0.72rem, var(--fs-min)); }
+  }
 </style>

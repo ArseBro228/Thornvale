@@ -509,7 +509,9 @@ function getReady(s: Step | null): Step | null {
 
 /** What to do now: first the hero's own points and gear, then the story. */
 export function nextStep(): Step | null {
-  const s = storyStep();
+  let s = storyStep();
+  // v0.40.3: on a slow line the kingdoms come after the quests: until then nobody knows where the steward stands, and "Accept" would only be refused.
+  if (s && !s.target && /^(in|new):/.test(s.key)) s = null;
   return game.me && !game.me.battle && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL) ? getReady(s) ?? s : s;
 }
 

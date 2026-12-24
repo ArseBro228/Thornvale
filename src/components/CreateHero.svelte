@@ -25,7 +25,8 @@
     </div>
     <label class="stack">
       <span class="muted small">Name (3-16 letters, numbers or _). It is also your username for logging in.</span>
-      <input bind:value={name} maxlength="16" autocomplete="off" />
+      <input bind:value={name} maxlength="16" autocomplete="off" oninput={() => (game.authError = null)} aria-invalid={!!game.authError} />
+      {#if game.authError}<span class="small bad" role="alert" style="display:block">{game.authError}</span>{/if}
       <span class="small en-note">Names must be written in English (Latin letters A-Z).</span>
     </label>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>

@@ -1037,11 +1037,17 @@ export async function act<T>(fn: string, args?: Record<string, unknown>, reload 
 
 /** Every hero starts classless (v0.3.5); trainers in the class hall hand out classes. */
 export async function createHero(name: string) {
-  const id = await act<string>('create_character', { p_name: name, p_class: null });
-  if (id) {
+  game.authError = null;
+  game.busy = true;
+  try {
+    const { error } = await supabase.rpc('create_character', { p_name: name, p_class: null });
+    if (error) { game.authError = errText(error); return; }   // v0.40.3: a taken name is said under the field, not over the title
+    await refresh();
     // v0.39.8: everything the live connection brings, also the hero's own channel. Only the online list was joined here,
     // so a new hero heard of invites, trades and letters late until the next visit.
     startRealtime();   // v0.40.3: and no "Welcome" on top of the window that now asks for the race
+  } finally {
+    game.busy = false;
   }
 }
 

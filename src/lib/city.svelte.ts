@@ -374,7 +374,6 @@ export const PROLOGUE = {
   npc: '',
   intro: 'Forty years ago the Empire of Vael ruled the world from the Heartstone, a crystal the size of a hill at its heart. Then the stone cracked, and thorns poured out of it like blood from a wound. They call it the Thornfall. Six great houses fled outward and each crowned itself: Kaldmark in the frozen north, Duskmere on the drowned coast, the Sunreach Dominion, Varnholt under the mountains, the Sylvarran Covenant of the groves and Valdremar of the oath-knights. The Accord of Ashes gave the crater to no one, and the Free City of Ashcross rose on its rim. The crowns have fought over the corpse of the empire ever since. Now the thorns are waking again, and in the southern wild something that calls itself the Briar King stirs. You were aboard the Gull, a refugee ship running for Hearthmoor Isle, the one harbour in the south the wars had not reached, when a thorn storm broke her apart. The sea gave back only you. You wake on wet shingle with salt in your mouth, among the ribs of the Gull, and someone is hauling you up by the collar.',
 };
-/** v0.22.15: `quiet` when the giver has already told the story in a conversation (no scene after). */
 /** The piece on the hero's chest, if there is one. */
 export const chestWorn = () => game.me?.inventory.find((e) => e.equipped && e.item.slot === 'chest');
 /** Puts it on once more (the server takes that as putting it on). */
@@ -382,6 +381,7 @@ export async function wearAgain() {
   const e = chestWorn();
   if (e) await call('equip_item', { p_inventory_id: e.id, p_slot: e.equip_slot ?? 'chest' });
 }
+/** v0.22.15: `quiet` when the giver has already told the story in a conversation (no scene after). */
 export async function acceptQuest(id: string, quiet = false) {
   const q = city.state?.quests?.find((x) => x.id === id);
   const r = await call('accept_quest', { p_id: id }, 'Quest accepted.');

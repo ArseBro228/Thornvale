@@ -122,7 +122,7 @@
         }}
       >
         <p class="small">Enter your account's email and we'll send you a link to set a new password.</p>
-        <input type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
+        <input class="wide" type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
         {@render wrong()}
         <button class="primary" type="submit" disabled={game.busy}>Send reset link</button>
         <p class="muted small">No email arriving? Ask an admin in chat or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>: they can set a new password for your hero.</p>
@@ -149,7 +149,7 @@
   .tabs button { flex: 1; }
   .tabs button.active { background: var(--accent); color: var(--bg); }
   .field { display: flex; flex-direction: column; gap: 0.3rem; }
-  .field input { width: 100%; }
+  .field input, .wide { width: 100%; }
   form > button { display: block; width: 100%; }
   form > button.link { width: auto; margin-left: auto; margin-right: auto; }
   .bad { color: var(--bad); margin: 0; }

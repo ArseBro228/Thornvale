@@ -312,7 +312,7 @@
   .bag :global(.tools .line .q) { order: 1; } .bag :global(.tools .line .fbtn) { order: 2; } .bag .seg { order: 3; } .bag :global(.tools .line select) { order: 4; max-width: 11rem; } .bag .usable { order: 5; }
   /* One slim line for auto-dismantle: the bag itself is what this side is for. */
   .bag :global(.strip) { min-height: 40px; padding: 0.25rem 0.7rem; }
-  .bag :global(.strip .tx) { flex-direction: row; align-items: baseline; gap: 0.6rem; } .bag :global(.strip .tx > span:first-child) { white-space: nowrap; } .bag :global(.strip .chev) { line-height: 1; }
+  .bag :global(.strip .tx) { flex-flow: row wrap; align-items: baseline; gap: 0 0.6rem; } .bag :global(.strip .tx > .muted) { flex: 1 1 11rem; } .bag :global(.strip .chev) { line-height: 1; }
   /* The kinds are signs with a number; only the open one says its name. */
   .bag :global(.tools .chip:not(.active):not(:first-child) > span:not(.n)) { display: none; }
   .bag :global(.adv .chip > span) { display: inline !important; }
