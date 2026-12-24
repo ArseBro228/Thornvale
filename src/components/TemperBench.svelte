@@ -89,7 +89,7 @@
 <!-- The parts of the bench: under each other on a PC, each behind a line of its own on a phone (v0.39.3). -->
 {#snippet choose()}
   {#if wornN && wornN < pieces.length}
-    <div class="row cats"><button class="chip" class:sel={onlyWorn} aria-pressed={onlyWorn} onclick={() => (worn = true)}>Worn ({wornN})</button><button class="chip" class:sel={!onlyWorn} aria-pressed={!onlyWorn} onclick={() => (worn = false)}>In the bag ({pieces.length - wornN})</button></div>
+    <div class="row cats"><button class="chip" class:on={onlyWorn} aria-pressed={onlyWorn} onclick={() => (worn = true)}>Worn ({wornN})</button><button class="chip" class:on={!onlyWorn} aria-pressed={!onlyWorn} onclick={() => (worn = false)}>In the bag ({pieces.length - wornN})</button></div>
   {/if}
   <div class="list">
     {#each shown as x (x.id)}
@@ -176,8 +176,6 @@
 {/if}
 
 <style>
-  .chip { min-height: 34px; padding: 0 0.75rem; border-radius: 999px; font-size: 0.85rem; }
-  .chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
   .cats { gap: 0.35rem; }
   .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.35rem; max-height: 17rem; overflow-y: auto; }
   .list button { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; text-align: left; white-space: normal; line-height: 1.25; min-width: 0; }
@@ -199,7 +197,6 @@
   @media (max-width: 860px) {
     .list { grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; margin-top: 0.5rem; }
     .list button { min-height: 3.6rem; }
-    .chip { min-height: 2.7rem; padding: 0 0.95rem; font-size: 0.95rem; }
   }
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
 </style>

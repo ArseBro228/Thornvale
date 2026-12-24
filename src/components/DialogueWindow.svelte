@@ -201,6 +201,8 @@
               {:else if s?.key === `do:${fq.id}` && s.act}
                 {@const a = s.act}
                 <button class="primary" disabled={a.disabled} onclick={() => { close(); a.run(); }}>{a.label}</button>
+              {:else}
+                <button class="primary" onclick={close}>All right</button>
               {/if}
               <button class="small" disabled={game.busy} onclick={() => drop(fq)}>Abandon</button>
             {:else}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import { DISCORD } from '../lib/contact';
   import Tabs from './Tabs.svelte';
   import { friends, setFriendNotices } from '../lib/friends.svelte';
@@ -37,22 +37,16 @@
   let view = $state(start);
 </script>
 
-<div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel stack modal" role="dialog" aria-label="Settings" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
-    <div class="spread">
-      <h2>Settings</h2>
-      <button class="x" onclick={onclose} aria-label="Close">✕</button>
-    </div>
-
-    <Tabs label="Settings" value={view} onpick={(v) => (view = v as typeof view)}
-      tabs={[{ id: 'display', label: 'Display' }, { id: 'account', label: 'Account', alert: step !== 'saved' }, { id: 'app', label: 'App' }]} />
+<Window title="Settings" {onclose} width={480} at={view}>
+  {#snippet tabs()}<Tabs label="Settings" value={view} onpick={(v) => (view = v as typeof view)}
+      tabs={[{ id: 'display', label: 'Display' }, { id: 'account', label: 'Account', alert: step !== 'saved' }, { id: 'app', label: 'App' }]} />{/snippet}
 
     {#if view === 'display'}
     <section class="stack">
       <h3>🌐 Language</h3>
       <div class="row langs" data-noi18n>
         {#each LANGS as l (l.code)}
-          <button class:primary={i18n.lang === l.code} aria-pressed={i18n.lang === l.code} title={l.name} onclick={() => i18n.lang !== l.code && setLang(l.code)}>{l.native}{l.published ? '' : ' (hidden)'}</button>
+          <button class="chip" class:on={i18n.lang === l.code} aria-pressed={i18n.lang === l.code} title={l.name} onclick={() => i18n.lang !== l.code && setLang(l.code)}>{l.native}{l.published ? '' : ' (hidden)'}</button>
         {/each}
       </div>
       <p class="small muted">Anything not translated yet shows in English.</p>
@@ -62,9 +56,9 @@
       <div class="tsize">
         <span>Text size</span>
         <div class="seg" role="group" aria-label="Text size">
-          <button class:on={prefs.textSize === 'normal'} onclick={() => (prefs.textSize = 'normal')} style="font-size: 0.9rem">Standard</button>
-          <button class:on={prefs.textSize === 'large'} onclick={() => (prefs.textSize = 'large')} style="font-size: 1.02rem">Bigger</button>
-          <button class:on={prefs.textSize === 'xlarge'} onclick={() => (prefs.textSize = 'xlarge')} style="font-size: 1.15rem">Biggest</button>
+          <button class="chip" class:on={prefs.textSize === 'normal'} aria-pressed={prefs.textSize === 'normal'} onclick={() => (prefs.textSize = 'normal')} style="font-size: 0.9rem">Standard</button>
+          <button class="chip" class:on={prefs.textSize === 'large'} aria-pressed={prefs.textSize === 'large'} onclick={() => (prefs.textSize = 'large')} style="font-size: 1.02rem">Bigger</button>
+          <button class="chip" class:on={prefs.textSize === 'xlarge'} aria-pressed={prefs.textSize === 'xlarge'} onclick={() => (prefs.textSize = 'xlarge')} style="font-size: 1.15rem">Biggest</button>
         </div>
       </div>
       <label class="opt"><input type="checkbox" bind:checked={prefs.flavor} /> <span>Show flavor text on items</span></label>
@@ -128,12 +122,16 @@
       {:else if app.canInstall}
         <p class="small">Install Thornvale as an app: it gets its own icon and window, starts faster and keeps more of the game on your device. It is still the same game and the same hero, and it updates itself.</p>
         <button class="primary" onclick={() => void installApp()}>Install the app</button>
+      {:else if app.iosHint && step !== 'saved'}
+        <!-- v0.40.9: an app on the iPhone's home screen has a storage of its own: a guest hero does not come along. -->
+        <p class="small">On iPhone and iPad the icon on the home screen starts without the hero you play here. Save your hero first, then add the icon and log in from it.</p>
+        <button class="primary" onclick={() => (view = 'account')}>Save your hero</button>
       {:else if app.iosHint}
         <p class="small">To play Thornvale as an app on iPhone or iPad, in Safari:</p>
         <ol class="small steps">
           <li>Tap the Share button (the square with an arrow).</li>
           <li>Choose Add to Home Screen, then Add.</li>
-          <li>Open Thornvale from its new icon.</li>
+          <li>Open Thornvale from its new icon and log in there.</li>
         </ol>
       {:else}
         <p class="small muted">To install Thornvale as an app, open it in Chrome, Edge or Samsung Internet (on iPhone: Safari) and use the browser's menu: Install app, or Add to Home Screen.</p>
@@ -142,27 +140,23 @@
 
     {/if}
 
-    <section class="row foot">
-      <button onclick={() => { onclose(); game.guideOpen = true; }}>? Guide</button>
-      <button onclick={() => { onclose(); onnews(); }}>What's new (v{__APP_VERSION__})</button>
-      <a class="small" href={DISCORD} target="_blank" rel="noopener noreferrer">💬 Help and ideas: Discord</a>
-    </section>
+  <div class="row last">
+    <button class="small" onclick={() => { onclose(); game.guideOpen = true; }}>? Guide</button>
+    <button class="small" onclick={() => { onclose(); onnews(); }}>What's new (v{__APP_VERSION__})</button>
+    <a class="small" href={DISCORD} target="_blank" rel="noopener noreferrer">💬 Help and ideas: Discord</a>
   </div>
-</div>
+</Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 460px; width: 100%; max-height: 88vh; overflow: auto; }
+  .last { padding-top: 0.8rem; border-top: 1px solid var(--line); }
   h3 { margin: 0; }
   form.stack input { width: 100%; }
   .bad { color: var(--bad); margin: 0; }
   .opt { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; padding: 0.2rem 0; }
-  .opt input { margin: 0.12rem 0 0; width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; accent-color: var(--accent); }
-  .x { min-width: 38px; }
+  .opt input { margin: 0.12rem 0 0; width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; }
   .tsize { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; }
   .seg { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1 1 14rem; }
   .seg button { flex: 1 1 auto; padding: 0.35rem 0.3rem; }
-  .seg button.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
   .steps { margin: 0; padding-left: 1.3rem; }
   .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
   section + section, section + button, button + section { border-top: 1px solid var(--line); padding-top: 0.75rem; }

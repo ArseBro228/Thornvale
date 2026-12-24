@@ -41,6 +41,8 @@ function take(b: SeaBattle | null, fresh = false) {
   const was = raw;
   if (b && was && b.id === was.id && b.status !== 'over' && b.st.turn < was.st.turn) return;   // an older answer that came late
   if (b && b.status !== 'over' && b.id !== was?.id) seaWin.hidden = false;
+  // v0.40.5: the end opens by itself, also when the window was put away.
+  if (b && b.status === 'over' && was?.id === b.id && was.status !== 'over') seaWin.hidden = false;
   raw = b;
   // The end of a battle from hours ago is only told once, when the hero comes back; what the hero saw end needs no second look at the ship.
   if (b && (was?.id !== b.id || was.status !== b.status) && (was || fresh)) { void loadShips(); void refresh(); }

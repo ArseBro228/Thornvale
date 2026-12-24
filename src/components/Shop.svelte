@@ -5,11 +5,14 @@
   import { confirm } from '../lib/ask.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ReqTag from './ReqTag.svelte';
+  import TradeRow from './TradeRow.svelte';
+  import { num } from '../lib/num';
+  import { __t } from '../lib/i18n/index.svelte';
   // v0.5.7: a market stall. Plain common gear of every category, priced at three times what a shop pays you.
   import { onMount } from 'svelte';
   import { buyItem, game } from '../lib/game.svelte';
   import { SHOPKEEPERS, city, loadShops, type ShopNpc } from '../lib/city.svelte';
-  import { modsText, elWord, ARMOR_INFO, STAT_NAMES, categoryText, itemTier, missingReqs, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
+  import { modsText, elWord, ARMOR_INFO, STAT_NAMES, categoryText, itemTier, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
 
   let { npc }: { npc: ShopNpc } = $props();
   onMount(() => void loadShops());
@@ -30,7 +33,7 @@
   const shown = $derived(
     stock.filter((s) => (group === 'all' || groupOf(s.item) === group) && (!nearLevel || (s.item.min_level <= c.level + 5 && s.item.min_level >= c.level - 10))),
   );
-  const bagFree = $derived(me.bag && me.bag.capacity > 0 ? me.bag.capacity - me.bag.used : 99);
+  const bagFree = $derived(me.bag && me.bag.capacity > 0 ? Math.max(0, me.bag.capacity - me.bag.used) : 99);
 
   function stats(t: ItemTemplate): string {
     const p: string[] = [];
@@ -50,7 +53,7 @@
 </script>
 
 <div class="panel stack">
-  <p class="small"><strong>{bagFree}</strong> free bag {bagFree === 1 ? 'slot' : 'slots'}.<Info><p><em>"{keeper.hello}"</em> {keeper.name}</p><p>Shop gear is plain (common, normal quality): the best pieces still come from monsters.</p></Info></p>
+  <p class="small">{#if bagFree < 1}<strong class="bad">Your bag is full.</strong>{:else}<strong>{bagFree}</strong> free bag {bagFree === 1 ? 'slot' : 'slots'}.{/if}<Info><p><em>"{keeper.hello}"</em> {keeper.name}</p><p>Shop gear is plain (common, normal quality): the best pieces still come from monsters.</p></Info></p>
 
   {#if stock.length === 0}
     <LoadLine of="shop_stock" again={loadShops} />
@@ -69,41 +72,28 @@
     {#if shown.length === 0}<p class="muted small">Nothing here near your level. Untick "Near my level" to see everything.</p>{/if}
     {#each shown as s (s.item_id)}
       {@const t = s.item}
-      {@const miss = missingReqs(t, me.stats, me.profs)}
-      {@const low = t.min_level > c.level}
-      <div class="item">
-        <ItemIcon of={t} size={34} locked={low || miss.length > 0} />
-        <div class="grow">
-          <span class={t.rarity}>{t.name}</span>
-          <span class="muted small"><Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}</span>
-          <div class="small cat">{categoryText(t, game.weaponTypes)}</div>
-          <div class="small muted">{stats(t)}</div>
-          <div><ReqTag item={t} /></div>
-        </div>
-        <div class="buy">
-          {#if t.slot === 'arrows'}
-            {@const have = me.quiver?.find((a) => a.id === t.id)?.qty ?? 0}
-            <button disabled={game.busy || c.gold < s.price} onclick={() => buy(s, 1)}>Buy {s.price.toLocaleString()}g</button>
-            <button class="small" disabled={game.busy || c.gold < s.price * 5} onclick={() => buy(s, 5)}>5 for {(s.price * 5).toLocaleString()}g</button>
-            <span class="small muted">{have ? `${have.toLocaleString()} in your quiver` : 'goes to your quiver'}</span>
-          {:else}
-            <button disabled={game.busy || c.gold < s.price || bagFree < 1} onclick={() => buy(s, 1)}>Buy {s.price.toLocaleString()}g</button>
-          {/if}
-        </div>
-      </div>
+      {@const have = t.slot === 'arrows' ? me.quiver?.find((a) => a.id === t.id)?.qty ?? 0 : 0}
+      <TradeRow price={s.price} two={false} why={c.gold < s.price ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your quiver', [num(have)]) : __t('goes to your quiver')) : ''}>
+        {#snippet pic()}<ItemIcon of={t} size={40} />{/snippet}
+        {#snippet name()}<span class={t.rarity}>{t.name}</span>{/snippet}
+        {#snippet sub()}<Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}{/snippet}
+        <div class="cat">{categoryText(t, game.weaponTypes, false)}</div>
+        <div>{stats(t)}</div>
+        <ReqTag item={t} />
+        {#snippet act()}
+          <button disabled={game.busy || c.gold < s.price || (bagFree < 1 && t.slot !== 'arrows')} onclick={() => buy(s, 1)}>Buy</button>
+          {#if t.slot === 'arrows'}<button disabled={game.busy || c.gold < s.price * 5} title="{num(s.price * 5)}g" onclick={() => buy(s, 5)}>Buy 5</button>{/if}
+        {/snippet}
+      </TradeRow>
     {/each}
   {/if}
 </div>
 
 <style>
-  .gold { color: var(--accent); }
   .filters { flex-wrap: wrap; gap: 0.3rem; align-items: center; }
   .filters label { display: inline-flex; gap: 0.4rem; align-items: center; min-width: 0; }
   .filters select { max-width: 13rem; }
   .near { margin-left: auto; }
-  .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .grow { flex: 1; min-width: 12rem; }
   .cat { color: #cdbf9c; }
   .bad { color: var(--bad); }
-  .buy { display: flex; flex-direction: column; gap: 0.25rem; align-items: stretch; }
 </style>

@@ -22,8 +22,10 @@ export const PHRASES = join(root, 'src', 'lib', 'serverphrases.json');
 // monster_kin*: word patterns and monster names it compares with (v0.36.4)
 // rt_can_listen, poke_trg: names of topics (v0.39.9)
 // name_out, order_parcel: patterns they compare with (v0.40.2)
+// while_away: a pattern it compares with (v0.40.9)
+// party_fights_late: a note for the admins (v0.40.8)
 // lab_*: the staff test lab, English only, test servers only (v0.31.4)
-const SKIP_FNS = /^(monster_kin|admin_tr_content|tr_content_rows|log_ev|err_ev|log_entry|tc_|pg_temp|minute_tick|rt_can_listen$|poke_trg$|name_out$|order_parcel$|rng_|lab_|play(_|$))/;
+const SKIP_FNS = /^(monster_kin|admin_tr_content|tr_content_rows|log_ev|err_ev|log_entry|tc_|pg_temp|minute_tick|rt_can_listen$|poke_trg$|name_out$|while_away$|order_parcel$|party_fights_late$|rng_|lab_|play(_|$))/;
 
 /** Prose a player reads: has two letters in a row and a space, or is a capitalised word or more. */
 const prose = (s) => !/^[a-z_]+:[a-z_]+$/.test(s) && /[A-Za-z]{2,}/.test(s.replace(/\{\d+\}/g, '')) && (/[A-Za-z]{2,}[ ,.!?:;'’][ A-Za-z]/.test(s) || /^[A-Z][a-z]+[.!]?$/.test(s));

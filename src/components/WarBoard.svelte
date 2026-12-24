@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import Info from './Info.svelte';
   import ArtSlot from './ArtSlot.svelte';
   // v0.20.6: the war board: every front, its meter, recent flips and war contracts.
@@ -24,13 +24,9 @@
   const supplyHere = $derived(!!b?.contract && !!hereRegion && !!b.fronts.find((f) => f.id === b.contract!.front)?.lands.some((l) => l.id === hereRegion));
 </script>
 
-<div class="backdrop" role="presentation" onclick={close}>
-  <div class="panel stack modal" role="dialog" aria-label="War board" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
-    <ArtSlot slot="scene-war-board" />
-    <div class="spread">
-      <h2>⚔ War board{#if b}<Info>The crowns never stop fighting. Every 6 hours each front's meter moves a little by chance, and by what heroes did: monsters slain in front lands, open-world fights won against the other side and war contracts finished. When a meter is full, the loser's front land nearest the line falls to the winner. Next tick: {when(b.next_tick)}.</Info>{/if}</h2>
-      <button class="x" onclick={close} aria-label="Close">✕</button>
-    </div>
+<Window title="War board" onclose={close} width={620} z={23}>
+  {#snippet info()}{#if b}<Info>The crowns never stop fighting. Every 6 hours each front's meter moves a little by chance, and by what heroes did: monsters slain in front lands, open-world fights won against the other side and war contracts finished. When a meter is full, the loser's front land nearest the line falls to the winner. Next tick: {when(b.next_tick)}.</Info>{/if}{/snippet}
+    <div><ArtSlot slot="scene-war-board" /></div>
     {#if !b}
       <p class="muted">Loading…</p>
     {:else}
@@ -91,13 +87,9 @@
         {/each}
       </ul>
     {/if}
-  </div>
-</div>
+</Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 620px; width: 100%; max-height: 88vh; overflow: auto; }
-  .x { background: transparent; border: none; font-size: 1.1rem; }
   .note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.45rem 0.55rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
   .front { display: grid; gap: 0.3rem; padding: 0.55rem 0.65rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); }
   .front.mine { border-color: rgba(201, 162, 39, 0.55); }

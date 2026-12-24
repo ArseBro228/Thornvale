@@ -220,7 +220,7 @@
       stopSettlements();
     }
   });
-  const guildAsks = $derived(guild.mine?.rank && guild.mine.rank !== 'member' ? (guild.mine.requests?.length ?? 0) > 0 : false);
+  const guildAsks = $derived((guild.mine?.invites?.length ?? 0) > 0 ? true : guild.mine?.rank && guild.mine.rank !== 'member' ? (guild.mine.requests?.length ?? 0) > 0 : false);
 
   // v0.9.3: classless heroes have no tree or specialization to pick, so no dot until the Wanderer's Path opens.
   const skillsDot = $derived.by(() => {
@@ -248,9 +248,18 @@
     if (tabFor !== id) {
       tabFor = id;
       const [who, t] = (visit.get('tv-tab') ?? '').split(':');
-      if (who === id && t in TAB_ICON && (t !== 'admin' || game.isAdmin) && !untrack(() => game.me?.battle || game.wantTab)) tab = t as Tab;
+      // v0.40.9: after an hour away the game opens on Adventure, where the hero and the next step are.
+      const fresh = Date.now() - (Number(visit.get('tv-tab-at')) || Date.now()) < 3_600_000;
+      if (fresh && who === id && t in TAB_ICON && (t !== 'admin' || game.isAdmin) && !untrack(() => game.me?.battle || game.wantTab)) tab = t as Tab;
     }
     visit.set('tv-tab', `${id}:${tab}`);
+    visit.set('tv-tab-at', String(Date.now()));
+  });
+  onMount(() => {
+    const leave = (e: Event) => { if (tabFor && (e.type === 'pagehide' || document.visibilityState === 'hidden')) visit.set('tv-tab-at', String(Date.now())); };
+    window.addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', leave);
+    return () => { window.removeEventListener('pagehide', leave); document.removeEventListener('visibilitychange', leave); };
   });
   $effect(() => { void tab; void tick().then(revealed); });
   let moreOpen = $state(false);
@@ -306,7 +315,8 @@
     const m = onPulse('mail', () => (game.me ? countMail() : undefined));
     const w = onPulse('war', () => (game.me ? loadWars() : undefined));   // v0.33.3: the war badge
     const h = onPulse('help', () => (game.me ? loadHelp() : undefined));   // v0.40.0: somebody of mine calls for help
-    return () => { f(); m(); w(); h(); };
+    const g = onPulse('guild', () => (game.me ? loadGuild() : undefined));   // v0.40.6: an invite came, or my place in the guild changed
+    return () => { f(); m(); w(); h(); g(); };
   });
   // v0.37.2: a ship somebody else commands sets sail or comes into port while you are aboard.
   $effect(() => {
@@ -334,7 +344,7 @@
 {#if !configured}
   <SetupNeeded />
 {:else if !game.ready}
-  <p class="muted" style="text-align:center;margin-top:30vh">Lighting the lanterns…</p>
+  <p class="muted" style="text-align:center;margin-top:30vh">Lighting the lanterns…{#if game.world.of && game.world.have < game.world.of}<br /><span class="small">{game.world.have} / {game.world.of}</span>{/if}</p>
 {:else if game.loadFailed && !game.me}
   <!-- v0.39.8: before the log-in form: a hero that is only out of reach must never look like a hero that is gone. -->
   <div class="panel stack banned">
@@ -483,7 +493,7 @@
   <NewVersion />
   <!-- v0.40.3: on a phone these cards lay over the line where you write: not in the chat, and not while you type. -->
   {#if !notesOpen && !(narrow && tab === 'chat')}
-    <div class="cards"><SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} /></SaveCard></div>
+    <div class="cards"><SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} guest={unsaved} onsave={() => openSettings('account')} /></SaveCard></div>
   {/if}
 {/if}
 

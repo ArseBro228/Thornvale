@@ -18,7 +18,7 @@
   import { beatOpen } from '../lib/beat';
   import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
   import {
-    autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, PARTY_MAX, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, mountMul, profLevel, xpGap, type GatherRun,
+    autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, PARTY_MAX, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, isleMul, mountMul, profLevel, xpGap, type GatherRun,
     tierName, type Battle, type Monster, type Zone,
   } from '../lib/types';
   import { lampOf, sky, wardLeft, weatherIn } from '../lib/clime.svelte';
@@ -51,7 +51,7 @@
   const SettlementInside = lazy('SettlementInside');
   const SettlementsPanel = lazy('SettlementsPanel');
   import { guild } from '../lib/guild.svelte';
-  import { loadSettlements, settle } from '../lib/settlement.svelte';
+  import { buildIn, loadSettlements, settle, settlementsIn } from '../lib/settlement.svelte';
   import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';
 
   let { area, onclose, phone = false, onpick }: { area: Area; onclose?: () => void; phone?: boolean; onpick?: (key: string) => void } = $props();
@@ -93,6 +93,7 @@
   const here = $derived(c.location === z.id);
   // v0.34.2: another place or building starts at its top, not where the last one was scrolled to.
   let body = $state<HTMLDivElement | null>(null);
+  const huntHere = $derived(!z.city && area.type !== 'gather' && mons.length > 0);
   const spotKey = $derived(`${z.id}|${here ? c.city_spot : ''}`);
   // v0.40.3: inside a building on a phone what you came for is on the screen: the painting moves up as far as the building needs, and no further.
   $effect(() => {
@@ -100,13 +101,16 @@
     const el = body;
     if (!el) return;
     el.scrollTo({ top: 0 });
-    if (!screen.phone || !here || !c.city_spot || c.action) return;
+    // v0.40.9: the same where monsters are: the first of them with its Fight button, and above it the rest of the painting.
+    const hunt = huntHere;
+    if (!screen.phone || !here || !(c.city_spot || hunt) || c.action) return;
     let top = 0;
     const show = () => {
-      const strip = el.querySelector('.strip');
+      const strip = el.querySelector(hunt ? '.mon' : '.strip');
       if (!strip || Math.abs(el.scrollTop - top) > 2) return;   // the player scrolls by hand
       const box = el.getBoundingClientRect(), s = strip.getBoundingClientRect(), at = s.top - box.top + el.scrollTop;
-      el.scrollTo({ top: Math.max(0, Math.min(at - 8, at + s.height - box.height * 0.45)) });
+      const low = hunt ? at + s.height + 8 - box.height : at + s.height - box.height * 0.45;
+      el.scrollTo({ top: Math.max(0, Math.min(at - 8, low)) });
       top = el.scrollTop;
     };
     const waits = [60, 400, 1000].map((ms) => setTimeout(show, ms));   // the picture, the sheet that grows and the shop itself come one after the other
@@ -127,7 +131,7 @@
   const about = $derived(building?.blurb ? building.blurb : area.type === 'city' ? (DISTRICTS.find((d) => d.id === area.district)?.blurb ?? '') : dungeon ? dungeon.description : (z.description ?? ''));
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
+  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount) * isleMul(c.side, area.land));
   // v0.17.0: the whole shortest walk, followed stop after stop without clicking each one.
   const path = $derived(
     here || myLand !== area.land ? null : shortestPath(c.location, z.id, game.paths, (id) => game.zones.find((x) => x.id === id)?.region === area.land),
@@ -388,7 +392,7 @@
     </div>
     {/if}
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
-    {#if area.type !== 'sea'}<NextStep />{/if}
+    {#if area.type !== 'sea'}<NextStep brief={huntHere && here} />{/if}
     <!-- Tabs with nothing behind them are not shown: People when nobody here talks, Ground when nothing lies there. -->
     <Tabs label="This place" value={tab} onpick={(v) => (tab = v as Tab)} tabs={[
       { id: 'main', label: mainLabel, count: roaming.length || undefined },
@@ -407,6 +411,10 @@
       {#if here && land?.continent === 'sunless' && !z.city && !z.dungeon}<LampCard />{/if}
       {#if here && !me.battle}<Party brief={screen.phone} onmore={() => (tab = 'here')} />{/if}
       {#if here && land && !z.city}<SeaShore />{/if}
+      {#if here && holdsLand && officer && land && settlementsIn(land.id).length < (settle.data?.max_per_land ?? 0)}
+        <!-- v0.40.6: the list of buildings stood only on the panel of the land. -->
+        <div class="row"><button class="small" onclick={() => buildIn(land.id)}>🏗 Build in {land.name}</button></div>
+      {/if}
       {#if area.type === 'sea'}<SeaPanel />
       {:else if area.type === 'settlement' && area.settlement != null}
         <SettlementInside id={area.settlement} {here} {onpick} />
@@ -537,7 +545,7 @@
   {@const m = info}
   <MonsterInfo monster={m} onclose={() => (info = null)}
     onfight={here && m.kind !== 'aggressive' && !busy ? () => fight(m) : undefined}
-    onauto={here && m.kind === 'normal' && !isGiant(m) && !busy ? () => { info = null; setup = m; } : undefined} />
+    onauto={here && m.kind === 'normal' && !isGiant(m) && !busy ? () => { setup = m; info = null; } : undefined} />   <!-- v0.41.0: m is info itself: take it before it goes -->
 {/if}
 
 <style>

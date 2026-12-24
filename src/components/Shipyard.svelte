@@ -225,7 +225,7 @@
   .picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .picks button { flex: 1 1 5rem; display: grid; justify-items: center; padding: 0.35rem 0.5rem; }
   .builds button { flex-basis: 3.7rem; padding-inline: 0.2rem; }
-  .picks button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .picks button.on { border-color: var(--accent); background: var(--chosen); }
   .picks .dim { opacity: 0.6; }
   .yard p { margin: 0; }
   h4 { margin: 0.3rem 0 0; }

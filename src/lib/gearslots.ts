@@ -3,7 +3,7 @@ import type { Outfit } from './dollart';
 import { game } from './game.svelte';
 import { dressed, isDrawn } from './gearlook';
 import { trObj } from './i18n/index.svelte';
-import { itemNums, numRows } from './itemnums';
+import { allBetter, itemNums, linesWorth } from './itemnums';
 import { equipPlaces, handGrip, missingReqs, TOOL_INFO, TOOL_KINDS, wearLevel, type EquipSlot, type InventoryEntry } from './types';
 
 export const PLACE_LABEL: Record<EquipSlot, string> = trObj({
@@ -38,24 +38,24 @@ export const canWear = (e: InventoryEntry): boolean => {
   const me = game.me!;
   return e.item.slot !== 'tome' && wearLevel(e.item.min_level) <= me.character.level && missingReqs(e.item, me.stats, me.profs).length === 0;
 };
-/** Better than what is worn there in at least one number, and worse in none. An empty place counts too. */
+/**
+ * v0.40.7: the worn piece a new one is measured with, wherever the game compares them (bag, item card, auction house): of the same
+ * kind, and with two weapons or two rings the weaker one. `null`: nothing of that kind is worn.
+ */
+export function against(w: Worn, e: InventoryEntry): { at: EquipSlot; on: InventoryEntry } | null {
+  const lvl = game.me!.character.level;
+  const all = placesOf(e).flatMap((at) => { const on = w[at]; return on && on.item.slot === e.item.slot ? [{ at, on, n: linesWorth(itemNums(on), lvl) }] : []; });
+  return all.sort((a, b) => a.n - b.n)[0] ?? null;
+}
+/** Better than the piece it is measured with in at least one number, and worse in none. An empty place counts too. */
 export function isBetter(w: Worn, e: InventoryEntry): boolean {
-  const at = placesOf(e);
+  const at = placesOf(e), hand = HANDS.includes(at[0]);
   if (!at.length || !canWear(e) || (e.durability !== null && e.durability <= 0)) return false;
-  if (HANDS.includes(at[0]) && (e.item.slot === 'shield') !== (w[at[0]]?.item.slot === 'shield') && w[at[0]]) return false;   // a shield is no better or worse than a sword
-  return at.slice(0, HANDS.includes(at[0]) ? 1 : 2).some((s) => {
-    const o = w[s];
-    if (!o) return !heldBy(w, s);
-    if (HANDS.includes(s) && both(e) !== both(o)) return false;
-    const a = itemNums(e), b = itemNums(o);
-    let up = false;
-    for (const r of numRows(a, b)) {
-      const d = ((a[r.key] ?? 0) - (b[r.key] ?? 0)) * (r.low ? -1 : 1);
-      if (d < -1e-6) return false;
-      if (d > 1e-6) up = true;
-    }
-    return up;
-  });
+  const o = against(w, e);
+  // An empty place: the hand it belongs in (the other one may hold a shield or a weapon), or either ring finger.
+  if (hand ? !o : at.some((s) => !w[s])) return !hand || (!w[at[0]] && !heldBy(w, at[0]));
+  if (!o || (hand && both(e) !== both(o.on))) return false;
+  return allBetter(itemNums(e), itemNums(o.on));
 }
 
 /** What the mannequin wears; with `tried`, as it would look with that piece on. */

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import { store } from '../lib/store';
   import MatMark from './MatMark.svelte';
   import Info from './Info.svelte';
@@ -66,7 +67,7 @@
         <span class="small muted label">{RESOURCE_KIND[k]}</span>
         <div class="items">
           {#each held.filter((x) => x.r.kind === k) as x (x.id)}
-            <span class="res" title="{x.r.kind === 'heart' ? '' : `${tierFull(x.r.tier)} · `}{x.r.value} gold each at the Junk Dealer">
+            <span class="res" title="{x.r.kind === 'heart' ? '' : `${tierFull(x.r.tier)} · `}{num(x.r.value)} gold each at the Junk Dealer">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={22} />
               {x.r.name} <span class="small t"><MatMark r={x.r} /></span> <strong>{x.n}</strong>
               {#if atCurios}

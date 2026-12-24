@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import { lazy } from '../lib/lazy';
   import LoadLine from './LoadLine.svelte';
   import { loadInto } from '../lib/loading.svelte';
@@ -15,12 +16,14 @@
   import { endsIn } from '../lib/news.svelte';
   const WorldNews = lazy('WorldNews');
   import QtyInput from './QtyInput.svelte';
+  import TradeRow from './TradeRow.svelte';
 
   let board = $state<TradeBoard | null>(null);
   let view = $state<'post' | 'ledger' | 'news'>('post');
   let ledger = $state<TradeSeen[]>([]);
   let qty = $state<Record<string, number>>({});
   const gold = $derived(game.me?.character.gold ?? 0);
+  const full = $derived((board?.free ?? 0) <= 0);
 
   async function load() {
     await loadInto<TradeBoard>('trade_post', (d) => { board = d; }, { refused: () => (board = null) });
@@ -49,14 +52,14 @@
     const paid = await act<number>('trade_buy', { p_res: g.id, p_qty: n });
     await load();
     const k = Math.max(0, haveOf(g.id) - before) || n;
-    if (paid) game.toast = { text: `You buy ${k} × ${g.name} for ${paid} gold.`, kind: 'ok' };
+    if (paid) game.toast = { text: `You buy ${k} × ${g.name} for ${num(paid)} gold.`, kind: 'ok' };
   }
   async function sell(g: TradeGood, n: number) {
     const before = haveOf(g.id);
     const got = await act<number>('trade_sell', { p_res: g.id, p_qty: Math.min(n, g.have) });
     await load();
     const k = Math.max(0, before - haveOf(g.id)) || Math.min(n, g.have);
-    if (got) game.toast = { text: `You sell ${k} × ${g.name} for ${got} gold.`, kind: 'ok' };
+    if (got) game.toast = { text: `You sell ${k} × ${g.name} for ${num(got)} gold.`, kind: 'ok' };
   }
 
   // v0.30.5: Buy max (as many as your gold and bag allow; the server works out the climbing price) and Sell all.
@@ -65,7 +68,7 @@
     const paid = await act<number>('trade_buy_max', { p_res: g.id });
     await load();
     const k = Math.max(0, haveOf(g.id) - before);
-    if (paid) game.toast = { text: `You buy ${k} × ${g.name} for ${paid} gold.`, kind: 'ok' };
+    if (paid) game.toast = { text: `You buy ${k} × ${g.name} for ${num(paid)} gold.`, kind: 'ok' };
   }
   async function sellAll(g: TradeGood) {
     const before = haveOf(g.id);
@@ -78,12 +81,12 @@
     }
     await load();
     const k = Math.max(0, before - haveOf(g.id));
-    if (k) game.toast = { text: `You sell ${k} × ${g.name} for ${total} gold.`, kind: 'ok' };
+    if (k) game.toast = { text: `You sell ${k} × ${g.name} for ${num(total)} gold.`, kind: 'ok' };
   }
 
   async function deliver() {
     const paid = await act<number>('contract_deliver');
-    if (paid) game.toast = { text: `Contract delivered. You are paid ${paid} gold.`, kind: 'ok' };
+    if (paid) game.toast = { text: `Contract delivered. You are paid ${num(paid)} gold.`, kind: 'ok' };
     await load();
   }
 
@@ -108,7 +111,7 @@
   <Tabs label="Trade post" value={view} onpick={(v) => (view = v as typeof view)}
     tabs={[{ id: 'post', label: 'Prices here' }, { id: 'ledger', label: 'Price ledger' }, { id: 'news', label: 'World news' }]} />
   {#if view === 'post' && board}
-    <p class="small">Your Resource Bag has room for <strong>{board.free.toLocaleString()}</strong>.<Info>
+    <p class="small">Your Resource Bag has room for <strong class:bad={full}>{board.free.toLocaleString()}</strong>.<Info>
       {TRADE_SIZE[board.size] ?? board.size} · {board.land}.
       Makes {board.makes.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'little'}; short of {board.needs.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'nothing'}.
       The post sells {Math.round(board.spread * 100)}% above its price and buys {Math.round(board.spread * 100)}% below it.
@@ -138,39 +141,38 @@
       </div>
     {/each}
     {#each groups as grp (grp.rel)}
-      <div class="small muted head">{grp.label}</div>
+      <h5 class="sub">{grp.label}</h5>
       {#each grp.goods as g (g.id)}
         {@const n = qty[g.id] ?? 10}
         {@const note = stockNote(g)}
-        <div class="item">
-          <ItemIcon kind={RESOURCE_GLYPH[g.kind] ?? 'herb'} tint={RESOURCE_TINT[g.kind]} size={28} />
-          <div class="grow">
-            <strong>{g.name}</strong>
-            <span class="muted small"><Metal t={g.tier} /> · {TRADE_GROUP[g.grp] ?? g.grp}{note === 'glutted' ? ' · glutted' : note === 'scarce' ? ' · scarce' : ''}{g.have ? ` · you have ${g.have}` : ''}</span>
-            {#if (g.ev ?? 1) >= 1.05}<span class="evtag up small" title="World events here make this dearer">▲ events</span>{:else if (g.ev ?? 1) <= 0.95}<span class="evtag small" title="World events here make this cheaper">▼ events</span>{/if}
-            <div class="small"><span title="What you pay here">buy {g.ask}g</span> · <span class="good" title="What you get here">sell {g.bid}g</span></div>
-          </div>
-          <div class="row">
-            <QtyInput value={n} max={1000} label="How many {g.name}" onchange={(v) => (qty[g.id] = v)} />
-            <button disabled={game.busy || board.free <= 0 || gold < g.ask} onclick={() => buy(g, n)}>Buy</button>
-            <button class="small" disabled={game.busy || board.free <= 0 || gold < g.ask} title="Buy as many as your gold and Resource Bag allow" onclick={() => buyMax(g)}>Buy max</button>
-            <button disabled={game.busy || g.have <= 0} onclick={() => sell(g, n)}>Sell</button>
-            <button class="small" disabled={game.busy || g.have <= 0} title="Sell every one you carry" onclick={() => sellAll(g)}>Sell all</button>
-          </div>
-        </div>
+        <TradeRow two={g.have > 0}>
+          {#snippet pic()}<ItemIcon kind={RESOURCE_GLYPH[g.kind] ?? 'herb'} tint={RESOURCE_TINT[g.kind]} size={40} />{/snippet}
+          {#snippet name()}{g.name}{/snippet}
+          {#snippet sub()}<Metal t={g.tier} /> · {TRADE_GROUP[g.grp] ?? g.grp}{note === 'glutted' ? ' · glutted' : note === 'scarce' ? ' · scarce' : ''}{g.have ? ` · you have ${num(g.have)}` : ''}{/snippet}
+          <div><span title="What you pay here">buy {num(g.ask)}g</span> · <span class="good" title="What you get here">sell {num(g.bid)}g</span>{#if (g.ev ?? 1) >= 1.05}<span class="evtag up" title="World events here make this dearer">▲ events</span>{:else if (g.ev ?? 1) <= 0.95}<span class="evtag" title="World events here make this cheaper">▼ events</span>{/if}</div>
+          {#snippet left()}<QtyInput value={n} max={1000} label="How many {g.name}" onchange={(v) => (qty[g.id] = v)} />{/snippet}
+          {#snippet act()}
+            <button disabled={game.busy || full || gold < g.ask} onclick={() => buy(g, n)}>Buy</button>
+            <button disabled={game.busy || full || gold < g.ask} title="Buy as many as your gold and Resource Bag allow" onclick={() => buyMax(g)}>Max</button>
+            {#if g.have > 0}
+              <button disabled={game.busy} onclick={() => sell(g, n)}>Sell</button>
+              <button disabled={game.busy} title="Sell every one you carry" onclick={() => sellAll(g)}>Sell all</button>
+            {/if}
+          {/snippet}
+        </TradeRow>
       {/each}
     {/each}
   {:else if view === 'news'}
     <WorldNews />
   {:else if view === 'ledger'}
     {#if carried.length}
-      <div class="small muted head">Best offers you have seen for what you carry</div>
+      <h5 class="sub">Best offers you have seen for what you carry</h5>
       {#each carried as g (g.id)}
         {@const b = best(g.id)}
-        <div class="small">{g.name} × {g.have}: {#if b}<strong class="good">{b.bid}g</strong> at {b.name} ({ago(b.seen)}){:else}<span class="muted">no other post seen</span>{/if}</div>
+        <div class="small">{g.name} × {g.have}: {#if b}<strong class="good">{num(b.bid)}g</strong> at {b.name} ({ago(b.seen)}){:else}<span class="muted">no other post seen</span>{/if}</div>
       {/each}
     {/if}
-    <div class="small muted head">Posts you have visited ({ledger.length})<Info>Prices you saw at each trade post, with when you saw them. Prices move, so old notes may be wrong.</Info></div>
+    <h5 class="sub">Posts you have visited ({ledger.length})<Info>Prices you saw at each trade post, with when you saw them. Prices move, so old notes may be wrong.</Info></h5>
     {#each ledger as l (l.zone)}
       <div class="small">{l.name} <span class="muted">· {landName(l.region)} · {ago(l.seen_at)} · {Object.keys(l.prices).length} goods</span></div>
     {:else}
@@ -182,10 +184,7 @@
 </div>
 
 <style>
-  .head { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
-  .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-wrap: wrap; }
   .grow { flex: 1; min-width: 9rem; }
-  .row { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
   .ev { display: flex; gap: 0.45rem; align-items: flex-start; padding: 0.35rem 0.5rem; border-radius: 8px; background: rgba(224, 144, 106, 0.08); }
   .ev.k { background: rgba(127, 200, 184, 0.08); align-items: center; flex-wrap: wrap; }
   .note { padding: 0.35rem 0.5rem; border-radius: 8px; background: rgba(224, 192, 106, 0.08); }

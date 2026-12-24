@@ -26,6 +26,4 @@
 
 <style>
   .wrap { flex-wrap: wrap; gap: 0.25rem; }
-  .chip { min-height: 26px; padding: 0.05rem 0.5rem; font-size: max(0.75rem, var(--fs-min)); border-radius: 999px; }
-  .chip.on { border-color: var(--accent); color: var(--accent); }
 </style>

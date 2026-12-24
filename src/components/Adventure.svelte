@@ -13,8 +13,6 @@
   const Fight = lazy('Fight');
   import BattleLog from './BattleLog.svelte';
   import WorldMap from './WorldMap.svelte';
-  const SiegePanel = lazy('SiegePanel');
-  import { activeSiege } from '../lib/siege.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
 
@@ -169,7 +167,6 @@
           {#if showAutoLog && lastAuto}<BattleLog lines={lastAuto.log} />{/if}
         </div>
       {/if}
-      {#if land && activeSiege(land.id)}<SiegePanel {land} compact />{/if}
     {/snippet}
   </WorldMap>
 </div>
@@ -200,6 +197,7 @@
   .fight-window { width: min(800px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; position: relative; }
   .fight-window :global(.fight) { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
   .fight-bar { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
+  @media (min-width: 1100px) { .fight-window { width: min(1280px, 94vw); } }   /* v0.40.8: the log stands beside the fight */
   .fight-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 22; border-color: var(--accent); color: var(--accent);
     background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }
   /* v0.22.17: on phones the fight is the whole screen: its bar on top, the foe, the log in the middle (it takes the room

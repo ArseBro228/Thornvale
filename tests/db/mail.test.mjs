@@ -114,3 +114,32 @@ test('a parcel holds at most 6 stacks and you can send 30 a day', async () => {
   await sql(`insert into public.mail (from_id, from_name, to_id, arrives_at) select $1, 'Postwen', $1, now() from generate_series(1, 30)`, [a.heroId]);
   await assert.rejects(a.call('mail_send', { p_to: 'Parcelle', p_subject: 'x', p_body: '' }), /at most 30/);
 });
+
+// v0.40.7: a post can go, with the settlement it stood in.
+test('parcels of a post that is torn down wait in the nearest city of the world', async () => {
+  const { a, b } = await setup();
+  const [{ id: gid }] = await sql(`insert into public.guilds (name, tag) values ('Posthouse', 'PST') returning id`);
+  await sql(`insert into public.settlements (region, guild_id, type, name, x, y) select r.id, $1, 'city', 'Letterby', r.x + 0.3, r.y from public.regions r where r.id = 'kl_brackenshade'`, [gid]);
+  const [s] = await sql('select id, zone from public.settlements where guild_id = $1', [gid]);   // its place is made by a trigger
+  const send = async (over) => { const r = await a.call('mail_send', { p_to: 'Parcelle', p_subject: '', p_body: '', p_gold: 50, ...over }); return r.id; };
+  const there = await send({ p_post: s.zone });
+  await a.moveTo(s.zone);
+  const back = await send({ p_post: 'aurelis' });
+  await arrive(back);
+  await sql('delete from public.settlements where id = $1', [s.id]);
+  const row = async (id) => (await sql('select post, from_post, to_id, returned from public.mail where id = $1', [id]))[0];
+  const near = (await row(there)).post;
+  assert.ok((await sql('select 1 from public.zones where id = $1 and city and settlement is null', [near])).length, near);
+  assert.notEqual(near, 'hearthmoor');
+  assert.match((await sql(`select body from public.adventure_log where character_id = $1 and kind = 'trade' order by id desc limit 1`, [b.heroId]))[0].body, /^The post in Letterby is closed\. What waited there for you now waits in /);
+  // one is collected there, the other goes back there
+  await arrive(there);
+  await b.moveTo(near);
+  assert.equal((await b.call('mail_state')).inbox.find((m) => m.id === there).post_name, (await b.call('mail_state')).here.name);
+  await b.call('mail_collect', { p_id: there });
+  await b.call('mail_return', { p_id: back });
+  await arrive(back);
+  assert.deepEqual(await row(back), { post: near, from_post: 'aurelis', to_id: a.heroId, returned: true });
+  await a.moveTo(near);
+  await a.call('mail_collect', { p_id: back });
+});

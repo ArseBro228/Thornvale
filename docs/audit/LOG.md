@@ -79,3 +79,49 @@ stands open in TASKS.md (UX-30, UX-31). Updating a filled database from 0306 to 
 "While you were away", the summary of an Auto-Battle run and the patch notes could open over a running fight. They wait now
 until no fight is on and its result is closed (`src/lib/greeting.ts`). Tried in the browser against v0.40.3 with a battle at
 sea and a fight on land; the duel is covered by the unit test `greeting` only.
+
+# Second audit (24 December 2026, evening)
+
+Eight reviewers played and read v0.40.4 again, by area: sea and travel, guilds and sieges, items and crafting, server,
+fights in a party, first hours, look, browsers. About 95 findings; what was done stands in TASKS.md.
+
+## v0.40.5 "Safe Harbours" (0312)
+
+A planned road knows its fares and writs before it begins. A ship is towed only to a port it can leave again, and there is
+a passage home from everywhere. Heroes who stood in a far port without a way out are brought home once. Test:
+`safe_harbours`.
+
+## v0.40.6 "Firm Guilds" (0313)
+
+A guild has a leader at all times, invites arrive, lands earn the same however often they are read, a siege moves on by
+itself. On the large test database a settlement opens in 0.28 s instead of 3.2 s and a siege in 11 ms instead of 5.5 s.
+Tests: `firm_guilds`, `siege_field`, `siege_notice`.
+
+## v0.40.7 "True Worth" (0314)
+
+Stakes, reforges, vaults and tool savings answer to what the screen showed. Comparisons use the same worn piece everywhere.
+Auto-Dismantle keeps a piece when in doubt. A login keeps its time on any clock. The duel ladder: 468 ms to 47 ms.
+
+## v0.40.8 "Side by Side" (0315)
+
+Fights in a party: tiles with whole names, the worst off first, the log beside the fight on a PC. A defeat costs once,
+healing power counts for others, nobody waits longer than two turns for a hero who is away.
+
+## v0.40.9 "First Steps" (0316)
+
+The "Next step" card says what helps now: for the wounded, after a defeat, while the story waits. Fight buttons are on the
+screen on arrival. Half roads on the isle for heroes without a side.
+
+## v0.41.0 "One Hand" (0317)
+
+One frame for windows (`Window.svelte`), one row for shops (`TradeRow.svelte`), one look for what is chosen, one style for
+small titles, numbers that are written alike. The rules are in DEVELOPMENT.md. Ukrainian for all new texts.
+
+## Checks (with v0.41.0)
+
+161 server test files: all passed, one of them (`lighter_days`) after a fix and a second run. 148 unit tests, `svelte-check`
+0 errors, first visit 565 kB of 600. The six migrations ran in one transaction on a filled copy: 0.2 s, and gold, items,
+orders, ships, sieges and mail were the same before and after. Two reviewers who had not written the code read all of it;
+what they found is fixed or stands open in TASKS.md. The game (v0.40.4) was also played in Firefox and in WebKitGTK.
+
+Not tried: Safari on a Mac or iPhone, a real Android phone, the Ukrainian texts on the screen, a siege with many battles.

@@ -221,10 +221,6 @@
    "kind": "err",
    "text": "The assault has not opened yet"
   },
-  "e_assault_under_way_too": {
-   "kind": "err",
-   "text": "The assault is under way. It is too late to call it off"
-  },
   "e_at_most_12_items": {
    "kind": "err",
    "text": "At most 12 items per side"
@@ -608,6 +604,10 @@
   "e_catch_breath": {
    "kind": "err",
    "text": "Catch your breath ({0} s)"
+  },
+  "e_challenger_no_longer_has": {
+   "kind": "err",
+   "text": "The challenger no longer has {0} gold for the stake"
   },
   "e_challenger_no_longer_here": {
    "kind": "err",
@@ -1061,6 +1061,10 @@
    "kind": "err",
    "text": "Guilds at war with each other cannot be allies ({0})"
   },
+  "e_disband_siege": {
+   "kind": "err",
+   "text": "Your guild stands in a siege until {0} (UTC). Wait for its end"
+  },
   "e_dish_not_enough": {
    "kind": "err",
    "text": "You do not have that many"
@@ -1132,10 +1136,6 @@
   "e_equip_that_skill_first": {
    "kind": "err",
    "text": "Equip that skill first (Skills tab)"
-  },
-  "e_everyone_on_side_needs": {
-   "kind": "err",
-   "text": "Everyone on your side needs {0} gold for that stake"
   },
   "e_export_limit": {
    "kind": "err",
@@ -1441,10 +1441,6 @@
    "kind": "err",
    "text": "A guild needs at least {0} members to lay a siege"
   },
-  "e_guild_not_besieging_anything": {
-   "kind": "err",
-   "text": "Your guild is not besieging anything"
-  },
   "e_guild_not_independent": {
    "kind": "err",
    "text": "Your guild already serves a kingdom"
@@ -1676,10 +1672,6 @@
   "e_item_not_found_unequip": {
    "kind": "err",
    "text": "Item not found (unequip it first)"
-  },
-  "e_junk_dealer_auctions_everything": {
-   "kind": "err",
-   "text": "The Junk Dealer auctions everything now. Reload the page to bid"
   },
   "e_kit_yours": {
    "kind": "err",
@@ -1972,6 +1964,10 @@
   "e_need_be_in_city": {
    "kind": "err",
    "text": "You need to be in a city for that. Travel to one first"
+  },
+  "e_need_gold_for_that_stake": {
+   "kind": "err",
+   "text": "You need {0} gold for that stake"
   },
   "e_need_have": {
    "kind": "err",
@@ -2933,6 +2929,10 @@
    "kind": "err",
    "text": "The route breaks at {0}: no path leads there from {1}"
   },
+  "e_route_cost": {
+   "kind": "err",
+   "text": "This route costs {0} gold (ship passages {1}, border writs {2}), and you have {3}"
+  },
   "e_route_visits_same_place": {
    "kind": "err",
    "text": "The route visits the same place twice in a row"
@@ -3073,6 +3073,10 @@
    "kind": "err",
    "text": "Go aboard first"
   },
+  "e_ship_hold_shut": {
+   "kind": "err",
+   "text": "The hold stays shut until the battle is over"
+  },
   "e_ship_licensed": {
    "kind": "err",
    "text": "You already have the licence"
@@ -3104,6 +3108,10 @@
   "e_ship_no_route": {
    "kind": "err",
    "text": "Choose where to sail"
+  },
+  "e_ship_no_tow": {
+   "kind": "err",
+   "text": "{0} can still sail by herself"
   },
   "e_ship_not_aboard": {
    "kind": "err",
@@ -3336,10 +3344,6 @@
   "e_someone_already_raiding": {
    "kind": "err",
    "text": "Someone is already raiding {0}"
-  },
-  "e_someone_in_fight_no": {
-   "kind": "err",
-   "text": "Someone in the fight no longer has {0} gold for the stake"
   },
   "e_someone_in_fight_on": {
    "kind": "err",
@@ -3996,6 +4000,10 @@
   "e_used_from_items_panel": {
    "kind": "err",
    "text": "{0} is used from the Items panel in a fight, not from a belt slot"
+  },
+  "e_vault_changed": {
+   "kind": "err",
+   "text": "Your vault has changed. Look at it again."
   },
   "e_wait_for_party_finish": {
    "kind": "err",
@@ -4984,6 +4992,10 @@
   "l_page_voids": {
    "kind": "log",
    "text": "{0} stops in the middle of the line and cannot remember how it goes on."
+  },
+  "l_party_away": {
+   "kind": "log",
+   "text": "{0} is away. Nobody waits for them any more: instinct plays until they are back."
   },
   "l_party_faces_lv": {
    "kind": "log",

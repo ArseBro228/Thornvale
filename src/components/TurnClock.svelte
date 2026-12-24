@@ -15,7 +15,7 @@
   <span class="tx small">
     {#if !ph.ready}⏱ Get ready… {ph.wait}s
     {:else if waiting}⏱ {label || 'Waiting'} · {ph.left}s
-    {:else}⏱ {label || 'Your move'} · {ph.left}s{ph.left <= 10 ? ', then instinct' : ''}{/if}
+    {:else}⏱ {label || 'Your move'} · {ph.left}s{#if ph.left <= 10}<span class="inst">, then instinct</span>{/if}{/if}
   </span>
 </div>
 

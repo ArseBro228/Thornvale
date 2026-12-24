@@ -161,3 +161,131 @@ State on 24 December 2026. "done" names the version that holds it: tested, in th
 | UX-30 | Party fights: tighter rows on a 360 px phone | P3 | S | open |
 | UX-31 | Duels: keep the keyboard focus when the skill bar changes | P3 | XS | open |
 | UX-32 | Windows that open by themselves wait until a fight is over | P2 | XS | done, v0.40.4 |
+
+# Second audit (24 December 2026, evening)
+
+## Sea and travel
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| SEA-01 | A planned road counts passages and writs before it begins, and a road that cannot go on ends where the hero stands | P0 | S | done, v0.40.5 |
+| SEA-02 | A ship is only towed to a far port that it can leave again; heroes always come to a home port | P1 | S | done, v0.40.5 |
+| SEA-03 | From the far lands and their ports there is always a passage home | P1 | S | done, v0.40.5 |
+| SEA-04 | A ship whose hull no longer sails can be towed from where it lies at anchor | P1 | S | done, v0.40.5 |
+| SEA-05 | A guest in open water can leave by a fishing boat | P1 | XS | done, v0.40.5 |
+| SEA-06 | The hold stays shut during a battle | P2 | XS | done, v0.40.5 |
+| SEA-07 | A guest who has been away for a day does not hold a ship back and comes to the port with it | P2 | S | done, v0.40.5 |
+| SEA-08 | The end of a sea battle opens by itself, also when its window was put away | P2 | XS | done, v0.40.5 |
+| SEA-09 | The hold says to whom loaded goods belong | P3 | XS | done, v0.40.5 |
+| SEA-10 | Everybody aboard sees at once who comes and who goes | P3 | XS | done, v0.40.5 |
+| SEA-11 | A fishing boat that is sent back returns its gold | P4 | XS | done, v0.40.5 |
+
+## Guilds and sieges
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| GLD-01 | Gold set aside for a guild order is counted once | P0 | S | done, v0.40.6 |
+| GLD-02 | A guild has a leader at all times; guilds without one got one | P1 | S | done, v0.40.6 |
+| GLD-03 | A land earns the same however often it is brought up to date | P1 | S | done, v0.40.6 |
+| GLD-04 | A siege moves on by itself, each one saved alone; a strike changes the walls on every screen without a new list | P1 | M | done, v0.40.6 |
+| GLD-05 | Lists of lands only read; the minute brings lands up to date; takings and stores are no news | P2 | M | done, v0.40.6; open: a slimmer list, once old pages are gone |
+| GLD-06 | An invite to a guild reaches the hero wherever they are and waits on the Guild page for a day | P2 | S | done, v0.40.6 |
+| GLD-07 | A guild in a siege cannot be disbanded, and its last member cannot leave | P2 | S | done, v0.40.6 |
+| GLD-08 | Walls, own strike and the way are told before a siege is paid for; ruler's land and guild land have their own texts | P2 | M | done, v0.40.6 |
+| GLD-09 | On a phone the siege card stands on top of the open panel, its button first | P2 | S | done, v0.40.6 |
+| GLD-10 | A land just taken leads to the treasury and the buildings; lands on the Guild page open on the map | P2 | S | done, v0.40.6 |
+| GLD-11 | Texts on sieges, the city till and turns say what is so | P3 | S | done, v0.40.6 |
+| GLD-12 | Battles that are due start one by one, each saved by itself; the call of a player moves only the siege of the land they stand in | P3 | S | done, v0.40.6 |
+| SRV-02 | A place can go while guilds and heroes still name it | P2 | XS | done, v0.40.6 |
+| SRV-06 | A guild's storehouse is seen by its members | P3 | XS | done, v0.40.6 |
+| SRV-08 | The list of other guilds is read in one go (diplomacy part) | P4 | S | done, v0.40.6 |
+
+## Items, money and server
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| SRV-01 | The stake of a party fight binds the two who agreed to it, and nobody else | P1 | S | done, v0.40.7 |
+| SRV-03 | The record of a batch is written by the batch itself, and an account keeps a bounded number of them | P2 | XS | done, v0.40.7 |
+| SRV-04 | Questions wait for no action and have a bounded number of seats per account | P2 | S | done, v0.40.7 |
+| SRV-05 | Parcels of a post that is torn down move to the nearest city | P3 | S | done, v0.40.7 |
+| SRV-07 | The duel ladder reads each duellist once | P3 | XS | done, v0.40.7 |
+| SRV-08 | The mailbox reads the list of posts once (mailbox part) | P4 | S | done, v0.40.7 |
+| SRV-09 | Helpers that work with any hero are for the server alone | P4 | XS | done, v0.40.7 |
+| SRV-10 | Twenty helpers nothing called are gone | P4 | S | done, v0.40.7 |
+| CRF-01 | "Possible upgrades" counts every line of a piece and keeps it when in doubt | P1 | S | done, v0.40.7 |
+| CRF-02 | What a tool saves is a bounded share of the gold paid | P2 | XS | done, v0.40.7 |
+| CRF-03 | Belts and mounts are compared by what they are for | P2 | XS | done, v0.40.7 |
+| CRF-04 | Bag, card and auction house compare with the same worn piece and name it | P2 | S | done, v0.40.7 |
+| CRF-05 | The bench shows the pieces it made, with make and bonuses | P2 | S | done, v0.40.7 |
+| CRF-06 | The price form of the auction is in view after the tap | P2 | XS | done, v0.40.7 |
+| CRF-07 | A reforge and a vault answer to what the screen showed | P3 | XS | done, v0.40.7 |
+| CRF-08 | What is made of wood comes apart into wood | P3 | XS | done, v0.40.7 |
+| BRW-01 | A login keeps its time on any clock, and a busy login server does not end it | P1 | S | done, v0.40.7 |
+| BRW-05 | The name form does not wait for the world; the loading shows how far it is | P2 | S | done, v0.40.7 |
+| BRW-06 | A full browser storage does not stop the game | P3 | XS | done, v0.40.7 |
+
+## Fights in a party
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| FGT-01, FGT-07, NEW-01 | A defeat is told once, costs once and says where the hero wakes; a fallen member stays with the fight of the party | P1 | M | done, v0.40.8 |
+| FGT-02 | Healing power counts for every heal and shield given to others | P1 | S | done, v0.40.8 |
+| FGT-03 | A hero who is away holds the others up for two turns at most; an unattended party fight ends by itself | P1 | M | done, v0.40.8 |
+| FGT-04, FGT-05 | Party tiles with whole names; the worst off first in a big party; a tap aims the help | P2 | M | done, v0.40.8 |
+| FGT-06, LOK-03 | On a PC the main buttons are always in the window and the log stands beside the fight | P1 | S | done, v0.40.8 |
+| FGT-08, FGT-11, FGT-12 | A late click never acts in the next turn; texts and lock order of party fights | P3 | S | done, v0.40.8 |
+| FGT-09, FGT-10, LOK-04 | The picture shows the coming attack and the distance in full, and the whole party | P2 | S | done, v0.40.8 |
+| LOK-07 (fight), BRW-03 | Skill names are not broken inside a word; one meaning for every style class of the fight | P3 | XS | done, v0.40.8 |
+
+## First hours
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| NEW-02 | The card tells a wounded hero what helps where they stand: rest by day, a bandage or the way home in the dark | P1 | S | done, v0.40.9 |
+| NEW-03 | A quest that can be taken now comes before a wait for a level | P1 | XS | done, v0.40.9 |
+| NEW-04 | From level 6 the card leads to the tasks of the court while the story waits; two bounties per capital for its hunting ground | P1 | S | done, v0.40.9 |
+| NEW-05 | A steward's quest that ends in another land is handed in from the quest log; the texts say what can be done on the road (the borrowed pony is not built) | P1 | M | done, v0.40.9 |
+| NEW-06 | The story on the isle introduces Auto-Battle once it is unlocked | P2 | XS | done, v0.40.9 |
+| NEW-07 | With points to spend the skill tree is on the screen at once; the card names them from three points on, at any level | P2 | XS | done, v0.40.9 |
+| NEW-08 | Whoever was carried home in the dark while away reads it on return, and the game opens on the map | P2 | XS | done, v0.40.9 |
+| NEW-09 | After a defeat the card names what would help before the next try | P2 | S | done, v0.40.9 |
+| NEW-10 | The list of classes begins with four that suit a first hero; all stay choosable | P2 | XS | done, v0.40.9 |
+| NEW-11 | Small lines of the first hours say what is true (the line on the Guild page belongs to the guild part) | P3 | XS | done, v0.40.9 |
+| NEW-12 | Heroes without a side walk the isle's roads in half the time, and every place that shows a time says so | P3 | XS | done, v0.40.9 |
+| LOK-01 | The button of a story scene is always on the screen of a phone | P1 | XS | done, v0.40.9 |
+| LOK-02 | On arrival at a hunting ground or a dungeon floor a phone shows the first Fight button (on 360x740 only with the card folded); the paintings keep their size | P1 | S | done, v0.40.9 |
+| BRW-02 | Guests on an iPhone are asked to save their hero before they add the game to the home screen | P1 | S | done, v0.40.9 |
+
+## Look and browsers
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| LOK-05 | Links, checkboxes, sliders and scroll bars have the colours of the game on every screen | P2 | XS | done, v0.41.0 |
+| LOK-06 | A number stands once beside its word (unit test over every component); signs and spaces in three texts are right | P2 | XS | done, v0.41.0 |
+| LOK-07 | A skill tile shows the whole name and unbroken numbers at 360 px and with the Biggest text; equipped has one sign in the list | P2 | S | done, v0.41.0 (Skills screen) |
+| LOK-08 | One TradeRow for grocer, market, shops, apothecary, stables and embassy; requirements stand once | P2 | M | done, v0.41.0 |
+| LOK-09 | Kitchen and Junk Dealer have no list that scrolls inside the page on a phone | P2 | XS | done, v0.41.0 |
+| LOK-10 | One look for what is chosen: .chip.on and --chosen | P3 | S | done, v0.41.0 |
+| LOK-11 | Rows of a list have plain buttons; gold is the one action or something ready to hand in | P3 | XS | done, v0.41.0; open: Craft in the workshop's list |
+| LOK-12 | h4 and h5 have one style | P3 | XS | done, v0.41.0 |
+| LOK-13 | One Window for fifteen windows; it hangs on the page and holds ✕, tabs and foot in place | P3 | M | done, v0.41.0; left as they are: hero look, conversations, choosers, fights, trade |
+| LOK-14 | Horses stand in the frame of items | P3 | S | part, v0.41.0; open: art of their own |
+| LOK-15 | num(n) for numbers that pass a thousand; header figures of 12 px; small gaps and contrasts | P4 | S | done, v0.41.0; open: header buttons of 37 px, the grip of a sheet, double ids of patterns |
+| BRW-04 | The ⓘ opens its card in browsers without popovers | P2 | S | done, v0.41.0 |
+| BRW-07 | Skill tiles go to one column where two do not fit | P3 | XS | done, v0.41.0 |
+| BRW-08 | Scroll bars are dark in Firefox too | P4 | XS | done, v0.41.0 |
+
+## Left open by the second audit
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| NXT-01 | The lands of one minute are brought up to date in one transaction; one by one would be calmer with hundreds of lands | P3 | S | open |
+| NXT-02 | Joining a guild in the moment its last member leaves ends in a plain error text | P4 | XS | open |
+| NXT-03 | The test of the server calls in the client does not see calls that go through a helper | P3 | XS | open |
+| NXT-04 | A tow and a departure could wait for guests who are still in a fight | P3 | XS | open |
+| NXT-05 | On 360x740 the cards of four classes reach under the bar at the bottom | P3 | XS | open |
+| NXT-06 | The picture of a settlement sends more than its screen needs | P3 | S | open |
+| NXT-07 | The Russian guide still tells the old siege rules | P4 | S | open |
+| NXT-08 | The road time in the side picker is not counted again after a choice | P4 | XS | open |
+| NXT-09 | A borrowed pony for the first long road | P3 | S | open, a wish |
+| NXT-10 | Owner's choice: an officer steps in for a leader who is long away; siege length for guilds of one to five; what others see of a settlement; the price of ferries for heroes without a ship; the upper end of tool savings | P2 | S | waits for the owner |

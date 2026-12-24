@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import { lazy } from '../lib/lazy';
   import LoadLine from './LoadLine.svelte';
   import { store } from '../lib/store';
@@ -14,6 +15,7 @@
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import BrewIcon from './BrewIcon.svelte';
+  import TradeRow from './TradeRow.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry } from '../lib/itemsort';
@@ -262,7 +264,7 @@
     return questGoal(q) + (where && q.kind !== 'land' ? ` · ${q.kind === 'kill' ? 'at' : 'in'} ${where}` : '');
   };
   function rewards(q: Quest): string {
-    const r = [`${q.reward_gold} gold`, `${q.reward_xp} XP`];
+    const r = [`${num(q.reward_gold)} gold`, `${num(q.reward_xp)} XP`];
     if (q.reward_item) r.push(q.reward_item);
     if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
     if (q.reward_relic) r.push(__t('keepsake: {0}', [q.reward_relic]));
@@ -463,7 +465,7 @@
             <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
             <div class="small muted">{q.progress}/{q.need}</div>
           {/if}
-          <div class="small muted">Reward: become {aClass(trainer)} · {q.reward_gold} gold · {q.reward_xp} XP · {CLASSES[trainer].name} weapon and first class skill</div>
+          <div class="small muted">Reward: become {aClass(trainer)} · {num(q.reward_gold)} gold · {num(q.reward_xp)} XP · {CLASSES[trainer].name} weapon and first class skill</div>
           {#if switching}
             <p class="small bad">
               You are {c.class ? aClass(c.class) : 'classless'}. Switching costs <strong>{town?.class_switch_cost.toLocaleString()} gold</strong>, paid when you hand this in.
@@ -476,13 +478,13 @@
           <div class="row">
             {#if q.status === 'ready'}
               <button class="primary" disabled={game.busy || (switching && gold < (town?.class_switch_cost ?? 0))}
-                onclick={async () => { if (!switching || await confirm(`Pay ${town?.class_switch_cost} gold and become ${aClass(trainer)}?`)) void claimQuest(q.id); }}>
+                onclick={async () => { if (!switching || await confirm(`Pay ${num(town?.class_switch_cost)} gold and become ${aClass(trainer)}?`)) void claimQuest(q.id); }}>
                 {switching ? `Switch class (${town?.class_switch_cost.toLocaleString()}g)` : `Become ${aClass(trainer)}`}
               </button>
             {:else if q.status === 'active'}
               <button class="small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
             {:else}
-              <button class="primary" disabled={game.busy || activeCount >= cs.quest_max_active} onclick={() => acceptQuest(q.id)}>Accept</button>
+              <button disabled={game.busy || activeCount >= cs.quest_max_active} onclick={() => acceptQuest(q.id)}>Accept</button>
             {/if}
           </div>
         </div>
@@ -497,7 +499,7 @@
             <div class="small muted">Back to the {className(c.class)} base. {town?.stats_spent ?? 0} spent point{town?.stats_spent === 1 ? '' : 's'} come back to spend on the Hero tab.</div>
           </div>
           <button disabled={game.busy || !town?.stats_spent || gold < (town?.reset_stats_cost ?? 0)}
-            onclick={async () => { if (await confirm(`Reset your stats for ${town?.reset_stats_cost} gold?`)) void resetStats(); }}>Reset {town?.reset_stats_cost}g</button>
+            onclick={async () => { if (await confirm(`Reset your stats for ${num(town?.reset_stats_cost)} gold?`)) void resetStats(); }}>Reset {num(town?.reset_stats_cost)}g</button>
         </div>
         {#if mine}
           <div class="item">
@@ -506,7 +508,7 @@
               <div class="small muted">All {town?.tree_spent ?? 0} passive point{town?.tree_spent === 1 ? '' : 's'} back, and you can pick a new specialization.</div>
             </div>
             <button disabled={game.busy || (!town?.tree_spent && !c.subclass) || gold < (town?.reset_tree_cost ?? 0)}
-              onclick={async () => { if (await confirm(`Reset your skill tree and specialization for ${town?.reset_tree_cost} gold?`)) void resetTree(); }}>Reset {town?.reset_tree_cost}g</button>
+              onclick={async () => { if (await confirm(`Reset your skill tree and specialization for ${num(town?.reset_tree_cost)} gold?`)) void resetTree(); }}>Reset {num(town?.reset_tree_cost)}g</button>
           </div>
           {#if !c.role || !c.subclass}
             <div class="item">
@@ -524,11 +526,11 @@
             <div class="item">
               <div class="grow">
                 <strong>Change your subclass</strong>
-                <div class="small muted">Now: <strong>{curRole?.name ?? c.role}</strong>. Its skills wait until you return, and your specialization is dropped with it: you choose a new one under the new subclass. {spendCost}g.</div>
+                <div class="small muted">Now: <strong>{curRole?.name ?? c.role}</strong>. Its skills wait until you return, and your specialization is dropped with it: you choose a new one under the new subclass. {num(spendCost)}g.</div>
                 <div class="switch-row">
                   {#each game.roles.filter((x) => x.class === c.class && x.id !== c.role) as x (x.id)}
                     <button class="small" disabled={game.busy || gold < spendCost}
-                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? __t('old path')} and become a ${x.name} for ${spendCost} gold? Your specialization is dropped.`, { yes: 'Change path', danger: true })) void switchRole(x.id); }}>{x.name} ({x.role})</button>
+                      onclick={async () => { if (await confirm(`Leave the ${curRole?.name ?? __t('old path')} and become a ${x.name} for ${num(spendCost)} gold? Your specialization is dropped.`, { yes: 'Change path', danger: true })) void switchRole(x.id); }}>{x.name} ({x.role})</button>
                   {/each}
                 </div>
               </div>
@@ -541,11 +543,11 @@
               <div class="item">
                 <div class="grow">
                   <strong>Switch your {c.role ? '' : which === 1 ? 'first ' : 'second '}specialization</strong>
-                  <div class="small muted">Now: <strong>{__t(curName)}</strong>. Your tree and the rest stay; nodes and masteries that need {__t(curName)} come off (their points come back) and its skills wait until you return. {spendCost}g.</div>
+                  <div class="small muted">Now: <strong>{__t(curName)}</strong>. Your tree and the rest stay; nodes and masteries that need {__t(curName)} come off (their points come back) and its skills wait until you return. {num(spendCost)}g.</div>
                   <div class="switch-row">
                     {#each specs.filter((x) => x.id !== c.subclass && x.id !== c.subclass2) as x (x.id)}
                       <button class="small" style="border-color:{crownColor(x.id)}" disabled={game.busy || gold < spendCost}
-                        onclick={async () => { if (await confirm(`Switch from ${curName} to ${x.name} for ${spendCost} gold?`)) void switchSpec(which, x.id); }}>{__t(x.name)}</button>
+                        onclick={async () => { if (await confirm(`Switch from ${curName} to ${x.name} for ${num(spendCost)} gold?`)) void switchSpec(which, x.id); }}>{__t(x.name)}</button>
                     {/each}
                   </div>
                 </div>
@@ -699,20 +701,17 @@
       {#each cs.shop.filter((k) => !k.brewed_only) as k (k.id)}
         {@const n = qty[k.id] ?? 5}
         {@const locked = k.min_level > c.level}
-        <div class="item">
-          <BrewIcon k={k} size={32} />
-          <div class="grow">
-            <strong>{k.name}</strong> <span class="muted small">{k.price}g each{locked ? ` · needs lv ${k.min_level}` : ''}</span>
-            <div class="small">{effectText(k)}{isMana(k) ? ' · mana slot' : isOther(k) ? ' · use from the Items panel in a fight' : ''}</div>
-            {#if k.flavor}<div class="muted small"><em>{k.flavor}</em></div>{/if}
-          </div>
-          <div class="row">
-            <select class="small" aria-label="How many" value={n} onchange={(e) => (qty[k.id] = Number((e.target as HTMLSelectElement).value))}>
+        <TradeRow why={!locked && gold < k.price * n ? __t('Not enough gold.') : ''}>
+          {#snippet pic()}<BrewIcon k={k} size={40} />{/snippet}
+          {#snippet name()}{k.name}{/snippet}
+          {#snippet sub()}{num(k.price)}g each{locked ? ` · needs lv ${k.min_level}` : ''}{/snippet}
+          <div>{effectText(k)}{isMana(k) ? ' · mana slot' : isOther(k) ? ' · use from the Items panel in a fight' : ''}</div>
+          {#if k.flavor}<div class="muted"><em>{k.flavor}</em></div>{/if}
+          {#snippet left()}<select aria-label="How many" value={n} onchange={(e) => (qty[k.id] = Number((e.target as HTMLSelectElement).value))}>
               {#each [1, 5, 10, 20] as o (o)}<option value={o}>{o}</option>{/each}
-            </select>
-            <button disabled={game.busy || locked || gold < k.price * n} onclick={() => buyConsumable(k.id, n, k.name)}>Buy {k.price * n}g</button>
-          </div>
-        </div>
+            </select>{/snippet}
+          {#snippet act()}<button disabled={game.busy || locked || gold < k.price * n} onclick={() => buyConsumable(k.id, n, k.name)}>Buy {num(k.price * n)}g</button>{/snippet}
+        </TradeRow>
       {/each}
     </div>
   {:else if shown === 'smith'}
@@ -726,7 +725,7 @@
       <div class="spread">
         <h3>Upgrades & repairs<Info>Each upgrade adds {Math.round(cs.upgrade_step * 100)}% to an item's base stats (attack, armor, attributes, bag slots, resource capacity, belt carry). There is no limit, but every level costs a lot more than the last (about 1.5 times, on top of the item's growing value). Belts also carry 4 more of each consumable per level and get an extra use per fight every second level. Rolled bonuses stay the same. Upgrades always succeed and raise the item's sale value. {#if inFight}<span class="bad">Finish your fight first.</span>{/if}</Info></h3>
         {#if totalRepair > 0}
-          <button class="small" disabled={game.busy || gold < totalRepair} onclick={() => repair()}>Repair all ({totalRepair}g)</button>
+          <button class="small" disabled={game.busy || gold < totalRepair} onclick={() => repair()}>Repair all ({num(totalRepair)}g)</button>
         {/if}
       </div>
       {#if gear.length === 0}<p class="muted small">You have no gear yet.</p>{:else}<ItemTools view={smithView} items={gear} placeholder="Search your gear" />{/if}
@@ -738,12 +737,12 @@
           <ItemIcon e={e} size={32} title={__t(e.equipped ? 'worn' : 'in your bag')} />
           {@render itemInfo(e)}
           <div class="row does">
-            {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
-            {#if e.curse}<button class="liftc" disabled={game.busy || inFight || gold < (e.curse_lift ?? 0)} onclick={async () => { if (await confirm(`Lift the ${e.curse?.name} from ${e.name ?? e.item.name} for ${e.curse_lift} gold?`)) void liftCurse(e.id); }}>☠ Lift curse · {e.curse_lift?.toLocaleString()}g</button>{/if}
+            {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {num(e.repair_cost)}g</button>{/if}
+            {#if e.curse}<button class="liftc" disabled={game.busy || inFight || gold < (e.curse_lift ?? 0)} onclick={async () => { if (await confirm(`Lift the ${e.curse?.name} from ${e.name ?? e.item.name} for ${num(e.curse_lift)} gold?`)) void liftCurse(e.id); }}>☠ Lift curse · {num(e.curse_lift)}g</button>{/if}
             {#if cs.upgrade_max < 1000 && u.upgrade >= cs.upgrade_max}
               <span class="muted small">+{cs.upgrade_max} (max)</span>
             {:else}
-              <button disabled={game.busy || inFight || gold < u.cost} onclick={() => doUpgrade(e)}>Upgrade to +{u.upgrade + 1} · {u.cost}g</button>
+              <button disabled={game.busy || inFight || gold < u.cost} onclick={() => doUpgrade(e)}>Upgrade to +{u.upgrade + 1} · {num(u.cost)}g</button>
             {/if}
           </div>
         </div>

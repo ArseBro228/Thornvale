@@ -99,6 +99,8 @@ export interface Quest {
   progress: number;
   times_done: number;
   available_at: string | null;
+  /** v0.40.9: a steward's quest in another land: handed in from the quest log, wherever the hero stands. */
+  afar?: boolean;
 }
 
 export interface Listing {

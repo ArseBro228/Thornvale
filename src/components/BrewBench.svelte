@@ -109,7 +109,7 @@
         {#if city.state}<div class="small muted">{__t('In your pouch: {0} of {1}', [pouch.toLocaleString(), city.state.pouch_max.toLocaleString()])}</div>{/if}
 {/snippet}
 {#snippet brews(B: Brew)}
-          <div class="row cats">{#each FAMILIES as f (f)}<button class="chip" class:sel={B.family === f} aria-pressed={B.family === f} onclick={() => { const same = all.filter((x) => x.family === f), at = same.filter((x) => x.r.tier <= B.r.tier).at(-1) ?? same[0]; if (at) { set({ brew: at.r.id }); choosing = true; } }}>{FAMILY_NAME(f)}</button>{/each}</div>
+          <div class="row cats">{#each FAMILIES as f (f)}<button class="chip" class:on={B.family === f} aria-pressed={B.family === f} onclick={() => { const same = all.filter((x) => x.family === f), at = same.filter((x) => x.r.tier <= B.r.tier).at(-1) ?? same[0]; if (at) { set({ brew: at.r.id }); choosing = true; } }}>{FAMILY_NAME(f)}</button>{/each}</div>
           <div class="kinds">
             {#each all.filter((x) => x.family === B.family) as x (x.r.id)}{@const l = brewLook(x.c.id)}
               <button class:on={x.r.id === B.r.id} class:dim={canMake(x.r) < 1} aria-pressed={x.r.id === B.r.id} onclick={() => { set({ brew: x.r.id }); choosing = false; }}>
@@ -237,15 +237,13 @@
   h5 { margin: 0 0 0.4rem; font-size: 1rem; }
   h5 .muted, h5 .link { font-weight: 400; font-size: 0.86em; }
   h5 .link { margin-left: 0.5rem; }
-  .chip { min-height: 34px; padding: 0 0.75rem; border-radius: 999px; font-size: 0.85rem; }
-  .chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
   .cats { gap: 0.35rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
   .kinds, .forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.4rem, 1fr)); gap: 0.35rem; }
   .kinds button, .forms button {
     display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 0 0.4rem; padding: 0.35rem 0.5rem 0.45rem 0.35rem; text-align: left; line-height: 1.25; white-space: normal;
     background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
   }
-  .kinds button.on, .forms button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); box-shadow: 0 0 0 1px var(--accent); }
+  .kinds button.on, .forms button.on { border-color: var(--accent); background: var(--chosen); box-shadow: 0 0 0 1px var(--accent); }
   button.dim:not(.on) :global(svg), button.dim:not(.on) .n { opacity: 0.55; }
   .n { font-weight: 600; font-size: 0.92em; overflow-wrap: anywhere; }
   .s { grid-column: 1 / -1; padding-left: 0.15rem; font-size: 0.8em; overflow-wrap: anywhere; }
@@ -263,7 +261,6 @@
   .takes { padding: 0.1rem 0.2rem 0; }
   .takes p { margin: 0.2rem 0 0; }
   @media (max-width: 860px) {
-    .chip { min-height: 2.7rem; padding: 0 0.95rem; font-size: 0.95rem; }
     .cats { margin-bottom: 0.7rem; }
     .kinds, .forms { grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
     .kinds button, .forms button { grid-template-columns: 58px minmax(0, 1fr); gap: 0 0.7rem; align-content: center; padding: 0.4rem 0.6rem; }

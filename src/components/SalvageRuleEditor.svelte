@@ -127,9 +127,9 @@
       <h3>Dismantle</h3>
       <div class="chips">
         {#each RARS as x (x)}
-          <button class="chip" style="color: var(--{x})" class:sel={r.rarities?.includes(x)} aria-pressed={!!r.rarities?.includes(x)} onclick={() => pickRarity(x)}>{RARITY_LABEL[x]}</button>
+          <button class="chip" style="color: var(--{x})" class:on={r.rarities?.includes(x)} aria-pressed={!!r.rarities?.includes(x)} onclick={() => pickRarity(x)}>{RARITY_LABEL[x]}</button>
         {/each}
-        <button class="chip anyc" class:sel={anyRarity} aria-pressed={anyRarity} onclick={pickAny}>⚠ Any rarity</button>
+        <button class="chip anyc" class:on={anyRarity} aria-pressed={anyRarity} onclick={pickAny}>⚠ Any rarity</button>
       </div>
       {#if anyRarity}<p class="small warn">Every rarity, up to {keep.min_rarity ? `just below ${RARITY_LABEL[keep.min_rarity]} (your protection)` : 'Mythical: you have no rarity protection'}.</p>{/if}
     </section>
@@ -138,13 +138,13 @@
       <section class="cond">
         <div class="spread"><h3>{COND_LABEL[k]}</h3><button class="link small" onclick={() => drop(k)} aria-label="Remove {COND_LABEL[k]}">✕ remove</button></div>
         {#if k === 'qualities'}
-          <div class="chips">{#each QUALS as x (x)}<button class="chip" class:sel={r.qualities?.includes(x)} onclick={() => (r.qualities = toggleIn(r.qualities, x))}>{x[0].toUpperCase() + x.slice(1)}</button>{/each}</div>
+          <div class="chips">{#each QUALS as x (x)}<button class="chip" class:on={r.qualities?.includes(x)} onclick={() => (r.qualities = toggleIn(r.qualities, x))}>{x[0].toUpperCase() + x.slice(1)}</button>{/each}</div>
         {:else if k === 'slots'}
-          <div class="chips">{#each SLOTS as x (x)}<button class="chip" class:sel={r.slots?.includes(x)} onclick={() => (r.slots = toggleIn(r.slots, x))}>{SLOT_LABEL[x as keyof typeof SLOT_LABEL] ?? x}</button>{/each}</div>
+          <div class="chips">{#each SLOTS as x (x)}<button class="chip" class:on={r.slots?.includes(x)} onclick={() => (r.slots = toggleIn(r.slots, x))}>{SLOT_LABEL[x as keyof typeof SLOT_LABEL] ?? x}</button>{/each}</div>
         {:else if k === 'armor'}
-          <div class="chips">{#each Object.entries(ARMOR) as [x, label] (x)}<button class="chip" class:sel={r.armor?.includes(x)} onclick={() => (r.armor = toggleIn(r.armor, x))}>{label}</button>{/each}</div>
+          <div class="chips">{#each Object.entries(ARMOR) as [x, label] (x)}<button class="chip" class:on={r.armor?.includes(x)} onclick={() => (r.armor = toggleIn(r.armor, x))}>{label}</button>{/each}</div>
         {:else if k === 'wtypes'}
-          <div class="chips">{#each wtypes as w (w.id)}<button class="chip" class:sel={r.wtypes?.includes(w.id)} onclick={() => (r.wtypes = toggleIn(r.wtypes, w.id))}>{w.name}</button>{/each}</div>
+          <div class="chips">{#each wtypes as w (w.id)}<button class="chip" class:on={r.wtypes?.includes(w.id)} onclick={() => (r.wtypes = toggleIn(r.wtypes, w.id))}>{w.name}</button>{/each}</div>
         {:else if k === 'level'}
           <div class="nums"><label>From <input type="number" min="1" max="40" value={r.lvl_min ?? ''} oninput={(e) => (r.lvl_min = num(e.currentTarget.value, 1, 40))} /></label>
             <label>to <input type="number" min="1" max="40" value={r.lvl_max ?? ''} oninput={(e) => (r.lvl_max = num(e.currentTarget.value, 1, 40))} /></label></div>
@@ -192,9 +192,7 @@
   section h3 { margin: 0; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
   .cond { padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .chip { min-height: 38px; padding: 0 0.85rem; border-radius: 999px; font-size: 0.88rem; }
-  .chip.sel { border-color: currentColor; background: color-mix(in srgb, currentColor 18%, transparent); font-weight: 600; }
-  .chip.sel::before { content: '✓ '; }
+  .chip.on::before { content: '✓ '; }
   .anyc { color: var(--bad); }
   .warn { color: var(--bad); margin: 0; }
   .nums { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }

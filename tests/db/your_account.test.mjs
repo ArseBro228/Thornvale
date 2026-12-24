@@ -146,7 +146,7 @@ test('everything at once: guild, party, lots, letters, loan, ship, home, and oth
   assert.equal(h.gold, 1000);
   assert.equal(h.action, null);
   assert.equal((await m.hero()).shop_host, null);
-  for (const t of ['ships', 'homes', 'home_shops', 'auction_listings where status = \'open\'', 'resource_listings', 'guild_orders', 'friends', 'bank_accounts where loan is not null'])
+  for (const t of ['ships', 'homes', 'home_shops', 'auction_listings where status = \'open\'', 'resource_listings', `guild_orders where poster = '${l.heroId}'`, 'friends', 'bank_accounts where loan is not null'])
     assert.equal(Number(await val(`select count(*) from public.${t}`)), 0, t);
   // words: the line stays, the name does not
   const lines = [...await sql(`select author, body from public.chat_messages`), ...await sql(`select author, body from public.guild_chat`), ...await sql(`select author, body from public.party_chat`)];

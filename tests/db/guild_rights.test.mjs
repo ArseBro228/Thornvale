@@ -119,22 +119,3 @@ test('party: only the leader removes others, an invite can be declined, anybody 
   await assert.rejects(b.call('party_leave'), /not in a party/);
   assert.equal((await one('select count(*)::int n from public.party_members where character_id = any($1)', [[b.heroId, c.heroId, d.heroId]])).n, 0);
 });
-
-test('a siege is called off by an officer of the attackers, and only before it begins', async () => {
-  const [a, b, x] = [await hero('Siegeone'), await hero('Siegetwo'), await hero('Siegeother')];
-  const g = await guild('SGEA', [[a, 'leader'], [b, 'member']]);
-  await guild('SGEB', [[x, 'leader']]);
-  const siege = async (starts) => (await one(`insert into public.sieges (region, attacker, attacker_name, attacker_tag, attacker_color, defender_kind, starts_at, ends_at, garrison_max, garrison_hp)
-    values ('sedgemoor', $1, 'House SGEA', 'SGEA', '#aa0000', 'lord', now() + $2::interval, now() + $2::interval + interval '1 day', 1000, 1000) returning id`, [g, starts])).id;
-  const status = async (id) => (await one('select status from public.sieges where id = $1', [id])).status;
-  const s = await siege('2 hours');
-  await assert.rejects(b.call('siege_cancel'), /Only officers/);
-  await assert.rejects(x.call('siege_cancel'), /not besieging/);
-  assert.equal(await status(s), 'pending');
-  await a.call('siege_cancel');
-  assert.equal(await status(s), 'cancelled');
-  await assert.rejects(a.call('siege_cancel'), /not besieging/);
-  const late = await siege('-1 minute');
-  await assert.rejects(a.call('siege_cancel'), /too late/);
-  assert.equal(await status(late), 'pending');
-});

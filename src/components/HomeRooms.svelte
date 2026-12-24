@@ -201,7 +201,7 @@
   .kind { display: flex; align-items: center; gap: 0.5rem; text-align: left; padding: 0.45rem 0.55rem; border-radius: 10px; min-width: 0; }
   .kind :global(svg) { opacity: 0.5; }
   .kind.lit :global(svg) { opacity: 1; }
-  .kind.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .kind.on { border-color: var(--accent); background: var(--chosen); }
   .kt { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
   .deal { --gap: 0.55rem; padding: 0.7rem 0.9rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--panel-2); }
   .big { font-size: 1.1rem; }

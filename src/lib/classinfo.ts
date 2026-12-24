@@ -3,6 +3,14 @@ import type { ClassId } from './types';
 import { trObj } from './i18n/index.svelte';
 
 export const CLASS_ORDER: ClassId[] = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard', 'mimic', 'artificer', 'oathsworn', 'twinsoul', 'marshal', 'hourkeeper', 'augur'];
+/** v0.40.9: the four without a rule of their own (no machines, no second bar, nothing to keep up): one for each way to fight. */
+export const FIRST_CLASSES: ClassId[] = ['warden', 'ranger', 'arcanist', 'priest'];
+export const FIRST_WAY: Partial<Record<ClassId, string>> = trObj({
+  warden: 'Close up: takes the most blows and hits back.',
+  ranger: 'From afar: shoots before the monster arrives. Needs arrows.',
+  arcanist: 'With magic: strikes the hardest, but breaks easily.',
+  priest: 'With light: fights and heals, alone or for a party.',
+});
 /** v0.35.7: the classes that are on no list. A hero has to find them (characters.secrets); until then the game does not say that they are there. Mirrors hidden_classes(). */
 export const HIDDEN_CLASSES: ClassId[] = ['deathless', 'tidecaller', 'unwritten'];
 /** Mirrors class_weapon(), the class HP bonus in char_stats_calc() and max_mana() (0118). */

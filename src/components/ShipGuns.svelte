@@ -61,7 +61,7 @@
   .guns p { margin: 0; }
   .picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .picks button { flex: 1 1 5rem; display: grid; justify-items: center; padding: 0.35rem 0.5rem; }
-  .picks button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .picks button.on { border-color: var(--accent); background: var(--chosen); }
   .own { display: flex; align-items: center; gap: 0.4rem; }
   .pair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; align-items: center; }
   .d { display: grid; grid-template-columns: 8.5em 1fr 3em; align-items: center; gap: 0.5rem; }

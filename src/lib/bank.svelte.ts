@@ -39,7 +39,7 @@ export const openDeposit = (gold: number, days: number) => run<number>('bank_loc
 export const closeDeposit = (id: number) => run<number>('bank_unlock', { p_id: id });
 export const borrow = (gold: number, days: number) => run<number>('bank_borrow', { p_gold: gold, p_days: days });
 export const repay = (gold: number | null) => run<number>('bank_repay', { p_gold: gold });
-export const buyVault = () => run<number>('bank_vault_buy');
+export const buyVault = (grade: number) => run<number>('bank_vault_buy', { p_grade: grade });
 export const storeVault = (items: number[], goods: Record<string, number> = {}) => run<{ items: number; goods: number }>('bank_store', { p_items: items, p_goods: goods });
 export const takeVault = (items: number[], goods: Record<string, number> = {}) => run<{ items: number; goods: number }>('bank_fetch', { p_items: items, p_goods: goods });
 

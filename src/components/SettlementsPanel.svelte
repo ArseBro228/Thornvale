@@ -4,12 +4,14 @@
   import { U, __t, trData } from '../lib/i18n/index.svelte';
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
   // and on the Adventure tab for the land you stand in.
+  import { onDestroy, untrack } from 'svelte';
   import { game, liveHp, travel, serverNow } from '../lib/game.svelte';
   import { guild } from '../lib/guild.svelte';
   import {
     build,
     collect,
     demolish,
+    freshSettlements,
     guardMult,
     improve,
     maxSoldiers,
@@ -32,6 +34,7 @@
   let { land, compact = false, only = null }: { land: Region; compact?: boolean; only?: number | null } = $props();
 
   const c = $derived(game.me!.character);
+  $effect(() => { void land.id; void only; untrack(freshSettlements); });
   const d = $derived(settle.data);
   const all = $derived(settlementsIn(land.id));
   const list = $derived(only == null ? all : all.filter((s) => s.id === only));
@@ -65,7 +68,14 @@
     if (await confirm(`${name} for ${s.name}: ${cost.toLocaleString()} gold from the treasury?`)) void improve(s.id, k, name);
   }
 
-  let building = $state(false);
+  const building = $derived(settle.building === land.id);
+  // The list closes with its panel, but not when buildIn() has just opened it and one panel takes the place of another.
+  onDestroy(() => { if (!settle.picking && Date.now() - settle.buildAt > 3000) settle.building = null; });
+  /** The list stands at the end of a long panel: it comes to the top, once now and once when the pictures above it are there. */
+  function show(el: HTMLElement) {
+    const waits = [50, 500].map((ms) => setTimeout(() => el.scrollIntoView({ block: 'start' }), ms));
+    return () => waits.forEach(clearTimeout);
+  }
   let pick = $state<string | null>(null);
   let bname = $state('');
   const canBuild = (id: string) => {
@@ -79,7 +89,7 @@
     const t = typeOf(pick)!;
     if (!await confirm(`Build a ${t.name.toLowerCase()} in ${land.name} for ${t.cost.toLocaleString()} gold from the treasury?`)) return;
     if (await build(pick, bname.trim() || null, spot)) {
-      building = false;
+      settle.building = null;
       pick = null;
       bname = '';
       settle.picking = null;
@@ -150,7 +160,7 @@
         <div class="grow">
           <div><strong>{s.name}</strong> <span class="tag">{s.guild_tag}</span> <span class="muted small">{t?.name} · level {s.level ?? 1}{t?.kind === 'strategic' ? ' · strategic point' : ''}</span>{#if atPlace(s)}<span class="small good">&nbsp;· you are here</span>{/if}</div>
           <div class="small muted">
-            {#if s.type === 'city'}Treasury {s.stash.toLocaleString()} gold ·
+            {#if s.type === 'city'}City till {s.stash.toLocaleString()} gold ·
             {:else if t?.kind === 'settlement' && (s.stash > 0 || (s.stash_cap ?? t.stash_cap) > 0)}Stash {s.stash.toLocaleString()}{s.stash_cap ? `/${s.stash_cap.toLocaleString()}` : ''} gold{s.gold_hour ? ` (${s.gold_hour}${__t('/h')}${s.pop_mult != null && s.pop_mult > 1 ? ` ×${s.pop_mult}` : ''})` : ''} · {/if}
             {#if s.numbers?.housing}houses {s.numbers.housing} · {/if}
             {#if s.numbers?.food}{s.numbers.food} food/h · {/if}
@@ -251,7 +261,7 @@
 
     {#if holds && officer && !compact && only == null}
       {#if building}
-        <div class="build stack">
+        <div class="build stack" {@attach show}>
           <div class="spread"><strong class="small">Build in {land.name}{#if d.site_rules}<Info>⛏ Mines, sawmills, gardens and fishing huts are founded at resource sites: walk to a wild mine, timberwood, herb glade or fishing spot of this land, clear its lair, and found the works there.</Info>{/if}</strong><span class="small">Treasury <strong class="gold">{treasury.toLocaleString()}</strong></span></div>
           <div class="types">
             {#each d.types.filter((t) => !siteTypes.includes(t.id)) as t (t.id)}
@@ -283,13 +293,13 @@
           {/if}
           <div class="row">
             <button class="primary" disabled={!pick || game.busy || !inLand || (pick ? treasury < (typeOf(pick)?.cost ?? 0) : true)} onclick={doBuild}>Build</button>
-            <button onclick={() => { building = false; settle.picking = null; settle.spot = null; }}>Cancel</button>
+            <button onclick={() => { settle.building = null; settle.picking = null; settle.spot = null; }}>Cancel</button>
             {#if !inLand}<span class="small muted">Stand in {land.name} to build.</span>
-            {:else if pick && treasury < (typeOf(pick)?.cost ?? 0)}<span class="small bad">The treasury is short. Members give gold on the Guild tab.</span>{/if}
+            {:else if pick && treasury < (typeOf(pick)?.cost ?? 0)}<span class="small bad">The treasury is short. Members give gold on the Guild page, under Treasury.</span>{/if}
           </div>
         </div>
       {:else if list.length < d.max_per_land}
-        <div class="row"><button onclick={() => (building = true)}>🏗 Build a settlement or strategic point</button></div>
+        <div class="row"><button onclick={() => (settle.building = land.id)}>🏗 Build a settlement or strategic point</button></div>
       {/if}
     {/if}
   </div>

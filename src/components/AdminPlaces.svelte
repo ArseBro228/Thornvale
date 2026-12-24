@@ -134,7 +134,7 @@
   <div class="row wrap">
     <input placeholder="Find a land" bind:value={filter} style="min-width:12rem" />
     {#each lands as r (r.id)}
-      <button class="chip" class:active={r.id === landId} onclick={() => load(r.id)}>{r.name}</button>
+      <button class="chip" class:on={r.id === landId} onclick={() => load(r.id)}>{r.name}</button>
     {/each}
   </div>
 
@@ -197,5 +197,4 @@
   .pin.moved .dot { fill: #6b2a14; }
   text { text-anchor: middle; font-family: Georgia, serif; font-weight: 600; fill: #1a120a; paint-order: stroke; stroke: #d8c49a; pointer-events: none; }
   .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; max-height: 50vh; overflow: auto; }
-  .chip.active { outline: 1px solid var(--accent, #c9a14a); }
 </style>

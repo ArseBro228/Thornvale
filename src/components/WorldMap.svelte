@@ -4,6 +4,7 @@
 </script>
 
 <script lang="ts">
+  import { num } from '../lib/num';
   import { lazy } from '../lib/lazy';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
@@ -17,7 +18,7 @@
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
-  import { DUNGEON_KIND, GATHER_INFO, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
+  import { DUNGEON_KIND, GATHER_INFO, isleMul, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
   const SiegePanel = lazy('SiegePanel');
   const SettlementsPanel = lazy('SettlementsPanel');
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
@@ -66,7 +67,7 @@
   const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
+  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount) * isleMul(c.side, hereRegion));
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   // Only a long road to another land counts; walking between areas of this land does not.
   const headingTo = $derived(c.action === 'travel' && zoneRegion(c.action_zone) !== hereRegion ? zoneRegion(c.action_zone) : null);
@@ -604,6 +605,8 @@
   const fee = $derived(me.border_fee ?? Math.max(600, 100 * c.level));
   const writLine = (ss: string[]) =>
     __t('Border writs: {0}. Each costs {1} gold and lasts 24 hours.', [ss.map((s) => sideName(s)).join(', '), fee.toLocaleString()]);
+  /** v0.40.5: what a way costs before it can begin: the ships and the writs. */
+  const wayGold = (lands: string[]) => fareOf(lands) + writsOn(lands).length * fee;
   async function go(r: Region) {
     const path = pathBetween(hereRegion, r.id);
     if (!path?.length) return;
@@ -765,9 +768,23 @@
       sheetOpen = true;
     });
   });
+  // v0.40.6: another screen asks for a land (the lands of your guild, a land just taken).
+  $effect(() => {
+    const id = game.mapLand;
+    if (!id || !cam.w || !territories.length) return;
+    game.mapLand = null;
+    untrack(() => {
+      if (!byId[id]) return;
+      focus = null;
+      pickLand(id);
+      centreOn(id, narrow ? 0.8 : 1);
+    });
+  });
   const pickedArea = $derived(findArea(areaKey));
+  /** v0.40.6: a siege of the land you stand in: over the map, and on a phone on top of the open sheet, where the thumb is. */
+  const siegeHere = $derived(hereRegion && byId[hereRegion] && activeSiege(hereRegion) ? byId[hereRegion] : null);
   const k = $derived(1 / cam.zoom);
-  const walkMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount));
+  const walkMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount) * isleMul(c.side, hereRegion));
   const focusCells = $derived(focus ? (areaCells.get(focus) ?? []) : []);
   const focusPlots = $derived(focus ? (plots.get(focus) ?? []) : []);
   /** v0.17.0: where a place sits on the region map (its area marker, or its plot). */
@@ -1081,6 +1098,7 @@
   const seaOn = $derived(atSea() || (chart.ship != null && !!boat));
   /** The voyage is planned from the harbour: the hero stands in the city. */
   const planning = $derived(seaOn && !atSea());
+  const siegeInSheet = $derived(!!siegeHere && narrow && sheetOpen && panel === 'area' && !planning);
   $effect(() => {
     void [c.location, c.action, c.action_zone, c.city_spot];
     untrack(watchShips);
@@ -1413,6 +1431,7 @@
 </script>
 
 <!-- The spot chosen for a new building. -->
+{#snippet siegeCard()}{#if siegeHere}<div class="siege-card"><SiegePanel land={siegeHere} compact /></div>{/if}{/snippet}
 {#snippet ghost()}
   {#if settle.picking && settle.spot}
     <g class="ghost" transform="translate({settle.spot.x * STEP} {settle.spot.y * STEP})"><circle r="11" /><text dy="0.36em">🏗</text></g>
@@ -1634,6 +1653,7 @@
       {#if news.open}<WorldNews modal />{/if}
       <div class="ov floats">
         {@render overlay?.()}
+        {#if !siegeInSheet}{@render siegeCard()}{/if}
   {#if walkPlan.on && walkPlan.dest}
     <div class="panel route float">
       <div class="spread">
@@ -1681,15 +1701,18 @@
         <p class="small bad">No known road reaches {nameOf(plan.broken)} from the stop before it.</p>
       {:else}
         <p class="small muted">
-          {plan.lands.length} long {plural(plan.lands.length, 'road', 'roads')} through {plan.lands.map(nameOf).join(' → ')},
+          {plural(plan.lands.length, 'long road', 'long roads')} through {plan.lands.map(nameOf).join(' → ')},
           about {fmt(legSecs(plan.lands))} on the road. Each road has a {ambushPct}% chance that something attacks you on the way.
           You stop in every land you pass and go on by yourself, offline too.
         </p>
         {@const ws = writsOn(plan.lands)}
-        {#if ws.length}<p class="small warn">⚖ {writLine(ws)}{ws.length * fee > c.gold ? ' ' + __t('You do not have enough gold.') : ''}</p>{/if}
+        {@const short = wayGold(plan.lands) > c.gold}
+        {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
+        {#if fareOf(plan.lands)}<p class="small" class:bad={short}>⛵ Ship passage on this way: {num(fareOf(plan.lands))} gold, paid when each ship sails.</p>{/if}
+        {#if short}<p class="small bad">{__t('You do not have enough gold.')}</p>{/if}
       {/if}
       <div class="row">
-        <button class="primary" disabled={!!plan.broken || !plan.lands.length || busy} onclick={goPlan}>Set out on this route</button>
+        <button class="primary" disabled={!!plan.broken || !plan.lands.length || wayGold(plan.lands) > c.gold || busy} onclick={goPlan}>Set out on this route</button>
       </div>
     </div>
   {/if}
@@ -1703,6 +1726,7 @@
         {#if sheetOpen}<button class="link small grow-btn" onclick={() => (sheetFull = !sheetFull)} aria-label={sheetFull ? 'Make the panel smaller' : 'Make the panel full height'}>{sheetFull ? '▾' : '▴'}</button>{/if}
       </div>
     {/if}
+    {#if siegeInSheet}{@render siegeCard()}{/if}
     {#if panel === 'area' && planning}
       <div class="land-side sea-plan">
         <div class="spread"><h2>The sea chart</h2><button class="small" onclick={() => { chart.ship = null; chart.pick = null; chart.dock = null; if (hereRegion) openRegion(hereRegion); sheetOpen = true; }}>← Back to the harbour</button></div>
@@ -1766,11 +1790,13 @@
           {@const hold = waitSecs(path)}
           {#if hold > 0}<p class="small warn">{#if sel.continent === 'worldsend'}⛓ {__t('The wind blows across a chain on this way. {0} of the time is waiting for it to turn.', [fmt(hold)])}{:else}🫀 {__t('A road on this way is closed. {0} of the time is waiting for the heart to open it.', [fmt(hold)])}{/if}</p>{/if}
           {@const ws = writsOn(path)}
-          {#if ws.length}<p class="small warn">⚖ {writLine(ws)}{ws.length * fee > c.gold ? ' ' + __t('You do not have enough gold.') : ''}</p>{/if}
-          {#if fareOf(path)}<p class="small">⛵ Ship passage on this way: {fareOf(path)} gold, paid when each ship sails.</p>{/if}
+          {@const short = wayGold(path) > c.gold}
+          {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
+          {#if fareOf(path)}<p class="small" class:bad={short}>⛵ Ship passage on this way: {num(fareOf(path))} gold, paid when each ship sails.</p>{/if}
+          {#if short}<p class="small bad">{__t('You do not have enough gold.')}</p>{/if}
         {/if}
         <div class="row">
-          <button class="primary" disabled={!!why || busy} onclick={() => go(sel)}>
+          <button class="primary" disabled={!!why || busy || (!!path?.length && wayGold(path) > c.gold)} onclick={() => go(sel)}>
             {path && path.length > 1 ? `Set out (${path.length} roads, ${fmt(legSecs(path))})` : rd ? `Set out (${fmt(legSecs([sel.id]))})` : 'Set out'}
           </button>
           {#if !fogged(sel)}
@@ -1880,6 +1906,7 @@
   .umap.narrow .side { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 62%; z-index: 5; border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55); transition: height 0.2s; }
   .umap.narrow .side:not(.open) { height: 4.6rem; }
+  .umap.narrow .side > .siege-card { flex: none; max-height: 48%; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.5rem 0.4rem; }
   .umap.narrow .side.full { height: calc(100% - 0.5rem); }
   .umap.narrow .ov.tools { top: auto; bottom: calc(62% + 0.5rem); transform: none; }
   .umap.narrow .ov.crumbs { font-size: 0.8rem; padding: 0.25rem 0.5rem; left: 0.4rem; top: 0.4rem; max-width: calc(100% - 0.8rem); gap: 0.3rem; }

@@ -15,7 +15,7 @@
   const fateOf = (it: { fate?: Fate; salvaged: boolean }): Fate => it.fate ?? (it.salvaged ? 'dismantled' : 'kept');
   const WHY: Record<string, string> = {
     'auto-dismantle is off': 'auto-dismantle is off', 'no rules': 'you have no dismantle rules', 'no rule matched': 'no rule matched',
-    rarity: 'kept by rarity', enchanted: 'Thornblessed or enchanted', tempered: 'tempered', hearted: 'has a heart', better: 'better than worn', 'empty slot': 'fills an empty slot',
+    rarity: 'kept by rarity', enchanted: 'Thornblessed or enchanted', tempered: 'tempered', hearted: 'has a heart', better: 'may be better than worn', 'empty slot': 'fills an empty slot',
     'bonus lines': 'kept by bonus count', 'bonus kind': 'has a bonus you keep', spikes: 'has Spikes', 'cannot be dismantled': "can't be dismantled",
   };
   /** Same item + rarity + fate grouped, best first; kept things first, then left behind, then dismantled. */
@@ -84,10 +84,10 @@
 {#if byRarity.length}<p class="small">{#each byRarity as [r, n], i (r)}{i ? ' · ' : ''}<span class={r}>{n} {rarityName(r)}</span>{/each}</p>{/if}
 {#if s.items.length}
   <div class="fates">
-    <button class="fchip" class:on={show === 'all'} onclick={() => (show = 'all')}>All {s.items.length}</button>
-    <button class="fchip keep" class:on={show === 'kept'} onclick={() => (show = 'kept')}>🎒 In your bag {nFate.kept}</button>
-    <button class="fchip dis" class:on={show === 'dismantled'} onclick={() => (show = 'dismantled')}>🔨 Dismantled {nFate.dismantled}</button>
-    {#if nFate.left}<button class="fchip left" class:on={show === 'left'} onclick={() => (show = 'left')}>✕ Left behind {nFate.left}</button>{/if}
+    <button class="chip small" class:on={show === 'all'} onclick={() => (show = 'all')}>All {s.items.length}</button>
+    <button class="chip small keep" class:on={show === 'kept'} onclick={() => (show = 'kept')}>🎒 In your bag {nFate.kept}</button>
+    <button class="chip small dis" class:on={show === 'dismantled'} onclick={() => (show = 'dismantled')}>🔨 Dismantled {nFate.dismantled}</button>
+    {#if nFate.left}<button class="chip small left" class:on={show === 'left'} onclick={() => (show = 'left')}>✕ Left behind {nFate.left}</button>{/if}
   </div>
   {#if offHint}<p class="small hint">Nothing was dismantled because {offHint === 'no rules' ? 'you have no dismantle rules yet' : 'auto-dismantle is switched off'}. <button class="link small" onclick={openSalvage}>Set up auto-dismantle</button></p>{/if}
   {#if nFate.left}<p class="small hint">Your bag was full, so {nFate.left} item{nFate.left === 1 ? '' : 's'} that no rule dismantles stayed on the ground where you fought. They lie there for 30 minutes: open the Ground tab of that place to pick them up.</p>{/if}
@@ -126,8 +126,6 @@
   .tag.dis { border-color: rgba(224, 163, 90, 0.6); color: #e0a35a; white-space: nowrap; }
   .tag.left { border-color: rgba(200, 90, 90, 0.6); color: #d98080; white-space: nowrap; }
   .fates { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .fchip { border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; }
-  .fchip.on { border-color: var(--accent); color: var(--accent); }
   .hint { color: #e0a35a; margin: 0; }
   .list .n { margin-left: auto; font-variant-numeric: tabular-nums; }
   .tag { border: 1px solid var(--line); border-radius: 999px; padding: 0 0.4rem; color: var(--muted); }

@@ -11,6 +11,7 @@
   import { askHint, cookFeast, cooking, cookPot, bonusText, dishName, drinkWater, eatDish, FED_LINE, loadLarder, METHOD_INFO, METHODS, previewPot, QUALITY, TASTE, VIRTUE, VIRTUE_DOES, type Method, type PotPreview } from '../lib/cooking.svelte';
   import { HERB_COLOR } from '../lib/brewart';
   import { herbName, herbOf, HERBS } from '../lib/brews';
+  import { screen } from '../lib/screen.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { CAMP_INFO, type CampKind } from '../lib/types';
 
@@ -57,6 +58,9 @@
   const kindsHere = $derived(KINDS.map((k) => ({ ...k, n: have.filter((x) => k.of.includes(x.g.family)).length })).filter((k) => k.n > 0));
   const picked = $derived(kindsHere.find((k) => k.id === kind));
   const listed = $derived(picked ? have.filter((x) => picked.of.includes(x.g.family)) : have);
+  let allIngs = $state(false);
+  /** What stands in the pot stays in the list. */
+  const few = $derived(allIngs || !screen.phone || listed.length <= 20 ? listed : listed.filter((x, i) => i < 12 || pot[x.id]));
   let pot = $state<Record<string, number>>({});
   /** v0.38.7: one extra herb for the whole pot. It is not one of the ingredients. */
   let herb = $state('');
@@ -141,7 +145,7 @@
         </div>
       {/if}
       <div class="ings">
-      {#each listed as x (x.id)}
+      {#each few as x (x.id)}
         <button class="ing" class:on={!!pot[x.id]} onclick={() => add(x.id)} title={`${virtues(x.id)} · ${tastes(x.id)}`}>
           <span class="ic" aria-hidden="true">{iconOf(x.id)}{#if pot[x.id]}<b>{pot[x.id]}</b>{/if}</span>
           <span class="nm">{x.r.name}<span class="muted small"><Metal t={x.r.tier} coin /> × {x.qty}</span></span>
@@ -150,6 +154,7 @@
         <p class="small muted">No ingredients in your Resource Bag. Fish, hunt beasts, gather, or visit the Grocer.</p>
       {/each}
       </div>
+      {#if few.length < listed.length}<button class="wide" onclick={() => (allIngs = true)}>{__t('Show all {0}', [listed.length])}</button>{/if}
     </div>
     <div class="stack">
       <h5>The pot<Info>{#if campfire}A campfire cooks anything a Kitchen does, wherever you are.{/if} Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it. Cooking {L?.skill ?? 0}. Meals help in fights; drinks help gathering, crafting and travel. Your skill, a Chef's pot and a city Kitchen make better dishes: Good, Fine, even Masterwork (up to ×1.5 strength).</Info></h5>
@@ -277,11 +282,15 @@
   .dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; margin-right: 0.35em; }
   .cols { display: grid; gap: 0.75rem; }
   .water { display: grid; gap: 0.2rem; }
-  /* The bag has a height of its own, so the pot below it stays close. */
-  .ings { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.8rem, 1fr)); gap: 0.35rem; max-height: 16.5rem; overflow-y: auto; overscroll-behavior: contain; padding: 1px; }
+  .wide { width: 100%; }
+  /* The bag has a height of its own, so the pot below it stays close. On a phone it shows the first twelve instead (v0.41.0): a box
+     that scrolls inside a window that scrolls caught the finger. */
+  .ings { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(8.2rem, 30%), 1fr)); gap: 0.35rem; max-height: 16.5rem; overflow-y: auto; overscroll-behavior: contain; padding: 1px; }
+  @media (max-width: 860px) { .ings { max-height: none; overflow: visible; } }
   .ings > p { grid-column: 1 / -1; }
   .ing { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.5rem; font-size: 0.88rem; line-height: 1.2; text-align: left; }
-  .ing.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  @media (max-width: 480px) { .ing { gap: 0.35rem; padding: 0.3rem 0.35rem; } }   /* "Очеретяний вугор" keeps its words whole at 360 */
+  .ing.on { border-color: var(--accent); background: var(--chosen); }
   .ic { position: relative; flex: none; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; font-size: 1.15rem; border-radius: 8px; background: var(--bg); }
   .ic b { position: absolute; right: -0.35rem; top: -0.35rem; min-width: 1.15rem; padding: 0.1rem 0.2rem; border-radius: 999px; font-size: 0.72rem; line-height: 1; text-align: center; color: #1a1408; background: var(--accent); }
   .nm { min-width: 0; display: grid; overflow-wrap: anywhere; }
@@ -290,8 +299,6 @@
   .potrow button { min-width: 2.4rem; padding: 0.1rem 0.3rem; }
   .potrow strong { min-width: 1.1rem; text-align: center; }
   .methods { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-  .methods .chip { min-height: 34px; padding: 0 0.7rem; border-radius: 999px; font-size: 0.85rem; }
-  .methods .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
   .q { font-size: 0.75rem; border: 1px solid var(--line, #444); border-radius: 4px; padding: 0 0.3rem; margin-left: 0.3rem; white-space: nowrap; }
   .q1 { color: #8fd18f; border-color: #4f7f4f; }
   .q2 { color: #7fb4ff; border-color: #3f6aa8; }

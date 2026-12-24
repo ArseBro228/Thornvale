@@ -3,15 +3,17 @@
 // The beginner's story used to say what to do in words ("walk up to Hearthmoor and find the Watch house"), and the
 // player had to find every place on the map alone. This reads the hero's quests, works out the one thing to do
 // now, and leads the hero there: road, path and street, one after another, with one button. NextStep.svelte shows it.
-import { store } from './store';
+import { store, visit } from './store';
 import { allocate, craft, equip, game, gather, liveHp, planRoute, planWalk, startAuto, startFight, ISLE_REGIONS, serverNow, toast } from './game.svelte';
 import { acceptQuest, chestWorn, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, trialLevel, upgradeItem, walkSeconds, walkTo, wearAgain, type Quest } from './city.svelte';
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
-import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, mountMul, mountRoadMul, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
+import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, mountRoadMul, type Battle, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
 import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
+import { careFor, courtLeads, offered, type Care } from './nextpick';
+import { sky } from './clime.svelte';
 import { claimTask, court } from './court.svelte';
 import { trData, __t } from './i18n/index.svelte';
 
@@ -34,6 +36,8 @@ export interface Step {
   /** Another way to do the same. */
   alts?: StepAct[];
   progress?: { n: number; of: number };
+  /** v0.40.9: what to do before trying again, after a defeat. */
+  tips?: string[];
 }
 
 // One index per list (the arrays are replaced, never changed in place): the card asks for hundreds of places at a time.
@@ -66,12 +70,19 @@ function roadsTo(from: string, to: string): { lands: string[]; total: number } |
 }
 const inLand = (land: string | undefined) => (id: string) => zoneOf(id)?.region === land;
 
+/** v0.40.9: the nearest place where wounds close at night too: this land's town, as gloom_fall() picks it, else the hearth the sky names. */
+export function hearthTarget(): Target | undefined {
+  const land = zoneOf(game.me?.character.location)?.region;
+  const town = game.zones.filter((z) => z.region === land && (z.city || z.trade)).sort((a, b) => Number(!!b.city) - Number(!!a.city))[0]?.id ?? sky()?.hearth;
+  return town ? { zone: town } : undefined;
+}
+
 /** Seconds from here to there, about; null when no way is known. */
 export function secondsTo(t: Target): number | null {
   const me = game.me;
   const from = zoneOf(me?.character.location), to = zoneOf(t.zone);
   if (!me || !from || !to) return null;
-  const quick = 1 - (me.perk_effects?.hunt_speed ?? 0);
+  const quick = (1 - (me.perk_effects?.hunt_speed ?? 0)) * isleMul(me.character.side, from.region);
   let secs = 0, at: string = from.id;
   if (from.region !== to.region) {
     const way = roadsTo(from.region ?? '', to.region ?? '');
@@ -114,7 +125,7 @@ export function landSeconds(land: string | null | undefined): number | null {
   const me = game.me, from = zoneOf(me?.character.location)?.region;
   if (!me || !from || !land) return null;
   const t = roadTimes(from).get(land);
-  return t === undefined ? null : Math.round(t * (1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
+  return t === undefined ? null : Math.round(t * (1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount) * isleMul(me.character.side, from));
 }
 
 // ---- the way there ------------------------------------------------------------------------------
@@ -176,6 +187,7 @@ const metKey = () => `tv-met-${game.me?.character.id ?? ''}`;
 export const met = $state<{ ids: string[] }>({ ids: [] });
 export function loadMet() {
   met.ids = store.json<string[]>(metKey(), []);
+  lost.id = store.get(lostKey()) ?? '';
 }
 export function noteMet(id: string) {
   if (met.ids.includes(id) || !myQuests().some((q) => q.kind === 'do' && q.target === 'talk' && q.status === 'active')) return;
@@ -207,7 +219,8 @@ export function giverTarget(q: { id: string; npc: string }): Target | undefined 
 }
 
 const boardSpot = () => nearestSpot((s) => s.npc === 'board');
-function nearestSpot(fits: (s: (typeof city.spots)[number]) => boolean) {
+/** Such a building here, or else the one that is nearest by road. */
+export function nearestSpot(fits: (s: (typeof city.spots)[number]) => boolean) {
   const here = game.me?.character.location;
   const all = city.spots.filter(fits);
   const away = (id: string) => landSeconds(zoneOf(id)?.region) ?? Infinity;
@@ -247,6 +260,44 @@ function autoAct(m: Monster): StepAct {
   return { label: locked ? __t('♾ Auto-Battle: {0} of {1} wins', [wins, need]) : __t('♾ Auto-Battle'), disabled: locked || game.busy || !!me.character.action || !!me.character.auto_monster || !!me.battle || liveHp() < 1, run: () => { game.wantTab = 'adventure'; void startAuto(m.id); } };
 }
 
+// ---- after a defeat (v0.40.9) --------------------------------------------------------------------
+/** The monster that won the last fight. Kept on the device: a reload does not make it any easier. */
+const lost = $state<{ id: string }>({ id: '' });
+const lostKey = () => `tv-lost-${game.me?.character.id ?? ''}`;
+/** Called with every result: a defeat is remembered until this monster is beaten or another fight is lost. */
+export function noteResult(b: Pick<Battle, 'monster_id' | 'status'> | null) {
+  if (!b || (b.status !== 'lost' && !(b.status === 'won' && b.monster_id === lost.id))) return;
+  lost.id = b.status === 'lost' ? b.monster_id : '';
+  store.set(lostKey(), lost.id);
+}
+const beatMe = (m: Monster) => { const r = game.me!.records[m.id]; return lost.id === m.id || (!!r && r.deaths > 0 && !r.kills); };
+/** Up to three things that would make the difference, the hero's own first; what a button can do has one. */
+function afterDefeat(): { tips: string[]; alts: StepAct[] } {
+  const me = game.me!, c = me.character, tips: string[] = [], alts: StepAct[] = [];
+  const left = c.stat_points + (c.class ? me.perk_points : 0);
+  if (left) tips.push(__t('Spend your points: {0} are left.', [left]));   // their buttons stand at the foot of the card
+  const gear = spareGear();
+  if (gear.length) {
+    tips.push(__t('Put on what lies in your bag.'));
+    alts.push({ label: __t('🎽 Put all {0} on', [gear.length]), disabled: game.busy, run: () => { void (async () => { for (const e of gear) await equip(e.id); })(); } });
+  }
+  const sk = game.skills.filter((s) => me.my_skills?.[s.id] === true).sort((a, b) => a.min_level - b.min_level)[0];
+  if (sk) tips.push(__t('Use {0}: in a fight your skills have buttons of their own.', [__t(sk.name)]));
+  if (city.state && (city.state.pouch?.bandage ?? 0) < 3) {
+    tips.push(__t('Buy bandages: they heal you in the middle of a fight.'));
+    const shop = nearestSpot((s) => s.kind === 'apothecary');
+    if (shop && tips.length <= 3) alts.push({ label: __t('🩹 To the apothecary'), run: () => goTo({ zone: shop.city, spot: shop.id }) });
+  }
+  tips.push(__t('Call for help in the fight when it goes badly.'));
+  return { tips: tips.slice(0, 3), alts };
+}
+/** The step to a monster that won last time says so, and what to do first. */
+function wise(s: Step, m: Monster | undefined): Step {
+  if (!m || !beatMe(m)) return s;
+  const a = afterDefeat();
+  return { ...s, text: __t('{0} beat you last time. Before you try again:', [m.name]), tips: a.tips, alts: [...(s.alts ?? []), ...a.alts] };
+}
+
 /** A good place to grow: where a fair fight is, nearest first. */
 function growStep(key: string, title: string, text: string): Step {
   const c = game.me!.character;
@@ -261,7 +312,7 @@ function growStep(key: string, title: string, text: string): Step {
   // A fair fight right here beats a walk to one that is a level better.
   const here = fair(near.filter((m) => m.zone_id === c.location));
   const pick = here && best && here.level >= best.level - 1 && here.level <= c.level + 1 ? here : best;
-  return { key, icon: '⭐', title, text, target: pick && { zone: pick.zone_id }, act: fightAct(pick) };
+  return wise({ key, icon: '⭐', title, text, target: pick && { zone: pick.zone_id }, act: fightAct(pick), alts: pick && atTarget({ zone: pick.zone_id }) ? [autoAct(pick)] : undefined }, pick);
 }
 
 /**
@@ -284,7 +335,7 @@ function huntStep(key: string, title: string, text: string): Step {
     if (m && (!pick || secs < pick.secs)) pick = { m, secs };
   }
   if (!pick) return growStep(key, title, text);
-  return { key, icon: '⭐', title, text, target: { zone: pick.m.zone_id }, act: fightAct(pick.m), alts: atTarget({ zone: pick.m.zone_id }) ? [autoAct(pick.m)] : undefined };
+  return wise({ key, icon: '⭐', title, text, target: { zone: pick.m.zone_id }, act: fightAct(pick.m), alts: atTarget({ zone: pick.m.zone_id }) ? [autoAct(pick.m)] : undefined }, pick.m);
 }
 
 const openTab = (tab: string): (() => void) => () => { game.wantTab = tab; };
@@ -318,6 +369,19 @@ function craftStep(base: Omit<Step, 'text'>): Step {
     act: { label: __t('🔨 Make: {0}', [trData(can.name)]), disabled: standing(), run: () => { void craft(can.id); } } };
 }
 
+/** The first Auto-Battle: against the monster this hero has beaten most often, or one more win towards it. */
+function autoStep(base: Omit<Step, 'text'>): Step {
+  const c = game.me!.character, land = zoneOf(c.location)?.region, isle = ISLE_REGIONS.has(land ?? '');
+  const wins = (m: Monster) => game.me!.records[m.id]?.kills ?? 0;
+  const list = game.monsters.filter((m) => huntable(m) && m.level <= c.level + 1 && ISLE_REGIONS.has(zoneOf(m.zone_id)?.region ?? '') === isle && (isle || zoneOf(m.zone_id)?.region === land));
+  const far = (m: Monster) => (m.zone_id === c.location ? 0 : (landSeconds(zoneOf(m.zone_id)?.region) ?? 1e6) + 60);
+  const open = list.filter((m) => wins(m) >= autoKills(m, game.zones)).sort((a, b) => far(a) - far(b) || b.level - a.level)[0];
+  const m = open ?? list.sort((a, b) => wins(b) - wins(a) || far(a) - far(b))[0];
+  if (!m) return { ...base, text: '' };
+  const text = open ? __t('Your hero fights on alone, also while you are away. Stop it whenever you like.')
+    : __t('{0} of {1} wins against {2}: then Auto-Battle fights it for you.', [wins(m), autoKills(m, game.zones), m.name]);
+  return { ...base, text, target: { zone: m.zone_id }, act: open ? autoAct(m) : fightAct(m) };
+}
 const pathAct = (): StepAct => ({ tab: 'perks', label: __t('🔀 Show me the choices'), run: () => { game.perksView = 'skills'; game.wantTab = 'perks'; } });
 /** How to do an active quest. */
 const writeLetter = () => { mail.social = 'mail'; mail.write = true; game.wantTab = 'friends'; };
@@ -348,15 +412,16 @@ function doing(q: Quest): Step {
     if (down && m) {
       const floor = zoneOf(m.zone_id)?.floor ?? 1;
       m = down;
-      return { ...base, target: { zone: m.zone_id }, act: fightAct(m),
-        text: __t('It waits on floor {0}. The stair is barred by the guardian of floor {1}: {2}. Beat each guardian once and the way stays open.', [floor, zoneOf(m.zone_id)?.floor ?? 1, m.name]) };
+      return wise({ ...base, target: { zone: m.zone_id }, act: fightAct(m),
+        text: __t('It waits on floor {0}. The stair is barred by the guardian of floor {1}: {2}. Beat each guardian once and the way stays open.', [floor, zoneOf(m.zone_id)?.floor ?? 1, m.name]) }, m);
     }
     const text = m && m.level > lvl + 1
       ? __t('It is level {0} and you are level {1}: put on your best gear, take bandages, and call for help in the fight if it goes badly.', [m.level, lvl])
       : __t('Attack each turn. When the monster gathers itself for a heavy blow, press Defend.');
     // Many wins of the same kind: Auto-Battle does them as well.
-    const alts = m && q.need > 1 && lvl >= PREP_LEVEL && m.level <= lvl + 1 && atTarget({ zone: m.zone_id }) ? [autoAct(m)] : undefined;
-    return { ...base, text, target: m && { zone: m.zone_id }, act: fightAct(m), alts };
+    const known = !!m && ((game.me!.records[m.id]?.kills ?? 0) >= autoKills(m, game.zones) || !!game.me!.character.side);
+    const alts = m && q.need > 1 && known && m.level <= lvl + 1 && atTarget({ zone: m.zone_id }) ? [autoAct(m)] : undefined;
+    return wise({ ...base, text, target: m && { zone: m.zone_id }, act: fightAct(m), alts }, m);
   }
   const at = (spot: string, text: string, act?: StepAct, alts?: StepAct[]): Step => ({ ...base, text, target: { zone: cityWith(spot), spot }, act, alts });
   switch (q.target) {
@@ -409,6 +474,7 @@ function doing(q: Quest): Step {
           { label: __t('🍺 To the tavern'), run: () => goTo({ zone: 'hearthmoor', spot: 'hm_tavern' }) },
         ] };
     }
+    case 'auto': return autoStep(base);
     case 'role': return { ...base, icon: '🔀', text: __t('Two paths lead on from your class. Read both: the skills you get from now on follow the one you take.'), act: pathAct() };
     case 'spec': return { ...base, icon: '🔀', text: __t('Five specializations grow from your subclass. Each brings its own skills and its own branch of the tree.'), act: pathAct() };
     case 'mail': return { ...base, text: __t('A letter to any hero counts, also one to a friend from the isle.'), act: { tab: 'friends', label: __t('✉ Write a letter'), run: writeLetter } };
@@ -424,6 +490,10 @@ function doing(q: Quest): Step {
 export const stepFor = (q: Quest): Step | null => (game.me && q.status === 'active' ? doing(q) : null);
 
 function handIn(q: Quest): Step {
+  // v0.40.9: the steward's work in another land is paid where the hero stands.
+  if (q.afar && q.status === 'ready')
+    return { key: `letter:${q.id}`, icon: '✔', title: __t('Hand in: {0}', [q.title]), text: __t('You hand this one in from where you stand: a letter goes to the steward.'),
+      act: { label: __t('✔ Hand in'), disabled: game.busy, run: () => { void claimQuest(q.id); } } };
   const p = folk(q.npc);
   const t = giverTarget(q);
   return {
@@ -440,15 +510,15 @@ function take(q: Quest): Step {
 }
 
 /** Errands worth a detour while the story waits for a level: one hero alone can do each of them. */
-const DETOURS = ['story_points', 'story_auto', 'story_salvage', 'story_flotsam', 'story_fish', 'story_cook', 'story_wild'];
+const DETOURS = ['story_points', 'story_salvage', 'story_flotsam', 'story_fish', 'story_cook', 'story_wild'];
 
 /** The level from which a hero is past the hunting ground at the gate: bounties, Auto-Battle and the lands further out. */
 const PREP_LEVEL = 10;
 /** v0.34.4: from here on the hero is on their own (the story ends at 30), and the card stops reminding of points. */
 const CARE_LEVEL = 30;
 const WEAR = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'necklace', 'ring', 'artifact', 'belt', 'backpack'];
-/** "Later" on a card about points or gear: quiet until the next level. */
-const later = $state({ at: '' });
+/** "Later" on a card about points or gear: quiet until the next level, also after a reload. */
+const later = $state({ at: visit.get('tv-later') ?? '' });
 
 /** Finds in the bag for places where the hero wears nothing: one piece for each, the best of them. */
 function spareGear(): InventoryEntry[] {
@@ -472,7 +542,7 @@ function spareGear(): InventoryEntry[] {
 function getReady(s: Step | null): Step | null {
   const c = game.me!.character;
   if (c.level > CARE_LEVEL || c.action || c.auto_monster || trail.to || later.at === `${c.id}:${c.level}`) return null;
-  const alts: StepAct[] = [{ label: s ? __t('Later: {0}', [s.title]) : __t('Later'), run: () => { later.at = `${c.id}:${c.level}`; } }];
+  const alts: StepAct[] = [{ label: s ? __t('Later: {0}', [s.title]) : __t('Later'), run: () => { later.at = `${c.id}:${c.level}`; visit.set('tv-later', later.at); } }];
   // The two choices of the class ladder: nothing asked for them, and a hero without them is far weaker than the level says.
   if (c.class && ((c.level >= 10 && !c.role) || (c.level >= 20 && c.role && !c.subclass)))
     return {
@@ -490,7 +560,7 @@ function getReady(s: Step | null): Step | null {
       alts: [{ label: __t('Choose myself'), run: () => { game.heroView = 'stats'; game.wantTab = 'hero'; } }, ...alts],
     };
   }
-  if (c.class && c.level >= PREP_LEVEL && game.me!.perk_points >= 3)
+  if (c.class && game.me!.perk_points >= 3)
     return {
       key: 'tree', icon: '✦', title: __t('Spend your {0} skill tree points', [game.me!.perk_points]),
       text: __t('Each point takes one more node of the tree: health, damage, or a new trick for your class. The ones you can reach glow.'),
@@ -507,11 +577,19 @@ function getReady(s: Step | null): Step | null {
   return null;
 }
 
+/** Is the hero hurt, and do wounds close where they stand? */
+export function bleeding(now = serverNow()): Care {
+  if (!game.me) return null;
+  const k = sky(), ward = !!k?.ward_until && Date.parse(k.ward_until) > now;
+  return careFor({ hp: liveHp(now), max: game.me.stats.max_hp, regen: k?.regen ?? 1, tick: ward ? 0 : (k?.tick ?? 0) });
+}
 /** What to do now: first the hero's own points and gear, then the story. */
 export function nextStep(): Step | null {
   let s = storyStep();
   // v0.40.3: on a slow line the kingdoms come after the quests: until then nobody knows where the steward stands, and "Accept" would only be refused.
   if (s && !s.target && /^(in|new):/.test(s.key)) s = null;
+  // v0.40.9: out in the dark with open wounds the way to a hearth comes first (NextStep.svelte shows it); points can wait.
+  if (s?.act?.fight && !game.me?.battle && bleeding()?.kind === 'dark') return s;
   return game.me && !game.me.battle && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL) ? getReady(s) ?? s : s;
 }
 
@@ -533,7 +611,7 @@ function between(next: number | null): Step {
     : __t('Every win brings you closer to the next level, and a bounty pays for the same wins a second time.');
   const hunt = huntStep(`grow:${next ?? 'on'}`, title, text);
   // A notice worth taking: open now, no harder than the hero.
-  const free = board.filter((q) => !q.status && q.kind !== 'kill' && q.min_level <= c.level && myQuests().length < (st.quest_max_active ?? 6));
+  const free = board.filter((q) => !q.status && !(q.kind === 'kill' && q.need === 1) && q.min_level <= c.level && myQuests().length < (st.quest_max_active ?? 6));
   const at = free.length ? giverTarget({ id: '', npc: 'board' }) : undefined;
   if (!at) return hunt;
   if (c.location === at.zone && !hunt.alts) {
@@ -575,6 +653,14 @@ function courtStep(): Step | undefined {
   return open && { key: 'court:take', icon: '👑', title: __t('Take a task at the court'), target,
     text: __t('Today for example: {0}. The court pays in gold, experience and reputation.', [open.title]), act: { tab: 'city', label: __t('Read the tasks'), run: openTab('city') } };
 }
+/** v0.40.9: while the story waits for a level, the court has work too: it leads the card in its own city and is a button below it anywhere else. */
+function withCourt(base: Step): Step {
+  const royal = courtStep();
+  if (!royal?.target) return base;
+  const go = (s: Step): StepAct => (s.target && !atTarget(s.target) ? { label: `${s.icon} ${s.title}`, run: () => goTo(s.target!) } : s.act ?? { label: s.title, run: openTab('adventure') });
+  if (courtLeads(game.me!.character.location === royal.target.zone, royal.key !== 'court:take', secondsTo(royal.target))) return { ...royal, alts: [go(base), ...(base.alts ?? [])] };
+  return { ...base, alts: [...(base.alts ?? []), go(royal)] };
+}
 /**
  * Past the story there is no one road, so the card names a few and takes turns: a bounty the hero carries and a finished court
  * task come first, then every day another idea leads and the others are buttons below it.
@@ -604,29 +690,31 @@ function storyStep(): Step | null {
   if (!me || !st || !me.character.race || !city.spots.length) return null;
   const c = me.character;
   const line = (id: string) => (c.side ? id.startsWith(`first_${c.side}_`) : !!STORY[id]?.main);
-  const qs = st.quests.filter((q) => line(q.id));
-  const of = (s: string | null) => qs.filter((q) => q.status === s).sort((a, b) => order(a.id) - order(b.id))[0];
+  // Whoever went past Auto-Battle before it was a part of the story is not sent back for it.
+  const past = (q: Quest) => q.id === 'story_auto' && !q.status && !!st.story_done?.includes('story_teller');
+  const qs = st.quests.filter((q) => line(q.id) && !past(q)).sort((a, b) => order(a.id) - order(b.id));
+  const of = (s: string) => qs.find((q) => q.status === s);
   const ready = of('ready');
   if (ready) return handIn(ready);
   const active = of('active');
   if (active) return doing(active);
-  const offer = of(null);
+  const offer = offered(qs.filter((q) => !q.status), c.level);   // v0.40.9: one that can be taken now goes before one that waits for a level
   if (!offer) {
     // In a kingdom with nothing left to take yet: the steward has more work later, and the lands further out are for level 10.
     if (!c.side) return null;
-    if (c.level >= PREP_LEVEL) return c.level < CARE_LEVEL ? between(null) : onward();
+    if (c.level >= PREP_LEVEL) return c.level < CARE_LEVEL ? withCourt(between(null)) : onward();
     const g = growStep('grow:10', __t('Reach level {0}', [PREP_LEVEL]), __t('The lands further out begin around level {0}. Hunt close to home until then: the steward has more work for you as you grow.', [PREP_LEVEL]));
-    return g.target ? g : null;
+    return g.target ? withCourt(g) : null;
   }
   if (offer.min_level <= c.level) {
     if (myQuests().length >= (st.quest_max_active ?? 6))
       return { key: 'full', icon: '📜', title: __t('Your quest log is full'), text: __t('Hand in or abandon a quest to go on with the story.'), act: { tab: 'quests', label: __t('Open the quest log'), run: openTab('quests') } };
     return take(offer);
   }
-  if (c.side && c.level >= PREP_LEVEL) return between(offer.min_level);
+  if (c.side) return withCourt(between(offer.min_level));
   const grow = growStep(`grow:${offer.min_level}`, __t('Reach level {0}', [offer.min_level]), __t('The story goes on at level {0}. Win fights, or help somebody with an errand.', [offer.min_level]));
   const errand = DETOURS.map((id) => st.quests.find((q) => q.id === id && q.status !== 'claimed' && (q.status || q.min_level <= c.level))).find(Boolean);
-  if (errand && !c.side) {
+  if (errand) {
     const t = giverTarget(errand);
     const tip = STORY[errand.id];
     if (t) grow.alts = [...(grow.alts ?? []), { label: errand.status === 'active' ? __t('📜 Errand: {0}', [tip.learn]) : __t('❗ Errand: {0}', [tip.learn]), run: () => (errand.status === 'active' ? openTab('quests')() : goTo(t)) }];

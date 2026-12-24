@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
   import ScreenHead from './ScreenHead.svelte';
@@ -212,7 +213,7 @@
             <div class="cells">
               {#each bag as e (e.id)}
                 <button type="button" class="cell {e.rarity ?? e.item.rarity}" class:on={items.has(e.id)} onclick={() => toggleItem(e.id)}
-                  disabled={!items.has(e.id) && stacksLeft <= 0} title="{e.name ?? e.item.name} · {e.value}g">
+                  disabled={!items.has(e.id) && stacksLeft <= 0} title="{e.name ?? e.item.name} · {num(e.value)}g">
                   <ItemIcon e={e} size={28} />
                   <span class="nm">{e.name ?? e.item.name}</span>
                 </button>
@@ -244,7 +245,7 @@
       {/if}
       <div class="spread">
         <span class="small">
-          {cost.parcel ? 'Parcel' : 'Letter'}: <strong class="gold">{cost.fee} gold</strong> postage{#if withParcel && coins > 0}{" "}+ {coins.toLocaleString()} gold inside{/if}.
+          {cost.parcel ? 'Parcel' : 'Letter'}: <strong class="gold">{num(cost.fee)} gold</strong> postage{#if withParcel && coins > 0}{" "}+ {coins.toLocaleString()} gold inside{/if}.
           <span class="muted">{cost.parcel ? 'Takes 5 to 30 minutes by distance.' : 'Arrives in a minute.'}</span>
         </span>
         <button class="primary" type="submit" disabled={game.busy || !canSend}

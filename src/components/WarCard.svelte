@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.33.1: one live war on the Diplomacy page: the war score, what earned it, peace terms and enforced terms.
+  import { num } from '../lib/num';
   import { __t } from '../lib/i18n/index.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
@@ -39,8 +40,8 @@
       case 'held': return `${who} still holds ${e.data.lands} claimed lands at the end of day ${e.data.day}.`;
       case 'raid': return `${e.data.hero} plundered ${e.data.place}.`;
       case 'contract': return `${e.data.hero} finished a contract on ${e.data.front}.`;
-      case 'terms': return `Peace terms: ${who} receives ${e.data.gold ?? 0} gold${e.data.land ? __t(' and {0}', [e.data.land]) : ''}.`;
-      case 'enforced': return `${who} enforced its terms: ${e.data.gold ?? 0} gold${e.data.land ? __t(' and {0}', [e.data.land]) : ''}.`;
+      case 'terms': return `Peace terms: ${who} receives ${num(e.data.gold)} gold${e.data.land ? __t(' and {0}', [e.data.land]) : ''}.`;
+      case 'enforced': return `${who} enforced its terms: ${num(e.data.gold)} gold${e.data.land ? __t(' and {0}', [e.data.land]) : ''}.`;
       default: return '';
     }
   }
@@ -49,7 +50,7 @@
     const parts: string[] = [];
     if (t.payer && (t.gold > 0 || t.land)) {
       const we = us(t.payer);
-      if (t.gold > 0) parts.push(we ? `We pay ${t.gold} gold` : `They pay ${t.gold} gold`);
+      if (t.gold > 0) parts.push(we ? `We pay ${num(t.gold)} gold` : `They pay ${num(t.gold)} gold`);
       if (t.land) parts.push(we ? `We hand over ${landName(t.land)}` : `They hand over ${landName(t.land)}`);
     }
     if (t.pact_days) parts.push(`then a pact of ${t.pact_days} days`);
@@ -85,7 +86,7 @@
     if (await confirm(`Accept peace on these terms? ${termsText(war.peace_terms)}`)) void answerPeace(war, true);
   }
   async function callOff() {
-    if (await confirm(`Call the war off? Half the cost (${Math.floor(war.cost / 2)} gold) comes back, and your Standing drops by 5.`, { yes: 'Call it off', danger: true })) void callOffWar(war);
+    if (await confirm(`Call the war off? Half the cost (${num(Math.floor(war.cost / 2))} gold) comes back, and your Standing drops by 5.`, { yes: 'Call it off', danger: true })) void callOffWar(war);
   }
 
   // Enforced terms.

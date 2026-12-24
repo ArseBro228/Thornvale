@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import Info from './Info.svelte';
   import { addFriend, blockHero, isFriend } from '../lib/friends.svelte';
   import { game, serverNow } from '../lib/game.svelte';
@@ -97,7 +97,8 @@
       <div class="note duel">
         <span class="grow">
           ⚔ <strong>{KIND_TEXT[f.kind]}</strong>:
-          {#if f.mine}you challenged <strong>{f.side_b}</strong>{:else}<strong>{f.side_a}</strong> challenge{f.side_a.includes(',') ? '' : 's'} {f.side_b.includes(',') ? 'your party' : 'you'}{/if}{#if f.stake}, stake {f.stake.toLocaleString()} gold each{/if}.
+          {#if f.mine}you challenged <strong>{f.side_b}</strong>{:else}<strong>{f.side_a}</strong> challenge{f.side_a.includes(',') ? '' : 's'} {f.side_b.includes(',') ? 'your party' : 'you'}{/if}{#if f.stake && f.kind === '1v1'}, stake {f.stake.toLocaleString()} gold each{/if}.
+          {#if f.stake && f.kind !== '1v1'}{f.mine ? f.target : f.challenger} and you stake {f.stake.toLocaleString()} gold each, the others fight for honour.{/if}
           <span class="muted small">{mmss(s)} left</span>
         </span>
         {#if f.mine}
@@ -180,7 +181,7 @@
                     <label class="small">Stake <input type="number" min="0" step="10" bind:value={stake} inputmode="numeric" /></label>
                     <button class="primary" disabled={game.busy || !!me.battle || !!me.character.action || !!b} onclick={() => fight(h)}>
                       ⚔ Challenge{party && party.members.length > 1 ? ' with party' : ''}
-                    </button><Info>Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. Each hero puts in the stake and the winners share the pot.</Info>
+                    </button><Info>Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. A stake is between you and {h.name}: you two put it up, and the one whose side wins takes it all. Party members fight for honour and pay nothing.</Info>
                   </div>
                 {/if}
               </div>
@@ -205,13 +206,7 @@
 {#if social.viewing}
   {@const f = social.viewing}
   {@const meSide = f.result?.find((r) => r.name === me.character.name)?.side}
-  <div class="backdrop" role="presentation" onclick={() => (social.viewing = null)}>
-    <div class="panel stack modal" role="dialog" aria-label="Fight log" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()}
-      onkeydown={(e) => e.key === 'Escape' && (social.viewing = null)}>
-      <div class="spread">
-        <h2>{f.winner === 'draw' ? 'A draw' : meSide ? (meSide === f.winner ? 'Victory!' : 'Defeat') : 'Fight'}</h2>
-        <button class="x" onclick={() => (social.viewing = null)} aria-label="Close">✕</button>
-      </div>
+  <Window title={f.winner === 'draw' ? 'A draw' : meSide ? (meSide === f.winner ? 'Victory!' : 'Defeat') : 'Fight'} onclose={() => (social.viewing = null)} width={520} z={23}>
       <p class="muted small">{KIND_TEXT[f.kind]} · {f.rounds} rounds{f.stake ? ` · stake ${f.stake.toLocaleString()} gold each` : ''}</p>
       {#if f.result}
         <div class="sides">
@@ -231,8 +226,7 @@
       <ol class="log small">
         {#each f.log as l, i (i)}<li>{l}</li>{/each}
       </ol>
-    </div>
-  </div>
+  </Window>
 {/if}
 
 <style>
@@ -255,9 +249,6 @@
   .pvpline.safe { border-left-color: #4a9d5b; background: rgba(74, 157, 91, 0.08); }
   .pvpline.open { border-left-color: #8e44ad; background: rgba(142, 68, 173, 0.1); }
   .recent { display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: baseline; }
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { max-width: 520px; width: 100%; max-height: 88vh; overflow: auto; }
-  .x { background: transparent; border: none; font-size: 1.1rem; }
   .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .side { display: grid; gap: 0.3rem; padding: 0.4rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); }
   .side.won { border-color: #c9a227; }

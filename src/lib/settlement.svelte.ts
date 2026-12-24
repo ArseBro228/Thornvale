@@ -136,13 +136,30 @@ export const settle = $state({
   /** v0.6.1: choosing a build spot on the world map: the land, and the spot (map steps) once tapped. */
   picking: null as string | null,
   spot: null as { x: number; y: number } | null,
+  /** v0.40.6: the land whose list of buildings to raise is open. */
+  building: null as string | null,
+  buildAt: 0,
 });
+/** Opens the map on a land we hold, with the list of what can be built there. */
+export function buildIn(region: string) {
+  settle.building = region;
+  settle.buildAt = Date.now();
+  game.mapLand = region;
+  game.mapOpen = true;
+  game.wantTab = 'adventure';
+}
 
 
+let takenAt = 0;
+/** v0.40.6: takings and stores grow without news of their own: a panel that opens looks again when the list is over a minute old. */
+export function freshSettlements() {
+  if (settle.data && Date.now() - takenAt > 60_000) void loadSettlements();
+}
 export async function loadSettlements() {
   await loadInto<SettlementState>('settlement_state', takeSettlements);
 }
 function takeSettlements(s: SettlementState) {
+  takenAt = Date.now();
   s.settlements = s.settlements.map((x) => ({ ...x, x: Number(x.x), y: Number(x.y) }));
   // Building names and blurbs come from the server in English.
   s.types = s.types.map((t) => ({ ...t, name: trData(t.name, 'Settlement'), blurb: trData(t.blurb) }));

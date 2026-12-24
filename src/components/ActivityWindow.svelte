@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import AutoDrops from './AutoDrops.svelte';
@@ -127,19 +127,10 @@
     onclose();
   }
 
-  function onKey(e: KeyboardEvent) {
-    if (e.key === 'Escape') { e.stopPropagation(); onclose(); }
-  }
   const fmt = (s: number) => fmtDur(Math.max(0, Math.round(s)));
 </script>
 
-<div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel win" role="dialog" aria-modal="true" aria-label={TITLE[kind]} tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={onKey}>
-    <div class="top">
-      <span class="kicker small">{TITLE[kind]}</span>
-      <button class="x" onclick={onclose} aria-label="Close">✕</button>
-    </div>
-
+<Window title={TITLE[kind]} {onclose} width={480} z={23}><div class="act">
     {#if ended}
       <div class="done">
         <p><strong>{kind === 'catchup' ? 'All caught up.' : 'This has finished.'}</strong></p>
@@ -262,15 +253,10 @@
         </div>
       {/if}
     {/if}
-  </div>
-</div>
+</div></Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 70; display: flex; align-items: center; justify-content: center; padding: 1rem; }
-  .win { width: min(480px, 100%); max-height: 88vh; overflow-y: auto; margin: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-  .top { display: flex; justify-content: space-between; align-items: center; }
-  .kicker { text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-  .x { min-height: 30px; padding: 0 0.6rem; }
+  .act { display: flex; flex-direction: column; gap: 0.6rem; }
   .hero { display: flex; align-items: center; gap: 0.7rem; }
   .hero .ico { font-size: 1.7rem; line-height: 1; }
   .hero .ht { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -303,5 +289,5 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.2rem; }
   .row .primary { margin-left: auto; }
   .done p { margin: 0.2rem 0; }
-  @media (max-width: 480px) { .backdrop { align-items: flex-end; padding: 0.4rem; } .win { max-height: 92dvh; } .row .primary { margin-left: 0; } }
+  @media (max-width: 480px) { .row .primary { margin-left: 0; } }
 </style>

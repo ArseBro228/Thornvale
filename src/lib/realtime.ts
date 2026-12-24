@@ -41,12 +41,12 @@ export function unlisten(ch: RealtimeChannel | null) {
 
 /**
  * v0.39.8: runs `load` when something about them changes (once a second at most), and when news may have been missed: the
- * connection came back, or the page was hidden for more than a minute. Returns the way to stop.
+ * connection came back, or the page was hidden for more than a minute. Returns the way to stop. `more` takes the other events of the topic.
  */
-export function watchLands(what: 'settlements' | 'sieges', load: () => unknown): () => void {
+export function watchLands(what: 'settlements' | 'sieges', load: () => unknown, more: Handlers = {}): () => void {
   let soon: ReturnType<typeof setTimeout> | null = null, hiddenAt = 0;
   const look = () => { soon ??= setTimeout(() => { soon = null; void load(); }, 1000); };
-  const ch = listen(`tv:${what}`, { news: look }, look);
+  const ch = listen(`tv:${what}`, { ...more, news: look }, look);
   const vis = () => {
     if (document.hidden) hiddenAt = Date.now();
     else if (hiddenAt && Date.now() - hiddenAt > 60_000) look();

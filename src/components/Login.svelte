@@ -149,7 +149,7 @@
   .two button { flex: 1 1 10rem; }
   .tabs { display: flex; gap: 0.25rem; }
   .tabs button { flex: 1; }
-  .tabs button.active { background: var(--accent); color: var(--bg); }
+  .tabs button.active { border-color: var(--accent); color: var(--accent); background: var(--chosen); }
   .field { display: flex; flex-direction: column; gap: 0.3rem; }
   .field input, .wide { width: 100%; }
   form > button { display: block; width: 100%; }

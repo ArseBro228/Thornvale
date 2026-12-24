@@ -12,8 +12,8 @@ import { supabase } from './supabase';
 import { net } from './net';
 import { cosmetic, seedsDue, setSeeds } from './rng';
 
-export type PulseKey = 'party' | 'trade' | 'pvp' | 'mail' | 'friends' | 'ground' | 'war' | 'ship' | 'help';
-const KEYS: PulseKey[] = ['party', 'trade', 'pvp', 'mail', 'friends', 'ground', 'war', 'ship', 'help'];   // v0.33.3: war; v0.37.2: ship and v0.40.0: help (only nudges, they have no stamp)
+export type PulseKey = 'party' | 'trade' | 'pvp' | 'mail' | 'friends' | 'ground' | 'war' | 'ship' | 'help' | 'guild';
+const KEYS: PulseKey[] = ['party', 'trade', 'pvp', 'mail', 'friends', 'ground', 'war', 'ship', 'help', 'guild'];   // v0.33.3: war; v0.37.2: ship and v0.40.0: help (only nudges, they have no stamp); v0.40.6: guild (rank and invites)
 const CALM = 30;          // seconds between heartbeats when nothing is going on
 
 /** A loader may answer false: its details did not come, so the stamp does not count as seen and the next heartbeat asks again. */

@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import { store } from '../lib/store';
   import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
-  import { plural } from '../lib/i18n/index.svelte';
+  import { __t, plural } from '../lib/i18n/index.svelte';
+  import { screen } from '../lib/screen.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -98,6 +100,13 @@
   // v0.9.9: sorted and grouped like the bag.
   const sellView = new ItemView<InventoryEntry>('junk-sell', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot);
   const sellGroups = $derived(sellView.apply(bag, game.weaponTypes));
+  /** v0.41.0: on a phone the first twenty; the list is part of the page there, not a box that scrolls inside it. */
+  let allSell = $state(false);
+  const sellCount = $derived(sellGroups.reduce((a, g) => a + g.items.length, 0));
+  const sellShown = $derived.by(() => {
+    let left = allSell || !screen.phone || sellCount <= 24 ? Infinity : 20;
+    return sellGroups.map((g) => { const items = g.items.slice(0, left); left -= items.length; return { ...g, items, n: g.items.length }; }).filter((g) => g.items.length);
+  });
   const rank = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 1;
   const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
   let picked = $state<Set<number>>(new Set());
@@ -142,7 +151,7 @@
     }
   }
   async function sellOne(e: InventoryEntry) {
-    if ((prefs.confirmSell || (prefs.confirmGood && precious(e))) && !await confirm(`Sell ${e.name ?? e.item.name} for ${valueOf(e)} gold?`, { yes: 'Sell' })) return;
+    if ((prefs.confirmSell || (prefs.confirmGood && precious(e))) && !await confirm(`Sell ${e.name ?? e.item.name} for ${num(valueOf(e))} gold?`, { yes: 'Sell' })) return;
     void sell(e.id);
   }
   const mats = $derived(
@@ -217,7 +226,7 @@
             <div class="price">
               {#if o.bid != null}
                 <strong class="gold">◉ {o.bid.toLocaleString()}</strong>
-                <span class="small" class:lead={o.mine}>{o.mine ? 'You lead' : `${o.top ?? 'Someone'} leads`} · {o.bids} {plural(o.bids, 'bid', 'bids')}</span>
+                <span class="small" class:lead={o.mine}>{o.mine ? 'You lead' : `${o.top ?? 'Someone'} leads`} · {plural(o.bids, 'bid', 'bids')}</span>
                 <span class="small muted">{out ? 'sold' : `sold in ${mmss(endsIn(o) ?? 0)} unless outbid`}</span>
               {:else}
                 <strong class="gold">◉ {o.price.toLocaleString()}</strong>
@@ -256,8 +265,8 @@
       </div>
       <ItemTools view={sellView} items={bag} placeholder="Search your bag" />
       <div class="sell">
-        {#each sellGroups as g (g.key)}
-        {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+        {#each sellShown as g (g.key)}
+        {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{num(g.n)}</span></h5>{/if}
         {#each g.items as e (e.id)}
           <div class="line" class:on={picked.has(e.id)}>
             <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
@@ -270,6 +279,7 @@
         {/each}
         {/each}
       </div>
+      {#if sellShown.reduce((a, g) => a + g.items.length, 0) < sellCount}<button onclick={() => (allSell = true)}>{__t('Show all {0}', [sellCount])}</button>{/if}
     {:else}
       <p class="muted small">Your bag is empty. Worn gear can't be sold; take it off first.</p>
     {/if}
@@ -302,7 +312,7 @@
     {/if}
     {#if pouch.length}
       <div class="spread">
-        <span class="small">Consumables in your pouch: {pouch.length} {plural(pouch.length, 'kind', 'kinds')} <span class="muted">(he pays a quarter of the Apothecary price)</span></span>
+        <span class="small">Consumables in your pouch: {plural(pouch.length, 'kind', 'kinds')} <span class="muted">(he pays a quarter of the Apothecary price)</span></span>
         <button class="link small" onclick={() => (showCons = !showCons)}>{showCons ? 'Hide' : 'Sell consumables'}</button>
       </div>
       {#if showCons}
@@ -310,7 +320,7 @@
           {#each pouch as k (k.id)}
             <span class="mat">
               <BrewIcon {k} size={24} />
-              {k.name} <strong>{k.n}</strong> <span class="muted small">{consPrice(k.id)}g each</span>
+              {k.name} <strong>{k.n}</strong> <span class="muted small">{num(consPrice(k.id))}g each</span>
               <input type="number" class="qty" min="0" max={k.n} placeholder="0" value={consPick[k.id] ?? ''} aria-label="How many {k.name} to sell"
                 oninput={(e) => (consPick[k.id] = clampQty(Number(e.currentTarget.value), k.n))} />
               <button class="link small" onclick={() => (consPick[k.id] = k.n)}>all</button>
@@ -331,7 +341,7 @@
   .quote { margin: 0; font-style: italic; }
   .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .side { display: flex; align-items: center; gap: 0.6rem; text-align: left; padding: 0.55rem 0.7rem; border-radius: 10px; min-width: 0; }
-  .side.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .side.on { border-color: var(--accent); background: var(--chosen); }
   .side .coin { font-size: 1.5rem; line-height: 1; color: var(--accent); flex: none; }
   .side .cartc { font-size: 1.3rem; }
   .sl { display: flex; flex-direction: column; min-width: 0; }
@@ -366,17 +376,20 @@
   .bid input { width: 7.5rem; min-height: 36px; }
   .gold { color: var(--accent); font-size: 1.05rem; }
   .qty { width: 4.5rem; }
-  .sell { max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .sell .ghead { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .sell { container-type: inline-size; max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+  @media (max-width: 860px) { .sell { max-height: none; overflow: visible; } }
   .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: none; }
   .line.on { background: rgba(201, 161, 74, 0.08); }
   .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rc); text-align: left; text-decoration: none; }
   .line button.ln { min-height: 30px; padding: 0; }
-  /* v0.22.12: on a phone the name gets the whole first row; what it is and the price go below it. */
-  @media (max-width: 500px) {
-    .line { flex-wrap: wrap; row-gap: 0.15rem; }
-    .ln { flex: 1 1 60%; white-space: normal; overflow-wrap: anywhere; }
-    .line > .small.muted { margin-left: auto; }
+  /* v0.22.12: on a phone, and since v0.41.0 beside the map too, the name has the row, what it is stands under it, and the price at the end of both. */
+  @container (max-width: 500px) {
+    .line { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: 0; }
+    .ln { white-space: normal; overflow-wrap: anywhere; }
+    .line > .small.muted { grid-area: 2 / 3; }
+    .line > button.small { grid-area: 1 / 4 / 3; min-height: 38px; }
   }
   .lined { padding: 0.3rem 0.5rem 0.5rem; border-bottom: 1px solid var(--line); }
   .more { align-self: flex-start; }

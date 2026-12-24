@@ -33,6 +33,7 @@ test('saving a guest hero: the e-mail, its letter, the password', () => {
 
 test('the card comes at level 5 and once more at level 10, and for a missing password at any level', () => {
   assert.deepEqual([1, 4, 5, 9, 10, 40].map((l) => saveDue('guest', l)), [0, 0, 5, 5, 10, 10]);
+  assert.deepEqual([1, 2, 3, 4, 5, 10].map((l) => saveDue('guest', l, true)), [0, 0, 3, 3, 5, 10], 'earlier on an iPhone');
   assert.equal(saveDue('password', 1), 11);
   assert.equal(saveDue('saved', 40), 0);
 });

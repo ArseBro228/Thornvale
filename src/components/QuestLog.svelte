@@ -10,6 +10,7 @@
     TRAINERS,
     askAbandon,
     city,
+    claimQuest,
     loadCity,
     myQuests,
     questGiver,
@@ -204,13 +205,19 @@
       <span class="muted">{q.progress}/{q.need}</span>
       <span class="muted">Reward: {rewardText(q)}</span>
     </div>
-    {#if q.status === 'ready'}
+    {#if q.afar && q.status === 'ready'}
+      <p class="small good">Done. You hand this one in from where you stand: a letter goes to the steward.</p>
+    {:else if q.afar}
+      <p class="small muted">When it is done, you hand it in right here, wherever you stand.</p>
+    {:else if q.status === 'ready'}
       <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : q.npc === 'board' ? ', in any city' : c.side && isInitiation(q) ? ' in any city that has one' : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
     <StoryTag id={q.id} tip={q.status === 'active'} />
     <p class="small story">{said(q.intro)}</p>
     <div class="row">
-      {#if q.status === 'ready' && tl}
+      {#if q.status === 'ready' && q.afar}
+        <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>
+      {:else if q.status === 'ready' && tl}
         {@const t = giverTarget(q)}
         {#if t && !atTarget(t)}
           <button class="primary" disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>

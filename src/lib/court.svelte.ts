@@ -1,6 +1,6 @@
 // v0.25.2: the Royal Court in every capital: tasks for the crown, Royal Reputation and charter relics.
 import { loadInto } from './loading.svelte';
-import { act, toast } from './game.svelte';
+import { act, serverNow, toast } from './game.svelte';
 
 export type CourtPeriod = 'daily' | 'hard' | 'weekly';
 export interface CourtReward {
@@ -44,7 +44,15 @@ export const court = $state<{ state: CourtState | null }>({ state: null });
 
 export const PERIOD_LABEL: Record<CourtPeriod, string> = { daily: 'Daily tasks', hard: 'Hard task of the day', weekly: 'Weekly tasks' };
 
+let asked = 0;
+/** v0.40.9: for the "Next step" card: asked for once, when the day of the tasks is over, and once a minute at most while a task runs. */
+export function keepCourt(side: string) {
+  const st = court.state;
+  const old = !st || st.side !== side || serverNow() > new Date(st.day_ends).getTime();
+  if (Date.now() - asked > (old ? 5_000 : 60_000) && (old || st.tasks.some((t) => t.status === 'active'))) void loadCourt();
+}
 export async function loadCourt() {
+  asked = Date.now();
   await loadInto<CourtState>('court_state', (d) => { court.state = d; });
 }
 async function run(fn: string, task: string, done?: string) {

@@ -58,6 +58,10 @@
   const active = $derived(f?.status === 'active');
   const actor = $derived(f && f.actor !== null ? f.fighters[f.actor] : null);
   const myTurn = $derived(!!active && !!mine && f!.actor === meI && !mine.out);
+  /** v0.40.7: only the two who agreed to a stake have gold in the fight. */
+  const honour = $derived(!!f?.stakers && f.stakers.length < f.fighters.length);
+  const iStaked = $derived(!f?.stakers || (!!mine?.id && f.stakers.includes(mine.id)));
+  const stakerNames = (x: LiveFight) => x.fighters.filter((h) => h.id && x.stakers?.includes(h.id)).map((h) => h.name).join(', ');
   const left = $derived(f ? f.fighters.filter((x) => x.side === mySide) : []);
   const right = $derived(f ? f.fighters.filter((x) => x.side !== mySide) : []);
   const foes = $derived(right.filter((x) => !x.out));
@@ -307,7 +311,8 @@
   {#each pvp.challenges.filter((c) => !c.mine) as c (c.id)}
     <div class="callout" role="alert">
       <span class="grow">
-        ⚔ <strong>{c.side_a}</strong> challenge{c.side_a.includes(',') ? '' : 's'} {c.side_b.includes(',') ? 'your party' : 'you'} to a live fight{#if c.stake}, <strong>{c.stake.toLocaleString()} gold</strong> each{/if}.
+        ⚔ <strong>{c.side_a}</strong> challenge{c.side_a.includes(',') ? '' : 's'} {c.side_b.includes(',') ? 'your party' : 'you'} to a live fight{#if c.stake && c.kind === '1v1'}, <strong>{c.stake.toLocaleString()} gold</strong> each{/if}.
+        {#if c.stake && c.kind !== '1v1'}You and {c.challenger} stake <strong>{c.stake.toLocaleString()} gold</strong> each, the others fight for honour.{/if}
         <span class="muted small">{Math.max(0, Math.round((new Date(c.expires_at).getTime() - (now + game.clockSkewMs)) / 1000))}s to answer</span>
       </span>
       <button class="primary" disabled={pvp.acting || !!game.me?.battle || !!game.me?.character.action} title={game.me?.battle || game.me?.character.action ? 'Finish what you are doing first' : ''} onclick={() => acceptLive(c.id)}>Fight</button>
@@ -329,7 +334,7 @@
       <div class="spread head">
         <h2>⚔ {siege ? `The battle for ${siege.land}` : f.sea ? __t('The fight on the deck') : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
         <span class="muted small">
-          {#if f.stake}<span class="gold">{f.stake.toLocaleString()} gold each</span> · {/if}Round {Math.min(f.round, f.max_rounds)}/{f.max_rounds}{watching ? ' · watching' : ''}
+          {#if f.stake}<span class="gold">{honour ? __t('{0} gold each from {1}', [f.stake.toLocaleString(), stakerNames(f)]) : `${f.stake.toLocaleString()} gold each`}</span> · {/if}Round {Math.min(f.round, f.max_rounds)}/{f.max_rounds}{watching ? ' · watching' : ''}
         </span>
       </div>
 
@@ -338,7 +343,7 @@
         <div class="outcome {outcome.cls}">
           <strong>{outcome.title}</strong>
           {#if f.stake && f.winner !== 'draw' && !watching}
-            <span>{f.winner === mySide ? `You take the pot.` : `The stake of ${f.stake.toLocaleString()} gold is gone.`}</span>
+            <span>{!iStaked ? `You fought for honour: your own gold was not at stake.` : f.winner === mySide ? `You take the pot.` : `The stake of ${f.stake.toLocaleString()} gold is gone.`}</span>
           {/if}
           {#if myRating}<span class:good={myRating.d > 0} class:bad={myRating.d < 0}>Duel rating {myRating.d >= 0 ? '+' : ''}{myRating.d} → {myRating.now}</span>{/if}
         </div>
@@ -474,7 +479,7 @@
         {/if}
         <div class="foot">
           {#if confirmYield}
-            <span class="small">Give up this fight{f.stake ? ` and your ${f.stake.toLocaleString()} gold` : ''}?</span>
+            <span class="small">Give up this fight{f.stake && iStaked ? ` and your ${f.stake.toLocaleString()} gold` : ''}?</span>
             <button class="danger" disabled={pvp.acting} onclick={() => act('yield')}>Yes, yield</button>
             <button onclick={() => (confirmYield = false)}>Keep fighting</button>
           {:else}
@@ -554,6 +559,11 @@
   .log li { padding: 0.1rem 0; }
   .log .rnd { color: var(--muted); font-size: max(0.72rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.3rem; }
   .log .theirs { color: #e0a090; } .log .info { color: var(--muted); font-style: italic; }
+  /* v0.40.8: room beside the fight: the log stands there, and the skills are not below the edge of the window any more. */
+  @media (min-width: 1100px) {
+    .ring { position: relative; width: min(1160px, 94vw); padding-right: calc(1rem + 316px); }
+    .ring > .log { position: absolute; top: 1rem; right: 1rem; bottom: 1rem; width: 300px; height: auto; box-sizing: border-box; }
+  }
   .actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
   .actions .big { grid-column: 1 / -1; min-height: 50px; font-size: 1.1rem; }
   .actions .seen { grid-column: 1 / -1; margin: 0; padding: 0.35rem 0.55rem; border-radius: 8px; border: 1px solid #4fc3c9; background: color-mix(in srgb, #4fc3c9 14%, var(--panel-2)); }

@@ -172,7 +172,7 @@
   .edit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.7rem; padding-top: 0.7rem; border-top: 1px solid var(--line); min-width: 0; }
   .steps { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.4rem; align-items: stretch; }
   .step { display: grid; gap: 0.1rem; justify-items: start; align-content: start; text-align: left; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; padding: 0.45rem 0.6rem; }
-  .step.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--panel-2)); }
+  .step.on { border-color: var(--accent); background: var(--chosen); }
   .join { align-self: center; font-size: 1.3rem; color: var(--muted); }
   .gold { color: #f0c860; }
   .book { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1rem; align-items: start; }

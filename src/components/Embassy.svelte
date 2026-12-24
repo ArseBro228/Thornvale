@@ -4,6 +4,9 @@
   // v0.26.8: the Merchant Embassy: register as a merchant, rank by trade volume, pack beasts, delivery contracts.
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
+  import ItemIcon from './ItemIcon.svelte';
+  import TradeRow from './TradeRow.svelte';
+  import { METAL_COLOR, levelTier } from '../lib/types';
   import { act, game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
@@ -54,8 +57,8 @@
   {:else}
     {#if !st.merchant}
       <div class="card">
-        <strong>Sign the ledger</strong><Info>The merchants' league keeps its books here. Registered merchants trade at every post at a narrower margin, rise in rank as their trade grows, may buy pack beasts that carry thousands of units, and take delivery contracts.
-      The price of a pack beast: every road is slower, and with more than {st.load_limit} units of trade goods in your bag you cannot use Auto-Battle or enter dungeons, and you earn 20% less XP from fights.</Info>
+        <div><strong>Sign the ledger</strong><Info>The merchants' league keeps its books here. Registered merchants trade at every post at a narrower margin, rise in rank as their trade grows, may buy pack beasts that carry thousands of units, and take delivery contracts.
+      The price of a pack beast: every road is slower, and with more than {st.load_limit} units of trade goods in your bag you cannot use Auto-Battle or enter dungeons, and you earn 20% less XP from fights.</Info></div>
         <p class="small">Registration costs {st.fee.toLocaleString()} gold and needs level {st.min_level}. You start as a {rankName(1)} and trade at a {pct(st.spread - 0.01)} margin instead of {pct(st.spread)}.</p>
         <button disabled={game.busy || level < st.min_level || gold < st.fee} onclick={register}>
           {level < st.min_level ? `Needs level ${st.min_level}` : `Register (${st.fee.toLocaleString()} gold)`}
@@ -89,7 +92,7 @@
     </Fold>
 
     {#if st.merchant}
-      <div class="small muted head">Delivery contracts<Info><p>Three offers a day, one at a time. Each pays well over what the goods would sell for at the post. You have {st.hours} hours to deliver.</p><p>Buy the goods at any trade post, carry them there and hand them over at its trade post.</p></Info></div>
+      <h5 class="sub">Delivery contracts<Info><p>Three offers a day, one at a time. Each pays well over what the goods would sell for at the post. You have {st.hours} hours to deliver.</p><p>Buy the goods at any trade post, carry them there and hand them over at its trade post.</p></Info></h5>
       {#if st.contract}
         {@const k = st.contract}
         <div class="card open">
@@ -120,7 +123,7 @@
       <p class="small bad">⚠ You are Wanted for robbery until {new Date(st.wanted_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Anyone may attack you on the roads.</p>
     {/if}
     {#if st.merchant && st.escort_cost}
-      <div class="small muted head">Escort<Info>Hired guards ride with your load. While they do, bandits find you half as often, and bandits or robbers who beat you carry off half as much. {st.escort_cost.toLocaleString()} gold an hour, up to {st.escort_max ?? 6} hours.</Info></div>
+      <h5 class="sub">Escort<Info>Hired guards ride with your load. While they do, bandits find you half as often, and bandits or robbers who beat you carry off half as much. {st.escort_cost.toLocaleString()} gold an hour, up to {st.escort_max ?? 6} hours.</Info></h5>
       <div class="card">
         {#if st.escort_until}<div class="small good">🛡 Your guards ride with you until {new Date(st.escort_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</div>{/if}
         <div class="row">
@@ -132,30 +135,22 @@
       </div>
     {/if}
 
-    <div class="small muted head">Pack beasts<Info>Worn in the Mount slot instead of a horse. They add to your Resource Bag, not your gear bag.</Info></div>
+    <h5 class="sub">Pack beasts<Info>Worn in the Mount slot instead of a horse. They add to your Resource Bag, not your gear bag.</Info></h5>
     {#each st.mounts as m (m.id)}
       {@const locked = !st.merchant || st.rank < m.rank}
-      <div class="item">
-        <div class="grow">
-          <strong>{trData(m.name)}</strong>
-          <span class="muted small">level {m.min_level} · {rankName(m.rank)}</span>
-          <div class="small">Resource Bag +{m.units.toLocaleString()} · roads {Math.round((m.drag - 1) * 100)}% slower</div>
-          <div class="small muted">{trData(m.flavor)}</div>
-        </div>
-        {#if m.owned}
-          <span class="small muted">owned</span>
-        {:else}
-          <button disabled={game.busy || locked || level < m.min_level || gold < m.price} onclick={() => buyMount(m.id, m.name)}>
-            {locked ? `${rankName(m.rank)} only` : `${m.price.toLocaleString()} gold`}
-          </button>
-        {/if}
-      </div>
+      <TradeRow price={m.owned ? 0 : m.price} why={m.owned ? '' : locked ? __t('{0} only', [rankName(m.rank)]) : level < m.min_level ? __t('Needs level {0}', [m.min_level]) : gold < m.price ? __t('Not enough gold.') : ''}>
+        {#snippet pic()}<ItemIcon kind="mount" tint={METAL_COLOR[levelTier(m.min_level) - 1]} size={40} />{/snippet}
+        {#snippet name()}{trData(m.name)}{/snippet}
+        {#snippet sub()}level {m.min_level} · {rankName(m.rank)}{/snippet}
+        <div>Resource Bag +{m.units.toLocaleString()} · roads {Math.round((m.drag - 1) * 100)}% slower</div>
+        <div class="muted">{trData(m.flavor)}</div>
+        {#snippet act()}{#if m.owned}<span class="small muted">owned</span>{:else}<button disabled={game.busy || locked || level < m.min_level || gold < m.price} onclick={() => buyMount(m.id, m.name)}>Buy</button>{/if}{/snippet}
+      </TradeRow>
     {/each}
   {/if}
 </div>
 
 <style>
-  .head { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
   .card { display: grid; gap: 0.3rem; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(224, 192, 106, 0.08); border: 1px solid rgba(224, 192, 106, 0.2); }
   .card.open { background: rgba(127, 200, 184, 0.08); border-color: rgba(127, 200, 184, 0.25); }
   .card button { justify-self: start; }

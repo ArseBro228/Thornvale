@@ -6,7 +6,7 @@
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { line } from '../lib/line.svelte';
   import { game, heroHp, liveMana } from '../lib/game.svelte';
-  import { className, mountRoadMul } from '../lib/types';
+  import { className, isleMul, mountRoadMul } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
   import ActivityWindow from './ActivityWindow.svelte';
@@ -60,7 +60,7 @@
   const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
   const roadSecs = (a: string | null, b: string) => {
     const r = game.roads.find((x) => (x.a === a && x.b === b) || (x.b === a && x.a === b));
-    return Math.max(60, Math.round((r?.seconds ?? 0) * travelMul));
+    return Math.max(60, Math.round((r?.seconds ?? 0) * travelMul * isleMul(c.side, b)));
   };
   type Leg = { to: string; secs: number };
   type Trip = { final: string; done: Leg[]; cur: string; curSecs: number };
@@ -488,7 +488,7 @@
   .dark.bite { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); background: color-mix(in srgb, var(--bad) 12%, var(--panel-2)); }
   .dark .st { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .dark .st strong { font-weight: 600; color: #aab8f0; }
-  .dark.bite .st strong { color: var(--bad); }
+  .dark.bite .st strong { color: #ee8f7c; }
   .dark .open { flex: none; color: var(--accent); font-size: 1rem; line-height: 1; }
   .phone .dark { flex: 1 0 100%; order: 4; margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; }
   /* v0.27.8: inside the row with Tend the warning shrinks to fit (it was a full row wide and pushed the page past the screen edge). */

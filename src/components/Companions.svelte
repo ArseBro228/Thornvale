@@ -8,7 +8,7 @@
   import type { Pet } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
 
-  let { pets = [], compact = false }: { pets?: Pet[]; compact?: boolean } = $props();
+  let { pets = [], compact = false, aim = null, onaim }: { pets?: Pet[]; compact?: boolean; /** v0.40.8: the one who gets your healing */ aim?: number | null; /** a tap aims your healing (again: takes it back) */ onaim?: (i: number | null) => void } = $props();
   const down = (p: Pet) => p.kind !== 'summon' && (p.hp ?? 0) <= 0;
   const hasHp = (p: Pet) => typeof p.hp === 'number' && (p.max_hp ?? 0) > 0;
   function tip(p: Pet): string {
@@ -25,7 +25,8 @@
 {#if pets.length}
   <div class="pets" class:compact>
     {#each pets as p, i (p.id + ':' + i)}
-      <div class="pet" class:down={down(p)} class:summon={p.kind === 'summon'} title={tip(p)}>
+      <svelte:element this={onaim && hasHp(p) && !down(p) ? 'button' : 'div'} class="pet" class:down={down(p)} class:summon={p.kind === 'summon'} class:aimed={aim === i} title={tip(p)}
+        role={onaim && hasHp(p) && !down(p) ? 'button' : undefined} aria-pressed={onaim ? aim === i : undefined} onclick={onaim && hasHp(p) && !down(p) ? () => onaim(aim === i ? null : i) : undefined}>
         <span class="icon" aria-hidden="true">{p.icon}</span>
         <div class="body">
           <div class="head small">
@@ -43,7 +44,7 @@
             <DualMeter hp={p.hp ?? 0} maxHp={p.max_hp ?? 1} ally size={compact ? 'sm' : 'md'} labels={false} />
           {/if}
         </div>
-      </div>
+      </svelte:element>
     {/each}
   </div>
 {/if}
@@ -53,6 +54,8 @@
   .pets.compact { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
   .pet { min-width: 0; display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.5rem; border-radius: 8px;
          background: rgba(122, 176, 98, 0.08); border: 1px solid rgba(122, 176, 98, 0.3); }
+  button.pet { min-height: 0; color: inherit; text-align: left; font-weight: 400; }
+  .pet.aimed { border-color: var(--good); border-style: solid; box-shadow: 0 0 0 1px var(--good); }
   .compact .pet { padding: 0.15rem 0.35rem; background: transparent; border-style: dashed; }
   .pet.summon { background: rgba(122, 176, 98, 0.04); border-style: dashed; }
   .pet.down { opacity: 0.5; filter: grayscale(0.7); }

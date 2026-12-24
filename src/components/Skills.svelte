@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { num } from '../lib/num';
   import { store } from '../lib/store';
   import HScroll from './HScroll.svelte';
   import Info from './Info.svelte';
@@ -98,7 +99,9 @@
   let picking = $state(false);
   const pickedSkill = $derived(equipped.find((s) => s.id === picked) ?? null);
   const fighting = $derived(c.action === 'fight');
-  function tileLine(s0: Skill) {
+  /** v0.41.0: "12 mana", "cd 3": two pieces that stay whole; the line breaks between them or not at all. */
+  const tileLine = (s: Skill) => costLine(s).split(' · ');
+  function costLine(s0: Skill) {
     const s = effSkill(s0);
     if (c.class === 'augur') return s.mana ? __t('{0} mana', [s.mana]) : __t('no mana');   // v0.35.6: a card has no cooldown
     return s.mana ? __t('{0} mana · cd {1}', [s.mana, s.cooldown - 1]) : __t('no mana · cd {0}', [s.cooldown - 1]);
@@ -234,8 +237,8 @@
           {#if sk}
             <button class="tile on" class:sel={picked === sk.id} style="--c:{typeColor(sk)}"
               onclick={() => { picked = picked === sk.id ? null : sk.id; picking = false; }} title={__t(sk.description)}>
-              <SkillIcon skill={sk} size={38} />
-              <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted">{tileLine(sk)} <ComboTag skill={effSkill(sk)} short /></span></span>
+              <span class="pic"><SkillIcon skill={sk} size={38} /><i><ComboTag skill={effSkill(sk)} short /></i></span>
+              <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted cost">{#each tileLine(sk) as x, k (k)}<span>{x}</span>{/each}</span></span>
             </button>
           {:else if i < slots}
             <button class="tile empty" class:sel={picking} onclick={() => { picking = !picking; picked = null; }}>
@@ -273,7 +276,7 @@
               <button class="tile cand" style="--c:{typeColor(sk)}" disabled={game.busy || fighting} title={__t(sk.description)}
                 onclick={() => { if (usedSlots + 1 >= slots) picking = false; void equipSkill(sk.id, true); }}>
                 <SkillIcon skill={sk} size={32} />
-                <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted">{tileLine(sk)}</span></span>
+                <span class="tx"><strong>{__t(sk.name)}</strong><span class="small muted cost">{#each tileLine(sk) as x, k (k)}<span>{x}</span>{/each}</span></span>
               </button>
             {/each}
           {/if}
@@ -326,15 +329,13 @@
             <SkillIcon skill={s} size={40} dim={st === 'locked'} />
             <div class="grow">
               <button class="shead" aria-expanded={isOpen} title={isOpen ? 'Hide the details' : 'Show tags and exact numbers'} onclick={() => (openSkill = isOpen ? null : s.id)}>
-                <span class="st">
-                  <strong>{__t(s.name)}</strong>
-                  <span class="muted small">
-                    {#if isInk(s)}ink · lv {s.min_level}{:else}{kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support' && s.dmg_type !== s.kind}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}{#if s.party}{' · '}<span class="party">👥 whole party</span>{/if}{/if}
-                  </span>
-                  {' '}<ComboTag skill={st === 'equipped' || st === 'learned' ? effSkill(s) : s} />
-                </span>
+                <strong>{__t(s.name)}</strong>
                 <span class="chev" aria-hidden="true">{isOpen ? '▴' : '▾'}</span>
               </button>
+              <div class="muted small">
+                    {#if isInk(s)}ink · lv {s.min_level}{:else}{kindLabel[s.kind]}{#if s.dmg_type && s.kind !== 'support' && s.dmg_type !== s.kind}{' · '}<span style="color:{DMG_INFO[s.dmg_type].color}">{DMG_INFO[s.dmg_type].icon} {DMG_INFO[s.dmg_type].name.toLowerCase()}</span>{/if} · lv {s.min_level} · {s.mana ? `${s.mana} mana` : 'no mana'} · cooldown {s.cooldown - 1}{#if s.party}{' · '}<span class="party">👥 whole party</span>{/if}{/if}
+                {' '}<ComboTag skill={st === 'equipped' || st === 'learned' ? effSkill(s) : s} />
+              </div>
               <div class="small">{__t(s.description)}</div>
               {#if isOpen}
                 {@render tagRow(s)}
@@ -343,24 +344,23 @@
               {/if}
               {#if sigOf(s.id).length}<div class="small sigline">◆ {sigOf(s.id).map((g) => sigil(g)?.name ?? g).join(' · ')}</div>{/if}
             </div>
-            <div class="row">
+            <div class="row do" class:low={st === 'can' || st === 'locked' || !skillOpen(s) || isInk(s)}>
               {#if st === 'equipped'}
-                <span class="tag">equipped</span>
-                <button disabled={game.busy || c.action === 'fight'} onclick={() => equipSkill(s.id, false)}>Unequip</button>
+                <button class="small" disabled={game.busy || c.action === 'fight'} onclick={() => equipSkill(s.id, false)}>Unequip</button>
               {:else if st === 'learned'}
                 {#if isInk(s) && skillOpen(s)}
                   <span class="small" class:muted={!inkIn(s.id)}>{inkIn(s.id) ? __t('in “{0}”', [inkIn(s.id)!]) : 'not in any skill yet'}</span>
                 {:else if skillOpen(s)}
-                  <button disabled={game.busy || c.action === 'fight' || usedSlots >= slots} onclick={() => equipSkill(s.id, true)}>Equip</button>
+                  <button class="small" disabled={game.busy || c.action === 'fight' || usedSlots >= slots} onclick={() => equipSkill(s.id, true)}>Equip</button>
                 {:else}
                   <span class="muted small">{s.scope === 'classless' || s.scope === 'wanderer' ? 'classless only' : `needs ${specName(s.subclass)}`}</span>
                 {/if}
               {:else if st === 'can'}
-                <button class="primary" disabled={game.busy || c.gold < s.unlock_gold || (s.tome && tomes < 1) || (!!sp && sp.left < cost(s))} onclick={() => learnSkill(s.id)}>
-                  Learn {s.unlock_gold}g{sp && cost(s) ? ` + ${cost(s)} pt` : ''}{s.tome ? ' + tome' : ''}
+                <button class="small" disabled={game.busy || c.gold < s.unlock_gold || (s.tome && tomes < 1) || (!!sp && sp.left < cost(s))} onclick={() => learnSkill(s.id)}>
+                  Learn {num(s.unlock_gold)}g{sp && cost(s) ? ` + ${cost(s)} pt` : ''}{s.tome ? ' + tome' : ''}
                 </button>
               {:else}
-                <span class="muted small">level {s.min_level} · {s.unlock_gold}g{sp && cost(s) ? ` · ${cost(s)} skill point${cost(s) === 1 ? '' : 's'}` : ''}{s.tome ? ' + Ancient Tome' : ''}</span>
+                <span class="muted small">level {s.min_level} · {num(s.unlock_gold)}g{sp && cost(s) ? ` · ${cost(s)} skill point${cost(s) === 1 ? '' : 's'}` : ''}{s.tome ? ' + Ancient Tome' : ''}</span>
               {/if}
             </div>
           </div>
@@ -384,6 +384,12 @@
   .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(8.6rem, 19%), 1fr)); gap: 0.4rem; }
   .tile { display: flex; gap: 0.45rem; align-items: center; min-height: 3.3rem; padding: 0.3rem 0.45rem; border-radius: 10px; border: 1px solid var(--line);
     background: var(--panel-2); color: var(--text); text-align: left; min-width: 0; }
+  .tile .pic { position: relative; flex: none; line-height: 0; }
+  .tile .pic i { position: absolute; right: -5px; bottom: -4px; display: grid; place-items: center; width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--panel); font-style: normal; line-height: 1; }
+  .tile .pic i:not(:has(*)) { display: none; }
+  .tile .pic i :global(.ct) { font-size: 0.7rem; }
+  .tile .tx .cost { display: flex; flex-wrap: wrap; gap: 0 0.5rem; font-size: 0.8rem; }
+  .tile .tx .cost span { white-space: nowrap; }
   .tile .tx { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
   .tile .tx strong, .tile .tx span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tile.on { border-color: color-mix(in srgb, var(--c) 60%, var(--line)); border-left: 4px solid var(--c); cursor: pointer; }
@@ -397,7 +403,7 @@
   .bench p { grid-column: 1 / -1; }
   .tile.cand { border-left: 4px solid var(--c); cursor: pointer; min-height: 2.8rem; }
   @media (max-width: 860px) {
-    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.2rem), 1fr)); }   /* v0.41.0: two, or one where the text is set to Biggest */
     .tile { min-height: 2.9rem; }
     .tile.locked { display: none; }
     .loadout { position: static; }
@@ -407,20 +413,30 @@
   }
   /* v0.26.2: narrow tiles cut a skill name to "Тяжёл…"; names and the line under them take up to two lines. */
   .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
+  @media (max-width: 860px) { .tile .tx strong { -webkit-line-clamp: 3; line-clamp: 3; } }   /* v0.41.0: "Blessing of Courage" at 360 wide */
   .filt { display: flex; flex-direction: column; gap: 0.4rem; }
   .filt p { margin: 0; }
-  .chip { border-radius: 999px; padding: 0.15rem 0.7rem; min-height: 34px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
-  .chip.small { min-height: 30px; font-size: 0.8rem; padding: 0.1rem 0.6rem; }
-  .chip.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel-2)); }
-  .skill { display: flex; gap: 0.6rem; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 12rem; }
+  /* v0.41.0: icon | name | button, and the words under them over the full width. Gold name = equipped. */
+  .skill { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0.1rem 0.6rem; align-items: start; padding: 0.55rem 0; border-bottom: 1px solid var(--line); }
+  .skill > :global(svg) { grid-row: 1 / span 2; }
+  .skill > .grow { display: contents; }
+  .skill > .grow > * { grid-column: 2 / -1; }
+  .skill > .grow > .shead { grid-column: 2; min-height: 40px; align-items: center; }
+  .skill > .do { grid-area: 1 / 3; justify-content: flex-end; }
+  .do button { min-width: 5.5rem; }
+  @media (max-width: 860px) { .skill > .do.low { grid-area: auto / 2 / auto / -1; justify-content: flex-start; } }
+  @media (min-width: 861px) {   /* room for the facts beside the name */
+    .skill > .grow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.4rem; min-width: 0; }
+    .skill > .grow > * { flex: 1 0 100%; }
+    .skill > .grow > .shead, .skill > .grow > .shead + div { flex: 0 1 auto; width: auto; min-height: 0; }
+    .skill > .do { align-self: center; }
+  }
   .skill.on strong { color: var(--accent); }
-  .shead { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-  .shead .st { min-width: 0; }
+  .shead { display: flex; gap: 0.2rem; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .shead .chev { flex: none; color: var(--muted); padding: 0 0.3rem; }
   .shead:hover .chev, .shead[aria-expanded='true'] .chev { color: var(--accent); }
   .skill.dim { opacity: 0.55; }
-  .grow { flex: 1; min-width: 12rem; }
-  .tag { font-size: max(0.75rem, var(--fs-min)); border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 0 0.35rem; }
   .full { color: var(--accent); }
   .pts { font-weight: 600; }
   .party { color: #8fd1a0; }

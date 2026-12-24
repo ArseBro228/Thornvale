@@ -2,7 +2,7 @@
   // v0.34.0: a small ⓘ that keeps an explanation out of the way until it is wanted. Put it at the end of a heading or
   // a line: <h3>Treasury<Info>Pays for settlements…</Info></h3>. The text opens in a card over the page (the
   // browser's own popover, so it is above every window and a tap outside or Escape closes only the card).
-  import type { Snippet } from 'svelte';
+  import { tick, type Snippet } from 'svelte';
   let { children, label = 'What is this?' }: { children: Snippet; label?: string } = $props();
   const uid = $props.id();
   let btn = $state<HTMLButtonElement>();
@@ -22,10 +22,13 @@
     open = (e as ToggleEvent).newState === 'open';
     if (open) place();
   }
+  /** Closed by its own event where the browser knows popovers, by hand where it does not. */
+  function shut() { if (card?.hidePopover) card.hidePopover(); else open = false; }
   function click(e: MouseEvent) {
     e.stopPropagation();
     e.preventDefault();
-    card?.togglePopover();
+    if (card?.togglePopover) card.togglePopover();
+    else { open = !open; if (open) void tick().then(place); }   // v0.41.0: a browser without popovers (iOS 16) shows the card in the page
   }
   $effect(() => {
     if (!open) return;
@@ -34,18 +37,20 @@
       if (e.key !== 'Escape') return;
       e.stopImmediatePropagation();
       e.preventDefault();
-      card?.hidePopover();
+      shut();
       btn?.focus();
     };
     // The page moves under the card: close it instead of leaving it behind.
-    const away = (e: Event) => { if (!card?.contains(e.target as Node)) card?.hidePopover(); };
+    const away = (e: Event) => { if (!card?.contains(e.target as Node)) shut(); };
     window.addEventListener('keydown', key, true);
     window.addEventListener('scroll', away, true);
     window.addEventListener('resize', away);
+    if (!card?.togglePopover) window.addEventListener('click', away);
     return () => {
       window.removeEventListener('keydown', key, true);
       window.removeEventListener('scroll', away, true);
       window.removeEventListener('resize', away);
+      window.removeEventListener('click', away);
     };
   });
 </script>
@@ -53,7 +58,7 @@
 <!-- v0.40.3: the word joiner (&#8288;) keeps the sign on the line of the word before it. -->
 <span class="info-w">&#8288;<button bind:this={btn} type="button" class="info-b" class:open aria-label={label} title={label} aria-expanded={open} aria-controls={uid} onclick={click}>i</button></span>
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div bind:this={card} id={uid} popover="auto" class="info-c" style={pos} ontoggle={onToggle} onclick={(e) => e.stopPropagation()}>{#if open}{@render children()}{/if}</div>
+<div bind:this={card} id={uid} popover="auto" class="info-c" class:open style={pos} ontoggle={onToggle} onclick={(e) => e.stopPropagation()}>{#if open}{@render children()}{/if}</div>
 
 <style>
   .info-w { flex: none; white-space: nowrap; }
@@ -63,9 +68,10 @@
   /* The dot is small, the finger is not: the tap area is larger than what is drawn. */
   .info-b::after { content: ''; position: absolute; inset: -0.7rem; border-radius: 50%; }
   .info-b:hover, .info-b.open { border-color: var(--accent); color: var(--accent); }
-  .info-c { position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(24rem, calc(100vw - 16px)); max-height: min(24rem, 70vh); overflow-y: auto;
+  .info-c { position: fixed; z-index: 400; inset: auto; margin: 0; width: max-content; max-width: min(24rem, calc(100vw - 16px)); max-height: min(24rem, 70vh); overflow-y: auto;
     padding: 0.7rem 0.85rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 10px; background: var(--panel-2); color: var(--text);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); font: 400 0.9rem/1.45 var(--font-body); letter-spacing: 0; text-transform: none; text-align: left; white-space: normal; cursor: auto; }
+  .info-c:not(.open) { display: none; }
   .info-c :global(p) { margin: 0 0 0.5rem; }
   .info-c :global(p:last-child) { margin: 0; }
 </style>

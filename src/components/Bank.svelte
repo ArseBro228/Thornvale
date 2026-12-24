@@ -41,7 +41,7 @@
   const nextVault = $derived(st?.vaults[st?.vault ?? 0] ?? null);
   const goodsUsed = $derived(Object.values(st?.goods ?? {}).reduce((a, b) => a + b, 0));
   async function buy() {
-    if (nextVault && (await confirm(__t('Pay {0} gold for this vault: {1}? You pay once, it stays yours.', [n(nextVault.gold), nextVault.name])))) void buyVault();
+    if (nextVault && (await confirm(__t('Pay {0} gold for this vault: {1}? You pay once, it stays yours.', [n(nextVault.gold), nextVault.name])))) void buyVault(nextVault.grade);
   }
 
   // ---- deposits ----
@@ -233,7 +233,7 @@
   .name { font-size: 1.1rem; }
   .terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
   .term { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; line-height: 1.25; padding: 0.4rem 0.3rem; border-radius: 10px; min-width: 0; }
-  .term.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .term.on { border-color: var(--accent); background: var(--chosen); }
   .paper { display: flex; gap: 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; }
   .paper.done { border-color: var(--good); }
   .paper.warn { border-color: var(--bad); }

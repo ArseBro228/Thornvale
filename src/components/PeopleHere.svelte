@@ -54,7 +54,7 @@
         <div class="small chips">
           {#if p.spot && mySpot !== p.spot}<span class="muted">📍 {placeOf(p)}</span>{/if}
           {#if m.ready}<span class="good">✔ {m.ready} to hand in</span>{/if}
-          {#if m.offer}<span class="gold">❗ {m.offer} {plural(m.offer, 'quest', 'quests')}{#if m.story} 🌱{/if}</span>{/if}
+          {#if m.offer}<span class="gold">❗ {plural(m.offer, 'quest', 'quests')}{#if m.story} 🌱{/if}</span>{/if}
           {#if m.fresh}<span>💬 {m.fresh} new to ask</span>{/if}
         </div>
       </div>

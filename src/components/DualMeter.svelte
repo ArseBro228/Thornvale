@@ -127,7 +127,7 @@
   @container (max-width: 8rem) { .half .of { display: none; } }
   .dm.lg { --h: 22px; }
   .dm.sm { --h: 10px; }
-  .dm.xs { --h: calc(4px + 11px * var(--fs-scale)); }
+  .dm.xs { --h: calc(4px + 12px * var(--fs-scale)); }
   .dm.ally { --hp1: #55904a; --hp2: #86bf72; }
   .dm.low { --hp1: #a8452f; --hp2: #e07b4f; }
 
@@ -191,12 +191,12 @@
   .mp .txt { justify-content: flex-end; }
   .solo .hp .txt { justify-content: space-between; }
   .md .txt { font-size: calc(12px * var(--fs-scale)); }
-  .xs .txt { font-size: calc(11px * var(--fs-scale)); padding: 0 0.6em; }
+  .xs .txt { font-size: calc(12px * var(--fs-scale)); padding: 0 0.6em; }
   .name { font-weight: 600; letter-spacing: 0.03em; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .num { flex: none; }
   .sm .txt { display: none; }
   .num { font-weight: 600; }
-  .of { opacity: 0.75; font-weight: 400; }
+  .of { opacity: 0.9; font-weight: 400; }
   .sh { color: #cfe6ff; }
 
   .low .hp { animation: pulse 1.2s ease-in-out infinite; }

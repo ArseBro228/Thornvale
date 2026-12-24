@@ -76,7 +76,7 @@
             {#if s.here && t.status !== 'claimed'}
               <div class="row">
                 {#if !t.status}
-                  <button class="small primary" disabled={game.busy} onclick={() => takeTask(t.id)}>Take the task</button>
+                  <button class="small" disabled={game.busy} onclick={() => takeTask(t.id)}>Take the task</button>
                 {:else if t.status === 'ready'}
                   <button class="small primary" disabled={game.busy} onclick={() => claimTask(t.id)}>Hand in</button>
                 {:else}

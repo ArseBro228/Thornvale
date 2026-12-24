@@ -7,6 +7,7 @@
   import { untrack } from 'svelte';
   import { artUrl } from '../lib/art';
   import { __t } from '../lib/i18n/index.svelte';
+  import { ranks } from '../lib/mates';
   import { heroX, stepX, type Beast } from '../lib/stage';
 
   export interface Actor { key: string; name: string; url: string | null; out?: boolean }
@@ -15,11 +16,11 @@
   export interface Flank extends Actor { beast: Beast | null; hp: number; max: number; onpick?: () => void; hint?: string }
 
   let {
-    scene, night = false, hero, heroHp, friends = [], more = 0, pets = [], foe, beast = null, foeHp, foeKey, crits = 0, flank = [], dist = null, reach = 1, foeReach = 1,
+    scene, night = false, hero, heroHp, friends = [], behind = [], more = 0, pets = [], foe, beast = null, foeHp, foeKey, crits = 0, flank = [], dist = null, reach = 1, foeReach = 1,
     intent = '', danger = false, guarding = false, stunned = false, status = 'active', caption = '', painted = null, blow = null,
   }: {
     scene: string; night?: boolean;
-    hero: Actor; heroHp: number; friends?: Actor[]; /** heroes of the party who are not drawn */ more?: number; pets?: { icon: string; name: string; down: boolean }[];
+    hero: Actor; heroHp: number; friends?: Actor[]; /** v0.40.8: the rest of a big party, in dim ranks behind them */ behind?: Actor[]; /** heroes of the party who are not drawn */ more?: number; pets?: { icon: string; name: string; down: boolean }[];
     foe: Actor; /** a monster; without it the foe is drawn as a hero */ beast?: Beast | null; foeHp: number; /** changes when somebody else stands in front */ foeKey: string; crits?: number;
     flank?: Flank[]; /** steps between you, null when the fight has none */ dist?: number | null; reach?: number; foeReach?: number;
     intent?: string; danger?: boolean; guarding?: boolean; stunned?: boolean; status?: 'active' | 'won' | 'lost' | 'fled'; /** where you stand, in words */ caption?: string;
@@ -83,6 +84,10 @@
     </div>
   {/if}
 
+  {#each ranks(behind.length, hx) as r, i (behind[i].key)}
+    {@const f = behind[i]}
+    <div class="rank" class:down={f.out} style:left="{r.left}%" style:bottom="{r.bottom}%" style:--tall={r.tall} style:--row={r.row}>{#if f.url}<img src={f.url} alt="" />{/if}</div>
+  {/each}
   <div class="fig hero" class:down={hero.out || status === 'lost'} class:guarding style:left="{hx}%">
     {#key hit.hero}<div class="body" class:hurt={hit.hero > 0} class:strike={hit.foe > hit.hero}>
       {#if hero.url}<img src={hero.url} alt="" />{/if}
@@ -113,15 +118,16 @@
         {:else if foe.url}<img src={foe.url} class="turn" alt="" />{/if}
       {/key}
     </div>{/key}
-    {#if intent && status === 'active'}<span class="intent" class:danger>{danger ? '⚠ ' : ''}{intent}</span>{/if}
   </div>
   {/if}
   <div class="mist"></div>
-  {#if caption}<span class="cap">{caption}</span>{/if}
+  <!-- v0.40.8: in the corner of the picture and not over the head of the foe, where a tall one pushed it out of sight. -->
+  {#if intent && status === 'active' && painted === null}<span class="intent" class:danger>{danger ? '⚠ ' : ''}{intent}</span>{/if}
   {#each pops as p (p.id)}
     <span class="pop" class:up={p.d > 0} class:crit={p.crit} class:small={p.small} style:left="{p.at === 'hero' ? hx : foeX}%">{p.d > 0 ? '+' : '−'}{fmt(Math.abs(p.d))}{p.crit ? '!' : ''}</span>
   {/each}
 </div>
+{#if caption}<p class="cap">{caption}</p>{/if}
 
 <style>
   .stage { --h: clamp(150px, 26vh, 240px); position: relative; height: var(--h); overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #15130f; isolation: isolate; }
@@ -157,6 +163,10 @@
   .foe.stunned .body img { filter: grayscale(0.5) brightness(0.8); }
   .hero.guarding .body img { filter: drop-shadow(0 0 7px rgba(150, 195, 245, 0.95)); }
 
+  .rank { position: absolute; transform: translateX(-50%); z-index: 1; pointer-events: none; transition: opacity 0.8s; }
+  .rank img { display: block; height: calc(var(--h) * var(--tall)); width: auto; max-width: none; filter: brightness(calc(0.5 - var(--row) * 0.07)) saturate(0.4) drop-shadow(0 0 1px rgba(233, 226, 212, 0.35)); }
+  .rank.down { opacity: 0.16; }
+
   .flank { padding: 0; min-height: 0; border: 0; background: none; bottom: calc(20% + var(--i) * 3%); z-index: 2; }
   .flank:disabled { opacity: 1; }
   .flank .body img { filter: brightness(0.72) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
@@ -164,13 +174,13 @@
   .mini { display: block; height: 4px; margin: 2px 10% 0; border-radius: 2px; background: rgba(0, 0, 0, 0.6); overflow: hidden; }
   .mini i { display: block; height: 100%; background: #dd6a52; }
 
-  .cap { position: absolute; left: 0; right: 0; bottom: 0.2rem; z-index: 6; padding: 0 0.5rem; text-align: center; font-size: max(0.78rem, var(--fs-min)); color: #d9d0be; text-shadow: 0 0 3px #000, 0 1px 3px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .cap { margin: 0.25rem 0 0; text-align: center; font-size: max(0.8rem, var(--fs-min)); line-height: 1.3; color: var(--muted); }
   .pets { position: absolute; left: 1.5%; bottom: 7%; z-index: 5; display: flex; flex-direction: column-reverse; gap: 3px; }
   .pets span { display: grid; place-items: center; width: 1.65rem; height: 1.65rem; font-size: 0.95rem; border-radius: 50%; background: rgba(20, 18, 15, 0.8); border: 1px solid rgba(122, 176, 98, 0.6); }
   .pets .down { opacity: 0.4; filter: grayscale(1); }
   .more { position: absolute; left: 1.5%; top: 4%; z-index: 5; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: max(0.75rem, var(--fs-min)); background: rgba(20, 18, 15, 0.75); border: 1px solid var(--line); }
 
-  .intent { position: absolute; left: 50%; top: -0.4rem; transform: translateX(-50%); white-space: nowrap; font-size: max(0.75rem, var(--fs-min)); font-weight: 600; padding: 0.08rem 0.55rem; border-radius: 999px; background: rgba(20, 18, 15, 0.86); border: 1px solid rgba(233, 226, 212, 0.35); color: var(--text); }
+  .intent { position: absolute; right: 3%; top: 4%; max-width: 70%; z-index: 8; font-size: max(0.8rem, var(--fs-min)); font-weight: 600; line-height: 1.25; text-align: center; padding: 0.12rem 0.6rem; border-radius: 999px; background: rgba(20, 18, 15, 0.86); border: 1px solid rgba(233, 226, 212, 0.35); color: var(--text); }
   .intent.danger { color: #ffd98a; border-color: #d8a040; background: rgba(58, 34, 12, 0.92); animation: warn 1.3s ease-in-out infinite; }
 
   .hurt { animation: shake 0.38s ease-out; }
@@ -182,7 +192,7 @@
   .painted .pop:not(.small) { top: 48%; }
   .pop.crit { color: #ffd873; font-size: 1.95rem; }
 
-  @media (max-width: 860px) { .stage { --h: clamp(132px, 19vh, 175px); } .painted { --h: clamp(190px, 54vw, 330px); } .intent { top: -0.2rem; } }
+  @media (max-width: 860px) { .stage { --h: clamp(132px, 19vh, 175px); } .painted { --h: clamp(190px, 54vw, 330px); } .rank img { filter: brightness(calc(0.6 - var(--row) * 0.08)) saturate(0.45); } }
 
   @keyframes hover { 50% { translate: 0 -5%; } }
   @keyframes flash { 25% { opacity: 1; } }

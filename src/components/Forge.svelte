@@ -200,7 +200,7 @@
 {/snippet}
 {#snippet pieces()}
         {#if cats.length > 1}
-          <div class="row cats">{#each cats as [id, l] (id)}<button class="chip" class:sel={K.cat === id} aria-pressed={K.cat === id} onclick={() => { const same = kinds.find((k) => k.cat === id && k.label === K.label) ?? kinds.find((k) => k.cat === id); if (same) { set({ key: same.key }); choosing = true; } }}>{l}</button>{/each}</div>
+          <div class="row cats">{#each cats as [id, l] (id)}<button class="chip" class:on={K.cat === id} aria-pressed={K.cat === id} onclick={() => { const same = kinds.find((k) => k.cat === id && k.label === K.label) ?? kinds.find((k) => k.cat === id); if (same) { set({ key: same.key }); choosing = true; } }}>{l}</button>{/each}</div>
         {/if}
         <div class="kinds">
           {#each kinds.filter((k) => k.cat === K.cat) as k (k.key)}
@@ -214,7 +214,7 @@
         {#if K.lines.length > 1}
           <div class="row cats" role="group" aria-label="Pattern">
             {#each K.lines as l (l)}{@const x = mine.find((q) => lineOf(q) === l && q.tier === r.tier) ?? (kind === 'ammo' ? mine.filter((q) => lineOf(q) === l && q.tier < r.tier).at(-1) ?? mine.find((q) => lineOf(q) === l) : undefined)}
-              {#if x}<button class="chip" class:sel={l === line} aria-pressed={l === line} onclick={() => set({ line: { ...p.line, [K.key]: l } })}>{kind === 'ammo' ? game.itemBrief[x.out_id]?.name : x.name}</button>{/if}
+              {#if x}<button class="chip" class:on={l === line} aria-pressed={l === line} onclick={() => set({ line: { ...p.line, [K.key]: l } })}>{kind === 'ammo' ? game.itemBrief[x.out_id]?.name : x.name}</button>{/if}
             {/each}
           </div>
         {/if}
@@ -391,8 +391,6 @@
   h5 { margin: 0 0 0.4rem; font-size: 1rem; }
   h5 .muted, h5 .link { font-weight: 400; font-size: 0.86em; }
   h5 .link { margin-left: 0.5rem; }
-  .chip { min-height: 34px; padding: 0 0.75rem; border-radius: 999px; font-size: 0.85rem; }
-  .chip.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); }
   .cats { gap: 0.35rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
   .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: 0.25rem; margin-bottom: 0.4rem; }
   .kinds button { display: grid; justify-items: center; align-content: start; gap: 0.15rem; padding: 0.35rem 0.2rem; font-size: 0.78em; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; background: none; border: 1px solid transparent; border-radius: 8px; }
@@ -413,11 +411,10 @@
   .takes { padding: 0.1rem 0.2rem 0; }
   .aims { display: grid; gap: 0.45rem; }
   .aims button { display: grid; gap: 0.1rem; padding: 0.55rem 0.8rem; text-align: left; }
-  .aims button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); box-shadow: 0 0 0 1px var(--accent); }
+  .aims button.on { border-color: var(--accent); background: var(--chosen); box-shadow: 0 0 0 1px var(--accent); }
   @media (max-width: 860px) {
     .kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin: 0.6rem 0; }
     .kinds button { font-size: 0.85rem; padding: 0.5rem 0.25rem; border-color: var(--line); background: var(--panel-2); }
-    .kinds button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel-2)); }
-    .chip { min-height: 2.7rem; padding: 0 0.95rem; font-size: 0.95rem; }
+    .kinds button.on { border-color: var(--accent); background: var(--chosen); }
   }
 </style>

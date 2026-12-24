@@ -91,7 +91,7 @@
                   </li>
                 </ul>
                 {#if s.at_court}
-                  <button class="small primary" disabled={game.busy || !unlockOk(c)} onclick={() => unlockCharter(c.prof)}>Unlock the {c.name} charter</button>
+                  <button class="small" disabled={game.busy || !unlockOk(c)} onclick={() => unlockCharter(c.prof)}>Unlock the {c.name} charter</button>
                 {:else}
                   <p class="muted">Unlock it at your side's Royal Court.</p>
                 {/if}

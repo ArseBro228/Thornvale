@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.16.7: the leader's start window for Group Auto-Battle.
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import Info from './Info.svelte';
   import { game, groupAutoStart } from '../lib/game.svelte';
   import { autoKills, GROUP_ROLES, OFFLINE_HOURS, type Monster } from '../lib/types';
@@ -23,13 +23,8 @@
   }
 </script>
 
-<div class="backdrop" role="presentation" onclick={onclose}>
-  <div class="panel modal stack" role="dialog" aria-label="Group Auto-Battle against {monster.name}" tabindex="-1" {@attach holdFocus}
-       onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && onclose()}>
-    <div class="spread">
-      <h2>Group Auto-Battle: {monster.name}<Info><p>Your party fights this monster together again and again, by the party fight rules (+75% monster HP per extra hero, +150% for each past the fourth, a second strike from 3 heroes and more from 6). A bigger group draws a bigger pack: one more monster comes for every hero past the first. Each hero follows their own group role and strategy, set in the Party panel. It keeps going with everyone offline, until you stop it, fewer than two are left, the group is beaten, or nobody has opened the game for {OFFLINE_HOURS} hours.</p><p>Everyone gets their own roll for drops, XP and 75% of the gold, times the group's farming efficiency: 0.95 for each hero in the group ({Math.round(Math.pow(0.95, Math.max(2, ready.length)) * 100)}% with {Math.max(2, ready.length)} heroes). The same efficiency lowers the chance of a drop. Past four heroes each finds fewer materials too: 5% less for every further hero. Each member sees their own share in the Party panel and in their Auto-Battle summaries.</p></Info></h2>
-      <button onclick={onclose} aria-label="Close">✕</button>
-    </div>
+<Window title="Group Auto-Battle: {monster.name}" {onclose} width={520} z={23}>
+  {#snippet info()}<Info><p>Your party fights this monster together again and again, by the party fight rules (+75% monster HP per extra hero, +150% for each past the fourth, a second strike from 3 heroes and more from 6). A bigger group draws a bigger pack: one more monster comes for every hero past the first. Each hero follows their own group role and strategy, set in the Party panel. It keeps going with everyone offline, until you stop it, fewer than two are left, the group is beaten, or nobody has opened the game for {OFFLINE_HOURS} hours.</p><p>Everyone gets their own roll for drops, XP and 75% of the gold, times the group's farming efficiency: 0.95 for each hero in the group ({Math.round(Math.pow(0.95, Math.max(2, ready.length)) * 100)}% with {Math.max(2, ready.length)} heroes). The same efficiency lowers the chance of a drop. Past four heroes each finds fewer materials too: 5% less for every further hero. Each member sees their own share in the Party panel and in their Auto-Battle summaries.</p></Info>{/snippet}
     {#if !unlocked}
       <p class="small">You, the leader, need {needKills} wins against the {monster.name} first ({kills} so far).</p>
     {/if}
@@ -48,16 +43,13 @@
       <input type="checkbox" bind:checked={keep_going} />
       Keep going after a defeat (everyone who falls loses 10% of their gold each time)
     </label>
-    <div class="row">
+  {#snippet foot()}
       <button class="primary" disabled={game.busy || !unlocked || ready.length < 2} onclick={start}>⟳ Start with {ready.length} heroes</button>
       <button onclick={onclose}>Cancel</button>
-    </div>
-  </div>
-</div>
+  {/snippet}
+</Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; padding: 1rem; }
-  .modal { width: min(520px, 100%); max-height: 90dvh; overflow-y: auto; }
   .who { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .chip { padding: 0.15rem 0.5rem; border-radius: 999px; border: 1px solid #5b7d47; color: #b8e0a0; }
   .chip.no { border-color: var(--line); color: var(--muted); }

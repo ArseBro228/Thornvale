@@ -3,9 +3,10 @@
 import { supabase } from './supabase';
 import { overSea } from './beat';
 import { act, game, refresh, serverNow, toast } from './game.svelte';
+import { confirm } from './ask.svelte';
 import { keptQuery } from './contentcache';
 import { onPulse } from './pulse';
-import { __t, trObj } from './i18n/index.svelte';
+import { __t, fmtDur, trObj } from './i18n/index.svelte';
 import { findWay, shipSpec, stepSecs, voyage, waterAt, type GunKind, type GunNature, type Parts, type Sailing, type ShipBuild, type ShipHull, type ShipNature, type ShipSpec, type Tune, type Voyage, type Water } from './ships';
 
 export type ShipPlace = 'building' | 'docked' | 'anchored' | 'sailing' | 'coming' | 'battle';
@@ -15,7 +16,7 @@ export interface Ship {
   id: number; name: string; mine: boolean; owner: string; hull: string; build: string; parts: Parts; state: ShipPlace;
   city: string | null; water: number | null; to_water: number | null; from: [number, number] | null; started_at: string | null; arrives_at: string | null;
   /** when the shipwrights or the pilot are done */ ready_at: string | null; route: number[]; dock_at: string | null; hungry: boolean;
-  hp: number; spec: ShipSpec; sailors: number; rations: number; /** free room in the hold */ room: number; open_to: 'none' | 'friends' | 'all'; /** v0.38.8: the guild that built it (a galleon), and whether the hero may take the helm now */ guild?: { name: string; tag: string } | null; helm?: boolean; guns: Guns | null; /** what the mates do when they are attacked and nobody is awake */ mood: 'run' | 'fight'; /** the hero can board and load it from here */ reach: boolean;
+  hp: number; spec: ShipSpec; sailors: number; rations: number; /** free room in the hold */ room: number; open_to: 'none' | 'friends' | 'all'; /** v0.38.8: the guild that built it (a galleon), and whether the hero may take the helm now */ guild?: { name: string; tag: string } | null; helm?: boolean; guns: Guns | null; /** what the mates do when they are attacked and nobody is awake */ mood: 'run' | 'fight'; /** the hero can board and load it from here */ reach: boolean; /** v0.40.5: somebody aboard was in the game within the last day, so no pilot takes it away */ held?: boolean; /** the hull no longer sails: where fishermen would tow it, and what part of the cargo that costs */ tow?: { city: string; part: number };
   aboard: { id: string; name: string; level: number; class: string | null }[];
   /** materials the shipyard still waits for, and what the hero has of them (bag and house) */ need?: Record<string, number>; have?: Record<string, number>;
   goods?: Record<string, number>; repair?: { gold: number; mats: Record<string, number> } | null; sailor_price?: number; fetch?: { gold: number; secs: number };
@@ -30,7 +31,7 @@ export interface ShipState {
   ships: Ship[]; aboard: number | null; /** somebody else's ship the hero is on */ on: Ship | null; here: Ship[]; /** v0.38.8: the galleon of the hero's guild, when somebody else has the helm */ galleon?: Ship | null; leviathan?: Leviathan | null;
   wind: number; wind_until: string; wind_next: number; night: boolean;
   eyes: number[]; sights: Record<string, Seen>;
-  stranded: { city: string; gold: number } | null; writs: Record<string, number> | null;
+  /** a boat that would come for the hero; `far`: the passage home from Whalefall, the Sunless Coast or Worldsend */ stranded: { city: string; gold: number; secs?: number; far?: boolean } | null; writs: Record<string, number> | null;
 }
 export interface SeaFoe { id: string; sort: 'corsair' | 'beast'; name: string; blurb: string; lo: number; hi: number; kinds: number[] }
 export interface ShipCatalog { hulls: ShipHull[]; builds: ShipBuild[]; natures: ShipNature[]; guns: GunKind[]; gun_natures: GunNature[]; foes: SeaFoe[]; ports: { city: string; region: string }[]; tune: Tune }
@@ -136,7 +137,15 @@ export const dockShip = (id: number, city: string) => run('ship_dock', { p_ship:
 /** v0.38.8, the galleon of a guild: an officer takes the helm; any member carries the cargo into the store of the guild. */
 export const takeHelm = (id: number) => run('ship_helm', { p_ship: id });
 export const storeHold = (id: number) => run<{ moved: number }>('ship_store', { p_ship: id });
-export const callRescue = () => run('sea_rescue');
+/** Asks, then sends for the boat that takes the hero to a port. */
+export async function callRescue() {
+  const w = raw?.stranded;
+  if (!w) return;
+  const p = [game.zones.find((z) => z.id === w.city)?.name ?? '', fmtDur(w.secs ?? 2700), w.gold.toLocaleString()];
+  if (await confirm(w.far ? __t('A pilot takes you home to {0}. It takes {1} and costs {2} gold.', p) : __t('A fishing boat takes you to {0}. It takes {1} and costs {2} gold.', p))) await run('sea_rescue');
+}
+/** v0.40.5: the hull no longer sails: fishermen tow the ship from where it lies. */
+export const towShip = (id: number) => run<{ city: string; gone: number }>('ship_tow', { p_ship: id });
 export async function sailShip(id: number, route: number[], dock: string | null) {
   const r = await run<string>('ship_sail', { p_ship: id, p_route: route, p_dock: dock });
   if (r) Object.assign(chart, { ship: null, pick: null, dock: null });

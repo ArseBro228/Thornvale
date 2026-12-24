@@ -22,6 +22,8 @@
   const kinds = $derived([...new Set(rows.map((x) => x.r.kind))]);
   const shown = $derived(rows.filter((x) => kind === 'all' || x.r.kind === kind));
   const part = (n: number) => (amount ? Math.min(amount, n) : n);
+  /** v0.40.5: nobody reaches the hold while the guns fire. */
+  const shut = $derived(ship.state === 'battle');
   async function move(list: typeof rows, into: boolean) {
     const g = Object.fromEntries(list.filter((x) => (into ? x.bag : x.hold) > 0).map((x) => [x.id, part(into ? x.bag : x.hold)]));
     const r = await (into ? loadHold : unloadHold)(ship.id, g);
@@ -38,9 +40,11 @@
       <select bind:value={kind} aria-label="Material kind"><option value="all">Every kind</option>{#each kinds as k (k)}<option value={k}>{RESOURCE_KIND[k] ?? k}</option>{/each}</select>
       <label>Move <select bind:value={amount}><option value={0}>all of it</option>{#each [10, 50, 100, 500, 1000] as n (n)}<option value={n}>{n.toLocaleString()}</option>{/each}</select></label>
     </div>
+    {#if shut}<p class="small warn">The hold stays shut until the battle is over.</p>{/if}
+    {#if !ship.mine}<p class="small warn">{ship.guild ? __t('What you load belongs to the guild. You cannot take it back.') : __t('What you load belongs to {0}. You cannot take it back.', [ship.owner])}</p>{/if}
     <div class="row small">
-      <button disabled={game.busy || ship.room < 1 || !shown.some((x) => x.bag)} onclick={() => void move(shown, true)}>Load all shown</button>
-      {#if ship.mine}<button disabled={game.busy || bagRoom < 1 || !shown.some((x) => x.hold)} onclick={() => void move(shown, false)}>Unload all shown</button>{/if}
+      <button disabled={shut || game.busy || ship.room < 1 || !shown.some((x) => x.bag)} onclick={() => void move(shown, true)}>Load all shown</button>
+      {#if ship.mine}<button disabled={shut || game.busy || bagRoom < 1 || !shown.some((x) => x.hold)} onclick={() => void move(shown, false)}>Unload all shown</button>{/if}
       <span class="muted">Hold {used.toLocaleString()}/{ship.spec.hold.toLocaleString()}{#if ship.rations}{' '}({ship.rations.toLocaleString()} rations){/if}, Resource Bag {bagUsed.toLocaleString()}/{(me.res_cap ?? 0).toLocaleString()}</span>
     </div>
     <div class="list">
@@ -49,8 +53,8 @@
           <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={24} />
           <span class="ln">{x.r.name} <MatMark r={x.r} /></span>
           <span class="small nums"><span class="muted">bag</span> {x.bag.toLocaleString()} · <span class="muted">hold</span> <strong>{x.hold.toLocaleString()}</strong></span>
-          <span class="acts"><button class="small" disabled={game.busy || !x.bag || ship.room < 1} onclick={() => void move([x], true)}>Load</button>
-          {#if ship.mine}<button class="small" disabled={game.busy || !x.hold || bagRoom < 1} onclick={() => void move([x], false)}>Unload</button>{/if}</span>
+          <span class="acts"><button class="small" disabled={shut || game.busy || !x.bag || ship.room < 1} onclick={() => void move([x], true)}>Load</button>
+          {#if ship.mine}<button class="small" disabled={shut || game.busy || !x.hold || bagRoom < 1} onclick={() => void move([x], false)}>Unload</button>{/if}</span>
         </div>
       {/each}
     </div>

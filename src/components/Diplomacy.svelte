@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.32.8: the Diplomacy part of the Guild page: our alliance, pacts, offers, and every other guild with our relation.
+  import { num } from '../lib/num';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -291,7 +292,7 @@
             {:else}
               <div>Claim 1 to {quote.max_claims ?? w?.max_claims ?? 3} of their lands. Only claimed lands can be besieged in this war.</div>
               {#each quote.lands as l (l.id)}
-                <label><input type="checkbox" checked={claims.includes(l.id)} onchange={() => toggleClaim(l.id)} /> {l.name} <span class="muted">· level {l.min_level} · grade {l.tier} · {l.cost} gold</span></label>
+                <label><input type="checkbox" checked={claims.includes(l.id)} onchange={() => toggleClaim(l.id)} /> {l.name} <span class="muted">· level {l.min_level} · grade {l.tier} · {num(l.cost)} gold</span></label>
               {/each}
               <label>Opens in
                 <input type="number" min={w?.min_hours ?? 3} max={w?.max_hours ?? 48} bind:value={hours} style="width:4.5rem" /> hours

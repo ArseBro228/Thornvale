@@ -117,8 +117,8 @@ function salvage(t: ItemTemplate): { mats: string[]; n: number } | null {
   const bulk = tierBulk(levelTier(Math.max(1, t.min_level)));
   const x = (1 + (big ? 0.5 : 0) + Math.floor(Math.max(0, rr) / 2)) * (['belt', 'backpack', 'ring', 'necklace', 'artifact'].includes(t.slot) ? Math.min(5, bulk) : bulk) / 3 * share;
   let mats: string[];
-  if (t.slot === 'weapon') mats = ['bow', 'crossbow', 'qstaff', 'staff', 'wand', 'totem', 'lute'].includes(t.wtype ?? '') ? ['plank'] : t.wtype === 'grimoire' ? ['leather', 'herb'] : ['ingot'];
-  else if (t.slot === 'shield' || t.slot === 'tool') mats = ['ingot'];
+  if (t.slot === 'weapon') mats = ['bow', 'crossbow', 'qstaff', 'staff', 'wand', 'totem', 'lute', 'deck', 'quill'].includes(t.wtype ?? '') ? ['plank'] : t.wtype === 'grimoire' ? ['leather', 'herb'] : ['ingot'];
+  else if (t.slot === 'shield' || t.slot === 'tool') mats = [t.tool_kind === 'fishrod' || t.tool_kind === 'rod' ? 'plank' : 'ingot'];
   else if (t.slot === 'backpack') mats = ['cloth', 'leather'];
   else if (t.slot === 'belt') mats = ['leather'];
   else if (t.slot === 'ring' || t.slot === 'necklace') mats = ['gem'];

@@ -1,6 +1,6 @@
 <!-- i18n:rich -->
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import { DISCORD } from '../lib/contact';
   // "How to play" guide. Numbers here mirror the server rules in supabase/migrations (char_stats_calc,
   // battle_act, attack_boss...): keep them in sync when balance changes. Class, subclass and
@@ -192,25 +192,9 @@
   void loadSides();
 </script>
 
-<div class="backdrop" role="presentation" onclick={onclose}>
-  <div
-    class="panel modal"
-    class:searching
-    bind:this={modal}
-    role="dialog"
-    aria-label="How to play"
-    tabindex="-1" {@attach holdFocus}
-    onclick={(e) => e.stopPropagation()}
-    onkeydown={(e) => e.key === 'Escape' && onclose()}
-  >
-    <header class="head">
-      <div class="brand">
-        <span class="book" aria-hidden="true">📖</span>
-        <div><h1>How to play</h1><span class="small muted">The Thornvale guide</span></div>
-      </div>
-      <input class="q" type="search" placeholder="Search the guide: thorns, toll, auto-gather…" bind:value={gq} aria-label="Search the guide" />
-      <button class="x" onclick={onclose} aria-label="Close guide">✕</button>
-    </header>
+<Window title="How to play" {onclose} width={1120} book>
+  {#snippet side()}<input class="q" type="search" placeholder="Search the guide: thorns, toll, auto-gather…" bind:value={gq} aria-label="Search the guide" />{/snippet}
+  <div class="book" class:searching bind:this={modal}>
     {#if ruNote}
       <p class="small runote">Русская версия руководства устарела (v0.8.6), поэтому здесь показано полное руководство на английском. <button class="link small" onclick={onru}>Открыть старую русскую версию</button></p>
     {/if}
@@ -229,7 +213,7 @@
         {#if searching}
           <div class="intro">
             <h2 class="ititle">🔍 “{gq.trim()}”</h2>
-            <p class="small muted">{toc.length} {plural(toc.length, 'section', 'sections')} found in all categories.{#if !toc.length} Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
+            <p class="small muted">{plural(toc.length, 'section', 'sections')} found in all categories.{#if !toc.length} Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
             {#if toc.length}<div class="found">{#each toc as t (t.id)}<button class="gchip link" onclick={() => jump(t.id)}>{t.label} <span class="muted">· {t.tab}</span></button>{/each}</div>{/if}
           </div>
         {:else}
@@ -407,7 +391,7 @@
           <tr><th>Gathering</th><td>×10, ×50 and Auto-Gather keep going until they are done or the Resource Bag is full. The last 12 hours count.</td></tr>
           <tr><th>HP and mana</th><td>Refill by the clock: 2 minutes and 5 minutes from empty.</td></tr>
           <tr><th>Auctions</th><td>Your listings stay up for 48 hours and sell without you. Junk Dealer lots you lead are settled by the server every minute.</td></tr>
-          <tr><th>Guild lands</th><td>Buildings make gold and goods for up to 3 days without a visit. Sieges run on their own clock: 30 minutes from the declaration to the battle for the land.</td></tr>
+          <tr><th>Guild lands</th><td>Buildings make gold and goods for up to 3 days without a visit. Sieges run on their own clock: 30 minutes from the declaration to the battle for the land, or to the end of a siege of a ruler's land.</td></tr>
           <tr><th>Timers</th><td>Boss returns (30 minutes), Bounty Board notices (20 hours), the Junk Dealer's cart (every hour) and raided buildings (6 hours) all run by the clock.</td></tr>
           <tr><th>Does not wait</th><td>Fights: a turn lasts 30 seconds at most, then your hero acts on instinct with your Auto-Battle settings, also while you are away. Trades wait for you.</td></tr>
         </tbody>
@@ -866,7 +850,7 @@
         <li><strong>Passage off the isle.</strong> No road or sea lane leaves Hearthmoor Isle. After the Moot, walk to the <strong>Harbour</strong> in Hearthmoor and take <em>Passage off the isle</em> from Osric Harrow, the Harbourmaster. At level 6 you choose your banner there: one of the six kingdoms or the Free City of Ashcross (compare them below). The ship takes you to that side's capital at once, and no ship ever comes back to the isle. Heroes of level 10 or more who skipped the story may board without it.</li>
         <li><strong>Keepsakes.</strong> Most story quests (and the steward's last first-days quest) give a keepsake: a unique item that stays with you and cannot be traded, sold, mailed or dropped. Use it once on the Hero tab (Stats) for Thornweb points or attribute points, for good.</li>
         <li><strong>First days.</strong> In your capital, the <strong>Steward's hall</strong> gives quests only to your side. There are fifteen, up to level 30. The first four are for your first days: read the war board, use the mailbox, clear the threat at the gate and look at the land next door.</li>
-        <li><strong>The story of your banner.</strong> The steward has eleven more quests, one for almost every second level from 10 to 30: your subclass and your specialization, lands, dungeon guardians and bosses, a different story for each of the seven sides. Three of them pay with a <strong>gift of the crown</strong> made for your class: a ring around level 15, a necklace around 21 and an artifact at 30.</li>
+        <li><strong>The story of your banner.</strong> The steward has eleven more quests, one for almost every second level from 10 to 30: your subclass and your specialization, lands, dungeon guardians and bosses, a different story for each of the seven sides. A quest that leads into another land is handed in from your quest log, wherever you stand. Three of them pay with a <strong>gift of the crown</strong> made for your class: a ring around level 15, a necklace around 21 and an artifact at 30.</li>
         <li><strong>Under Ashcross.</strong> The Free City has no quiet lands of its own, so its story goes down instead: the Toll Cellars (levels 11 to 15), the Glass Gardens (16 to 21) and the Crater Stair (22 to 30), a few minutes from the square and each with a boss of its own.</li>
         <li>Every story page you have heard is kept in the <strong>Chronicle</strong> tab of this guide. Heroes from before the kingdoms skipped the isle and went straight to their capital.</li>
         <li><strong>Border writs.</strong> Your own kingdom, the neutral lands of Ashcross and the Thornwild are free to walk. Entering the lands of <strong>another kingdom</strong> needs a border writ: 100 gold per level (at least 600), paid as you set out, good for 24 hours in that kingdom. A route through several kingdoms buys a writ for each, and the map shows the price before you go. A war contract on a front lets you cross into that front's enemy for free. Ashcross heroes pay at every kingdom border.</li>
@@ -970,7 +954,7 @@
         <li><strong>Skill points:</strong> you get 1 skill point every 2 levels, plus 1 bonus point every 10 levels (24 by level 40, 42 by level 70). Each class learns three more skills at levels 45, 55 and 65. Learning an active skill costs skill points as well as gold: 1 point, or 2 for skills that need an Ancient Tome.</li>
         <li><strong>Skill details</strong>: every skill (Skills tab, the fight's skill list, specialization picker) lists plain facts: damage and its type, whether it stuns and for how many turns, mana cost, cooldown, heals, shields and buffs with their length.</li>
         <li><strong>Party skills</strong> (marked 👥 whole party on the Skills tab) also heal, shield, restore mana or buff every other member of your party who is still fighting, each by their own max HP and mana. Most Lightbringer and Lotus Sage skills work this way. <strong>Buffs</strong> from skills (more attack, crit chance or resistances for a few turns) show under your HP in the fight; a buff of the same kind replaces the old one.</li>
-        <li><strong>Help an ally</strong>: a heal, shield, mana or blessing for one (not a party skill, no damage) can go to someone else. In a solo or party fight, pick them under <strong>💚 Help</strong> above your skills before you cast; companions and summons can be picked too, but only for healing. Your skill then does nothing for you. In the ring and the battle for the land, tap the ally's card.</li>
+        <li><strong>Help an ally</strong>: a heal, shield, mana or blessing for one (not a party skill, no damage) can go to someone else. In a solo or party fight, tap the hero (or your companion: only for healing) before you cast; the line above your skills says <strong>💚→</strong> and the name. Tap again to help yourself. Your skill then does nothing for you. In the ring and the battle for the land, tap the ally's card.</li>
       </ul>
     </section>
 
@@ -1060,7 +1044,7 @@
         <li>Buttons with a dashed outline and a <strong>▾</strong> (Skills, Items) only open a list: they never use your turn. <strong>Skills ▾</strong> tells what each of them does. The list <strong>stays open</strong> between turns, and between fights, until you close it (key S).</li>
         <li><strong>Reflected damage</strong> (thorns perks) normally counts only the damage that got through to you. The <strong>Crown of Thorns</strong> perk makes it count the full blow, before your armor and Physical Resistance soften it.</li>
         <li>On a keyboard: A attack, R fall back, S skills (then 1-9, 0), I items, D defend, B bandage, M mana potion, W skip. Outside fights, P opens your consumables pouch.</li>
-        <li><strong>The turn clock.</strong> Every turn lasts at least <strong>2 seconds</strong> and at most <strong>30 seconds</strong>, in every kind of fight: solo, party, the ring and the battle for a land. The bar above the buttons empties as the turn runs; for the first moments of a turn it says <em>Get ready</em> and the buttons wait. When the 30 seconds run out your hero <strong>fights on instinct</strong> with your Auto-Battle settings for that monster, and the next turn begins. A fight you leave open goes on the same way while you are away, one instinct turn every 30 seconds.</li>
+        <li><strong>The turn clock.</strong> Every turn lasts at least <strong>2 seconds</strong> and at most <strong>30 seconds</strong>, in every kind of fight: solo, party, the ring and the battle for a land. The bar above the buttons empties as the turn runs; for the first moments of a turn it says <em>Get ready</em> and the buttons wait. When the 30 seconds run out your hero <strong>fights on instinct</strong> with your Auto-Battle settings for that monster, and the next turn begins. A fight you leave open goes on the same way while you are away, one instinct turn every 30 seconds. In a party the others wait for you only twice: after two missed turns you are marked 💤, and your hero acts on instinct as soon as the others are done, until you press a button again.</li>
         <li><strong>No knockout before you can act.</strong> An ambusher's first strike can wound you but never knocks you out, so every fight gives you at least one turn: fight, drink, or flee. When the monster in front of you falls and another steps up, <strong>nothing strikes you for the rest of that turn</strong>.</li>
       </ul>
     </section>
@@ -1217,7 +1201,7 @@
       <ul>
         <li><strong>Win</strong>: XP = (monster level x 12 + 6) x the monster's own multiplier x your XP bonuses x the level gap rule. Gold = monster level + 1, plus a random 0 to (level + 2), x the monster's own multiplier x your gold bonuses x the level gap rule. Bosses with two bars pay 50% more of both. Then loot is rolled: the place's items and the monster's own piece together, at most one item (see Gear, Where gear drops).</li>
         <li><strong>Level gap</strong>: a monster more than 2 levels below you pays a quarter less XP and gold for each further level (x0.75 a level, so 10 levels below pays 10%), and its gear drops come at the square root of that. A monster above your level gives 8% more per level, up to +40%.</li>
-        <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP.</li>
+        <li><strong>Defeat</strong>: you lose 10% of the gold you carry and are left at 0 HP until you rest, bandage or drink a potion. You keep your items and XP. In a land under the gloom you are carried to its hearth, which costs nothing more; in a party you lie where you fell until the others are done.</li>
         <li><strong>Flee</strong> works 50% of the time plus your dodge chance (slower past 90%). A failed try costs the turn.</li>
         <li><strong>Wear</strong>: after every fight each piece of gear you wear has a 10% chance to lose 1 durability.</li>
         <li><strong>Ambush</strong> chance (level 3 and up): 4%, raised by how far below the ambusher's level you are and how wounded you are, never above 35%. Its first strike never knocks you out. On Hearthmoor Isle nothing more than one level above you ambushes you.</li>
@@ -1317,7 +1301,7 @@
         <li><strong>Necromancers have no starting companion.</strong> Their power is their summons. The Bonelord path gives summons +20% damage (the pet stat), and the Bonelord's <strong>Dread Command</strong> node on the trunk of the branch (level 25) gives summons 20% of your spell damage bonus as extra damage, HP and armor.</li>
         <li><strong>Summon and companion modifiers</strong> (shown with ☠ on items): <em>summon damage</em>, <em>summon HP</em>, <em>summon armor</em>, <em>summon lifesteal</em> (heals you from summon hits, slower past 25%) and <em>summon taunt</em> (more blows go to your summons, slower past +30%) work on summons only; <em>companion damage</em> and <em>companion HP</em> work on every companion and every summon. Scythes carry summon damage and summon HP as their main stat (a little spell power on top). <strong>Bonebound</strong> grimoires carry summon modifiers, <strong>Spiritcaller</strong> totems companion modifiers. They also roll as bonus lines on these weapons, and enchanting can add them to scythes, totems, summoning grimoires and jewellery.</li>
         <li>Summons fight as before in the PvP ring and in party fights.</li>
-        <li>In party fights each hero's card shows their companions, and the log names whose wolf bit.</li>
+        <li>In party fights each hero's tile shows their companions, and the log names whose wolf bit.</li>
       </ul>
       <h3>Hired companions (taverns)</h3>
       <ul>
@@ -1385,7 +1369,7 @@
       <ul>
         <li>Form a party of up to <strong>20 heroes</strong> in the <strong>Here now</strong> tab of any place: press <strong>Form a party</strong>, type a hero's name and press Invite. Invites last 10 minutes.</li>
         <li>The <strong>leader</strong> presses <strong>Fight together</strong> next to a monster. Everyone in the party who is in the same place, has HP and is free (not travelling or on auto-combat) joins.</li>
-        <li>In a party fight each hero has a card with their own HP and mana bar, and a tag that shows who has finished their turn.</li>
+        <li>In a party fight every other hero has a tile with their name, HP and mana, red when they are badly hurt, and a sign: ✓ ready, 🛡 defending, 💤 away, ✖ fallen. On a phone a big party shows the five worst off first; <strong>All</strong> opens everybody.</li>
         <li>Each turn every hero acts with their own attacks, skills and belt items. When everyone is done, the monster strikes. Every turn lasts at least 2 and at most 30 seconds, whatever the size of the fight. When the time runs out, anyone who has not acted fights on instinct.</li>
         <li>The monster gets <strong>+75% HP for each extra hero</strong> and strikes <strong>twice a turn</strong> with 3 or more heroes (past four heroes it grows faster, see <em>Big parties</em> below). It goes for Wardens and heroes who Defend more often, so tanks can protect the others.</li>
         <li>On a win every hero still standing gets <strong>full XP</strong>, <strong>75% of the gold</strong> and their own loot roll, as long as there are no more than four of you. Fallen heroes lose gold as usual. Flee leaves the fight; your party fights on.</li>
@@ -1438,9 +1422,9 @@
       <ul>
         <li>The <strong>Heroes here</strong> list (the area panel's <strong>Here now</strong> tab) lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag, PvP record and duel rating. Tap a hero for what you can do.</li>
         <li><strong>🤝 Trade</strong>: swap items, materials, dishes and gold with a hero standing in the same place. They get a request in the corner of the screen and press <strong>Open trade</strong>. Each side puts in up to 12 items from the bag (not worn or locked ones) and some gold, then presses <strong>Update offer</strong>. Under <strong>Materials and dishes</strong> each side can also put in up to 12 kinds of goods by count, from the Resource Bag and the Larder, and press <strong>Update goods</strong>. The other side sees your items with their requirements and can compare each with what they wear. When both press <strong>Accept</strong> on the same offer, the swap happens at once; any change clears both accepts, so nobody can be tricked by a last-second swap. Both of you must still be in the same place, have the gold and the goods, and have room in the bag and the Resource Bag (dishes go to the Larder and need no room). A trade with no changes for 15 minutes closes by itself, and <strong>Call it off</strong> closes it any time.</li>
-        <li><strong>Invite to party:</strong> the same invite as typing their name in the Party panel. <strong>Invite to guild:</strong> leaders and officers can invite heroes without a guild; the invite shows in their Heroes here panel for a day and they can join from anywhere.</li>
+        <li><strong>Invite to party:</strong> the same invite as typing their name in the Party panel. <strong>Invite to guild:</strong> leaders and officers can invite heroes without a guild. The invite comes up on their screen at once, stands on their Guild page for a day, and they can answer it from anywhere.</li>
         <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse. The challenge pops up at the top of their screen wherever they are in the game.</li>
-        <li>You can put up a <strong>stake</strong>: everyone in the fight pays it, and the winners share the whole pot. A draw gives it back.</li>
+        <li>You can put up a <strong>stake</strong>: you and the hero who accepts put it up, and the one of you whose side wins takes it all. Party members fight for honour: they pay nothing and win nothing. A draw gives it back.</li>
       </ul>
     </section>
 
@@ -1478,7 +1462,7 @@
       </ul>
       <h3>Stakes, rating and the ladder</h3>
       <ul>
-        <li>The <strong>stake</strong> is taken from everyone when the fight starts and the winners share the pot. A draw returns it.</li>
+        <li>The <strong>stake</strong> is taken from the challenger and from the one who accepts when the fight starts; whoever of the two is on the winning side takes the pot. The gold of party members is never touched. A draw returns the stake.</li>
         <li>Every hero has a <strong>duel rating</strong>, starting at 1,000. Only <strong>1v1 duels</strong> fought in one of the <strong>six capitals or Ashcross</strong> change it (since v0.20.5); challenges anywhere else are friendly and unranked, and open-world attacks never count. A win over a higher-rated hero is worth more (up to 32 points a fight); fighting the same hero again within 24 hours is worth less each time, so a rating cannot be farmed with a friend.</li>
         <li><strong>🏆 Duel ladder</strong> (link in Here now) shows the top 20 heroes by rating with their wins and losses.</li>
         <li><strong>Watching</strong>: fights going on where you stand are listed in Here now with a 👁 Watch button. Finished fights can be reopened from the same list to read the log.</li>
@@ -1581,7 +1565,7 @@
       <h2>🗺 The map</h2>
       <ul>
         <li><strong>The round world</strong> (v0.20.3): the world is a disc. In its middle lie the sealed Heartstone Crater and the neutral <strong>Free City of Ashcross</strong> with its towns Waystone and Lastlight. Around them, six kingdoms each hold a wedge from the middle to the coast, drawn with a wide border in the kingdom's colour, and the Thornwild in the south belongs to no one. Danger rises from each capital toward the crater and toward the coast. <strong>Hearthmoor Isle</strong> sits in a bay off the south coast: from Hearthmoor, ships sail to every capital and to Ashcross (since v0.21.5 only once per hero, from the Harbourmaster, see <em>Kingdoms &amp; races</em>).</li>
-        <li><strong>Across the Open Sea</strong> (v0.21.4): three continents for levels 41 to 70 lie beyond the coast. <strong>Varrowmere</strong> (41-50) to the east, the <strong>Kharzul Wastes</strong> (50-60) to the north and the <strong>Briar Cradle</strong> (60-70) to the west. Each has one free port town with every city service: Varrow Landing, Dustwater and Last Wharf. Ships sail from every kingdom's capital to Varrow Landing, from there to Dustwater, and from there to Last Wharf, for a fare (400, 1,200 and 3,000 gold, paid when the ship sails, both ways). On each continent, danger rises with the distance from its port. Outside the ports no kingdom keeps the peace: anyone may attack anyone, as around Ashcross. Every land there has a mine and a wood or herb patch of its level's tier, from Duskiron at level 40 to Vaelsteel at 70.</li>
+        <li><strong>Across the Open Sea</strong> (v0.21.4): three continents for levels 41 to 70 lie beyond the coast. <strong>Varrowmere</strong> (41-50) to the east, the <strong>Kharzul Wastes</strong> (50-60) to the north and the <strong>Briar Cradle</strong> (60-70) to the west. Each has one free port town with every city service: Varrow Landing, Dustwater and Last Wharf. Ships sail from every kingdom's capital to Varrow Landing, from there to Dustwater, and from there to Last Wharf, for a fare (400, 1,200 and 3,000 gold, paid when the ship sails, both ways). A route is only begun when you have the gold for all its passages and border writs; if the gold is gone on the way, you stay where you have arrived. On each continent, danger rises with the distance from its port. Outside the ports no kingdom keeps the peace: anyone may attack anyone, as around Ashcross. Every land there has a mine and a wood or herb patch of its level's tier, from Duskiron at level 40 to Vaelsteel at 70.</li>
         <li><strong>The port cities</strong> (v0.36.6): each of the six kingdoms has one on its coast. Kaldhavn stands in the Kald Glaciers, Bellquay in Mournblight, Lionhaven in Goldshard, Cindermouth in the Cinder Fields, Mosshithe in the Bracken Old Groves and Bannerhaven in the Holy Shrines. The land around a port is still wild: you arrive at its hunting place and walk on to the gate. Its wharf is a safe place to fish. On the map an ⚓ marks a land with a port.</li>
         <li><strong>The islands</strong> (v0.36.6): seven groups lie far out in the sea. The <strong>Candle Isles</strong> (20-30) are in the south, the <strong>Cutpurse Keys</strong> (28-38) in the south-west, the <strong>Parrot Isles</strong> (32-42) in the south-east, the <strong>Giant's Steps</strong> (42-52) in the east, the <strong>Saltbones</strong> (45-55) in the west, the <strong>Long Floes</strong> (55-65) in the north-west and the <strong>Storm Teeth</strong> (60-70) in the north-east. Each group has one harbour village with a trade post and a hearth. No ferry goes there: only a ship of your own, or a friend's, will take you (see <em>A ship of your own</em>).</li>
         <li><strong>The far lands</strong> (v0.36.6): three lands at the edge of the world, for parties: a hero alone will hardly win a fight there. <strong>Whalefall</strong> (71-80) is open since v0.38.2 and has a page of its own below, and so has the <strong>Sunless Coast</strong> (81-90), open since v0.38.6. <strong>Worldsend</strong> (91-100) still lies in the mist.</li>
@@ -1633,7 +1617,7 @@
         <li><strong>How far it goes.</strong> Planks of a better tier make a stronger hull that takes rougher water. Home waters are open to every ship. The outer ocean asks for 36, the dark water for 52 and the edge of the world for 68; the Shipyard shows the number of your ship. In water that is too rough a ship turns back.</li>
         <li><strong>Changing it later.</strong> The Shipyard changes one part at a time for a tenth of the price of the hull, and half of the old material comes back. It also repairs the hull, for gold and some of the ship's own planks. A ship that is broken up gives back half of its materials.</li>
         <li><strong>The crew.</strong> At the Harbour you hire sailors (40 gold each, once) and buy rations (2 gold each). A ship without sailors takes twice as long. A sailor eats half a ration in an hour under way; when the food runs out, every stretch takes half as long again. Sailors at anchor eat nothing.</li>
-        <li><strong>Friends.</strong> You decide who may come aboard: nobody, friends, or everybody in the harbour. Whoever is aboard when you set sail comes along. You are the captain and choose the way.</li>
+        <li><strong>Friends.</strong> You decide who may come aboard: nobody, friends, or everybody in the harbour. Whoever is aboard when you set sail comes along. You are the captain and choose the way. What friends load into the hold belongs to you. A friend who waits in open water while you are away can wave for a fishing boat.</li>
       </ul>
     </section>
 
@@ -1645,8 +1629,9 @@
         <li><strong>The lookout</strong> sees the waters around the ship. A <strong>storm</strong> ⛈ tears at the hull, but Sailing grows faster in it. In a water without <strong>wind</strong> 〰 the ship takes a third longer. Over a <strong>shoal</strong> 🐟 you catch twice as many extra fish. A <strong>wreck</strong> ⚓ can be searched once by every hero, for gold and materials. A <strong>strange sail</strong> 🏴 or <strong>something big under the water</strong> 🐙 is somebody to fight (see Battles at sea). All of them last up to two hours.</li>
         <li><strong>At anchor</strong> you can fish, go ashore, or enter a harbour if there is one. The boat puts you on the beach of any land the water touches, and the ship waits for you with everything in its hold. To go back aboard, return to that beach and press <strong>Row to the ship</strong>. In a kingdom that is not yours, landing takes a border writ, as on the road. In a harbour the captain's writ is enough for everybody aboard.</li>
         <li><strong>The hold</strong> carries materials beside your Resource Bag: 500 in an Even Skiff, 1,500 in a Cutter, 4,000 in a Brig, 5,000 in a Frigate, 20,000 in a Galleon. Load and unload it in a harbour or from the beach.</li>
-        <li><strong>The hull</strong> wears down a little with every water. A ship is never lost: when the hull is gone, it is towed to the nearest port, and a quarter of what is in the hold stays in the sea.</li>
-        <li><strong>Without a ship on an island?</strong> Light a signal fire on the beach. A fishing boat takes you to the nearest port in 45 minutes, for 20 gold a level. From any harbour you can send a pilot for a ship you left behind.</li>
+        <li><strong>The hull</strong> wears down a little with every water. A ship is never lost: when the hull is gone, it is towed to a port, and a quarter of what is in the hold stays in the sea. With less than a tenth of its hull a ship does not set sail. If it lies at anchor then, <strong>Call for a tow</strong>: the price is the same.</li>
+        <li><strong>Which port?</strong> The nearest one. To Whalefall, the Sunless Coast or Worldsend a ship is only towed if it can leave from there again; otherwise it goes to the nearest port at home.</li>
+        <li><strong>Without a ship on an island?</strong> Light a signal fire on the beach. A fishing boat takes you to the nearest port at home in 45 minutes, for 20 gold a level. From Whalefall, the Sunless Coast and Worldsend a pilot takes you home in 90 minutes, for 40 gold a level: from the beach, or from the Harbour of the port (<strong>Passage home</strong>). If you have less gold, they take what there is, and if you turn back on the way you get it again. Wanted heroes are not taken. From any harbour you can send a pilot for a ship you left behind, unless somebody is aboard who was in the game within the last day.</li>
         <li><strong>Sailing</strong> is a skill of its own. It grows with every mile under your command, faster in rough water and storms. It opens bigger hulls and makes every voyage a little shorter.</li>
       </ul>
     </section>
@@ -1663,7 +1648,7 @@
         <li><strong>How it ends.</strong> Sink a ship, and half of its cargo floats. Storm it, or leave it without a crew, and you get all of it. A dead beast leaves everything it swallowed, one that has had enough leaves half. The materials go into your hold, so sail with room to spare. Everybody aboard shares the gold and gets XP and Sailing.</li>
         <li><strong>Friends.</strong> Each hero stands at one post and gives its order, and does better there than the mates: Agility helps at the helm, Dexterity at the guns, Spirit on the deck, Strength with the boarders. The captain commands every post that has no hero. Whoever says nothing in time leaves the order to the mates.</li>
         <li><strong>While you are away</strong> the mates see to it. You choose on the Ship tab whether they try to get away or fight. They are not as good as you.</li>
-        <li><strong>If you lose,</strong> the ship is towed to the nearest port with a tenth of its hull, and a quarter of the cargo is gone. The ship is never lost, and your hero is unhurt.</li>
+        <li><strong>If you lose,</strong> the ship is towed to a port with a tenth of its hull, and a quarter of the cargo is gone. The ship is never lost, and your hero is unhurt.</li>
       </ul>
     </section>
 
@@ -1677,7 +1662,7 @@
         <li><strong>Turns.</strong> Both crews give their orders at the same time, and then everything happens at once. When everybody is ready, the turn does not wait for the clock. The rules are those of a battle against corsairs, with one difference: what you load now is fired in the <em>next</em> turn, and the others can see it. You see theirs too.</li>
         <li><strong>Speed.</strong> If one ship closes in while the other pulls away, the faster one gets its way. Slim hulls and good sails are fast, torn sails and a thin crew are slow. That is what chain shot is for.</li>
         <li><strong>Storming</strong> needs both ships side by side. Then the heroes of both ships fight on the deck, turn by turn as in the ring, and nobody loses health for good. The side that wins has the other ship. If nobody over there is awake, the crews settle it among themselves.</li>
-        <li><strong>What it is about.</strong> The beaten ship is towed to the nearest port and loses a quarter of its cargo. The winner gets all of that quarter, or half of it if the ship was sunk, as much as the hold has room for. From a ship with a hidden hold it is only a tenth of the cargo. Nobody loses the ship, gear, gold or anything from their bag.</li>
+        <li><strong>What it is about.</strong> The beaten ship is towed to a port and loses a quarter of its cargo. During the battle the hold stays shut. The winner gets all of that quarter, or half of it if the ship was sunk, as much as the hold has room for. From a ship with a hidden hold it is only a tenth of the cargo. Nobody loses the ship, gear, gold or anything from their bag.</li>
         <li><strong>If you are away,</strong> the mates give the orders, and they run or fight as you told them on the Ship tab. After twenty turns it gets dark, and both ships go their own way.</li>
       </ul>
     </section>
@@ -1686,7 +1671,7 @@
       <h2>🐋 Whalefall</h2>
       <ul>
         <li><strong>The body of a dead god</strong> lies in the sea in the south-west: 121 lands for levels 71 to 80, and nothing but <strong>giants</strong> (see Combat, <em>Giants</em>). It is made for parties of three or four heroes of level 70; bigger parties are welcome, and earn less each.</li>
-        <li><strong>How to get there.</strong> Only by ship, across the outer ocean, so you need one that can take rough water. At the tip of the first rib stands <strong>Ribharbour</strong>, the only harbour there, with everything that a city has, except the Merchant Embassy. A boat can also be pulled up in fourteen other lands along the shore, at the ends of the bones; everywhere else the bone stands too steep. If your ship is gone, light a signal fire on the beach, and a pilot takes you back for gold.</li>
+        <li><strong>How to get there.</strong> Only by ship, across the outer ocean, so you need one that can take rough water. At the tip of the first rib stands <strong>Ribharbour</strong>, the only harbour there, with everything that a city has, except the Merchant Embassy. A boat can also be pulled up in fourteen other lands along the shore, at the ends of the bones; everywhere else the bone stands too steep. If your ship is gone, light a signal fire on the beach or ask at the Harbour, and a pilot takes you home for gold.</li>
         <li><strong>The way inland.</strong> The Landing Rib and the Shoulder Blade are level 71 to 74, the Gut and the Stray Ribs 73 to 75, the Long Rib, the Throat and the Skull 74 to 77, the Jaw, the Crooked Rib, the Chest and the Spine 76 to 79, the Flukes 78 and 79. In the middle of the Chest, at level 80, beats <strong>the Undying Heart</strong>. Four villages have a hearth and a trade post: Greylump, Candle Stairs, Windhook and Bench.</li>
         <li><strong>The heart beats every three hours.</strong> With each beat a third of the side roads closes and others open. Closed roads are dotted red on the map, with the time until the next beat. If you set out on one, you wait in front of it. From every land one way to Ribharbour is always open. The map knows all this when it looks for the shortest way.</li>
         <li><strong>The ground opens.</strong> After each beat eleven lands, marked 🫀, have twice as much to dig, cut, pick and fish until the next one.</li>
@@ -1700,7 +1685,7 @@
       <h2>🏮 The Sunless Coast</h2>
       <ul>
         <li><strong>Somebody ate the sun here.</strong> 94 lands in the far south, for levels 81 to 90, and full of <strong>giants</strong> (see Combat, <em>Giants</em>). They know two tricks more than those of Whalefall. It is made for parties of three or four heroes of level 70, in gear of item level 75 or 80. For the lords, bring somebody who heals.</li>
-        <li><strong>How to get there.</strong> Only by ship, and through the <strong>dark water</strong>, which asks more of a ship than the way to Whalefall: 52, as the Shipyard counts it. A Brig of good planks can do it, a Frigate of almost any. At the end of the bay lies <strong>Wickhaven</strong>, the city whose lamps have never gone out, with everything that a city has, except the Merchant Embassy. A boat can be pulled up in sixteen other lands along the shore. If your ship is gone, light a signal fire on the beach.</li>
+        <li><strong>How to get there.</strong> Only by ship, and through the <strong>dark water</strong>, which asks more of a ship than the way to Whalefall: 52, as the Shipyard counts it. A Brig of good planks can do it, a Frigate of almost any. At the end of the bay lies <strong>Wickhaven</strong>, the city whose lamps have never gone out, with everything that a city has, except the Merchant Embassy. A boat can be pulled up in sixteen other lands along the shore. If your ship is gone, light a signal fire on the beach or ask at the Harbour, and a pilot takes you home for gold.</li>
         <li><strong>It is always night.</strong> No dawn comes here. The dark takes your health outside the city and the villages, and the small beasts hunt you at every hour. All that you know of the night elsewhere holds here around the clock, the XP too.</li>
         <li><strong>The lamps.</strong> In every land stands one lamp on a tall post. Put wood into it, any wood from your Resource Bag, and it is day in the whole land, <strong>for everybody</strong>: the dark takes nothing, and the beasts stop hunting. A log burns for 6 minutes, and a lamp holds 12 hours of light. You light it from any place in the land, also from inside a village. On the map a burning lamp is marked 🏮.</li>
         <li><strong>Light is safe, dark is rich.</strong> In a land whose lamp is out, every beast leaves about half as much again in hides, ore, wood, herbs and rags, and a fight is worth more XP. So a strong party leaves the lamp alone, and whoever comes to gather lights it.</li>
@@ -1715,7 +1700,7 @@
       <h2>⛓ Worldsend</h2>
       <ul>
         <li><strong>The world ends here,</strong> and it has been breaking for some time. 130 lands in the far south-east, for levels 91 to 100, and full of <strong>giants</strong> (see Combat, <em>Giants</em>). They chain you together and break the ground under you. It is made for parties of four heroes of level 70 or more, in gear of item level 80 or 90. For the last lands and for the lords bring five or six.</li>
-        <li><strong>How to get there.</strong> Only by ship, over <strong>the edge of the world</strong>, the roughest water there is: 68, as the Shipyard counts it. A Frigate can do it with good planks or a Deep build, a Galleon with almost any. In the west lies <strong>Brink</strong>, the last harbour, with everything that a city has, except the Merchant Embassy. A boat can be pulled up in seventeen other lands along the shore. If your ship is gone, light a signal fire on the beach.</li>
+        <li><strong>How to get there.</strong> Only by ship, over <strong>the edge of the world</strong>, the roughest water there is: 68, as the Shipyard counts it. A Frigate can do it with good planks or a Deep build, a Galleon with almost any. In the west lies <strong>Brink</strong>, the last harbour, with everything that a city has, except the Merchant Embassy. A boat can be pulled up in seventeen other lands along the shore. If your ship is gone, light a signal fire on the beach or ask at the Harbour, and a pilot takes you home for gold.</li>
         <li><strong>The chains.</strong> The land lies in pieces, and 42 chains hold them together. They are drawn as links on the map. A chain is a road like any other, but the <strong>wind</strong> has a word in it, and the wind turns every hour and a half (or goes on). With the wind behind you the way over a chain is a quarter shorter, with the wind in your face a quarter longer. While it blows across the chain nobody can walk: the chain is dotted red on the map, with the time until the wind turns, and if you set out all the same, you hold on to something and wait. Nobody waits for more than three winds. The map knows all this when it looks for the shortest way.</li>
         <li><strong>The edge.</strong> Beyond the outermost lands there is nothing. When the wind blows in from there, it throws up what fell off long ago: in those lands, marked 🌬️, there is twice as much to dig, cut, pick and fish until it turns.</li>
         <li><strong>The way inland.</strong> The Brink is level 91 and 92, the Ringwall 92 and 93, the Long Ledge 92 to 95, the North Shards and the Keel 93 to 96, the Middle Links and the Loose Stones 94 to 98, the Falls 96 to 98, the Last Links 96 to 100. Behind the last chain, at level 100, stands <strong>the Last Titan</strong>, who holds the world together and has had enough of it. It knows all seven tricks of the giants. Come with eight heroes or more. Seven villages have a hearth and a trade post.</li>
@@ -1754,7 +1739,7 @@
         <li>Most lands have two places; the smaller ones, <strong>provinces</strong>, have one place with three monsters and a warlord boss. Every province starts in the <strong>realm</strong> of the land next to it.</li>
         <li>A <strong>realm</strong> is all the lands one ruler holds. The World map draws a realm inside one coloured border with its name, and lists every realm and how many lands it has under the map. When a guild takes lands, they form that guild's realm.</li>
         <li><strong>Inside a land</strong> you walk area to area on its region map: open an area and press Walk here, and you follow the shortest path there, stop after stop, without clicking each one; or plan your own route through the places you choose. Each step takes about 1 to 6 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
-        <li><strong>Between lands</strong> you take a long road from the <strong>world map</strong> (tap the land and press Set out). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). On Hearthmoor Isle the roads are short: about 3 minutes. It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
+        <li><strong>Between lands</strong> you take a long road from the <strong>world map</strong> (tap the land and press Set out). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). On Hearthmoor Isle a newcomer walks the short roads in half the time: a minute and a half at most. It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
         <li>The map <strong>reveals itself</strong>: lands you have visited are drawn in full, their neighbours show as unexplored outlines (?), the rest is fog.</li>
         <li><strong>Road ambushes:</strong> each long road has a 30% chance that a monster from one of its two lands jumps you on the way (horse Barding lowers it by 10% per level). Win or flee and you ride on; lose and you limp back to where you set out from.</li>
         <li>Lands are sealed from each other: no path leads from one land into another, so the World map is the only way across. On the map, the small marks next to a land are its places (filled once found, hollow while unexplored, a house for a city).</li>
@@ -1794,7 +1779,7 @@
         <li><strong>Goods</strong>: ores, metals, gems, timber, hides, herbs, food, and 16 bulk goods made for trade (grain sacks, salt, wool, coal, ale, pottery, lamp oil, timber beams, cloth, tools, wine, dyes, medicine, glassware, spices and silk). Everything goes into your Resource Bag. A post deals in goods near its land's level: a small hamlet in about 8, a market town in about 20.</li>
         <li><strong>The spread</strong>: a post sells 12% above its price and buys 12% below it (registered merchants get a narrower margin, see below), so buying and selling in the same place always loses gold. It never sells for less than 1.1 times what the Junk Dealer pays. Profit comes only from carrying goods to where they are wanted.</li>
         <li><strong>Glut and scarcity</strong>: selling many of one good to one post lowers its price there, and buying many raises it (the board says <em>glutted</em> or <em>scarce</em>). The effect fades by half every 6 hours. Big loads sell best spread over several towns.</li>
-        <li><strong>How many</strong>: type any amount in the box beside a good (or tap 1, 10 or 100), then Buy or Sell. <strong>Buy max</strong> buys as many as your gold and your Resource Bag allow, counting the price that climbs as you buy; <strong>Sell all</strong> sells every one you carry. The Grocer has the same box and a <strong>Buy max</strong> button, and the Junk Dealer lets you pick any amount of each material or all of it.</li>
+        <li><strong>How many</strong>: type any amount in the box beside a good (or tap 1, 10 or 100), then Buy or Sell. <strong>Max</strong> buys as many as your gold and your Resource Bag allow, counting the price that climbs as you buy; <strong>Sell all</strong> sells every one you carry. The Grocer has the same box and a <strong>Max</strong> button, and the Junk Dealer lets you pick any amount of each material or all of it.</li>
         <li><strong>The Price ledger</strong> (a tab of every trade post) remembers the prices at every post you have stood at and when you saw them, and shows the best offer you have seen for each good you carry. Prices move, so old notes can be wrong.</li>
         <li><strong>World events</strong>: droughts, floods, plague, mine collapses, wolves at the farms, storms at sea, festivals, noble weddings, bandits, royal taxes and more (46 kinds). Each strikes one trade post, a whole land or a whole kingdom for some hours to a few days and makes some kinds of goods dearer or cheaper there; several events add up, but never past three times or below 0.4 times the price. About twenty are going on at any time.</li>
         <li><strong>Kingdom prices</strong> drift a little every 6 hours, always pulled back towards each crown's usual level (from 0.75 to 1.35 times the middle price).</li>
@@ -2474,9 +2459,9 @@
     <section data-tab="guilds" class:off={tab !== 'guilds'}>
       <h2>🏹 Sieges and the battle for a land</h2>
       <ul>
-        <li><strong>Sieges:</strong> any guild, even a guild of one, can take a land from its ruler, or from another guild during a war that claims it. An officer or the leader, standing in that land, declares a siege from the World map (1,000 gold, paid by them). Every land and province can be besieged except Hearthmoor Vale, so a guild can grow its realm one province at a time.</li>
+        <li><strong>Sieges:</strong> any guild, even a guild of one, can take a land from its ruler, or from another guild during a war that claims it. An officer or the leader, standing in that land or in one next to it by road, declares a siege from the World map (1,000 gold, paid by them; a siege cannot be called off). Before you pay, the land's panel shows how strong its walls are, how hard you strike, and how many heroes like you it takes. Every land and province can be besieged except Hearthmoor Vale, so a guild can grow its realm one province at a time.</li>
         <li>A siege gives <strong>30 minutes' notice</strong>: the <strong>encirclement</strong> starts the moment it is declared. Members of the besieging guild who are in the land press <strong>Assault the walls</strong> once a minute: the hit uses your attack and Intellect, and the walls hit back. Members of the guild that holds the land press <strong>Repair the walls</strong> instead. Heroes of allied guilds that answered the call to arms do the same for their side, with siege engines from their own armoury.</li>
-        <li><strong>A ruler's land</strong> (or one held by no guild) must have its walls broken inside the 30 minutes: then the land and all its places go to the besieging guild at once; otherwise the siege fails.</li>
+        <li><strong>A ruler's land</strong> (or one held by no guild) must have its walls broken inside the 30 minutes: then the land and all its places go to the besieging guild at once; otherwise the siege fails. No battle is fought for it. The time runs from the declaration on, so be there before you declare.</li>
         <li><strong>A guild's land</strong> goes to the battle for the land at minute 30, walls or no walls. What is left of the walls shields the defenders for the whole battle: +25% armour at full walls, +2.5% for every 10%. Walls broken to nothing give the attackers <strong>Breach</strong>: +10% attack for their first 10 turns. Breaking the walls early does not bring the battle forward.</li>
         <li><strong>Quiet hours:</strong> no battle for a land may start between <strong>00:00 and 08:00 Kyiv time</strong>, so the last siege of the evening is declared at 23:30. A battle already running at midnight is fought to the end.</li>
         <li><strong>Limits:</strong> a guild runs one siege at a time. A land that changed hands is safe for 24 hours (12 from the two sides of the war it changed hands in). A land that held is safe from the same side for 12, and a guild can face at most 2 sieges a day from one side of a war.</li>
@@ -2497,7 +2482,7 @@
             <li><strong>Who wins.</strong> The side with someone left standing. After 120 rounds (duels in the ring stop at 30), the side with the larger share of its HP left holds the field. A draw means the defenders hold. If no besieger stands in the land when the muster ends, the defenders win; if nobody defends, the land falls.</li>
             <li><strong>After.</strong> Besiegers win: the land and its buildings are theirs, and the old garrisons are scattered (0 soldiers). Defenders win: the siege fails and each building keeps only the soldiers that survived. As in the ring, nobody is hurt for real: heroes leave with the HP and mana they came with, and nobody loses gold or gear. The report (everyone's final state and the whole fight log) stays on the land's panel for a day.</li>
           </ul></li>
-        <li>If a guild that holds land disbands, the land goes back to its old ruler.</li>
+        <li>If a guild that holds land disbands, the land goes back to its old ruler. While a guild stands in a siege it cannot be disbanded, and its last member cannot leave.</li>
       </ul>
     </section>
 
@@ -2789,20 +2774,11 @@
       </div>
     </div>
   </div>
-</div>
+</Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 25; padding: 1rem; }
-  .modal { width: min(1120px, 100%); height: min(90vh, 980px); padding: 0; display: flex; flex-direction: column; overflow: hidden; }
-  /* Header: title, search, close. */
-  .head { display: flex; align-items: center; gap: 0.8rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--line);
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 10%, var(--panel)), var(--panel)); }
-  .brand { display: flex; align-items: center; gap: 0.55rem; flex: none; }
-  .brand .book { font-size: 1.6rem; }
-  .brand h1 { margin: 0; font-size: 1.25rem; line-height: 1.1; }
-  .brand .small { display: block; }
-  .q { flex: 1; min-width: 0; }
-  .x { min-height: 34px; padding: 0 0.7rem; flex: none; }
+  .book { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .q { flex: 2 1 0; min-width: 0; }
   .runote { margin: 0; padding: 0.4rem 1rem; border-bottom: 1px solid var(--line); }
   .body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
   /* Sidebar: the categories. */
@@ -2811,7 +2787,7 @@
   .cats button { display: flex; align-items: center; gap: 0.55rem; width: 100%; min-height: 34px; padding: 0.3rem 0.6rem; border: 1px solid transparent; border-radius: 8px;
     background: transparent; text-align: left; font-size: 0.9rem; color: var(--text); }
   .cats button:hover { background: var(--panel-2); }
-  .cats button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel-2)); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); font-weight: 600; }
+  .cats button.on { background: var(--chosen); border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); font-weight: 600; }
   .cats .ci { width: 1.3rem; text-align: center; flex: none; }
   /* Content. */
   .pane { overflow-y: auto; overflow-x: hidden; min-width: 0; padding: 1rem 1.3rem 1.5rem; scroll-padding-top: 0.5rem; }
@@ -2883,12 +2859,7 @@
   .end { display: flex; justify-content: center; margin-top: 1rem; }
   /* Phones: categories become a strip. */
   @media (max-width: 760px) {
-    .backdrop { padding: 0; }
-    .modal { width: 100%; height: 100dvh; max-height: none; border-radius: 0; }
-    .head { flex-wrap: wrap; gap: 0.5rem; padding: 0.55rem 0.7rem; }
-    .brand { flex: 1; }
-    .brand .small { display: none; }
-    .q { order: 3; flex: 1 1 100%; }
+    .q { order: 3; flex: 1 1 100%; margin: 0 0.6rem 0.35rem 0; }
     .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
     .side { border-right: none; border-bottom: 1px solid var(--line); padding: 0.4rem 0.5rem; overflow: visible; }
     .cats { flex-direction: row; overflow-x: auto; gap: 0.3rem; scrollbar-width: none; }

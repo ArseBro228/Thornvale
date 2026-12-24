@@ -193,7 +193,7 @@ test('in a party the owed turn comes after the foe\'s own strikes, and going bac
   const gid = (await fight(p)).group_id; assert.ok(gid, 'a fight of two');
   await sql(`update public.party_fights set monster_hp = ${BIG}, monster_max_hp = ${BIG}, monster_heavy = null, turn_ends_at = now() + interval '1 hour', m_state = '{}' where id = $1`, [gid]);
   const t = (await fight(p)).turn;
-  await sql(`update public.battles set swings_left = 1, swings_total = 1, hero_hp = 3000, hero_max_hp = 4000, shield = 0, monster_atk = 200, h_state = jsonb_set(h_state - 'an', '{cm,n}', '6') where group_id = $1`, [gid]);
+  await sql(`update public.battles set swings_left = 1, swings_total = 1, hero_hp = 3000, hero_max_hp = 4000, shield = 0, monster_atk = 200, hero = hero || '{"heal_pow": 0}', h_state = jsonb_set(h_state - 'an', '{cm,n}', '6') where group_id = $1`, [gid]);
   await sql(`update public.battles set h_state = jsonb_set(h_state, '{cm}', (h_state -> 'cm') || $2) where character_id = $1`, [p.heroId, JSON.stringify({ db: [t - 4], du: 1 })]);
   await sql(`update public.battles set h_state = jsonb_set(h_state, '{cm}', (h_state -> 'cm') || $2) where character_id = $1`, [a.heroId, JSON.stringify({ mem: [M(3500, 1000)], x: { 'back:party': 0.05 } })]);
   await act(a, 'back:1'); assert.equal((await fight(p)).hero_hp, 3200);

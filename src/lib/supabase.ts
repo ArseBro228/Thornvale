@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { net, rulesFromLastVisit } from './net';
-import { keptUser, linkIsOurs } from './authlink';
+import { keptUser, linkIsOurs, loginAnswer } from './authlink';
 import { store } from './store';
 
 export const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -25,10 +25,10 @@ async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
     if (h.has(ENGLISH)) { asItIs = true; h.delete(ENGLISH); init = { ...init, headers: h }; }
   }
   // v0.31.1: calls made close together travel as one request (see net.ts). Each still gets its own answer here.
-  const res = await net.fetch(input, init);
+  const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const res = await loginAnswer(u, await net.fetch(input, init));
   const hook = responseHook;
   if (asItIs || !hook || !res.ok || res.status === 204) return res;
-  const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   // Dictionaries and the admin Localization tab must see the English as it is.
   if (!u.includes('/rest/v1/') || /\/rpc\/(admin_)?tr_/.test(u) || !(res.headers.get('content-type') ?? '').includes('json')) return res;
   const text = await res.text();
@@ -78,6 +78,8 @@ export const supabase: SupabaseClient = createClient(
   {
     auth: {
       persistSession: true, autoRefreshToken: true, storageKey: AUTH_KEY,
+      // v0.40.7: a full browser storage: the client would forget the login it can still read there.
+      storage: { getItem: store.get, setItem: store.set, removeItem: store.del },
       detectSessionInUrl: (_url, p) => !otherLink && Boolean(p.access_token || p.error || p.error_description || p.error_code),
     },
     global: { fetch: hookedFetch },

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
+  import Window from './Window.svelte';
   import { store } from '../lib/store';
   import { __t } from '../lib/i18n/index.svelte';
   import { OLDER, PATCH_NOTES } from 'virtual:patchnotes';   // written in lib/patchnotes.ts
@@ -43,19 +43,10 @@
   }
 </script>
 
-<div class="backdrop" role="presentation" onclick={close}>
-  <div class="panel modal" role="dialog" aria-label="What's new" tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => e.key === 'Escape' && close()}>
-    <div class="head spread">
-      <h1>{__t("What's new")}</h1>
-      <span class="row">
-        <!-- v0.22.21: one button only (the ✕ beside it is gone): Skip all, or Close when there is a single note. -->
-        <button class="primary small" onclick={close}>{notes.length > 1 ? __t('Skip all') : __t('Close')}</button>
-      </span>
-    </div>
-    <div class="body stack">
+<Window title={__t("What's new")} onclose={close} width={560} z={24}>
       {#each notes as n (n.version)}
         <section>
-          <h2>v{n.version}: {n.title}</h2>
+          <h3 class="vh">v{n.version}: {n.title}</h3>
           <p class="muted small">{n.date}</p>
           <ul>
             {#each n.changes as ch, i (i)}<li>{__t(ch)}</li>{/each}
@@ -66,17 +57,11 @@
         {#if failed}<p class="small" role="alert">{__t('This part of the game could not be loaded.')}</p>{/if}
         <button class="link small" disabled={busy} onclick={() => void showOlder()}>{__t('Show {0} older updates', [hiddenCount])}</button>
       {/if}
-      <button class="primary" onclick={close}>{__t('Onward')}</button>
-    </div>
-  </div>
-</div>
+  {#snippet foot()}<button class="primary" onclick={close}>{all ? __t('Close') : __t('Onward')}</button>{/snippet}
+</Window>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.65); display: grid; place-items: center; z-index: 24; padding: 1rem; }
-  .modal { max-width: 520px; width: 100%; max-height: 85vh; overflow: auto; padding-top: 0; }
-  .head { position: sticky; top: 0; background: var(--panel); padding: 0.75rem 0 0.5rem; border-bottom: 1px solid var(--line); z-index: 1; gap: 0.5rem; }
-  .head h1 { margin: 0; font-size: 1.4rem; }
-  .head .row { display: flex; gap: 0.4rem; align-items: center; }
-  .body { padding-top: 0.6rem; }
+  .vh { margin: 0; font-size: 1.05rem; color: var(--text); letter-spacing: 0.02em; text-transform: none; }
+  section + section { border-top: 1px solid var(--line); padding-top: 0.75rem; }
   ul { padding-left: 1.2rem; margin: 0.3rem 0 0; }
 </style>

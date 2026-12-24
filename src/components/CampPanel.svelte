@@ -3,6 +3,7 @@
   // who may sit at it, the Camp kit, and for every kind of camp gear what you have, what the next tier does and how to
   // get it (the Toolmaker's tier 1, the General Workshop's recipe with your materials). Arsen: "it's not at all clear
   // where or how to go about making upgrades to your camp".
+  import { num } from '../lib/num';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
@@ -131,14 +132,14 @@
         {/each}
       </div>
       {#if r.have === 0 && r.shop}
-        <div class="small how">🛒 {__t('Buy the Copper one from the Toolmaker for {0} gold.', [r.shop])}
+        <div class="small how">🛒 {__t('Buy the Copper one from the Toolmaker for {0} gold.', [num(r.shop)])}
           {#if toolmaker && at === toolmaker.id}<button class="small primary" disabled={game.busy || (game.me?.character.gold ?? 0) < r.shop} onclick={() => buyFirst(r.kind)}>Buy</button>
           {:else if toolmaker}<button class="small" disabled={game.busy} onclick={() => walkTo(toolmaker)}>Walk to the Toolmaker</button>{/if}
         </div>
       {/if}
       {#if r.recipe}
         {@const rc = r.recipe}
-        <div class="small how">🔨 {__t('{0}: {1} at the General Workshop, {2} level {3} (yours: {4}), {5} gold.', [tierName(r.next), trData(rc.name), PROF_LABEL[rc.prof] ?? rc.prof, rc.prof_level, rc.my_level, rc.gold])}
+        <div class="small how">🔨 {__t('{0}: {1} at the General Workshop, {2} level {3} (yours: {4}), {5} gold.', [tierName(r.next), trData(rc.name), PROF_LABEL[rc.prof] ?? rc.prof, rc.prof_level, rc.my_level, num(rc.gold)])}
           <span class="mats">{#each Object.entries(rc.inputs) as [k, n] (k)}<span class:bad={(rc.held[k] ?? 0) < n}>{matName(k)} {rc.held[k] ?? 0}/{n}</span>{/each}</span>
           {#if workshop && at === workshop.id}<button class="small primary" disabled={game.busy || !enough(rc) || rc.my_level < rc.prof_level} onclick={() => craftNext(rc)}>Craft</button>
           {:else if workshop}<button class="small" disabled={game.busy} onclick={() => walkTo(workshop)}>Walk to the General Workshop</button>{/if}

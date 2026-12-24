@@ -219,7 +219,7 @@ test('in a party the orders reach the others: another action, a shield, and the 
   await p.call('party_start_fight', { p_monster: 'bramble_wolf' });
   const gid = (await fight(p)).group_id; assert.ok(gid, 'a fight of two');
   await sql(`update public.party_fights set monster_hp = ${BIG}, monster_max_hp = ${BIG}, turn_ends_at = now() + interval '1 hour', m_state = '{}' where id = $1`, [gid]);
-  await sql(`update public.battles set swings_left = 1, swings_total = 1, hero_hp = 4000, hero_max_hp = 4000, shield = 0, h_state = jsonb_set(h_state - 'an', '{cm,n}', '5') where group_id = $1`, [gid]);
+  await sql(`update public.battles set swings_left = 1, swings_total = 1, hero_hp = 4000, hero_max_hp = 4000, shield = 0, hero = hero || '{"heal_pow": 0}', h_state = jsonb_set(h_state - 'an', '{cm,n}', '5') where group_id = $1`, [gid]);
   await act(p, `order:strike@a:${a.heroId}`);
   let b = await fight(a); assert.deepEqual([b.swings_left, b.swings_total], [2, 2]); assert.equal(cm(await fight(p)).n, 3);
   await assert.rejects(act(p, 'order:strike@a:00000000-0000-0000-0000-000000000000'), /given an order|not in this fight/);

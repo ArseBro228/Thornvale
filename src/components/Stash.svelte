@@ -132,7 +132,7 @@
   .stash { container-type: inline-size; min-width: 0; }
   .sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
   .side { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; line-height: 1.25; padding: 0.4rem 0.3rem; border-radius: 10px; min-width: 0; }
-  .side.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+  .side.on { border-color: var(--accent); background: var(--chosen); }
   .list { max-height: 26rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
   .ghead { margin: 0; padding: 0.35rem 0.5rem 0.15rem; }
   .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }

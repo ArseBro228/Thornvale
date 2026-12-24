@@ -330,7 +330,5 @@
   .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; }
   .stats div { border: 1px solid var(--line); border-radius: 10px; padding: 0.5rem 0.65rem; display: flex; flex-direction: column; }
   .stats span { font-size: 0.8rem; color: var(--muted); }
-  .chip { font-size: 0.8rem; padding: 0.15rem 0.5rem; }
-  .chip.on { border-color: var(--accent); color: var(--accent); }
   label { display: inline-flex; gap: 0.35rem; align-items: center; }
 </style>

@@ -9,6 +9,9 @@
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { TIER_LEVELS, tierName } from '../lib/types';
   import QtyInput from './QtyInput.svelte';
+  import TradeRow from './TradeRow.svelte';
+  import { num } from '../lib/num';
+  import { __t } from '../lib/i18n/index.svelte';
 
   interface Good { id: string; name: string; tier: number; family: string; price: number; have: number }
   let tier = $state(0);
@@ -37,29 +40,21 @@
 </script>
 
 <div class="panel">
-  <p class="small">Your Resource Bag has room for <strong>{free.toLocaleString()}</strong>.<Info>Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to the {tierName(tier)} tier here (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Cooking &amp; camp window, 🍲). Everything goes into your Resource Bag ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering. Birch Logs are firewood for a camp in the wild.</Info></p>
+  <p class="small">Your Resource Bag has room for <strong class:bad={free <= 0}>{free.toLocaleString()}</strong>.<Info>Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to the {tierName(tier)} tier here (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Cooking &amp; camp window, 🍲). Everything goes into your Resource Bag ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering. Birch Logs are firewood for a camp in the wild.</Info></p>
   {#each goods as g (g.id)}
     {@const n = qty[g.id] ?? 10}
-    <div class="item">
-      {#if g.family === 'firewood'}<ItemIcon kind={RESOURCE_GLYPH.wood ?? 'ore'} tint={RESOURCE_TINT.wood} size={28} />{:else}<ItemIcon kind={RESOURCE_GLYPH.food} tint={RESOURCE_TINT.food} size={28} />{/if}
-      <div class="grow">
-        <strong>{g.name}</strong>{#if g.family === 'firewood'}{" "}<span class="small muted">firewood for a camp</span>{/if}
-        <span class="muted small"><Metal t={g.tier} /> · {g.price ? `${g.price}g each` : 'free'}{g.have ? ` · you have ${g.have}` : ''}</span>
-      </div>
-      <div class="row">
-        <QtyInput value={n} max={500} label="How many {g.name}" onchange={(v) => (qty[g.id] = v)} />
-        <button disabled={game.busy || free <= 0 || gold < g.price * n} onclick={() => buy(g, n)}>{g.price ? `Buy ${g.price * n}g` : 'Draw water'}</button>
-        <button class="small" disabled={game.busy || maxOf(g) <= 0} title="As many as your gold and Resource Bag allow" onclick={() => buy(g, maxOf(g))}>{g.price ? `Buy max (${maxOf(g)})` : `Fill bag (${maxOf(g)})`}</button>
-      </div>
-    </div>
+    <TradeRow why={free > 0 && gold < g.price ? __t('Not enough gold.') : ''}>
+      {#snippet pic()}{#if g.family === 'firewood'}<ItemIcon kind={RESOURCE_GLYPH.wood ?? 'ore'} tint={RESOURCE_TINT.wood} size={40} />{:else}<ItemIcon kind={RESOURCE_GLYPH.food} tint={RESOURCE_TINT.food} size={40} />{/if}{/snippet}
+      {#snippet name()}{g.name}{/snippet}
+      {#snippet sub()}<Metal t={g.tier} /> · {g.price ? `${num(g.price)}g each` : 'free'}{g.have ? ` · you have ${num(g.have)}` : ''}{g.family === 'firewood' ? ' · firewood for a camp' : ''}{/snippet}
+      {#snippet left()}<QtyInput value={n} max={500} label="How many {g.name}" onchange={(v) => (qty[g.id] = v)} />{/snippet}
+      {#snippet act()}
+        <button disabled={game.busy || free <= 0 || gold < g.price * n} onclick={() => buy(g, n)}>{g.price ? `Buy ${num(g.price * n)}g` : 'Draw water'}</button>
+        <button disabled={game.busy || maxOf(g) <= 0} title="As many as your gold and Resource Bag allow" onclick={() => buy(g, maxOf(g))}>{__t('Max {0}', [num(maxOf(g))])}</button>
+      {/snippet}
+    </TradeRow>
   {:else}
     <p class="small muted">The Grocer has nothing for sale here yet.</p>
   {/each}
 </div>
 
-<style>
-  .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
-  .item:last-child { border-bottom: none; }
-  .grow { flex: 1; min-width: 9rem; }
-  .row { display: flex; gap: 0.25rem; align-items: center; flex-wrap: wrap; }
-</style>

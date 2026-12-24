@@ -1,0 +1,47 @@
+// v0.40.9: what the "Next step" card picks (src/lib/nextpick.ts), and the story it follows (src/lib/storyline.ts).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { careFor, courtLeads, offered } from '../../src/lib/nextpick.ts';
+
+test('a quest that can be taken now goes before one that waits for a level', () => {
+  const four = { id: 'first_sunreach_4', min_level: 10 }, two = { id: 'first_sunreach_2', min_level: 6 };
+  assert.equal(offered([four, two], 6), two);
+  assert.equal(offered([four, two], 10), four, 'in the order of the story when both are open');
+  assert.equal(offered([four], 6), four, 'nothing open: the next one, with its level');
+  assert.equal(offered([], 6), undefined);
+});
+
+test('rest is advised only where wounds close', () => {
+  const body = { hp: 36, max: 331, regen: 1, tick: 0 };
+  assert.deepEqual(careFor(body), { kind: 'rest', secs: 95 });
+  assert.equal(careFor({ ...body, hp: 220 }), null, 'fit enough');
+  assert.deepEqual(careFor({ ...body, regen: 0, tick: 0.02 }), { kind: 'dark' }, 'night beyond the hearth-light');
+  assert.deepEqual(careFor({ ...body, regen: 0.4, tick: 0.02 }), { kind: 'dark' }, 'the dark takes more than comes back');
+  assert.equal(careFor({ ...body, regen: 0.5, tick: 0.002 })?.kind, 'rest', 'by day out there: slower');
+  assert.deepEqual(careFor({ ...body, regen: 0, tick: 0 }), { kind: 'dark' }, 'a ward holds the dark off, but heals nothing');
+});
+
+test('the court leads in its own city; a finished task also from the field at the gate', () => {
+  assert.equal(courtLeads(true, false, 8), true);
+  assert.equal(courtLeads(false, false, 50), false, 'whoever has gone hunting is not called back for a new task');
+  assert.equal(courtLeads(false, true, 50), true);
+  assert.equal(courtLeads(false, true, 2280), false);
+  assert.equal(courtLeads(false, true, null), false);
+});
+
+test('Auto-Battle is a part of the story, right after Millbrook', () => {
+  const src = readFileSync('src/lib/storyline.ts', 'utf8');
+  const main = [...src.matchAll(/^ {2}(story_\w+): \{ chapter: \d, main: true/gm)].map((m) => m[1]);
+  assert.equal(main[main.indexOf('story_mill') + 1], 'story_auto');
+  assert.equal(main[main.indexOf('story_auto') + 1], 'story_teller');
+});
+
+test('the classes for a first hero are on the list of all classes', () => {
+  const src = readFileSync('src/lib/classinfo.ts', 'utf8');
+  const list = (name: string) => [...src.match(new RegExp(`export const ${name}: ClassId\\[\\] = \\[(.*?)\\]`))![1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  const first = list('FIRST_CLASSES'), all = list('CLASS_ORDER');
+  assert.equal(first.length, 4);
+  for (const c of first) assert.ok(all.includes(c), c);
+  assert.equal(all.length, 15);
+});

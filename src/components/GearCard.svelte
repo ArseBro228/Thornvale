@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.39.0: the card of a piece or of a place on the hero. It opens beside what you tapped; on phones it slides up from the bottom and shows the hero trying the piece on.
+  import { num } from '../lib/num';
   import { onBack } from '../lib/modal';
   import { untrack } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -67,7 +68,7 @@
   async function wear(x: InventoryEntry, s?: EquipSlot) { await equip(x.id, s); const now = mine(x.id); if (!now || now.equipped) onclose(); }
   async function takeOff(x: InventoryEntry) { await unequip(x.id); if (!mine(x.id)?.equipped) onclose(); }
   async function sellIt(x: InventoryEntry) {
-    if ((prefs.confirmSell || (prefs.confirmGood && precious(x))) && !await confirm(`Sell ${nameOf(x)} for ${valueOf(x)} gold?`, { yes: 'Sell' })) return;
+    if ((prefs.confirmSell || (prefs.confirmGood && precious(x))) && !await confirm(`Sell ${nameOf(x)} for ${num(valueOf(x))} gold?`, { yes: 'Sell' })) return;
     void sell(x.id); onclose();
   }
   async function breakIt(x: InventoryEntry) {
@@ -126,7 +127,7 @@
       <span class="sp"></span>
       <button class="ic" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} class:on={e.locked} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e!.id, !e!.locked)}><NavIcon name="lock" size={16} /></button>
       {#if !e.equipped}
-        {#if atJunk()}<button disabled={game.busy || e.locked} onclick={() => sellIt(e!)}>Sell {valueOf(e)}g</button>{/if}
+        {#if atJunk()}<button disabled={game.busy || e.locked} onclick={() => sellIt(e!)}>Sell {num(valueOf(e))}g</button>{/if}
         {#if !e.locked && Object.keys(e.salvage ?? {}).length}<button class="ic" disabled={game.busy || inFight} title="Dismantle into {resText(e.salvage)}" aria-label="Dismantle" onclick={() => breakIt(e!)}>🔨</button>{/if}
         {#if !e.locked}<button class="ic" disabled={game.busy || inFight} title="Drop on the ground here (others can pick it up)" aria-label="Drop" onclick={() => dropIt(e!)}>⤓</button>{/if}
       {/if}

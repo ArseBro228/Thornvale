@@ -505,8 +505,8 @@
       {:else if tab === 'orders'}
         <div class="stack">
           <div class="row wrap small">
-            {#each GROUPS as g (g)}<button class="chip" class:active={group === g} onclick={() => { group = g; openCmd = null; }}>{g}</button>{/each}
-            <button class="chip" class:active={group === 'any'} onclick={() => { group = 'any'; void openAny(); }}>Any action…</button>
+            {#each GROUPS as g (g)}<button class="chip" class:on={group === g} onclick={() => { group = g; openCmd = null; }}>{g}</button>{/each}
+            <button class="chip" class:on={group === 'any'} onclick={() => { group = 'any'; void openAny(); }}>Any action…</button>
           </div>
           {#if group !== 'any'}
             <div class="cmds">
@@ -761,7 +761,7 @@
   .bot { display: grid; grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr) auto; grid-template-areas: 'tick who where eye' 'tick doing last eye'; gap: 0 0.5rem; padding: 0.25rem 0.45rem; border-bottom: 1px solid var(--line); align-items: center; }
   .bot .link { min-height: 0; }
   .bot:last-child { border-bottom: 0; }
-  .bot.on { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .bot.on { background: var(--chosen); }
   .tick { grid-area: tick; display: flex; }
   .who { grid-area: who; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; padding: 0; min-height: 0; }
   .where { grid-area: where; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
@@ -773,7 +773,6 @@
   .tag.good { border-color: #5a8a3a; color: #7fb069; }
   .tag.warn { border-color: #c9a14a; color: #c9a14a; }
   .chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.55rem; border: 1px solid var(--line); border-radius: 999px; min-height: 0; }
-  .chip.active { border-color: var(--accent); color: var(--accent); }
   .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.5rem; }
   .kind { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
   .kind.on { border-color: var(--accent); }

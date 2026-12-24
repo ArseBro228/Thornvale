@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { tick } from 'svelte';
+  import { num } from '../lib/num';
+  import { tick, untrack } from 'svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import TreeCanvas from './TreeCanvas.svelte';
@@ -284,6 +285,8 @@
   function go(id: string) { selected = id; canvas?.centreOn(id, view === 'web' ? 0.5 : 0.7); }
   // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
   const specChoice = $derived(!!c.class && !mine);
+  /** Settled when the page opens: the tree does not jump down with the last point. */
+  const toSpend = untrack(() => me.perk_points > 0);
   const freeWeek = $derived(!!me.free_respec_until && new Date(me.free_respec_until).getTime() > serverNow());
   const learnText = (p: Perk) => (p.kind === 'gate' ? __t('Open the gates ({0} points)', [GATE_COST]) : __t('Learn (1 point)'));
 </script>
@@ -295,7 +298,8 @@
 {/snippet}
 
 <div class="tree-root">
-  {#if specChoice}<SpecChooser />{/if}
+  <!-- v0.40.9: whoever comes to spend points sees the tree at once; the choice of a path waits below it. -->
+  {#if specChoice && !toSpend}<SpecChooser />{/if}
 
   <div class="ws panel" class:big>
     <div class="canvas">
@@ -338,7 +342,7 @@
           <p><strong>Forks</strong> give you one of two powers, never both. <strong>Growing</strong> nodes get stronger with what you do. <strong>Cursed</strong> nodes give a lot and take something. <strong>Combo and answer</strong> nodes change how those work.</p>
           <p><strong>Keystones</strong> on the outer ring change how you fight. Diamond nodes unlock Sigils. The far edge lies in fog until you own a node near it.</p>
           <p><strong>Your subclass branch</strong> is a tree of its own with points of its own: 1 at level 10, then 2 every 5 levels. The trunk is for everyone of your subclass, each crown belongs to one specialization, and the roots hold the late levels. With the <strong>Graft</strong> you take one named node from another crown.</p>
-          <p>Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free now'}), or reset everything there.</p>
+          <p>Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${num(me.node_refund_cost)} gold` : 'free now'}), or reset everything there.</p>
         </Info></h2>
         <div class="small muted">
           {webSpent} on the web · {branchSpent} on the branch{#if mine}{' · ★ '}{mine.name}{/if}
@@ -392,7 +396,7 @@
             </button>
           {:else if owns(sel) && sel.kind !== 'start'}
             <button class="wide" disabled={game.busy || !atTrainer} onclick={() => refundPerk(sel.id)}
-              title="At your class trainer in the class hall">{sel.kind === 'gate' ? 'Close the gates' : 'Refund'} ({(me.node_refund_cost ?? 0) > 0 ? `${me.node_refund_cost} gold` : 'free'}, at your trainer)</button>
+              title="At your class trainer in the class hall">{sel.kind === 'gate' ? 'Close the gates' : 'Refund'} ({(me.node_refund_cost ?? 0) > 0 ? `${num(me.node_refund_cost)} gold` : 'free'}, at your trainer)</button>
           {/if}
         </div>
       {:else}
@@ -464,6 +468,7 @@
       </div>
     </aside>
   </div>
+  {#if specChoice && toSpend}<SpecChooser />{/if}
 </div>
 
 <style>
@@ -483,7 +488,7 @@
   .fx-g { margin-top: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em; font-size: max(0.72rem, var(--fs-min)); }
   .fx { display: flex; gap: 0.35rem; align-items: baseline; width: 100%; min-height: 0; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.15rem 0.3rem; color: var(--text); cursor: pointer; font: inherit; line-height: 1.3; }
   .fx:hover { border-color: var(--line); }
-  .fx.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .fx.on { border-color: var(--accent); background: var(--chosen); }
   .fx.bad, .totals li.bad, .fxl li.bad { color: var(--bad, #e07a6a); }
   .fx .src { font-size: max(0.72rem, var(--fs-min)); white-space: nowrap; }
   .grow { flex: 1; min-width: 0; }
