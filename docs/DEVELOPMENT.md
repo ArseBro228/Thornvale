@@ -585,6 +585,14 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 - What goes where, what is better and what a tried-on piece takes off: `src/lib/gearslots.ts`. The view is `GearView.svelte` with `GearTile` and `GearCard`.
 - `hero_look(name)` is all that others may see of a hero: name, race, class, level, side, guild and the worn gear without tools.
 
+## Workbenches on phones (v0.39.3)
+
+- On a phone (`screen.phone`, up to 860 px) the panel of a workshop shows only tiles (`ways` in `Workshop.svelte`); a tap opens the bench in a `PhoneSheet` with `full`. On a PC the same parts stand under each other. The parts are snippets, used by both: change a list there, not in one of the layouts.
+- `PickRow` = one choice, one line: what it is about, what is picked, what it gives, how much of it you have. It opens a `StepSheet` with that list; the piece and its numbers stay above the list, the foot leads to the next choice. A new choice at a bench needs its name in `STEP`, its line in `line2` / `lines` and its list.
+- `PhoneBar` is the foot of a bench: the button and what is missing. It must be the last thing inside a `PhoneSheet`. `CraftActs` brings its own.
+- `PhoneSheet` hangs on `document.body`, so a panel cannot cut it off. Back and Escape close the topmost window (`pwa.svelte.ts` sends Escape to the last `role="dialog"`).
+- Do not name a class `.bar` in a component: `app.css` has a global one (a 10 px progress bar that hides what is taller).
+
 ## Reforging (v0.37.8)
 
 - `reforge_item(inv, station, keep)` takes a piece of the bag one tier up; `reforge_look(inv, keep)` says what comes out and what it costs. Both go through `reforge_plan()`, so the page and the work cannot disagree.

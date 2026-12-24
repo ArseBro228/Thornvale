@@ -62,7 +62,8 @@ button {
   cursor: pointer;
   min-height: 40px;
 }
-button:hover:not(:disabled) { border-color: var(--accent); }
+/* Only where there is a mouse: a finger leaves the hover on the last button it tapped, and that looked like a choice. */
+@media (hover: hover) { button:hover:not(:disabled) { border-color: var(--accent); } }
 button:disabled { opacity: 0.45; cursor: default; }
 button.primary { background: var(--accent); color: #1a1408; border-color: var(--accent); font-weight: 600; }
 button.link { background: none; border: none; color: var(--accent); padding: 0; min-height: 0; }
