@@ -736,7 +736,7 @@
         <div class="item">
           <ItemIcon e={e} size={32} title={__t(e.equipped ? 'worn' : 'in your bag')} />
           {@render itemInfo(e)}
-          <div class="row">
+          <div class="row does">
             {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {e.repair_cost}g</button>{/if}
             {#if e.curse}<button class="liftc" disabled={game.busy || inFight || gold < (e.curse_lift ?? 0)} onclick={async () => { if (await confirm(`Lift the ${e.curse?.name} from ${e.name ?? e.item.name} for ${e.curse_lift} gold?`)) void liftCurse(e.id); }}>☠ Lift curse · {e.curse_lift?.toLocaleString()}g</button>{/if}
             {#if cs.upgrade_max < 1000 && u.upgrade >= cs.upgrade_max}
@@ -770,6 +770,8 @@
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .item:last-child { border-bottom: none; }
+  /* v0.39.3: phones: what the smith does with a piece fills the line under it. */
+  @media (max-width: 860px) { .does { flex: 1 1 100%; } .does button { flex: 1; min-height: 2.8rem; } }
   .slot { width: 2.5rem; }
   .grow { flex: 1; min-width: 10rem; }
   .bonus { color: var(--uncommon); }
