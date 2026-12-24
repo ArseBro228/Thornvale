@@ -126,7 +126,7 @@
 
       <div class="chips" role="tablist" aria-label="Consumable groups">
         <button role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
-        {#each CONSUMABLE_CATS as g (g.id)}
+        {#each CONSUMABLE_CATS.filter((x) => countIn(x.id) > 0 || cat === x.id) as g (g.id)}
           <button role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{g.name} <span class="n">{countIn(g.id)}</span></button>
         {/each}
       </div>
@@ -190,7 +190,7 @@
   .chips button { min-height: 30px; padding: 0 0.6rem; font-size: 0.85rem; border-radius: 999px; }
   .chips button.on { background: var(--accent); color: var(--bg, #111); border-color: var(--accent); font-weight: 600; }
   .chips .n { opacity: 0.7; font-size: max(0.78rem, var(--fs-min)); }
-  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+  .list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
   .list li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem; border: 1px solid var(--line); border-radius: 10px; }
   .list li.belted { border-color: color-mix(in srgb, var(--good, #8cc06a) 55%, var(--line)); }
   .grow { flex: 1; min-width: 0; }

@@ -567,6 +567,14 @@ from `tr_dict()` (cached in localStorage); names in server answers are translate
 
 - A new table on the hosted projects is closed to players until a migration says `grant select on public.x to anon, authenticated;`. A policy alone is not enough. `scripts/test-db.mjs` takes the image's own default grants away, so `tests/db/client_tables.test.mjs` notices a forgotten grant (every table named in `.from()`, `content()`, `allRows()`, `all()`).
 
+## The scene of a fight (v0.39.4)
+
+- `BattleStage.svelte` draws a fight: the painting of the place (`sceneOf()`), the heroes in their gear, the monster, what the last turn did. It has no rules and no state of the server: `Fight.svelte` and `PvpArena.svelte` give it numbers, and blows are the differences between two of them. A new `foeKey` means somebody else stands in front, so nothing flies up.
+- The monsters are the portraits `assets/art/mob-*.webp` cut out of their background: `assets/stage/<family>.webp`, written by `scripts/art/cutouts.py` (how is said at its top). **A new family of monsters needs a cutout too**, and a line in `TALL` of `lib/stage.ts`; without a cutout the monster is not drawn. `TURN` holds the pictures that look to the right.
+- Other heroes: `lib/figures.svelte.ts` asks `hero_look()` once in ten minutes for a name, three heroes of a party at most.
+- The row of skills is `SkillBar.svelte`. Its tiles and the list under "Skills ▾" must agree on when a skill can be used: a new reason goes into both.
+- On phones the clock, the skills and the buttons (`.dock`) stay at the bottom of the screen. Everything above them has to fit into about 500 pixels, so chips are one line that slides, and a class with a card of its own (`.carded`) gets a lower scene.
+
 ## How a piece looks, the mannequin and the bag (v0.39.0)
 
 - One answer for every item: `dressed(entry)` in `src/lib/gearlook.ts`. `lookKey(t)` picks the drawing: the shape in the id (`~`), else the plain drawing of its kind, and for found pieces a word of the English name (`SAYS`), else a stable choice by id. New shapes need no work here; a new kind of item needs a plain drawing in `forgeart.ts` and, if finds of it exist, its words in `SAYS`.

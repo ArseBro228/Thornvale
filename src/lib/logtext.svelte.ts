@@ -11,7 +11,9 @@ const tr = (s: string, args: unknown[]) => __t(s, args);
 const td = (s: string) => trServer(s);
 
 /** A fight log line as text. */
-export const logLine = (l: BattleLine) => (l.k ? lineText(l, tr, td) : trServer(l.x));
+export const logLine = (l: BattleLine) => an(l.k ? lineText(l, tr, td) : trServer(l.x));
+/** The server puts "A " before every monster: "A Ash Rider" reads "An Ash Rider". */
+const an = (s: string) => (i18n.lang === 'en' ? s.replace(/^(Ambush! )?A (?=[AEIO])/, '$1An ') : s);
 
 const fill = (s: string, vals: unknown[]) => s.replace(/\{(\d+)\}/g, (_, i) => String(vals[Number(i)] ?? ''));
 

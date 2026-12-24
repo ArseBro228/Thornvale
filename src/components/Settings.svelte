@@ -157,8 +157,8 @@
   h3 { margin: 0; }
   form.stack input { width: 100%; }
   .bad { color: var(--bad); margin: 0; }
-  .opt { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; }
-  .opt input { margin-top: 0.2rem; width: 18px; height: 18px; flex: none; }
+  .opt { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; padding: 0.2rem 0; }
+  .opt input { margin: 0.12rem 0 0; width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; accent-color: var(--accent); }
   .x { min-width: 38px; }
   .tsize { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; }
   .seg { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1 1 14rem; }
