@@ -68,7 +68,10 @@
 
     "migrations": {
       // If disabled, migrations will be skipped during a db push or reset.
-      "enabled": true,
+      // Off on purpose: the CLI runs all files in one session, where the pg_temp helpers of one file clash with the next
+      // one's. `npm run db:local` starts this stack and gives every file its own connection; the hosted databases get
+      // theirs through the SQL editor (docs/RELEASES.md).
+      "enabled": false,
       // Specifies an ordered list of schema files, directories, or glob patterns that describe your database.
       // Supports paths relative to supabase directory: "./schemas/*.sql", "./database".
       "schema_paths": []

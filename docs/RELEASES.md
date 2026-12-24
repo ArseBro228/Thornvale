@@ -20,15 +20,54 @@ Every other branch (`claude/...`) also gets a preview site on the test database.
 2. Release to players when Arsen says so:
    1. make a backup of the live database (`node scripts/backup.mjs`, see "Backups"): before **every** migration on live;
    2. run every migration that is on the test database but not yet live on the
-      **live** database, in number order (with Arsen's OK, as always);
+      **live** database, in number order (with Arsen's OK, as always): see
+      "Migrations on a hosted database" below;
    3. fast-forward `release` to `main` (`git push origin main:release`).
    Cloudflare then builds the players' site.
 
 Never apply a migration to the live database for a change that is not being
 released, and never push to `release` without a release.
 
+The database goes first, the site second: for some minutes the old client talks to
+the new database, and tabs that players left open do so for hours. A migration must
+therefore not break the calls the released client makes.
+
 `dev` is Arsen's own sandbox: bring it up to `main` with
 `git push origin main:dev`, or push work there for him to try first.
+
+## Migrations on a hosted database
+
+`public.migration_log` (since 0307) says which files a database has: `name`, `md5` of the file and `applied_at`.
+
+1. What does it have? In its SQL editor:
+   `select name from public.migration_log order by name desc limit 1;`
+2. Make the text and try it. It holds every newer migration in one transaction, and the trial undoes everything at the end:
+   ```bash
+   node scripts/release-bundle.mjs --after 0307 > trial.sql
+   node scripts/release-bundle.mjs --after 0307 --go > release.sql
+   ```
+   Paste `trial.sql` into the SQL editor. It answers "TRIAL OK, nothing was changed" if everything would work.
+3. Paste `release.sql`. All files are in and noted in `migration_log`, or none is.
+4. Compare with the test database: run `scripts/fingerprint.sql` in both SQL editors. The same md5 in a row means the same
+   functions, rights, columns, triggers, indexes and cron jobs. (Rows of content tables are not compared.)
+5. Now move `release`.
+
+- The text refuses a database that is not where `--after` says, one with a gap before it, and a second run.
+- A database without `migration_log` (before 0307) needs `--no-log`. Nothing can be checked then, so compare fingerprints
+  first: the live database must equal a local one that stops at the same number.
+- `--to 0306` stops early.
+- One transaction keeps its locks until the end, and players wait that long. It gives up after 5 seconds if it cannot get
+  a lock, and has then changed nothing: try again. With many or slow migrations choose a quiet hour.
+- The SQL editor has limits for the length of a text and for time that have not been tried with these files. If it refuses,
+  run the file with `psql "$DB" -v ON_ERROR_STOP=1 -f release.sql` and the connection string from **Connect**, or make
+  smaller steps with `--to`.
+- An applied migration is never edited. A mistake in one is corrected by the next.
+
+## What GitHub should ask for
+
+`.github/workflows/ci.yml` checks every pull request; nothing makes GitHub wait for it until a rule says so. By hand, once
+(repository **Settings → Rules → Rulesets**), for `main` and `release`: require the status check `passed`, block force pushes
+and deletions. Not for `test`: the mirror pushes to it by force.
 
 ## The test lab
 

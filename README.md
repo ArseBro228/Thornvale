@@ -37,8 +37,8 @@ bring friends.
 
 ## Make your hero
 
-Pick one of six peoples and one of eight classes (Warden, Ranger, Arcanist, Priest, Monk, Necromancer, Druid,
-Bard), then grow a build on the **Thornweb**, a passive tree shared by every class, with subclasses,
+Pick one of six peoples and one of fifteen classes (Warden, Ranger, Arcanist, Priest, Monk, Necromancer, Druid,
+Bard, Mimic, Artificer, Oathsworn, Twinsoul, Marshal, Hourkeeper, Augur), then grow a build on the **Thornweb**, a passive tree shared by every class, with subclasses,
 specializations, skill sockets and Sigils that change how a skill works. No hard stat caps: stack what you like.
 
 <p align="center"><img src="src/assets/art/race-picker.webp" alt="The six peoples around a camp fire" width="80%"></p>
@@ -97,7 +97,7 @@ or desktop. Updates ship often, each one with patch notes: see the in-game **Wha
 | --- | --- |
 | Client | Svelte 5 + TypeScript, Vite, plain CSS, installable PWA |
 | Backend | Supabase: Postgres (every game rule is a SQL function), Auth, Realtime |
-| Hosting | Cloudflare Pages, deployed from `main` |
+| Hosting | Cloudflare Pages, players' site from `release`, testers' site from `main` ([docs/RELEASES.md](docs/RELEASES.md)) |
 
 The browser never writes game tables directly: every action is a Postgres function in `supabase/migrations/` that
 checks the rules on the server. Setup, local running, tests, release steps and translations are in

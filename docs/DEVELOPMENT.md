@@ -8,7 +8,7 @@ Back to the [game page](../README.md).
 | --- | --- |
 | Client | Svelte 5 + TypeScript, built with Vite, plain CSS |
 | Backend | Supabase: Postgres (all game rules as SQL functions), Auth (guest + email link), Realtime (chat, boss, presence) |
-| Hosting | Cloudflare Pages, auto-deploys from GitHub |
+| Hosting | Cloudflare Pages: players get the branch `release`, testers get `main` ([RELEASES.md](RELEASES.md)) |
 
 The browser never writes game tables directly. Every action (hunt, equip, attack the boss…) is a Postgres
 function in `supabase/migrations/` that checks the rules on the server, so editing requests cannot cheat.
@@ -19,15 +19,24 @@ src/
   lib/game.svelte.ts      client state, realtime, and every action
   lib/patchnotes.ts       the in-game "What's new" entries
   components/             screens (Adventure, Hero, Boss, Chat, …)
-supabase/migrations/
-  0001_stage1.sql         tables, security rules, game logic
-  0002_content.sql        zones, monsters, items, loot, boss (tune numbers here)
+supabase/migrations/      every change to the database since the first day, one numbered file each; never edit an old one
+tests/                    unit (client), db (server), e2e (browser), load
+scripts/                  tools; scripts/README.md says which ones are in use
 ```
+
+**Where is a function?** A function that was changed ten times stands in ten migrations; only the database knows the one that
+counts. `npm run sql:current` writes every function and table as it is now into `supabase/current/` (not in git), one file each,
+to read, search and compare: run it before and after a migration and look at `diff -r`.
 
 ## First-time Supabase setup
 
-1. In the Supabase dashboard open **SQL Editor**, paste all of `supabase/migrations/0001_stage1.sql`, run it,
-   then do the same with `0002_content.sql`.
+This is for a new hosted project. To work on the game you do not need one: see "Run locally".
+
+1. The database needs **every** file of `supabase/migrations/`, in the order of their numbers, each one run on its own.
+   With the connection string of the project (**Connect** in the dashboard) `psql` does it:
+   `for f in supabase/migrations/*.sql; do psql "$DB" -v ON_ERROR_STOP=1 --single-transaction -f "$f" || break; done`
+   (pasting them into the **SQL Editor** one by one works too). Before the first file run the three `alter default
+   privileges` lines of `scripts/lib/migrate.mjs`, so that nothing new is open to players unless a migration says so. How an existing project gets the new ones: [RELEASES.md](RELEASES.md).
 2. **Authentication → Sign In / Providers**: turn on **Allow anonymous sign-ins** (for "Play as guest").
    Email is on by default.
 3. **Authentication → URL Configuration**: set **Site URL** to your live address (for example
@@ -38,13 +47,19 @@ supabase/migrations/
 
 ## Run locally
 
+Needs Node 22.18 or newer (`.node-version`) and Docker.
+
 ```bash
-npm install
-cp .env.example .env.local   # then paste your Project URL and anon key
+npm ci
+npm run db:local             # the whole backend on your machine, with every migration; writes .env.local if there is none
 npm run dev                  # http://localhost:5173
 ```
 
-Optional fully-local backend (needs Docker): `npx supabase start`, then use the URL and anon key it prints.
+The first `db:local` downloads Supabase's images and applies every migration (some minutes); later ones only add what is
+new. `npx supabase stop` stops it and keeps your heroes, `npx supabase stop --no-backup` forgets them. `npx supabase start`
+alone gives an empty database: `supabase/config.jsonc` says why.
+
+Without Docker, or to look at a hosted database: `cp .env.example .env.local`, then paste its Project URL and publishable key.
 
 ## Tests
 
@@ -52,11 +67,36 @@ Server tests play the game through the same RPCs the client calls, with no UI, a
 copy of the database:
 
 ```bash
+npm run check            # types
+npm test                 # client unit tests in tests/unit (no Docker)
 npm run test:db          # needs Docker: starts Postgres, applies every migration, runs tests/db
 npm run test:db -- fight # only test files whose name contains "fight"
-KEEP_DB=1 npm run test:db   # keep the database for faster re-runs (only new migrations are applied)
-npm test                 # client unit tests in tests/unit (no Docker)
+KEEP_DB=1 npm run test:db   # keep the database running for faster re-runs (only new migrations are applied)
+npm run test:e2e         # a few minutes in a real browser, see below
 ```
+
+**How `test:db` works.** It migrates one database, makes a copy of it for each worker and runs that many files at a time
+(`SHARDS=2` for fewer). The first run takes some minutes for the migrations; then the migrated data folder is kept in
+`node_modules/.cache`, and the next run starts from it in seconds and applies only what is newer. An edited migration is
+noticed: the saved folder is not used, and a database kept with `KEEP_DB` is refused. At the end it lists the slowest files
+and prints every failure in full. All settings are at the top of `scripts/test-db.mjs`; `npm run test:db -- --times` saves
+how long each file takes, so that the slowest start first.
+
+**Tests that watch the whole project:**
+
+| File in `tests/db` | Fails when |
+| --- | --- |
+| `client_calls` | the client calls a function that does not exist, may not be called by a player, or has other parameters |
+| `untested` | a function players may call is used by no test and is not on the list `untested.json`. The list may only get shorter: write a test, then `SHORTEN=1 npm run test:db -- untested` takes the name off |
+| `sql_lint` | `plpgsql_check` finds an error in a function (a column that is gone, a wrong type), also in branches no test runs |
+| `mirrors` | a formula the client works out itself gives another number than the server's |
+
+**In a browser.** `npm run test:e2e` plays the first minutes of the game (guest login, a new hero, a fight, the tabs) on a
+desktop and a phone screen, against the local backend of `npm run db:local`; it refuses any other. Playwright is not a
+dependency of the project: `npm i -g playwright && npx playwright install chromium` once. It is not part of the checks of a pull request.
+
+**On GitHub** `.github/workflows/ci.yml` runs types, unit tests, the build and the server tests for every pull request and
+for `main`.
 
 A test makes players with `Player.create('Name')`, calls RPCs with `player.call('start_fight', { p_monster: 'thornrat' })`
 and checks the JSON that comes back (see `tests/db/helpers.mjs`). Each test runs in a transaction that is
@@ -286,7 +326,7 @@ English text that older clients still read:
 
 The client renders text from the code (`src/lib/textcodes.ts` + the generated `src/lib/textcodes.json`), so
 the same line can be shown in another language: translate the template (e.g. `{0} (lv {1}) rises before you.`)
-in `ru.json`. Tests can check codes and values instead of matching sentences.
+in the admin panel, tab Localization, or in the migration that adds the line. Tests can check codes and values instead of matching sentences.
 
 When you add a log line or an error in SQL, give it a code:
 
@@ -301,11 +341,12 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 
 ## Releasing an update
 
-1. Work on a branch, open a pull request. Cloudflare builds a preview link for it.
+1. Work on a branch, open a pull request. Cloudflare builds a preview link for it, on the test database.
 2. Bump `version` in `package.json`, add an entry to `src/lib/patchnotes.ts` and `CHANGELOG.md`.
-3. If the database changed, add a new numbered file in `supabase/migrations/`, run `npm run test:db`, and run
-   the file in the SQL Editor before merging.
-4. Merge to `main`. Cloudflare deploys it, and players see "What's new" on their next visit.
+3. If the database changed, add a new numbered file in `supabase/migrations/`.
+4. `npm run check`, `npm test` and `npm run test:db` pass (GitHub runs them too).
+5. Run the new migration on the **test** database, then merge to `main`: testers have it.
+6. Players get it when `release` is moved to `main`, after the live database has the migrations: [RELEASES.md](RELEASES.md).
 
 ## Time away (v0.38.9)
 

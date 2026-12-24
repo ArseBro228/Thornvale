@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.39.5",
   "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "sim": "node scripts/sim.mjs",
     "dev": "vite",
@@ -10,7 +13,10 @@
     "preview": "vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "i18n:catalog": "node scripts/i18n-extract.mjs",
+    "db:local": "node scripts/db-local.mjs",
+    "sql:current": "node scripts/sql-current.mjs",
     "test:db": "node scripts/test-db.mjs",
+    "test:e2e": "node tests/e2e/run.mjs",
     "test": "node --test --test-reporter=spec \"tests/unit/*.test.ts\"",
     "textcodes": "node scripts/textcodes.mjs",
     "i18n:leftovers": "node scripts/i18n-leftovers.mjs",

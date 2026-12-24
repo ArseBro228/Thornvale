@@ -110,11 +110,13 @@ test('reads made close together travel as one request, in order, each with its o
 test('calls that are not on the list are never held back or merged', async () => {
   const srv = server(game());
   const { rpc } = client(srv);
-  const wait = rpc('sync');             // a read that is still waiting for company
+  // a read asked for just before it is still waiting for company when the direct call leaves (the order says so, not a stopwatch)
+  const read = rpc('peek', { x: 1 });
   const hit = await rpc('fight_action', { p_action: 'attack' });
   assert.deepEqual(hit.data, { hit: 'attack' });
   assert.equal(srv.sent[0].url, URL0 + 'fight_action', 'a direct call waited for the read window');
-  await wait;
+  assert.deepEqual((await read).data, { saw: 1 });
+  assert.deepEqual(srv.plays().map((p) => p.body.p.c.map((c: any) => c.f)), [['peek']], 'the read went on its own, the direct call with nobody');
   srv.sent.length = 0;
   // special shapes (one row, a count) are left to the Data API as well
   const net2 = client(srv).net;
