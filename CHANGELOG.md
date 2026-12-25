@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.41.1 — An Open Line (2026-12-25)
+
+- Support is new in the menu (on a phone under More): your own private line to the administration, like a chat for two. Only you and the administration can read it.
+- The answer comes to the same place. A message and a dot on Support tell you about it, also when you were away.
+- Support stays open when you are muted or banned, so you can ask why.
+- “Download my data” holds this conversation too, and it goes with your account when you delete it.
+
 ## v0.41.0 — One Hand (2026-12-24)
 
 - Every shop looks the same now: picture, name, price, and on a phone the buttons side by side under them. What a piece needs is said once, and a button that is off says why.

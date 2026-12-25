@@ -10,10 +10,11 @@ export interface Notice { id: number; icon: string; text: string; kind: 'ok' | '
 export const notices = $state<{ list: Notice[] }>({ list: [] });
 let seq = 0;
 
-export function notify(icon: string, text: string, kind: Notice['kind'] = 'ok', ms = 8000) {
+export function notify(icon: string, text: string, kind: Notice['kind'] = 'ok', ms = 8000): number {
   const id = ++seq;
   notices.list = [...notices.list.slice(-3), { id, icon, text, kind }];
   setTimeout(() => dismiss(id), ms);
+  return id;
 }
 export function dismiss(id: number) {
   notices.list = notices.list.filter((n) => n.id !== id);

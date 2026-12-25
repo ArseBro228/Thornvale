@@ -74,6 +74,8 @@
   import NextStep from './components/NextStep.svelte';
   import { followTrail, trail } from './lib/nextstep.svelte';
   const Pouch = lazy('Pouch');
+  const Support = lazy('Support');
+  import { loadSupport, support } from './lib/support.svelte';
   const CookCamp = lazy('CookCamp');
   import { prefs, savePrefs } from './lib/prefs.svelte';
   import { chat } from './lib/chat.svelte';
@@ -267,7 +269,7 @@
   let headH = $state(0);
   const tabDot = (id: Tab) =>
     (id === 'quests' && questsReady) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
-    (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
+    (id === 'admin' && support.waiting > 0) || (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
   function openTab(id: Tab) { tab = id; moreOpen = false; }
   $effect(() => { if (!narrow) moreOpen = false; });
 
@@ -296,6 +298,7 @@
     if (e.key === 'Escape') {
       if (t?.closest?.('[role="dialog"]')) return; // the window handles its own Escape
       if (moreOpen) moreOpen = false;
+      else if (support.open) support.open = false;
       else if (settingsOpen) settingsOpen = false;
       else if (game.guideOpen) game.guideOpen = false;
       else if (game.pouchOpen) game.pouchOpen = false;
@@ -316,7 +319,8 @@
     const w = onPulse('war', () => (game.me ? loadWars() : undefined));   // v0.33.3: the war badge
     const h = onPulse('help', () => (game.me ? loadHelp() : undefined));   // v0.40.0: somebody of mine calls for help
     const g = onPulse('guild', () => (game.me ? loadGuild() : undefined));   // v0.40.6: an invite came, or my place in the guild changed
-    return () => { f(); m(); w(); h(); g(); };
+    const s = onPulse('support', () => (game.me ? loadSupport() : undefined));   // v0.41.1: the administration answered
+    return () => { f(); m(); w(); h(); g(); s(); };
   });
   // v0.37.2: a ship somebody else commands sets sail or comes into port while you are aboard.
   $effect(() => {
@@ -361,7 +365,8 @@
   <div class="panel stack banned">
     <h2>⛔ Banned</h2>
     <p>{game.banned}</p>
-    <p class="small muted">If you think this is a mistake, write to the admins on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
+    <p class="small muted">If you think this is a mistake, write to the administration here or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>.</p>
+    <div class="line"><Support /></div>
     <div class="row"><button onclick={() => void refresh()}>Check again</button><button onclick={() => void leave()}>Log out</button></div>
     <AccountData />
   </div>
@@ -382,7 +387,7 @@
         {/each}
         <button class:active={inMore || moreOpen} aria-haspopup="dialog" aria-expanded={moreOpen} onclick={() => (moreOpen = !moreOpen)}>
           <span class="ic"><NavIcon name="grid" />
-            {#if chat.unreadTotal > 0 && tab !== 'chat'}<span class="cnt">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{:else if moreDot || unsaved}<span class="dot" class:alert={!moreDot}></span>{/if}</span>
+            {#if chat.unreadTotal > 0 && tab !== 'chat'}<span class="cnt">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{:else if moreDot || support.new || unsaved}<span class="dot" class:alert={!moreDot && !support.new}></span>{/if}</span>
           <span class="tl">More</span>
         </button>
       </nav>
@@ -404,6 +409,7 @@
         <button title="Consumables you carry (key P)" onclick={() => (game.pouchOpen = true)}><span class="ic"><NavIcon name="pouch" size={20} /></span><span class="tl">Pouch</span></button>
         <button title="Cooking and camp: the pot, the Larder, your camp and its upgrades (key K)" onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }}><span class="ic"><NavIcon name="cook" size={20} /></span><span class="tl">Cooking</span></button>
         <button onclick={() => (game.guideOpen = true)}><span class="ic"><NavIcon name="guide" size={20} /></span><span class="tl">Guide</span></button>
+        <button title="Support: write to the administration" onclick={() => (support.open = true)}><span class="ic"><NavIcon name="support" size={20} />{#if support.new}<span class="dot"></span>{/if}</span><span class="tl">Support</span></button>
         <button title="Settings: account, password, display" onclick={() => openSettings()}><span class="ic"><NavIcon name="settings" size={20} />{#if unsaved}<span class="dot alert"></span>{/if}</span><span class="tl">Settings</span></button>
         <button class="news" title="What's new" onclick={() => { allNotes = true; notesOpen = true; }}>v{__APP_VERSION__}</button>
       </div>
@@ -448,6 +454,7 @@
             <button class="tile" onclick={() => { moreOpen = false; game.pouchOpen = true; }}><span class="ic"><NavIcon name="pouch" size={28} /></span><span class="tl">Pouch</span></button>
             <button class="tile" onclick={() => { moreOpen = false; game.cookOpen = true; }}><span class="ic"><NavIcon name="cook" size={28} /></span><span class="tl">Cooking &amp; camp</span></button>
             <button class="tile" onclick={() => { moreOpen = false; game.guideOpen = true; }}><span class="ic"><NavIcon name="guide" size={28} /></span><span class="tl">Guide</span></button>
+            <button class="tile" onclick={() => { moreOpen = false; support.open = true; }}><span class="ic"><NavIcon name="support" size={28} />{#if support.new}<span class="dot"></span>{/if}</span><span class="tl">Support</span></button>
             <button class="tile" onclick={() => { moreOpen = false; openSettings(); }}><span class="ic"><NavIcon name="settings" size={28} />{#if unsaved}<span class="dot alert"></span>{/if}</span><span class="tl">Settings</span></button>
             <button class="tile" onclick={() => { moreOpen = false; allNotes = true; notesOpen = true; }}><span class="ic"><NavIcon name="news" size={28} /></span><span class="tl">What's new</span></button>
             {#if installable()}
@@ -505,6 +512,10 @@
 
 {#if settingsOpen && game.me}
   <Settings start={settingsAt} onclose={() => (settingsOpen = false)} onnews={() => { allNotes = true; notesOpen = true; }} />
+{/if}
+
+{#if support.open && game.me}
+  <Support onclose={() => (support.open = false)} />
 {/if}
 
 {#if climeData.open && game.me}
@@ -668,4 +679,6 @@
   }
   .banned { max-width: 32rem; margin: 20vh auto 0; text-align: center; }
   .banned .row { justify-content: center; }
+  .banned:has(.line) { margin-top: 6vh; }
+  .banned .line { display: flex; flex-direction: column; height: min(24rem, 55vh); text-align: left; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 </style>

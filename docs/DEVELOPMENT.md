@@ -215,6 +215,9 @@ Migration 0307. The rule everywhere: closed, until a migration opens it by name.
 - **Contact.** Whatever reaches another hero unasked (friend, party, guild, trade, duel) goes through `contact_gate(from, to, name, kind)`: true = write
   the line into their log. A new kind of request to another hero uses it too.
 - **Words.** What a player says to others passes `chat_gate()` (muted?) and `chat_clean()` (filter). Letters do since 0307, and `report_chat` knows them as `mail`.
+- **Support (v0.41.1, 0318).** One line for each hero with the administration: `support_lines` (who waits, closed, what was seen) and `support_messages` (`admin_name` null = the player).
+  The player's functions begin with `support_hero()`, not `my_character()`: a banned hero may write too. They never say which admin answered. `support_say` and `admin_support_say` nudge the other
+  side (`tv:admin` event `support`; `poke(hero, 'support')`) without the words; the stamp in `pulse()` is the number of answers not seen. Client: `lib/support.svelte.ts`, `Support.svelte`, `AdminSupport.svelte`.
 - **Realtime.** Private topics only, sent by the database (`rt_send`), and `rt_can_listen()` says who may join: `tv:world`, `tv:me:<hero>`, `tv:guild:<id>`,
   `tv:party:<id>`, `tv:place:<zone>`, `tv:admin`, `tv:pvp:<fight>` (fighters and who stands there), `tv:settlements`, `tv:sieges`. The client listens with
   `listen()` or `watchLands()`, never with `supabase.channel()`. Who is online is `online_now()`: whose game sent a batch in the last four minutes.

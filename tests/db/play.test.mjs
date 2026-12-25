@@ -373,7 +373,7 @@ test('pulse: one cheap answer tells which parts of the screen are out of date', 
   const a = await hero('Pulsa');
   const b = await hero('Pulsb');
   const p0 = await a.call('pulse');
-  assert.deepEqual(Object.keys(p0).sort(), ['friends', 'ground', 'guild', 'mail', 'party', 'pvp', 'trade', 'war']);
+  assert.deepEqual(Object.keys(p0).sort(), ['friends', 'ground', 'guild', 'mail', 'party', 'pvp', 'support', 'trade', 'war']);
   assert.deepEqual(await a.call('pulse'), p0);                    // nothing happened: nothing changes
   // a party invitation
   await b.call('party_invite', { p_name: 'Pulsa' });

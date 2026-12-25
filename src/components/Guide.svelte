@@ -252,6 +252,7 @@
           <tr><th>Chat</th><td>Beside the map on a computer; under More on a phone.</td></tr>
           <tr><th>Pouch (key P)</th><td>Medicine, potions and what is on your belt.</td></tr>
           <tr><th>Cooking (key K)</th><td>The pot, your meals and drinks, and your camp.</td></tr>
+          <tr><th>Support</th><td>Your private line to the administration: questions, trouble, a complaint. Only you and the administration can read it.</td></tr>
           <tr><th>Guide, Settings</th><td>This guide; the language, text size, your account and the app.</td></tr>
         </tbody>
       </table>
@@ -460,6 +461,7 @@
         <li><strong>Create account</strong> with an email and a password (at least 8 characters), then name your hero.</li>
         <li><strong>Guest heroes</strong> live in this browser only: if you log out or clear your browser, they are gone. Save a guest hero in <strong>Settings › Account</strong> with an email and password. It stays the same hero, with all its items, gold and progress.</li>
         <li><strong>Forgot your password?</strong> Use "Forgot your password?" on the login screen to get a reset link by email. If no email arrives, ask an admin in chat or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>: they can set a new password for your hero.</li>
+        <li><strong>Need help?</strong> Open <strong>Support</strong> in the menu (under <strong>More</strong> on a phone) and write to the administration. It is a private line that only you and they can read, and it stays open to you when you are muted or banned. The answer comes there too, and a dot on Support shows it, also after you were away. Never write your password.</li>
         <li>After 5 wrong passwords for one hero name, logging in with that name pauses for 15 minutes. Your email still works.</li>
       </ul>
     </section>

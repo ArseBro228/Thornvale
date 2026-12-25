@@ -8,6 +8,7 @@ import { __t } from './i18n/index.svelte';
 import { supabase } from './supabase';
 import { loadChatStatus, toast, serverNow } from './game.svelte';
 import { listen, unlisten } from './realtime';
+import { supportNews } from './support.svelte';
 import { errorCode } from './textcodes';
 import type { ChatMessage } from './types';
 
@@ -129,6 +130,7 @@ export async function watchAdmin(on: boolean) {
   chat.admin = [];
   chat.adminsys = [];
   if (!on) return;
+  supportNews();   // v0.41.1: how many wait for an answer; the news of it comes on the same topic
   await twice(loadAdmin);
   if (!adminOn || adminCh) return;
   adminCh = listen('tv:admin', {
@@ -137,7 +139,8 @@ export async function watchAdmin(on: boolean) {
       if (m.kind === 'system') chat.adminsys = pushLine(chat.adminsys, m);
       else chat.admin = pushLine(chat.admin, m);
     },
-  }, () => void loadAdmin());
+    support: supportNews,
+  }, () => { void loadAdmin(); supportNews(); });
 }
 
 async function say(fn: string, body: string) {
