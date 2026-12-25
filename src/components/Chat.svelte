@@ -8,6 +8,7 @@
   import { lookAt } from '../lib/herolook.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
   import ReportLine from './ReportLine.svelte';
+  import { support } from '../lib/support.svelte';
   import { CHANNELS, MOD_CHANNEL, adminSay, chat, modDelete, modSanction, noticesSeen, openChannel, partySay, placeSay, watchAdmin, watchParty, watchPlace, type Channel } from '../lib/chat.svelte';
   import type { ChatMessage } from '../lib/types';
 
@@ -260,7 +261,7 @@
   {#if blocked}
     <p class="ro small muted">{blocked}</p>
   {:else if muted && mutable}
-    <p class="ro small muted">🔇 {mutedText}{#if muted.mute_reason}{' ' + __t('Reason: {0}', [muted.mute_reason])}{/if}</p>
+    <p class="ro small muted">🔇 {mutedText}{#if muted.mute_reason}{' ' + __t('Reason: {0}', [muted.mute_reason])}{/if}{' '}<button class="link small" onclick={() => (support.open = true)}>Write to support</button></p>
   {:else}
     <form class="row" onsubmit={submit}>
       <span class="tag" aria-hidden="true">{info.icon}</span>

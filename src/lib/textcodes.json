@@ -3401,6 +3401,22 @@
    "kind": "err",
    "text": "Subclasses open at level {0}"
   },
+  "e_support_empty": {
+   "kind": "err",
+   "text": "Write something first"
+  },
+  "e_support_fast": {
+   "kind": "err",
+   "text": "That was a lot at once. Wait a minute"
+  },
+  "e_support_long": {
+   "kind": "err",
+   "text": "At most {0} characters in one message"
+  },
+  "e_support_wait": {
+   "kind": "err",
+   "text": "Your messages have arrived. Wait for an answer before you write more"
+  },
   "e_switching_costs_gold": {
    "kind": "err",
    "text": "Switching costs {0} gold"

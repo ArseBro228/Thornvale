@@ -18,6 +18,8 @@
   import AdminStats from './AdminStats.svelte';
   import AdminLocalization from './AdminLocalization.svelte';
   import AdminModeration from './AdminModeration.svelte';
+  import AdminSupport from './AdminSupport.svelte';
+  import { support } from '../lib/support.svelte';
   import { lab, labInit } from '../lib/lab.svelte';
   import {
     className,
@@ -82,7 +84,7 @@
   /** Largest bonus the server accepts on one item, in the units typed here (percent keys in %). */
   const bonusLimit = (k: BonusKey) => (PERCENT_KEYS.has(k) ? 100000 : k === 'speed' ? 1000 : 10000000);
 
-  let section = $state<'heroes' | 'world' | 'places' | 'moderation' | 'history' | 'language' | 'errors' | 'stats' | 'lab'>('heroes');
+  let section = $state<'heroes' | 'world' | 'places' | 'moderation' | 'support' | 'history' | 'language' | 'errors' | 'stats' | 'lab'>('heroes');
   // v0.31.4: the Test lab tab exists only where the lab is switched on (v0.31.5: that may be the players' server too).
   const AdminLab = lazy('AdminLab');
   void labInit();
@@ -213,7 +215,7 @@
   <div class="panel head">
     <h2>Admin panel<Info>Only admins see this. Every action is logged.</Info></h2>
     <Tabs label="Admin panel" value={section} onpick={(v) => { section = v as typeof section; if (v === 'history') void loadHistory(); }} tabs={[
-      { id: 'heroes', label: 'Heroes' }, { id: 'world', label: 'World' }, { id: 'places', label: 'Places' }, { id: 'moderation', label: 'Moderation' },
+      { id: 'heroes', label: 'Heroes' }, { id: 'world', label: 'World' }, { id: 'places', label: 'Places' }, { id: 'support', label: 'Support', points: support.waiting || undefined }, { id: 'moderation', label: 'Moderation' },
       { id: 'language', label: 'Localization' }, { id: 'errors', label: 'Errors' }, { id: 'stats', label: 'Numbers' }, ...(lab.on ? [{ id: 'lab', label: 'Test lab' }] : []), { id: 'history', label: 'History' },
     ]} />
   </div>
@@ -222,6 +224,7 @@
   {#if section === 'lab' && lab.on}<div class="panel"><AdminLab /></div>{/if}
   {#if section === 'places'}<AdminPlaces />{/if}
   {#if section === 'moderation'}<div class="panel"><AdminModeration /></div>{/if}
+  {#if section === 'support'}<AdminSupport onhero={(id) => { section = 'heroes'; void open(id); }} />{/if}
   {#if section === 'language'}<AdminLocalization />{/if}
   {#if section === 'errors'}<AdminErrors />{/if}
   {#if section === 'stats'}<div class="panel"><AdminStats /></div>{/if}

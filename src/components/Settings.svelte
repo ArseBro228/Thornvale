@@ -1,6 +1,7 @@
 <script lang="ts">
   import Window from './Window.svelte';
   import { DISCORD } from '../lib/contact';
+  import { support } from '../lib/support.svelte';
   import Tabs from './Tabs.svelte';
   import { friends, setFriendNotices } from '../lib/friends.svelte';
   // v0.6.8: Settings menu (top-right gear button). Account, login and email moved here from the Hero tab.
@@ -143,6 +144,7 @@
   <div class="row last">
     <button class="small" onclick={() => { onclose(); game.guideOpen = true; }}>? Guide</button>
     <button class="small" onclick={() => { onclose(); onnews(); }}>What's new (v{__APP_VERSION__})</button>
+    <button class="small" onclick={() => { onclose(); support.open = true; }}>Write to support</button>
     <a class="small" href={DISCORD} target="_blank" rel="noopener noreferrer">💬 Help and ideas: Discord</a>
   </div>
 </Window>
