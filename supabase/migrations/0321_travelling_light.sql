@@ -380,6 +380,10 @@ begin
 end $$;
 revoke all on function public.tr_news(text, bigint, timestamptz, text[]) from public;
 grant execute on function public.tr_news(text, bigint, timestamptz, text[]) to anon, authenticated, service_role;
+-- (the start page is translated for visitors too: one more on the list of what may be called without an account)
+create or replace function public.visitor_functions() returns text[] language sql immutable set search_path = '' as $$
+  select array['before_request', 'content_revs', 'hidden_from_me', 'login_email', 'report_error', 'tr_dict', 'tr_languages', 'tr_news', 'wanderer_open']
+$$;
 
 -- ------------------------------------------------------------------------------------------------
 -- 4. A crowd that comes back at once

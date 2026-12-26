@@ -30,6 +30,8 @@ async function same(user, what) {
   await as(user);
   await sql('select public.stats_forget()');
   const [{ o, n }] = await sql('select pg_temp.ref_get_my_state() o, public.get_my_state() n');
+  // v0.41.6: new in the answer, so there is nothing old to compare with (light_travel.test.mjs looks at them).
+  for (const k of ['quests_now', 'pouch', 'tally']) delete n[k];
   assert.deepEqual(diff(o, n), [], `state of ${what}`);
   return n;
 }
