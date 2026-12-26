@@ -6,6 +6,7 @@
 //   ... npm run sim -- --json > /tmp/sim.json
 //   ... npm run sim -- --role 1            the class's second subclass (0 = first, the default)
 //   ... npm run sim -- --temper ingot_5/leather_2   (v0.36.4) the weapon (and shield) and the armor get these tempers, where they fit
+//   ... npm run sim -- --packs             (v0.41.4) the normal monsters are ones that hunt in packs, and the pack always comes
 //   ... npm run sim -- --patch old.sql     runs a SQL file first (rolled back too): compare rules without a second database
 //
 // For every class and level it builds a plain hero the way a player would at that level, inside one
@@ -40,6 +41,7 @@ const KIT = {
   tidecaller: ['trident', 'light', 'agi', 'intellect'],
   unwritten: ['quill', 'robe', 'intellect', 'spirit'],
 };
+const PACKS = process.argv.includes('--packs');
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 
 const db = new pg.Client({ connectionString: process.env.TEST_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:54329/postgres' });
@@ -49,6 +51,7 @@ await q('begin');
 await q(`select setseed(0.42)`);
 await q(`select set_config('tv.rng_pg', '1', true)`);   // seeded dice: two runs of the same rules give the same numbers
 if (arg('patch', '')) await db.query(readFileSync(arg('patch', ''), 'utf8'));
+if (PACKS) await q(`update public.monsters set pack_chance = 1 where pack_max > 0`);
 
 /** A statement that may fail without spoiling the transaction. */
 async function tryq(s, p = []) {
@@ -249,8 +252,9 @@ for (const cls of CLASSES)
   for (const L of LEVELS) {
     const cid = await build(cls, L);
     const mons = await q(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id
-        where m.kind = 'normal' and not z.city and m.level = (select level from public.monsters where kind = 'normal' order by abs(level - $1), level limit 1)
-        order by md5(m.id) limit $2`, [L, FIGHTS]);
+        where m.kind = 'normal' and not z.city and (not $3 or (m.pack_max > 0 and m.phase2 is null))
+          and m.level = (select level from public.monsters where kind = 'normal' and (not $3 or (pack_max > 0 and level >= 4 and phase2 is null)) order by abs(level - $1), level limit 1)
+        order by md5(m.id) limit $2`, [L, FIGHTS, PACKS]);
     const boss = await q(`select m.id from public.monsters m where m.kind = 'boss'
         and m.level = (select level from public.monsters where kind = 'boss' order by abs(level - $1 - 4), level limit 1)
         and exists (select 1 from public.regions r where r.ruler_ref = m.id) order by md5(m.id) limit $2`, [L, BOSSES]);

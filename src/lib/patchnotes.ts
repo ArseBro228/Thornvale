@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.41.4',
+    date: '2026-12-26',
+    title: 'All at Once',
+    changes: [
+      "In a fight with several monsters, every one of them now acts every turn, alone and in a party. Before, a pack came one by one, and after a kill the others stood still until the next turn.",
+      "The whole pack takes its places around you in turn 1 and strikes from turn 2. So you can turn on any of them, and your splashing combos reach them, from the start.",
+      "Blows from the flank are a little lighter for it: 30% of a monster's strength, 50% while a pack leader stands (before: 35% and 60%).",
+      "In the turn of a kill the others can wound you, but not knock you out.",
+      "The picture shows it: each monster at your flank leaps at you when it strikes.",
+    ],
+  },
+  {
     version: '0.41.3',
     date: '2026-12-26',
     title: 'Long Ears',

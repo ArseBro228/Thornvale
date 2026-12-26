@@ -196,7 +196,7 @@
       </div>
     {/if}
     {#if packs}
-      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'pack'}.</strong><Info>{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call. They arrive over the first turns, hit you from the flank at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength while they wait, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls. Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</Info></p>
+      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'pack'}.</strong><Info>{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call. They are there from the first turn, strike you from the flank every turn at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls. Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</Info></p>
     {/if}
     {#if giant || traits.length || moves.length || p2}
       <div class="kit">

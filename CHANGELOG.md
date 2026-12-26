@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.41.4 — All at Once (2026-12-26)
+
+- In a fight with several monsters, every one of them now acts every turn, alone and in a party. Before, a pack came one by one, and after a kill the others stood still until the next turn.
+- The whole pack takes its places around you in turn 1 and strikes from turn 2. So you can turn on any of them, and your splashing combos reach them, from the start.
+- Blows from the flank are a little lighter for it: 30% of a monster's strength, 50% while a pack leader stands (before: 35% and 60%).
+- In the turn of a kill the others can wound you, but not knock you out.
+- The picture shows it: each monster at your flank leaps at you when it strikes.
+
 ## v0.41.3 — Long Ears (2026-12-26)
 
 - The Thorn Rabbit is a rabbit now. It had borrowed the picture of the plant monsters, a big beast of briar; now it has long ears, a short tail and a tangle of thorns on its back, in the fight and in the lists.
