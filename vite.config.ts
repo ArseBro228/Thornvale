@@ -9,6 +9,8 @@ import { fill, forEveryPage } from './scripts/headers.mjs';
 import { chunkNames } from './scripts/lib/chunks.mjs';
 import { partsOf } from './scripts/lib/parts.mjs';
 import { patchNotes } from './scripts/lib/patchnotes.mjs';
+import { fillShelf } from './scripts/lib/shelf.mjs';
+import { createClient } from '@supabase/supabase-js';
 
 // v0.21.0: read from package.json itself, so `npx vite build` and the dev server know the version too.
 const version: string = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
@@ -115,8 +117,37 @@ function headers(): Plugin {
   };
 }
 
+// v0.41.6: /shelf.json and /shelf/*: the world's data and the dictionaries as files of the site, so that they do not have to come from the
+// game's server (src/lib/shelf.ts, scripts/lib/shelf.mjs). Only in the builds of the two sites that have players (Cloudflare Pages
+// names the branch), or with SHELF=1. Every other build reads nothing and works without.
+const PLAYED: Record<string, string> = { release: 'https://thornvale.pages.dev', test: 'https://test.thornvale.pages.dev' };
+function theShelf(): Plugin {
+  let cfg: ResolvedConfig;
+  return {
+    name: 'thornvale-shelf',
+    apply: 'build',
+    configResolved(c) { cfg = c; },
+    async generateBundle() {
+      const from = process.env.SHELF_FROM ?? PLAYED[process.env.CF_PAGES_BRANCH ?? ''];
+      if (process.env.SHELF !== '1' && !from) return;
+      const server = process.env.VITE_SUPABASE_URL ?? cfg.env.VITE_SUPABASE_URL, key = process.env.VITE_SUPABASE_ANON_KEY ?? cfg.env.VITE_SUPABASE_ANON_KEY;
+      if (!server || !key) return;
+      const log = (s: string) => cfg.logger.info(`shelf: ${s}`), t0 = Date.now();
+      try {
+        const got = await fillShelf({ db: createClient(server, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }), server, from, log });
+        if (!got) return;
+        for (const f of got.files) this.emitFile({ type: 'asset', ...f });
+        this.emitFile({ type: 'asset', fileName: 'shelf.json', source: JSON.stringify(got.index) });
+        log(`${got.files.length} files (${got.taken} already on the site), ${(got.files.reduce((a, f) => a + f.source.length, 0) / 1e6).toFixed(1)} million letters, in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+      } catch (e) {
+        log(`left empty (${String(e)})`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [i18nVite(), svelte(), patchNotes(fileURLToPath(new URL('./src/lib/patchnotes.ts', import.meta.url))), versionFile(), i18nCatalog(), startPage(), serviceWorker(), headers()],
+  plugins: [i18nVite(), svelte(), patchNotes(fileURLToPath(new URL('./src/lib/patchnotes.ts', import.meta.url))), versionFile(), i18nCatalog(), startPage(), serviceWorker(), headers(), theShelf()],
   define: {
     // v0.40.1: read from the start page (startPage above), in dev and in the build.
     __APP_VERSION__: 'document.documentElement.dataset.version',

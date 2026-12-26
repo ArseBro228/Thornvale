@@ -85,6 +85,7 @@
   import { loadSieges, stopSieges, watchSieges } from './lib/siege.svelte';
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
   import { city, dialogue, loadCity, myQuests, refreshQuests, story, PROLOGUE } from './lib/city.svelte';
+  import { cityKey, followHero } from './lib/citykey';
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'friends' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
@@ -156,12 +157,13 @@
     }
   });
 
-  // Quest progress for the quest log and the monster markers: load once, then again whenever a fight ends
-  // (a new journal line) or a fight starts or stops.
-  // v0.31.1: keyed on those values themselves. Reading them off game.me re-ran this after every sync (the
+  // Quests on offer, for the quest log and the monster markers: load once, then again whenever something in the city may be different.
+  // v0.31.1: keyed on the values themselves. Reading them off game.me re-ran this after every sync (the
   // state object is replaced each time), which reloaded the city state far more often than anything changed.
+  // v0.41.6: a fight only moves the quests on and empties the pouch; the hero's state says both (citykey.ts).
   let questsLoaded = false;
-  const questKey = $derived(game.me ? `${game.me.log[0]?.id ?? 0}|${game.me.battle?.id ?? 0}|${game.me.character.location}` : null);
+  const questKey = $derived(game.me ? cityKey(game.me) : null);
+  $effect(() => { const me = game.me; if (me) untrack(() => followHero(me, city.state, city.town)); });
   $effect(() => {
     if (questKey === null) return;
     if (!questsLoaded) {
@@ -173,10 +175,15 @@
   // thing the hero does. It used to say "not done" until the next fight or walk. refreshQuests() keeps it to one every 3 s.
   const deedKey = $derived(myQuests().some((q) => q.kind === 'do' && q.status === 'active')
     ? `${game.busy}|${game.me?.character.action}|${game.me?.character.level}|${game.me?.character.class}|${game.me?.character.gold}` : null);
-  let deedWas: string | null = null;
+  // v0.41.6: unless the deed brought the hero's new state with it: that says how far the quests are.
+  let deedWas: string | null = null, wasBusy = false, stateThen = 0;
   $effect(() => {
     const k = deedKey;
-    if (k && deedWas && k !== deedWas && !game.busy) refreshQuests();
+    untrack(() => {
+      if (game.busy) { if (!wasBusy) stateThen = game.fetchedAt; }
+      else if (k && deedWas && k !== deedWas && !(game.me?.quests_now && game.fetchedAt !== stateThen)) refreshQuests();
+      wasBusy = game.busy;
+    });
     deedWas = k;
   });
   // v0.34.2: "Take me there" walks leg after leg: each time the hero stands still, the next one starts.

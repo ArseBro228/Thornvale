@@ -145,6 +145,7 @@
         </div>
         <div class="prog"><i style:transform="scaleX({replay.pct / 100})"></i></div>
         <p class="small">Your hero kept fighting on Auto-Battle while the game was closed. The server plays those fights back now, a little at a time, so the game stays quick for everyone. You can play on meanwhile: what the fights brought in arrives as they are played.</p>
+        {#if me.catch_wait}<p class="small muted">Many heroes came back at the same moment, so they take turns. Yours is in line.</p>{/if}
       {:else if head}
         <div class="hero">
           <span class="ico">{head.icon}</span>

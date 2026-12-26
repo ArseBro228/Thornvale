@@ -7,7 +7,9 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import pg from 'pg';
+import { heldHashes, IN_PARTS, mergeParts, whole } from '../../src/lib/parts.ts';
 
 export const API = process.env.LOAD_API ?? 'http://127.0.0.1:54321';
 export const DB = process.env.LOAD_DB ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -123,15 +125,25 @@ export async function reset(db, n = 0) {
 // ---- measuring -------------------------------------------------------------------------------------------
 
 export class Meter {
-  constructor() { this.lat = []; this.by = new Map(); this.errors = new Map(); this.requests = 0; this.failed = 0; this.out = 0; this.in = 0;
-    this.actions = []; this.actionsFailed = 0; this.slowActions = 0; this.calls = 0; this.refused = 0; this.on = true; }
+  constructor() { this.lat = []; this.by = new Map(); this.errors = new Map(); this.requests = 0; this.failed = 0; this.out = 0; this.in = 0; this.zip = 0;
+    this.byCall = new Map(); this.actions = []; this.actionsFailed = 0; this.slowActions = 0; this.calls = 0; this.refused = 0; this.on = true; }
   /** `refusal` = the game said no by its own rules (a hero ambushed at night cannot start another fight): the
    *  server worked as it should, so it is counted apart from failures (5xx, timeouts, dropped connections). */
-  note(name, ms, ok, bytesOut, bytesIn, why, refusal = false) {
+  note(name, ms, ok, bytesOut, answer, why, refusal = false) {
     if (!this.on) return;
-    this.requests++; this.lat.push(ms); this.out += bytesOut; this.in += bytesIn;
-    const b = this.by.get(name) ?? { n: 0, ms: 0 }; b.n++; b.ms += ms; this.by.set(name, b);
+    // What the answer weighs on the way: the hosted Data API sends it gzipped, and the plan's monthly traffic counts that.
+    const zip = gzipSync(answer, { level: 6 }).length + 250;
+    this.requests++; this.lat.push(ms); this.out += bytesOut; this.in += answer.length + 250; this.zip += zip;
+    const b = this.by.get(name) ?? { n: 0, ms: 0, zip: 0, lat: [] }; b.n++; b.ms += ms; b.zip += zip; b.lat.push(ms); this.by.set(name, b);
     if (!ok) { if (refusal) this.refused++; else this.failed++; this.errors.set(why, (this.errors.get(why) ?? 0) + 1); }
+  }
+  /** One answer inside a batch: the first one a player gets of a kind is whole, the later ones carry only what changed. */
+  noteCall(fn, first, entry) {
+    if (!this.on) return;
+    const b = this.byCall.get(fn) ?? { first: 0, firstZip: 0, later: 0, laterZip: 0 };
+    const zip = gzipSync(JSON.stringify(entry), { level: 6 }).length;
+    if (first) { b.first++; b.firstZip += zip; } else { b.later++; b.laterZip += zip; }
+    this.byCall.set(fn, b);
   }
   /** One thing the player did, from the click to the fresh state on screen. */
   action(ms, ok) { if (!this.on) return; this.actions.push(ms); if (!ok) this.actionsFailed++; if (ms > 2000) this.slowActions++; }
@@ -162,7 +174,7 @@ export async function rpc(meter, p, fn, args = {}, name = fn) {
     why = `network ${e.cause?.code ?? e.message}`.slice(0, 60);
   }
   const ms = performance.now() - t0;
-  meter.note(name, ms, ok, body.length + HEAD, text.length + 250, why, refusal);
+  meter.note(name, ms, ok, body.length + HEAD, text, why, refusal);
   let data = null;
   if (ok && text) { try { data = JSON.parse(text); } catch { /* empty */ } }
   return { ok, data, ms, why, status: res?.status ?? 0, text };
@@ -175,22 +187,35 @@ export async function get(meter, p, path, name) {
     const res = await fetch(`${API}/rest/v1/${path}`, { headers: { apikey: ANON, authorization: `Bearer ${p.token}` } });
     text = await res.text(); ok = res.ok; if (!ok) why = `${res.status}`;
   } catch (e) { why = `network ${e.cause?.code ?? e.message}`.slice(0, 60); }
-  meter.note(name, performance.now() - t0, ok, HEAD + path.length, text.length + 250, why);
+  meter.note(name, performance.now() - t0, ok, HEAD + path.length, text, why);
   return { ok };
 }
 
+const inParts = (c) => IN_PARTS.has(c.f) && !process.env.LOAD_WHOLE;
+/** A turn of a fight, which travels alone: the player says what it holds of the last one. Returns the answer of rpc() with the whole fight. */
+export async function turn(meter, p, args) {
+  if (process.env.LOAD_WHOLE) return rpc(meter, p, 'fight_action', args);
+  const r = await rpc(meter, p, 'fight_action', { ...args, p_held: heldHashes(p.fight) });
+  if (!r.ok) return r;
+  const now = r.data.u ? p.fight ?? new Map() : mergeParts(p.fight, r.data);
+  if (!now) throw new Error('the parts of a fight do not add up');
+  p.fight = now;
+  return { ...r, data: whole(now) };
+}
 /**
  * The new client's transport in small: one play() request for a list of calls. `calls` = [{f, a?, g?, cond?}].
- * Returns the entries. Keeps the player's sequence number and the hashes of conditional answers.
+ * Returns the entries. Keeps the player's sequence number, the hashes of conditional answers and what it holds of the
+ * big ones (v0.41.6: only what changed travels; LOAD_WHOLE=1 asks for whole answers, as the client before it did).
  */
 export async function play(meter, p, calls, name) {
-  p.held ??= new Map(); p.seq ??= 0; p.inst ??= randomBytes(6).toString('hex');
+  p.held ??= new Map(); p.parts ??= new Map(); p.seq ??= 0; p.inst ??= randomBytes(6).toString('hex');
   const hasAct = calls.some((c) => c.act);
   const env = { i: p.inst, t: Date.now(), c: calls.map((c) => {
     const o = { f: c.f };
     if (c.a) o.a = c.a;
     if (c.g) o.g = c.g;
     if (c.cond) o.h = p.held.get(c.f + JSON.stringify(c.a ?? {})) ?? '';
+    if (inParts(c)) o.p = heldHashes(p.parts.get(c.f));
     return o;
   }) };
   if (hasAct) { env.k = randomBytes(12).toString('hex'); env.n = ++p.seq; }
@@ -198,7 +223,15 @@ export async function play(meter, p, calls, name) {
   if (meter.on) meter.calls += calls.length - 1;
   if (!r.ok || !r.data) return { ok: false, r: [], why: r.why };
   let bad = 0;
+  p.seen ??= new Set();
   r.data.r.forEach((e, i) => {
+    meter.noteCall(calls[i].f, !p.seen.has(calls[i].f), e);
+    p.seen.add(calls[i].f);
+    if (inParts(calls[i]) && (e.c || e.z || e.u)) {
+      const now = e.u ? p.parts.get(calls[i].f) ?? new Map() : mergeParts(p.parts.get(calls[i].f), e);
+      if (!now) throw new Error(`the parts of ${calls[i].f} do not add up`);
+      p.parts.set(calls[i].f, now); e.d = whole(now);
+    }
     if (e.h) p.held.set(calls[i].f + JSON.stringify(calls[i].a ?? {}), e.h);
     if (e.e) { bad++; if (meter.on) { meter.refused++; const k = `in batch: ${calls[i].f}: ${(() => { try { return JSON.parse(e.e[1]).k; } catch { return e.e[0]; } })()}`.slice(0, 70); meter.errors.set(k, (meter.errors.get(k) ?? 0) + 1); } }
   });

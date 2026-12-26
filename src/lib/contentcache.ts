@@ -10,10 +10,9 @@ import { keep, kept } from './localstore';
 import { hashOf } from './bake';
 import { i18n, translateData } from './i18n/index.svelte';
 import { rowsFor, type Kept } from './contentcopy';
+import { shelfRows } from './shelf';
+import { revOf, type Revs } from './worldtables';
 
-type Revs = Record<string, number | boolean>;
-/** Tables whose rows depend on the hero (the hidden Wanderer's Path; v0.35.7: the classes that are on no list). */
-const PERSONAL = new Set(['perks', 'skills', 'masteries', 'answers']);
 /** Copies are kept apart per server, so a test server and the live one never mix. */
 const SITE = hashOf(serverUrl || 'local');
 
@@ -48,15 +47,16 @@ export function keptRows<T>(name: string, table: string, load: (en: English) => 
 }
 const inflight = new Map<string, Promise<unknown[] | null>>();
 async function rowsOf<T>(name: string, table: string, load: (en: English) => Promise<T[] | null>): Promise<T[] | null> {
-  const revs = await contentRevs(), n = revs?.[table];
-  if (typeof n !== 'number') return load(asItIs);
+  const rev = revOf(await contentRevs(), table);
+  if (rev === null) return load(asItIs);
   const lang = i18n.lang, dict = i18n.rev, key = `${SITE}:${name}`;
   const at = (which: 'own' | 'english') => (which === 'own' ? key : `${key}:en`);
   return rowsFor<T>({
-    rev: `${n}|${PERSONAL.has(table) ? `${revs?._w}|${revs?._h ?? 0}` : ''}`, lang, dict,
+    rev, lang, dict,
     kept: (which) => kept<Kept>('data', at(which)),
     keep: (which, copy) => void keep('data', at(which), copy),
-    load: () => load(english),
+    // v0.41.6: the website has a copy of most of the world (shelf.ts); the server is asked only for what is newer than that.
+    load: async () => (await shelfRows<T>(serverUrl ?? '', name, rev)) ?? load(english),
     translate: translateData,
     same: () => i18n.lang === lang && i18n.rev === dict,
   });

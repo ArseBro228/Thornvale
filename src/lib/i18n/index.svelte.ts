@@ -8,20 +8,19 @@
 //            applied to every server answer as it arrives (see translateData), and by trData
 //   code     fight log lines / errors by code, with the English template they were made from; turned into ui
 //            entries keyed by the template (textcodes.ts translates a template like any other text)
-// The chosen language's dictionary is kept on the device (IndexedDB) and asked for again at every start.
+// The chosen language's dictionary is kept on the device (IndexedDB); at every start the game asks what is new (words.ts).
 import { store } from '../store';
-import { supabase, setResponseHook } from '../supabase';
+import { supabase, setResponseHook, url as serverUrl } from '../supabase';
 import { forget, keepAnywhere, keptAnywhere } from '../localstore';
+import { shelfWords } from '../shelf';
 import catalog from '../textcodes.json';
 import { SHAPES, WORDS } from '../shapesdata';
 import { FORMS, HERBS, STEMS } from '../brewsdata';
 import { wayBack } from './english';
+import { newestWords, type Dict, type News, type Words } from './words';
 
 export type Lang = string;
 export interface LangInfo { code: string; name: string; native: string; published: boolean; rev: number }
-
-type Dict = Record<string, string>;
-interface Cached { rev: number; ui: Dict; content: Dict; code: Record<string, [string, string | null]> }
 
 const ENGLISH: LangInfo = { code: 'en', name: 'English', native: 'English', published: true, rev: 0 };
 const LS_LANG = 'tv-lang';
@@ -56,7 +55,7 @@ function shapeNames(c: Dict): Dict {
 }
 
 /** Makes the dictionary active. Code translations become ui entries for today's English templates. */
-function apply(d: Cached) {
+function apply(d: Words) {
   const ui: Dict = { ...d.ui };
   const codes = (catalog as { codes: Record<string, { text: string }> }).codes;
   for (const [k, [text, src]] of Object.entries(d.code ?? {})) {
@@ -77,11 +76,17 @@ function apply(d: Cached) {
   setResponseHook(translateData);
 }
 
-async function fetchDict(lang: string, rev: number | null): Promise<Cached | 'same' | null> {
-  const { data, error } = await supabase.rpc('tr_dict', { p_lang: lang, p_rev: rev });
+async function fetchDict(lang: string, kept: Words | null, early: (w: Words) => void): Promise<Words | 'same' | null> {
+  let old = false;   // a server before v0.41.6 knows only the whole dictionary
+  const got = await newestWords(kept, async (rev, since, after) => {
+    const { data, error } = await supabase.rpc('tr_news', { p_lang: lang, p_rev: rev, p_since: since, p_after: after });
+    if (error?.code === 'PGRST202') old = true;
+    return error || !data ? null : (data as News);
+  }, () => shelfWords<Words>(serverUrl ?? '', lang), early);
+  if (!old) return got;
+  const { data, error } = await supabase.rpc('tr_dict', { p_lang: lang, p_rev: kept?.rev ?? null });
   if (error || !data) return null;
-  if ((data as { same?: boolean }).same) return 'same';
-  return data as Cached;
+  return (data as { same?: boolean }).same ? 'same' : (data as Words);
 }
 
 async function refreshLangs() {
@@ -105,12 +110,15 @@ export async function initLang(): Promise<void> {
   const langs = refreshLangs();
   const lang = i18n.lang;
   if (lang === 'en') return;
-  const [cached] = await Promise.all([keptAnywhere<Cached>('data', dictKey(lang)), loadPhrases()]);
+  const [cached] = await Promise.all([keptAnywhere<Words>('data', dictKey(lang)), loadPhrases()]);
   if (cached) apply(cached);
   let known = false; // the server has told whether there are newer words
   void langs.then(() => { known = true; });
-  let ready = false;
-  const load = fetchDict(lang, cached?.rev ?? null).then((d) => {
+  let ready = false, begun = () => {};
+  const some = new Promise<void>((r) => { begun = r; }).then(() => pause(1500));
+  // v0.41.6: the list of languages already says whether there are new words: mostly not, and then nothing more is asked.
+  const load = langs.then(() => (cached?.at && LANGS.some((l) => l.code === lang && l.rev === cached.rev) ? 'same' as const
+    : fetchDict(lang, cached, (w) => { apply(w); begun(); }))).then((d) => {
     if (d && d !== 'same') {
       void keepAnywhere('data', dictKey(lang), d);
       apply(d);
@@ -119,7 +127,7 @@ export async function initLang(): Promise<void> {
   i18n.loading = true;
   if (cached) await Promise.race([load, pause(700)]);
   const newer = !cached || !known || LANGS.some((l) => l.code === lang && l.rev !== cached.rev);
-  if (!ready && newer) await Promise.race([load, pause(5000)]);
+  if (!ready && newer) await Promise.race([load, some, pause(5000)]);   // (the website's copy is enough to begin with)
   i18n.loading = false;
 }
 
