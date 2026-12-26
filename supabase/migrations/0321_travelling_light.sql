@@ -1,8 +1,16 @@
 -- v0.41.6: the hero's state travels light.
 --
--- The free plan of the server allows 5 GB of traffic a month and has a small processor. After everything a player does the
--- game asks for the hero's whole state: over 20 KB, of which one or two hundred bytes are new. Here:
---   1. play() sends only the parts of a big answer that changed (the client says which ones it holds; src/lib/parts.ts).
+-- The server's free plan has a small processor, about 170 MB of memory for work, and allows 5 GB of traffic a month. The goal: 60 players
+-- and more at once. After everything a player does the game asks for the hero's whole state: over 20 KB, of which one or
+-- two hundred bytes are new. Here:
+--   1. play() sends only the parts of a big answer that changed (the client says which ones it holds; src/lib/parts.ts), and a turn
+--      of a fight does the same. Between two calls of one request a memory of the first is no longer taken for one of the third.
+--   2. A hero's bonuses are added up once per request and not some forty times.
+--   3. tr_news(): what is new in a language's dictionary (the dictionary itself lies beside the website's files; src/lib/shelf.ts).
+--   4. When many heroes come back after hours of Auto-Battle, they are caught up one at a time; everybody else plays on.
+--   5. The hero's state says how far the quests are, what is in the pouch and how the running Auto-Battle stands, so that the game
+--      need not fetch the city and the list of sessions after every fight; the weather and the monsters of a place are looked up once.
+-- The game before this version works with it as it is: whole answers come as they came.
 --
 -- It runs in one transaction and may be run again.
 drop function if exists pg_temp.patch(regprocedure, text, text);
@@ -473,3 +481,39 @@ select pg_temp.patch('public.clime_state(uuid)', $a$coalesce(public.hero_pitch(c
 select pg_temp.patch('public.clime_state(uuid)', $a$case when public.hero_pitch(c) is not null then$a$, $b$case when pitch is not null then$b$);
 
 select public.play_gucs_refresh();     -- (the settings above belong to one call of a batch)
+-- ---- Ukrainian (written by scripts/l10n0321/gen.mjs) ----
+drop function if exists pg_temp.names(text, text);
+create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
+declare m text;
+begin
+  for m in select distinct x[1] from regexp_matches(t, '\{\{([^}]+)\}\}', 'g') x loop
+    t := replace(t, '{{' || m || '}}', coalesce((select tr.text from public.translations tr
+           where tr.lang = p_lang and tr.section = 'content' and tr.key = m and tr.text <> ''), m));
+  end loop;
+  return t;
+end $$;
+
+-- Interface, patch notes and journal lines (6)
+with t(k, uk, src) as (values
+  ('Many heroes came back at the same moment, so they take turns. Yours is in line.', 'Багато героїв повернулося в одну мить, тож вони чекають своєї черги. Твій теж у черзі.', 'Many heroes came back at the same moment, so they take turns. Yours is in line.'),
+  ('Travelling Light', 'Мандруємо без зайвого', 'Travelling Light'),
+  ('After every step and every blow the server now sends only what has changed, not your whole hero again. The game needs about a third of the traffic it needed before, which helps most on a phone with mobile data.', 'Після кожного кроку й кожного удару сервер тепер надсилає лише те, що змінилося, а не всього героя наново. Грі треба приблизно третина колишнього трафіку, і найбільше це допоможе на телефоні з мобільним інтернетом.', 'After every step and every blow the server now sends only what has changed, not your whole hero again. The game needs about a third of the traffic it needed before, which helps most on a phone with mobile data.'),
+  ('After an update the game no longer loads the whole dictionary and the whole world again, only what is new in them. So the server keeps up when everybody reloads at the same moment.', 'Після оновлення гра більше не завантажує знову весь словник і весь світ, а лише те, що в них нового. Тож сервер встигає, навіть коли всі перезавантажують гру в одну мить.', 'After an update the game no longer loads the whole dictionary and the whole world again, only what is new in them. So the server keeps up when everybody reloads at the same moment.'),
+  ('When many heroes come back at the same moment after hours of Auto-Battle, the server works out their hours one hero after another. The window about it tells you when yours is in line, and everybody else plays on.', 'Коли багато героїв повертаються в одну мить після годин Автобою, сервер вираховує їхні години по черзі, герой за героєм. Вікно про це підкаже, коли твій герой чекає своєї черги, а всі інші грають далі.', 'When many heroes come back at the same moment after hours of Auto-Battle, the server works out their hours one hero after another. The window about it tells you when yours is in line, and everybody else plays on.'),
+  ('Fixed: after you changed gear or spent a point, attack and health could now and then stay as they were until your next action.', 'Виправлено: коли ти змінюєш спорядження чи вкладаєш очко, атака й здоров’я більше не лишаються старими аж до наступної дії. Інколи таке траплялося.', 'Fixed: after you changed gear or spent a point, attack and health could now and then stay as they were until your next action.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, 'v0.41.6 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+notify pgrst, 'reload schema';

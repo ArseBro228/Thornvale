@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.41.6 — Travelling Light (2026-12-26)
+
+- After every step and every blow the server now sends only what has changed, not your whole hero again. The game needs about a third of the traffic it needed before, which helps most on a phone with mobile data.
+- After an update the game no longer loads the whole dictionary and the whole world again, only what is new in them. So the server keeps up when everybody reloads at the same moment.
+- When many heroes come back at the same moment after hours of Auto-Battle, the server works out their hours one hero after another. The window about it tells you when yours is in line, and everybody else plays on.
+- Fixed: after you changed gear or spent a point, attack and health could now and then stay as they were until your next action.
+- (Developers) Migration `0321_travelling_light.sql`: `play()` answers in parts and the client says which ones it holds (`play_parts()`, `src/lib/parts.ts`); all bonuses of a hero come from one sheet (`perk_bonus_sheet()`); `tr_news()` gives the news of a language; heroes that are hours behind are caught up one at a time; quests, pouch and the running Auto-Battle come with the hero's state. The build puts the dictionaries and the world's data beside the game (`scripts/lib/shelf.mjs`, `src/lib/shelf.ts`), so on a release the migration comes first and the build after it. docs/DEVELOPMENT.md, "Only what changed"; docs/RELEASES.md, "Memory".
+
 ## v0.41.5 — Room to Breathe (2026-12-26)
 
 - The game asks the server for a few things at a time instead of thirty at once. Somebody opening the game or the admin panel leaves more room for everybody else.

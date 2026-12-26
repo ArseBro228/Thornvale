@@ -298,7 +298,7 @@ export function makeNet(opts: NetOptions = {}) {
     if (!e || !(e.u || e.c || e.z)) return text(JSON.stringify(e && 'd' in e ? e.d ?? null : e));
     const parts = e.u ? prior ?? new Map() : mergeParts(prior, e);
     // The pieces do not add up. The call was made, so it is not made again: the caller looks at how things stand.
-    if (!parts) { held.delete(fn); return text(JSON.stringify({ message: 'The answer was lost', details: null, hint: null, code: 'TV_LOST' }), 500); }
+    if (!parts) { held.delete(fn); return text(JSON.stringify({ message: 'No answer for this call', details: null, hint: null, code: 'TV_LOST' }), 500); }
     hold(fn, { h: '', parts });
     return text(JSON.stringify(fromParts(parts)));
   }
