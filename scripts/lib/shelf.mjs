@@ -16,22 +16,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const WEEK = 7 * 86_400_000;
 
 /**
- * @param {{ db: any, server: string, from?: string, log?: (s: string) => void, until?: number }} o `db` is a Supabase client, `from` the
- *   address of the site as it is now, `until` the time (ms) after which nothing more is begun
+ * @param {{ db: any, server: string, from?: string, log?: (s: string) => void, until?: number, pause?: number }} o `db` is a Supabase client,
+ *   `from` the address of the site as it is now, `until` the time (ms) after which nothing more is begun, `pause` the rest between tries
  * @returns {Promise<{ files: { fileName: string, source: string }[], index: import('../../src/lib/shelf.ts').Shelf, taken: number } | null>}
  *   `taken` counts what came from the site itself
  */
-export async function fillShelf({ db, server, from, log = () => {}, until = Date.now() + 120_000 }) {
+export async function fillShelf({ db, server, from, log = () => {}, until = Date.now() + 120_000, pause = 1000 }) {
   /** Three tries, then without it. */
-  const tried = async (job) => {
-    for (let i = 0; i < 3 && Date.now() < until; i++) {
-      if (i) await sleep(1000 * i);
+  const tried = async (job, till = until) => {
+    for (let i = 0; i < 3 && Date.now() < till; i++) {
+      if (i) await sleep(pause * i);
       const got = await Promise.resolve().then(job).catch(() => null);
       if (got !== null && got !== undefined) return got;
     }
     return null;
   };
-  const rpc = (fn, args) => tried(async () => { const { data, error } = await db.rpc(fn, args); return error ? null : data; });
+  const rpc = (fn, args, till) => tried(async () => { const { data, error } = await db.rpc(fn, args); return error ? null : data; }, till);
   const revs = await rpc('content_revs');
   if (!revs) { log('the server does not answer: nothing laid out'); return null; }
   const now = from ? await readFile(`${from}/shelf.json`) : null, old = now?.site === siteOf(server) ? now : null;
@@ -53,7 +53,9 @@ export async function fillShelf({ db, server, from, log = () => {}, until = Date
     if (rows) index.tables[name] = [lay(name, rows), rev]; else log(`${name} left out`);
   }
   // Somebody changed the world meanwhile: a copy of that table could be older than its number says.
-  const later = await rpc('content_revs');
+  // (Asked also when the time is up: without this answer all of it would have been read for nothing.)
+  const later = await rpc('content_revs', {}, until + 30_000);
+  if (!later) { log('the server no longer answers: nothing laid out'); return null; }
   for (const [name, at] of Object.entries(index.tables)) if (revOf(later, WORLD[name].table) !== at[1]) { delete index.tables[name]; log(`${name} left out: it changed while it was read`); }
   for (const l of (await rpc('tr_languages')) ?? []) {
     if (!l.published) continue;
