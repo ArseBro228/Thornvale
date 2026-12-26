@@ -23,7 +23,9 @@ Every other branch (`claude/...`) also gets a preview site on the test database.
       **live** database, in number order (with Arsen's OK, as always): see
       "Migrations on a hosted database" below;
    3. fast-forward `release` to `main` (`git push origin main:release`).
-   Cloudflare then builds the players' site.
+   Cloudflare then builds the players' site. The build reads the world's data and the dictionaries from the live database and puts
+   them beside the game (since v0.41.6, see "The shelf"), so it has to come **after** the migrations. If it came first, nothing breaks: the
+   game asks the server for what is newer. Look at https://thornvale.pages.dev/shelf.json afterwards; if it is missing, run the build again.
 
 Never apply a migration to the live database for a change that is not being
 released, and never push to `release` without a release.
@@ -134,12 +136,45 @@ The database of the free plan has about 400 MB of memory, of which its own cache
 keeps 25 to 30 MB of prepared work, a round of test heroes 46 MB. When they do not fit, the server moves memory to the
 disk and back and every request waits, while the processor has nothing to do (2026-12-26, with two players online). So:
 
-- **Pool size of the Data API: 4**, on both databases (dashboard, Integrations, Data API, Settings). Empty means ten.
+- **Pool size of the Data API: 2** on the live database (dashboard, Integrations, Data API, Settings). Empty means ten. Measured with 60
+  players on a copy of the same size: with ten connections 9 of 10 requests failed, with four 3 of 4, with two none.
 - The client has at most four requests on their way beside a batch (`lanes` in `src/lib/net.ts`).
 - Keep the dashboard of the live database open only as long as you need it: its pages run heavy questions of their own.
 - Signs of it: the memory and swap charts under Observability, "canceling statement due to statement timeout" in the
   Postgres log, and `cron.job_run_details` with jobs that take minutes instead of a second.
 - The lasting cure is more memory: the Pro plan with its 1 GB, and then the pool may grow again.
+
+## How many players fit
+
+Measured for v0.41.6 with `tests/load` on a small copy (170 MB of memory, 0.8 of a processor core, two connections; its README says how), with
+players who stand about, run Auto-Battle, fight by hand and click:
+
+| At once | Failed requests | A request takes | Processor |
+| --- | --- | --- | --- |
+| 60 players | none | 62 ms, 95 of 100 under 0.13 s | 31% of a core |
+| 120 players | none | 156 ms, 95 of 100 under 0.6 s | 58% of a core |
+| 60 who all reload at the same moment | 1 of 100 (the game asks again) | 2.2 s, all in after 20 s | |
+| 30 who come back together after 8 hours of Auto-Battle, 30 who play | none | 0.6 s; the replays take turns | 67% of a core |
+
+The hosted server is slower than that machine, and its core is shared. What a month of the free plan allows, for all databases of the
+organization together:
+
+- **Traffic, 5 GB:** about 1 MB per player and hour. A first visit costs the server 33 KB, one after an update 29 KB.
+- **Logs, 1 GB:** every request to the Data API writes 1.6 to 1.8 KB of logs, so this limit comes first. "Errors only" under Project Settings,
+  Logs ("Log volume control", a feature preview) stops counting requests that went well; they are not shown either then.
+- **Realtime, 200 connections:** one per open game.
+- **Database, 500 MB.**
+
+## The shelf
+
+A new device needs 4.5 MB of lands, monsters, items, skills and words, and the hosting of the website has no limit of traffic. So the build of
+`release` and `test` (`theShelf()` in `vite.config.ts`, `scripts/lib/shelf.mjs`) reads them once from the site's own database and lays them
+beside the game: `/shelf.json` names every file and its revision, `/shelf/*` are the files. The game uses a copy only if the server
+(`content_revs()`) names the same revision, and asks the server for everything else, so a missing or old shelf costs traffic and nothing more.
+
+- What the site has already is taken from the site: a build costs the database only what is new.
+- Every other branch builds without it. `SHELF=1 npm run build` lays it out from the database in `.env`.
+- On `test` the build at the merge comes before the migration of the test database. The next build catches up.
 
 ## Backups
 

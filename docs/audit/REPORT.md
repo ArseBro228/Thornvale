@@ -36,4 +36,4 @@ See the end of [LOG.md](LOG.md). Speed was measured before and after with the sa
 1. The owner's part: operator, contact and minimum age on the privacy page; a lawyer's look at it; the GitHub rule that asks
    for the check "passed" before a merge.
 2. After a week without reports, switch the content policy from "report" to "enforce", and close public live channels.
-3. The open rows of TASKS.md. Before the next class: ARCH-05 (fight functions). When the database grows: DB-09. The second audit left NXT-01 to NXT-10; NXT-10 waits for the owner.
+3. The open rows of TASKS.md. Before the next class: ARCH-05 (fight functions). (DB-09, only what changed, is done: v0.41.6.) The second audit left NXT-01 to NXT-10; NXT-10 waits for the owner.

@@ -448,3 +448,138 @@ test('a silent server does not make the waiting ones wait one after another, and
   const cut = makeNet({ lanes: 1, fetch: async (i) => { if (String(i).endsWith('/a')) throw new TypeError('Failed to fetch'); return Response.json([]); } });
   assert.deepEqual((await Promise.allSettled(['a', 'b', 'c'].map((t) => table(cut, t)))).map((x) => x.status), ['rejected', 'fulfilled', 'fulfilled']);
 });
+
+// ---- v0.41.6: answers in parts ---------------------------------------------------------------------------------
+
+const h7 = (v: unknown) => { let h = 7; for (const c of JSON.stringify(v)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ('0000000' + h.toString(36)).slice(-7); };
+/** What play_parts() does with whole things (the pieces are tested in parts.test.ts and in the database tests). */
+function inParts(d: any, p: any) {
+  const c: Record<string, unknown> = {}, all = Array.isArray(d) ? { '': d } : d;
+  for (const [k, v] of Object.entries(all)) {
+    const plain = v === null || typeof v !== 'object';
+    if (plain ? JSON.stringify(p[k]) !== JSON.stringify([v]) : String(p[k] ?? '').slice(0, 7) !== h7(v)) c[k] = plain ? v : [h7(v), v];
+  }
+  const x = Object.keys(p).filter((k) => !(k in all));
+  return !Object.keys(c).length && !x.length ? { u: 1 } : { c, ...(x.length ? { x } : {}) };
+}
+/** A server that knows parts; `spoil` may change an entry on its way out. */
+function partServer(fns: Record<string, Handler>, spoil: (e: any, n: number, fn: string) => any = (e) => e) {
+  let n = 0;
+  const srv = server(fns), whole = srv.fetch;
+  srv.fetch = async (i, init) => {
+    const asked = JSON.parse(String(init?.body ?? '{}')), fn = String(i).split('/').pop()!;
+    const r = await whole(i, init);
+    if (!r.ok) return r;
+    if (fn !== 'play') {
+      if (!('p_held' in asked)) return r;
+      return Response.json(spoil(inParts(await r.json(), asked.p_held), n++, fn));
+    }
+    const out = await r.json();
+    out.r = out.r.map((e: any, k: number) => ('d' in e && 'p' in asked.p.c[k] ? spoil(inParts(e.d, asked.p.c[k].p), n++, asked.p.c[k].f) : e));
+    return Response.json(out);
+  };
+  return srv;
+}
+
+test('the hero\'s state: the client says what it holds, gets what changed, and hands on the whole', async () => {
+  let gold = 5;
+  const srv = partServer({ sync: () => ({ gold, name: 'Zed', bag: [{ id: 1 }], ...(gold > 6 ? {} : { battle: { id: 3 } }) }) });
+  const { rpc } = client(srv);
+  const one = await rpc('sync');
+  assert.deepEqual(srv.sent[0].body.p.c[0].p, {}, 'it holds nothing yet');
+  assert.deepEqual({ ...one.data, _rev: 0 }, { gold: 5, name: 'Zed', bag: [{ id: 1 }], battle: { id: 3 }, _rev: 0 });
+  gold = 6;
+  const two = await rpc('sync');
+  assert.deepEqual(srv.sent[1].body.p.c[0].p, { gold: [5], name: ['Zed'], bag: h7([{ id: 1 }]), battle: h7({ id: 3 }) });
+  assert.deepEqual([two.data.gold, two.data.name, two.data.bag], [6, 'Zed', [{ id: 1 }]]);
+  gold = 7;
+  const three = await rpc('sync');
+  assert.ok(!('battle' in three.data), 'what is gone is gone');
+  const four = await rpc('sync');
+  assert.deepEqual([four.data.gold, four.data.name], [7, 'Zed'], 'nothing changed: the kept one');
+  assert.ok(four.data._rev > three.data._rev);
+});
+
+test('a batch that asks for the state twice: both answers are read against what was held when it left', async () => {
+  let points = 5;
+  const srv = partServer({ sync: () => ({ points, name: 'Zed' }), do_spend: () => --points });
+  const { rpc } = client(srv);
+  await rpc('sync');
+  const [a, , b] = await Promise.all([rpc('sync', {}, 'x.0'), rpc('do_spend', {}, 'x.1'), rpc('sync', {}, 'x.2')]);
+  assert.equal(srv.plays().length, 2);
+  assert.deepEqual([a.data.points, b.data.points, b.data.name], [5, 4, 'Zed']);
+  assert.equal((await rpc('sync')).data.points, 4);
+});
+
+test('pieces that do not add up: the same is asked once more by somebody who holds nothing', async () => {
+  let bag = 1;
+  const srv = partServer({ sync: () => ({ gold: 5, bag: { a: bag } }) }, (e, n) => (n === 1 ? { c: { bag: ['zzzzzzz', [['.a', '1111111', 2]], [0], 9] } } : e));
+  const { rpc } = client(srv);
+  await rpc('sync');
+  bag = 2;
+  const r = await rpc('sync');
+  assert.deepEqual([r.data.gold, r.data.bag], [5, { a: 2 }]);
+  assert.deepEqual(srv.sent.map((s) => Object.keys(s.body.p.c[0].p).length), [0, 2, 0]);
+});
+
+test('a server before v0.41.6 answers in one piece, and nothing is lost', async () => {
+  const srv = server(game());
+  const { rpc } = client(srv);
+  assert.equal((await rpc('sync')).data.points, 5);
+  assert.equal((await rpc('sync')).data.n, 2);
+  assert.deepEqual((await rpc('get_town')).data, { town: 'Hearthmoor' });
+  assert.deepEqual((await rpc('get_town')).data, { town: 'Hearthmoor' });
+});
+
+const blow = (n = 0) => ({ p_action: 'attack', p_since: n, p_battle: 7 });
+test('a turn of a fight goes on its own, and its answer comes in parts too', async () => {
+  let hp = 40;
+  const srv = partServer({ fight_action: () => ({ id: 7, status: 'active', hp: (hp -= 5), log: [{ t: 40 - hp }], hero: { name: 'Zed' } }) });
+  const { rpc } = client(srv);
+  const one = await rpc('fight_action', blow());
+  assert.deepEqual(srv.sent[0].body, { ...blow(), p_held: {} });
+  assert.deepEqual(one.data, { id: 7, status: 'active', hp: 35, log: [{ t: 5 }], hero: { name: 'Zed' } });
+  const two = await rpc('fight_action', blow(1));
+  assert.deepEqual(srv.sent[1].body.p_held, { id: [7], status: ['active'], hp: [35], log: h7([{ t: 5 }]), hero: h7({ name: 'Zed' }) });
+  assert.deepEqual(two.data, { id: 7, status: 'active', hp: 30, log: [{ t: 10 }], hero: { name: 'Zed' } });
+  assert.equal(srv.plays().length, 0);
+});
+
+test('a turn whose pieces do not add up is not made twice: the caller hears that the answer was lost', async () => {
+  let turns = 0;
+  const srv = partServer({ fight_action: () => ({ id: 7, turn: ++turns }) }, (e, n) => (n === 1 ? { c: { turn: ['zzzzzzz', [], [], 4] } } : e));
+  const { rpc } = client(srv);
+  await rpc('fight_action', blow());
+  const lost = await rpc('fight_action', blow());
+  assert.deepEqual([lost.status, lost.error.code, turns], [500, 'TV_LOST', 2]);
+  const next = await rpc('fight_action', blow());
+  assert.deepEqual(srv.sent[2].body.p_held, {}, 'from here on it holds nothing');
+  assert.equal(next.data.turn, 3);
+});
+
+test('a refused turn and an older server: the refusal is passed on, and the old way is taken for good', async () => {
+  const srv = partServer({ fight_action: () => { throw new Error('Not your turn'); } });
+  const { rpc } = client(srv);
+  assert.equal((await rpc('fight_action', blow())).error.message, 'Not your turn');
+  let made = 0;
+  const old = server({ fight_action: () => ({ id: 7, turn: ++made }) }), answer = old.fetch;
+  old.fetch = async (i, init) => {
+    if (!String(init?.body).includes('p_held')) return answer(i, init);
+    old.sent.push({ url: String(i), body: JSON.parse(String(init!.body)), headers: new Headers() });
+    return Response.json({ code: 'PGRST202', message: 'Could not find the function' }, { status: 404 });
+  };
+  const c = client(old);
+  assert.equal((await c.rpc('fight_action', blow())).data.turn, 1);
+  assert.equal((await c.rpc('fight_action', blow())).data.turn, 2);
+  assert.deepEqual(old.sent.map((s) => 'p_held' in s.body), [true, false, false]);
+});
+
+test('the state brought by another function is the same state', async () => {
+  const state = { gold: 5, name: 'Zed' };
+  const srv = partServer({ sync: () => state, get_my_state: () => state });
+  const { rpc } = client(srv, { read: ['sync', 'get_my_state'], act: [] });
+  await rpc('sync');
+  const r = await rpc('get_my_state');
+  assert.deepEqual(srv.sent[1].body.p.c[0].p, { gold: [5], name: ['Zed'] });
+  assert.equal(r.data.name, 'Zed');
+});

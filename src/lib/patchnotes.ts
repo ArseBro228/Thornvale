@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.41.6',
+    date: '2026-12-26',
+    title: 'Travelling Light',
+    changes: [
+      "After every step and every blow the server now sends only what has changed, not your whole hero again. The game needs about a third of the traffic it needed before, which helps most on a phone with mobile data.",
+      "After an update the game no longer loads the whole dictionary and the whole world again, only what is new in them. So the server keeps up when everybody reloads at the same moment.",
+      "When many heroes come back at the same moment after hours of Auto-Battle, the server works out their hours one hero after another. The window about it tells you when yours is in line, and everybody else plays on.",
+      "Fixed: after you changed gear or spent a point, attack and health could now and then stay as they were until your next action.",
+    ],
+  },
+  {
     version: '0.41.5',
     date: '2026-12-26',
     title: 'Room to Breathe',

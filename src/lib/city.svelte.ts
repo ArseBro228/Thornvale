@@ -4,9 +4,9 @@
 import { store } from './store';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
-import { contentRevs, keptQuery, keptRows } from './contentcache';
+import { contentRevs, keptQuery } from './contentcache';
 import { errText } from './logtext.svelte';
-import { game, refresh, toast } from './game.svelte';
+import { game, refresh, toast, worldRows } from './game.svelte';
 import { trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 import { loadLarder } from './cooking.svelte';
@@ -280,15 +280,7 @@ export async function loadTown() {
     // v0.22.4: read page by page (there are more than 1,000 places now, and one answer holds at most 1,000: the
     // last ones were missing), and kept on the device while nothing changed. A reload asked for by reloadSpots()
     // (a guild just built something) asks the server for its change counts again first.
-    const data = await keptRows<CitySpot>('city_spots', 'city_spots', async (en) => {
-      const out: CitySpot[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data: page, error } = await en(supabase.from('city_spots').select('*').order('sort').order('id').range(from, from + 999));
-        if (error || !page) return null;
-        out.push(...(page as CitySpot[]));
-        if (page.length < 1000) return out;
-      }
-    });
+    const data = await worldRows<CitySpot>('city_spots');
     if (data) {
       // Place names and blurbs come from the server in English.
       city.spots = ((data ?? []) as CitySpot[]).map((x) => ({ ...x, name: trData(x.name), blurb: trData(x.blurb) }));

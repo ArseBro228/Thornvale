@@ -229,7 +229,8 @@
   // v0.31.1: no timer of its own any more. The heartbeat's ground stamp says when something was dropped or
   // picked up here (also by others), and the effect is keyed on the values, not on the state object, so it
   // no longer reloads after every sync.
-  const groundKey = $derived(`${game.lastBattle?.id ?? 0}|${c.location}`);
+  // v0.41.6: nor after every fight: what a full bag left here changes the stamp too.
+  const groundKey = $derived(c.location);
   $effect(() => {
     if (!here) return;
     void groundKey;

@@ -281,6 +281,8 @@ test('hints one call leaves in the session never reach the next call of the batc
   const used = await sql(`select distinct x[1] as name from pg_proc p, regexp_matches(p.prosrc, '''(tv\\.[a-z_0-9]+)''', 'g') x
                            where p.pronamespace = 'public'::regnamespace`);
   const outside = ['tv.rng_pg', 'tv.mvar_force'];   // test switches, set from outside the game
+  // v0.41.6: this number only goes up. Emptied between two calls it began at 1 again, and the third call met the memory of the first.
+  const stays = 'tv.cs_gen';
   assert.deepEqual(used.map((r) => r.name).filter((n) => !known.has(n) && !outside.includes(n)), []);
   assert.ok(known.size >= 20, `${known.size}`);
 
@@ -288,7 +290,7 @@ test('hints one call leaves in the session never reach the next call of the batc
   // sync() turns the stat-sheet cache on and leaves it on; after the batch nothing is left of it
   await play(p, [{ f: 'sync' }, { f: 'get_my_state' }], { k: null });
   const left = await sql(`select g.name, current_setting(g.name, true) as v from public.play_gucs g
-                           where coalesce(current_setting(g.name, true), '') <> ''`);
+                           where g.name <> $1 and coalesce(current_setting(g.name, true), '') <> ''`, [stays]);
   assert.deepEqual(left, []);
   // a leftover from one call is gone before the next one starts
   await sql(`create function public.zz_leave() returns text language sql as $$ select set_config('tv.craft_aim', 'legendary', true) $$`);
@@ -304,6 +306,7 @@ test('hints one call leaves in the session never reach the next call of the batc
 
 test('a stat sheet worked out inside a batch is never stale', async () => {
   const p = await hero('Fresh');
+  await sql(`select set_config('tv.cs_gen', '', true)`);      // as at the beginning of a request
   const r = await play(p, [
     { f: 'get_my_state' },
     { f: 'allocate_stat', a: { p_stat: 'vit', p_amount: 5 } },

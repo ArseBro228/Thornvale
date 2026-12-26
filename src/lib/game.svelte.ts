@@ -6,7 +6,8 @@ import { saveStep } from './authlink';
 import { emailLink, forgetLogin, kept, otherLink, reachable, supabase } from './supabase';
 import { confirm } from './ask.svelte';
 import { report, reportAs } from './report';
-import { contentRevs, keptRows, type English } from './contentcache';
+import { contentRevs, keptRows } from './contentcache';
+import { allRows, WORLD, type WorldName } from './worldtables';
 import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
 import { errorCode, lineTrouble, noFunction } from './textcodes';
@@ -645,19 +646,10 @@ export async function reloadPlaces() {
 }
 
 /** v0.22.4: every row of a table (or the chosen columns), page by page. Null if any page failed: never a part. */
-export async function fetchRows<T>(table: string, order = ['sort', 'id'], columns = '*', eq?: [string, string], en: English = (q) => q): Promise<T[] | null> {
-  const out: T[] = [];
-  for (let from = 0; ; from += 1000) {
-    let q = supabase.from(table).select(columns);
-    if (table === 'item_templates') q = q.not('id', 'like', '%~%'); // v0.37.8: a reforged piece ('sun_diadem~28') always comes with its own data
-    if (eq) q = q.eq(eq[0], eq[1]);
-    for (const o of order) q = q.order(o);
-    const { data, error } = await en(q.range(from, from + 999));
-    if (error || !data) return null;
-    out.push(...(data as T[]));
-    if (data.length < 1000) return out;
-  }
-}
+export const fetchRows = <T>(table: string, order?: string[], columns?: string): Promise<T[] | null> => allRows<T>(supabase, { table, order, columns });
+/** v0.41.6: a table of the world (worldtables.ts), from the device, from the website's shelf or from the server. */
+export const worldRows = <T>(name: WorldName): Promise<T[] | null> =>
+  keptRows<T>(name, WORLD[name].table, (en) => allRows<T>(supabase, WORLD[name], en));
 /** v0.39.8: without these there is no world to play in: the start says so instead of opening an empty one. */
 const NEEDED = new Set(['zones', 'monsters', 'skills', 'regions', 'item_briefs_2']);
 
@@ -670,64 +662,46 @@ async function loadContent(): Promise<boolean> {
   game.world = { have: 0, of: 0 };
   // v0.39.8: a table that did not come is asked for twice more; what is there already stays. It used to become an empty
   // list, and the map, the skills or the item names were gone until the next visit.
-  async function get<T>(table: string, set: (rows: T[]) => void, order?: string[], load?: () => Promise<T[] | null>) {
+  async function get<T>(name: WorldName, set: (rows: T[]) => void) {
     game.world.of++;
     for (let i = 0; i < 3; i++) {
       if (i) await new Promise((r) => setTimeout(r, 1200 * i));
-      const rows = await (load ? load() : keptRows<T>(table, table, (en) => fetchRows<T>(table, order, '*', undefined, en)));
+      const rows = await worldRows<T>(name);
       if (rows) { game.world.have++; return set(rows); }
     }
-    if (NEEDED.has(table)) ok = false;
+    if (NEEDED.has(name)) ok = false;
   }
   const byId = <T extends { id: string }>(rows: T[]) => Object.fromEntries(rows.map((r) => [r.id, r])) as Record<string, T>;
   await Promise.all([
     get<Zone>('zones', (r) => { game.zones = r; }),
-    get<Monster>('monsters', (r) => { game.monsters = r; }, ['level', 'id']),
-    get<Subclass>('subclasses', (r) => { game.subclasses = r; knowSpecs(r); }, ['sort']),
+    get<Monster>('monsters', (r) => { game.monsters = r; }),
+    get<Subclass>('subclasses', (r) => { game.subclasses = r; knowSpecs(r); }),
     get<Perk>('perks', (r) => { game.perks = r; }),
-    // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
-    get<ItemTemplate>('item_briefs_2', (r) => { game.lootNames = Object.fromEntries(r.map((i) => [i.id, i.name])); game.itemBrief = byId(r); }, undefined,   // another name whenever the columns change
-      () => keptRows<ItemTemplate>('item_briefs_2', 'item_templates', (en) =>
-        fetchRows<ItemTemplate>('item_templates', ['id'], 'id, name, slot, wtype, armor_type, atk_type, tool_kind, camp_kind, tool_tier, spikes, min_level, rarity, made_value', undefined, en))),
-    get<ZonePath>('zone_paths', (r) => { game.paths = r; }, ['a', 'b']),
+    get<ItemTemplate>('item_briefs_2', (r) => { game.lootNames = Object.fromEntries(r.map((i) => [i.id, i.name])); game.itemBrief = byId(r); }),
+    get<ZonePath>('zone_paths', (r) => { game.paths = r; }),
     get<Skill>('skills', (r) => { game.skills = r; }),
-    // World map (v0.4.1).
     get<Region>('regions', (rows) => { game.regions = rows.map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) })); }),
-    get<RegionRoad>('region_roads', (r) => { game.roads = r; }, ['a', 'b']),
-    get<WeaponType>('weapon_types', (r) => { game.weaponTypes = byId(r); }, ['sort']),
-    // v0.13.5: monster traits and special attacks.
-    get<MonsterTrait>('monster_traits', (r) => { game.monsterTraits = byId(r); }, ['sort']),
-    get<MonsterMove>('monster_moves', (r) => { game.monsterMoves = byId(r); }, ['sort']),
-    // v0.15.9: what the Masters teach.
-    get<Training>('trainings', (r) => { game.trainings = r; }, ['sort']),
-    get<Resource>('resources', (r) => { game.resources = byId(r); }, ['sort']),
+    get<RegionRoad>('region_roads', (r) => { game.roads = r; }),
+    get<WeaponType>('weapon_types', (r) => { game.weaponTypes = byId(r); }),
+    get<MonsterTrait>('monster_traits', (r) => { game.monsterTraits = byId(r); }),
+    get<MonsterMove>('monster_moves', (r) => { game.monsterMoves = byId(r); }),
+    get<Training>('trainings', (r) => { game.trainings = r; }),
+    get<Resource>('resources', (r) => { game.resources = byId(r); }),
     get<Recipe>('recipes', (r) => { game.recipes = r; }),
-    get<ItemTemplate>('arrow_types', (r) => { game.arrowTypes = byId(r); }, undefined,
-      () => keptRows<ItemTemplate>('arrow_types', 'item_templates', (en) => fetchRows<ItemTemplate>('item_templates', ['min_level'], '*', ['slot', 'arrows'], en))),
-    get<Proficiency>('proficiencies', (r) => { game.proficiencies = r; }, ['sort']),
-    // v0.13.8: subclasses.
-    get<ClassRole>('class_roles', (r) => { game.roles = r; }, ['sort']),
-    // v0.8.8: masteries.
-    get<Mastery>('masteries', (r) => { game.masteries = r; }, ['sort']),
-    // v0.18.7: Sigils.
-    get<Sigil>('sigils', (r) => { game.sigils = r; }, ['sort']),
-    // v0.21.7: cooking ingredients.
-    get<Ingredient>('ingredients', (r) => { game.ingredients = byId(r); }, ['id']),
-    // v0.22.10: dungeons.
+    get<ItemTemplate>('arrow_types', (r) => { game.arrowTypes = byId(r); }),
+    get<Proficiency>('proficiencies', (r) => { game.proficiencies = r; }),
+    get<ClassRole>('class_roles', (r) => { game.roles = r; }),
+    get<Mastery>('masteries', (r) => { game.masteries = r; }),
+    get<Sigil>('sigils', (r) => { game.sigils = r; }),
+    get<Ingredient>('ingredients', (r) => { game.ingredients = byId(r); }),
     get<Dungeon>('dungeons', (r) => { game.dungeons = r; }),
-    // v0.29.9: where each place stands inside its land.
-    get<PlaceSpot>('place_spots', (r) => { game.spots = r.map((x) => ({ ...x, dx: Number(x.dx), dy: Number(x.dy) })); }, ['key']),
-    // v0.34.6: answers.
-    get<Answer>('answers', (r) => { game.answers = r; }, ['class', 'sort']),
-    // v0.34.8: grand enchantments and rune words.
+    get<PlaceSpot>('place_spots', (r) => { game.spots = r.map((x) => ({ ...x, dx: Number(x.dx), dy: Number(x.dy) })); }),
+    get<Answer>('answers', (r) => { game.answers = r; }),
     get<Grand>('grand_enchants', (r) => { game.grands = r; }),
     get<RuneWord>('rune_words', (r) => { game.runeWords = r; }),
-    // v0.35.0: hides.
-    get<Hide>('hides', (r) => { game.hides = r; }, ['sort']),
-    // v0.35.2: oaths.
-    get<Oath>('oaths', (r) => { game.oaths = r; }, ['class', 'sort']),
-    // v0.37.4: what each kind of monster leaves.
-    get<KinSpoil>('kin_spoils', (r) => { game.kinSpoils = r; }, ['kin', 'ord']),
+    get<Hide>('hides', (r) => { game.hides = r; }),
+    get<Oath>('oaths', (r) => { game.oaths = r; }),
+    get<KinSpoil>('kin_spoils', (r) => { game.kinSpoils = r; }),
   ]);
   setMagic(game.grands, game.runeWords);
   // The device's copies (world data, map pictures) are asked to stay; ones unused for a month go (an older world).
@@ -835,7 +809,8 @@ async function replay() {
         break;
       }
       // v0.17.9: a short breather between batches so other players' requests get through.
-      await new Promise((r) => setTimeout(r, 400));
+      // v0.41.6: when many heroes came back at once they are caught up one at a time, and the server says when to ask again.
+      await new Promise((r) => setTimeout(r, 400 + (game.me?.catch_wait ?? 0) * (700 + 600 * Math.random())));
     }
   } finally {
     replaying = false;

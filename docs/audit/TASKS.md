@@ -31,8 +31,8 @@ State on 24 December 2026. "done" names the version that holds it: tested, in th
 | DB-06 | Old rows are cleared once an hour | P1 | S | done, v0.39.7 |
 | DB-07 | One bad row cannot stop the background work | P1 | XS | done, v0.39.7 |
 | DB-08 | Backups: `scripts/backup.mjs`; somebody has to run it | P0 | S | done, v0.39.7; owner runs it |
-| DB-09 | Send only the parts of the state that changed | P2 | M | open |
-| DB-10 | 12.8 MB of world tables for each new device | P3 | L | open, partly eased by PERF-07 |
+| DB-09 | Send only the parts of the state that changed | P2 | M | done, v0.41.6 |
+| DB-10 | 12.8 MB of world tables for each new device | P3 | L | eased by PERF-07; since v0.41.6 they come from the website's hosting, not from the server |
 | DB-11 | Failing background work is shown to the admins | P2 | S | done, v0.39.7 |
 | DB-12 | Missing indexes | P4 | XS | done, v0.39.7 |
 | DB-13 | Two buyers at the same moment: lock order | P4 | S | done, v0.39.6 (the call is asked again) |

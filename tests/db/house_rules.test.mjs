@@ -58,7 +58,7 @@ test("a guild's roster and treasury are for its members; its chat still reaches 
 
 // ---------------------------------------------------------------- what may be called
 
-const VISITORS = ['before_request', 'content_revs', 'hidden_from_me', 'login_email', 'report_error', 'tr_dict', 'tr_languages', 'wanderer_open'];
+const VISITORS = ['before_request', 'content_revs', 'hidden_from_me', 'login_email', 'report_error', 'tr_dict', 'tr_languages', 'tr_news', 'wanderer_open'];
 
 test('without an account only this list can be called', async () => {
   const open = await sql(`select distinct proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`);

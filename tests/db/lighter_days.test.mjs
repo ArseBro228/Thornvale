@@ -184,12 +184,14 @@ test('health of the server: for the admins only', async () => {
   await sql(`select public.tick_note('siege', now(), 'boom')`);
   await sql(`update public.tick_log set ran_at = now() - interval '1 hour' where part in ('weather', 'minute')`);
   await sql(`insert into public.tick_log (part, ran_at) values ('fronts', now() - interval '5 hours') on conflict (part) do update set ran_at = excluded.ran_at`);
+  const real = await sql(`select n.nspname as schema, c.relname as table, pg_total_relation_size(c.oid) as bytes from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind = 'r' and n.nspname in ('public', 'auth', 'cron') order by 3 desc limit 3`);
+  // (it goes by the last count the database made of each table; one that was only just built has not counted all of them)
+  for (const t of real) await sql(`analyze ${t.schema}."${t.table}"`);
   const h = await p.call('admin_health');
   const part = Object.fromEntries(h.parts.map((x) => [x.part, x]));
   assert.ok(h.size > 1e6 && h.size_warn === 350 * 1024 * 1024 && h.big.length === 5);
   // v0.41.5: found without opening every table, and still the biggest ones with their real sizes.
-  const real = await sql(`select c.relname as table, pg_total_relation_size(c.oid) as bytes from pg_class c join pg_namespace n on n.oid = c.relnamespace
-     where c.relkind = 'r' and n.nspname in ('public', 'auth', 'cron') order by 2 desc limit 3`);
   assert.deepEqual(h.big.slice(0, 3).map((t) => [t.table, Number(t.bytes)]), real.map((t) => [t.table, Number(t.bytes)]));
   assert.deepEqual([part.siege.fails, part.siege.error], [1, 'boom']);
   assert.equal(part.bank.error, null);

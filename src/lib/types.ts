@@ -518,6 +518,13 @@ export interface MyState {
   _rev?: number;
   /** v0.11.0: sync() stopped early to stay under the time limit; call it again. */
   catching_up?: boolean;
+  /** v0.41.6: others are being caught up right now: ask again in this many seconds. */
+  catch_wait?: number;
+  /** v0.41.6: how far the quests in hand are, and what is in the pouch (citykey.ts). */
+  quests_now?: Record<string, ['active' | 'ready', number]>;
+  pouch?: Record<string, number>;
+  /** v0.41.6: what the running Auto-Battle brought so far (auto.svelte.ts). */
+  tally?: import('./auto.svelte').AutoSession | null;
   stats: Stats;
   hp: number;
   xp_to_next: number;

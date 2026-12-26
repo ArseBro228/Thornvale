@@ -65,11 +65,11 @@
   let showAutoLog = $state(false);
   // v0.31.1: keyed on the values (see App.svelte): once per new fight, not once per sync.
   const autoKey = $derived(c.auto_monster ? `${c.auto_monster}|${c.action_started_at}` : null);
+  const autoAsk = $derived(me.tally ? null : autoKey);      // v0.41.6: the tally comes with the hero (an older server has to be asked)
+  $effect(() => { if (autoAsk) void loadAutoSessions(); });
+  // v0.41.6: the last fight itself, line by line, only while somebody reads it (it came with every fight).
   $effect(() => {
-    if (autoKey) {
-      void loadBattles(1).then((b) => (lastAuto = b[0]?.mode === 'auto' ? b[0] : null));
-      void loadAutoSessions();
-    }
+    if (autoKey && showAutoLog) void loadBattles(1).then((b) => (lastAuto = b[0]?.mode === 'auto' ? b[0] : null));
   });
   // v0.13.0: when a session ends (here or while away), show what it brought in.
   let wasAuto: string | null | undefined = undefined;
@@ -160,7 +160,7 @@
             <div class="srow tiny">
               <span class="ttl muted">{autoTally.won}/{autoTally.fights} won · +{autoTally.xp.toLocaleString()} XP · +{autoTally.gold.toLocaleString()} gold{autoTally.items.length ? ` · ${autoTally.items.length} drops` : ''}</span>
               <button class="link small" onclick={() => (autoS.showing = autoCurrent())}>summary</button>
-              {#if lastAuto}<button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>{/if}
+              <button class="link small" onclick={() => (showAutoLog = !showAutoLog)}>{__t(showAutoLog ? 'hide log' : 'log')}</button>
             </div>
           {/if}
           {#if autoTally.items.length}<div class="srow drops"><AutoDrops items={autoTally.items} /></div>{/if}

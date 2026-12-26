@@ -128,7 +128,8 @@ server creates a database or thousands of tables). Run the file again.
   (`set_config('tv.x', ..., true)`). A request used to be one call; in a batch every such setting is cleared
   between calls by `play_tidy()`. The list is collected from the functions' own text (`play_gucs_refresh()`), and
   `tests/db/play.test.mjs` fails if a `tv.*` setting is used that the list does not know. A new setting needs
-  nothing else, but never read a `tv.*` setting expecting a value from an *earlier request*.
+  nothing else, but never read a `tv.*` setting expecting a value from an *earlier request*. One stays on purpose: `tv.cs_gen` only
+  counts up, it says which memories of a stat sheet are out of date.
 
 **One heartbeat instead of many timers.** `src/lib/pulse.ts` asks `pulse()` for one short stamp per feature
 (party, trade, pvp, mail, friends, ground) and reloads a feature only when its stamp changed. The database also
@@ -137,6 +138,22 @@ A new feature that would poll should instead add a stamp to `pulse()` (and a tri
 subscribe with `onPulse(key, load)`; something that must ride along every heartbeat uses `onBeat(load)`.
 Effects that load data must depend on values (`$derived` keys), not on `game.me` itself, which is replaced on
 every sync.
+
+**Only what changed (v0.41.6).** The big answers that are asked for again and again (`IN_PARTS` in `src/lib/parts.ts`: the hero's state,
+the town, the city, who is here...) travel in parts. The client says which ones it holds, by a short hash each; `play_parts()` compares and
+sends the others; `parts.ts` puts the whole answer together again. A turn of a fight does the same on its own (`fight_action(..., p_held)`).
+The functions know nothing of it: they return the whole answer, and tests call them directly. What it means for new code:
+
+- A field costs its bytes when it changes, not with every action. So send a point in time instead of the seconds left, and give every
+  `json_agg` an order: what comes out differently each time travels each time.
+- A list whose rows all have an `id` of their own travels row by row. Without ids one change sends the whole list.
+- Something that every action needs belongs into `get_my_state()` rather than into a request of its own: `quests_now`, `pouch` and `tally` (the
+  running Auto-Battle) came that way, and the city and the list of sessions are no longer fetched after every fight.
+- `tests/db/light_travel.test.mjs` lives through a hero's day and compares the parts with the whole at every step.
+
+**A crowd that comes back at once.** Catching up a hero after hours of Auto-Battle or gathering is the most expensive thing the server
+does. `sync_core_v0166()` does it for one hero at a time once somebody is more than three minutes behind (an advisory lock); the others get
+`catching_up` with `catch_wait` (seconds until it is worth asking again), and can play on.
 
 **Random numbers.**
 
@@ -157,7 +174,9 @@ every sync.
 inside a replay and inside `get_my_state()` as before, and since 0221 also for any single `char_stats()` /
 `perk_set()` call (the fronts remember for the length of that one call and forget right after). A new source of
 passive bonuses must be added to `perk_bonus_map` *and* `perk_bonus_v0110_each`; `tests/db/play.test.mjs`
-compares the two.
+compares the two. Since v0.41.6 everything else that `perk_bonus()` adds (trainings, gear, race, kingdom, food) is summed in one go too:
+a source that `perk_bonus_calc()` gets goes into `perk_bonus_sheet()` as well, and `tests/db/light_travel.test.mjs` compares them.
+Small helpers that run thousands of times are written in plpgsql: an SQL function with a `search_path` of its own is planned anew at every call.
 
 **Load tests** live in `tests/load/` (see its README). They only run against a local stack.
 
@@ -206,7 +225,7 @@ Migration 0307. The rule everywhere: closed, until a migration opens it by name.
   calls needs `grant execute on function public.x(...) to authenticated;` in its migration. **So does a plain helper (not `security definer`)
   that `play()` or another plain function calls**: it runs with the player's rights. Helpers of `security definer` functions need nothing.
   `create or replace` keeps the rights, `drop` and `create` loses them. `tests/db/client_calls.test.mjs` and `house_rules.test.mjs` notice.
-- **Visitors** (no account) may call what `visitor_functions()` lists, eight functions, and the test holds the same list. One more is a decision:
+- **Visitors** (no account) may call what `visitor_functions()` lists, nine functions, and the test holds the same list. One more is a decision:
   its cost is paid for everybody on the internet. The list is applied by the migration that changes it (revoke and grant), not by itself.
 - **How often.** `play()` counts its calls (`net_tune`: `reqs_per_min`, `calls_per_min`). A call that changes something and travels on its own is
   counted by `call_count()`, from `before_request()`, right after it got its place in the queue: 300 a minute and account (`direct_per_min`; 0 = no
@@ -645,8 +664,8 @@ Since v0.19.2 languages and translations live in the database (`languages`, `tra
 admins edit them in the admin panel's **Localization** tab. The build writes `/i18n-catalog.json` (every interface
 text and text code, from `scripts/i18n-catalog.mjs`); the tab adds the names and descriptions from the data tables
 (`admin_tr_content()`) and shows what is missing or outdated per category. Players get a language's dictionary
-from `tr_dict()` (cached in localStorage); names in server answers are translated as they arrive
-(`translateData` in `src/lib/i18n/index.svelte.ts`).
+as a file of the website (see "The shelf" below), and what is newer than their copy from `tr_news()`; the browser keeps it. Names in
+server answers are translated as they arrive (`translateData` in `src/lib/i18n/index.svelte.ts`).
 
 - Interface text needs nothing extra: new text shows up in the Localization tab as Missing after the next deploy.
 - Constant tables of labels are wrapped in `trObj(...)`; the catalog reads their values too.

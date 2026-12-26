@@ -20,12 +20,13 @@ test('the way back: the English of a shown name', () => {
 
 // nextstep.svelte.ts itself, with the languages and the kingdoms as they are; everything else it asks is a small stand-in.
 const lib = fileURLToPath(new URL('../../src/lib/', import.meta.url));
-const REAL = /\/(nextstep|sides|i18n\/index)\.svelte\.ts$|\/(i18n\/english)\.ts$|\.json$|\/(shapesdata|brewsdata)\.ts$/;
+const REAL = /\/(nextstep|sides|i18n\/index)\.svelte\.ts$|\/i18n\/(english|words)\.ts$|\.json$|\/(shapesdata|brewsdata)\.ts$/;
 const world = globalThis as unknown as { __w: Record<string, unknown> };
 world.__w = {
   store: { get: (k: string) => (k === 'tv-lang' ? 'ru' : null), json: (_: string, d: unknown) => d, setJson() {}, set() {}, del() {} },
   visit: { get: () => null, set() {}, del() {} },
-  supabase: { rpc: async (fn: string) => ({ data: fn === 'tr_dict' ? { rev: 1, ui: { x: 'y' }, content: RU, code: {} } : [{ code: 'ru', rev: 1 }], error: null }) },
+  supabase: { rpc: async (fn: string) => ({ data: fn === 'tr_news' ? { rev: 1, at: '2026-12-26T00:00:00Z', ui: { x: 'y' }, content: RU, code: {} } : [{ code: 'ru', rev: 1 }], error: null }) },
+  shelfWords: async () => null,
   setResponseHook() {}, keptAnywhere: async () => null, keepAnywhere: async () => {}, forget: async () => {},
   game: { me: { character: { side: 'sunreach', location: 'aurelis', city_spot: null } }, zones: [], regions: [], roads: [] },
   city: { spots: [{ id: 'saltgrave_steward', npc: 'steward', city: 'saltgrave' }, { id: 'aurelis_steward', npc: 'steward', city: 'aurelis' }], town: null },

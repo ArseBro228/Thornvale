@@ -19,6 +19,7 @@
 // v0.39.6: the server does what one account asks for one thing at a time. A request that found the queue full or
 // waited too long did nothing at all, so it is asked again quietly, whether it is a batch or a single call.
 import { store } from './store.ts';
+import { ALONE_IN_PARTS, heldHashes, IN_PARTS, mergeParts, whole as fromParts, type Held, type PartAnswer } from './parts.ts';
 
 export const CHAIN_HEADER = 'x-tv-chain';
 /** Header value that puts a call into chain `id` at position `pos` (0 first). */
@@ -35,7 +36,7 @@ type Call = {
   /** Others who asked the very same question while this one waited: they share its answer. */
   more: { resolve: (r: Response) => void; reject: (e: unknown) => void }[];
 };
-type Entry = { d?: unknown; h?: string; u?: 1; e?: [string, string | null, string | null, string]; s?: 1 | 2 };
+type Entry = PartAnswer & { d?: unknown; h?: string; e?: [string, string | null, string | null, string]; s?: 1 | 2 };
 type Answer = { v: number; rev: number; t: number; hs: string | null; dup: boolean; r: Entry[] };
 
 export type NetOptions = {
@@ -64,6 +65,8 @@ const CONDITIONAL = new Set(['get_city_state', 'get_town', 'nearby', 'ground_her
   'siege_state', 'settlement_state']);
 // Answers that are the hero's whole state: they get the batch's revision written into them (_rev).
 const STATE = new Set(['sync', 'get_my_state']);
+/** So many answers are kept at most (an account that looks at many things). */
+const KEEP = 40;
 
 const text = (body: string, status = 200) => new Response(body, { status, headers: { 'content-type': 'application/json; charset=utf-8' } });
 /** Answers a call (and everyone who shares its answer), each with a Response of their own. */
@@ -135,7 +138,17 @@ export function makeNet(opts: NetOptions = {}) {
   let inflight = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let soon = false;
-  const held = new Map<string, { key: string; h: string; d: unknown }>();
+  /** The last answer to each question, whole or in parts. */
+  type Kept = { h: string; d?: unknown; parts?: Held };
+  const held = new Map<string, Kept>();
+  // The hero's state is one thing, whichever function brought it; party_state() is told in its arguments what we show.
+  const slot = (c: Call) => (STATE.has(c.fn) ? 'state' : c.fn === 'party_state' ? c.fn : c.fn + c.body);
+  function hold(at: string, k: Kept) {
+    held.delete(at);
+    held.set(at, k);
+    if (held.size > KEEP) held.delete(held.keys().next().value!);
+  }
+  let aloneOk = true;      // until a server without p_held says otherwise
   const listeners = new Set<(b: BatchInfo) => void>();
   const stats = { batches: 0, calls: 0, direct: 0, retries: 0, unchanged: 0, shared: 0 };
   let skew = 0;       // server clock minus ours, ms
@@ -253,6 +266,7 @@ export function makeNet(opts: NetOptions = {}) {
     if (!m) return reach(input, init);
     const fn = m[1];
     const kind = act.has(fn) ? 'act' : read.has(fn) ? 'read' : null;
+    if (!kind && aloneOk && ALONE_IN_PARTS.has(fn)) return aloneInParts(fn, input, init);
     // Anything asked for in a special shape (one row, a count, CSV) is left to the Data API itself.
     const accept = headers.get('accept') ?? '';
     if (!kind || headers.get('prefer') || (accept && !/application\/json|\*\/\*/.test(accept)) || /vnd\.pgrst/.test(accept)) return reach(input, init);
@@ -271,6 +285,22 @@ export function makeNet(opts: NetOptions = {}) {
       });
       schedule(kind === 'act');
     });
+  }
+
+  /** v0.41.6: a call on its own whose answer comes in parts. */
+  async function aloneInParts(fn: string, input: RequestInfo | URL, init: RequestInit): Promise<Response> {
+    const prior = held.get(fn)?.parts;
+    const r = await reach(input, { ...init, body: JSON.stringify({ ...JSON.parse(init.body as string), p_held: heldHashes(prior) }) });
+    // An older server knows no function with p_held: nothing was done, so it is asked again the old way, now and from now on.
+    if (r.status === 404) { aloneOk = false; return reach(input, init); }
+    if (!r.ok) return r;
+    const e = (await r.json()) as Entry | null;
+    if (!e || !(e.u || e.c || e.z)) return text(JSON.stringify(e && 'd' in e ? e.d ?? null : e));
+    const parts = e.u ? prior ?? new Map() : mergeParts(prior, e);
+    // The pieces do not add up. The call was made, so it is not made again: the caller looks at how things stand.
+    if (!parts) { held.delete(fn); return text(JSON.stringify({ message: 'No answer for this call', details: null, hint: null, code: 'TV_LOST' }), 500); }
+    hold(fn, { h: '', parts });
+    return text(JSON.stringify(fromParts(parts)));
   }
 
   function schedule(atOnce: boolean) {
@@ -321,10 +351,9 @@ export function makeNet(opts: NetOptions = {}) {
 
   async function send(batch: Call[]) {
     const hasAct = batch.some((c) => c.kind === 'act');
-    const condKey = (c: Call) => c.fn + c.body;
-    // The answer each conditional call holds right now (looked up before sending: a batch can carry the same
-    // function twice with other arguments, and the first answer must not be taken for the second).
-    const prior = batch.map((c) => { const k = c.cond ? held.get(c.fn) : undefined; return k && k.key === condKey(c) ? k : null; });
+    // The answer each call holds right now, looked up before sending: a batch can carry the same question twice, and both
+    // answers say what changed since this one.
+    const prior = batch.map((c) => held.get(slot(c)));
     const envelope: Record<string, unknown> = {
       i: inst,
       t: now() + skew,
@@ -333,6 +362,7 @@ export function makeNet(opts: NetOptions = {}) {
         if (c.args && Object.keys(c.args as object).length) one.a = c.args;
         if (c.chain) one.g = c.chain;
         if (c.cond) one.h = prior[i]?.h ?? '';
+        if (IN_PARTS.has(c.fn)) one.p = heldHashes(prior[i]?.parts);
         return one;
       }),
     };
@@ -398,10 +428,7 @@ export function makeNet(opts: NetOptions = {}) {
     batch.forEach((c, i) => {
       const e = out.r?.[i];
       if (!e) { done(c, { message: 'No answer for this call', details: null, hint: null, code: 'TV_LOST' }, 500); return; }
-      if (e.u) {
-        stats.unchanged++;
-        done(c, prior[i]?.d);
-      } else if (e.e) {
+      if (e.e) {
         if (detailCode(e.e[1]).k === 'e_play_direct') {
           // The server no longer lets this one travel in a batch: send it on its own, now and from now on.
           read.delete(c.fn); act.delete(c.fn);
@@ -414,8 +441,20 @@ export function makeNet(opts: NetOptions = {}) {
       } else if (e.s === 2) {
         again.push(c);                    // the server ran out of time before this one: it goes first next time
       } else {
-        let d = e.d;
-        if (c.cond && e.h) held.set(c.fn, { key: condKey(c), h: e.h, d });
+        let kept: Kept;
+        if (e.u) {
+          stats.unchanged++;
+          kept = prior[i] ?? { h: '', parts: new Map() };   // nothing held and nothing to add: {}
+        } else if (e.c || e.z) {
+          const parts = mergeParts(prior[i]?.parts, e);
+          // The pieces do not add up: ask once more, as somebody who holds nothing.
+          if (!parts) { held.delete(slot(c)); again.push(c); return; }
+          kept = { h: e.h ?? '', parts };
+        } else {
+          kept = { h: e.h ?? '', d: e.d };
+        }
+        if (kept.parts || (c.cond && kept.h)) hold(slot(c), kept);
+        let d = kept.parts ? fromParts(kept.parts) : kept.d;
         if (STATE.has(c.fn) && d && typeof d === 'object') { d = { ...(d as object), _rev: out.rev }; hadState = true; }
         done(c, d);
       }
