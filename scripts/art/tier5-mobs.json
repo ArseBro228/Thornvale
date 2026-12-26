@@ -358,5 +358,15 @@
   ],
   "save": 256,
   "prompt": "A huge pike with jagged teeth bursting from dark water. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
+ },
+ {
+  "n": 143,
+  "slot": "mob-thorn-rabbit",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A feral thorn rabbit, unmistakably a rabbit with two long upright ragged ears, big front teeth, a wary ember eye, short fluffy tail and strong hind legs, crouched and ready to leap, seen from the side, facing left, whole body in the picture with free space around it. Long black thorns grow like quills out of the brown-grey fur along its neck and back, bramble twigs tangled between them. Dim soot-brown and moss-green background with drifting mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light"
  }
 ]

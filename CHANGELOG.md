@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.41.3 — Long Ears (2026-12-26)
+
+- The Thorn Rabbit is a rabbit now. It had borrowed the picture of the plant monsters, a big beast of briar; now it has long ears, a short tail and a tangle of thorns on its back, in the fight and in the lists.
+
 ## v0.41.2 — Asked Once (2026-12-26)
 
 - Admins: opening a hero in the admin panel works again. It asked the server the same question about a thousand times in a row, lost the connection and closed the list.
