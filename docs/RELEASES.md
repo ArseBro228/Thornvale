@@ -123,10 +123,23 @@ The admin Test lab (docs/DEVELOPMENT.md, "The test lab") is switched on by hand,
 (`update public.lab_switch set enabled = true;`, off again with `false`). Its migrations (0222, 0224) reach the
 live database at a release like any other and the switch starts off there. Since v0.31.5 it may be switched on on
 live too (Arsen's call, 2026-12-21): the same lab, and real players see and meet its test heroes there.
-Migration 0225 (v0.31.6) adds a cron job, `tv-lab-life` (`call public.lab_live_run()` every minute), for test
+Migration 0225 (v0.31.6) adds a cron job, `tv-lab-life` (`call public.lab_live_run()` every minute, every third minute since 0320), for test
 heroes that live on the server; it does nothing while the lab is off or no hero has been told to live. After
 running 0225 check `select jobname, command from cron.job` and, a minute later,
 `select status, return_message from cron.job_run_details order by start_time desc limit 3`.
+
+## Memory
+
+The database of the free plan has about 400 MB of memory, of which its own cache takes 224 MB. A connection that plays
+keeps 25 to 30 MB of prepared work, a round of test heroes 46 MB. When they do not fit, the server moves memory to the
+disk and back and every request waits, while the processor has nothing to do (2026-12-26, with two players online). So:
+
+- **Pool size of the Data API: 4**, on both databases (dashboard, Integrations, Data API, Settings). Empty means ten.
+- The client has at most four requests on their way beside a batch (`lanes` in `src/lib/net.ts`).
+- Keep the dashboard of the live database open only as long as you need it: its pages run heavy questions of their own.
+- Signs of it: the memory and swap charts under Observability, "canceling statement due to statement timeout" in the
+  Postgres log, and `cron.job_run_details` with jobs that take minutes instead of a second.
+- The lasting cure is more memory: the Pro plan with its 1 GB, and then the pool may grow again.
 
 ## Backups
 

@@ -398,3 +398,53 @@ test('an expired login is renewed once and the request sent again; other refusal
   assert.equal((await call('anon')).status, 401);
   assert.equal(asked, 1);
 });
+
+/** A server that answers only when told to: `open` holds the requests on their way, in the order they came. */
+function gate() {
+  const open: { url: string; answer: () => void }[] = [];
+  const fetch = (i: RequestInfo | URL, n?: RequestInit) => new Promise<Response>((ok, no) => {
+    open.push({ url: String(i).replace('https://db.example/rest/v1/', ''), answer: () => ok(Response.json([])) });
+    n?.signal?.addEventListener('abort', () => no(new DOMException('aborted', 'AbortError')));
+  });
+  return { open, fetch };
+}
+const table = (net: ReturnType<typeof makeNet>, name: string) => net.fetch(`https://db.example/rest/v1/${name}`);
+
+test('only a few requests are on their way at once, and a call goes before a table', async () => {
+  const srv = gate();
+  const net = makeNet({ fetch: srv.fetch });
+  const all = ['zones', 'perks', 'skills', 'regions', 'recipes', 'sigils'].map((t) => table(net, t));
+  all.push(net.fetch(URL0 + 'admin_hero', { method: 'POST', body: '{}' }));
+  await tick();
+  assert.deepEqual(srv.open.map((r) => r.url), ['zones', 'perks', 'skills', 'regions']);
+  srv.open[1].answer();
+  await tick(5);
+  assert.deepEqual(srv.open.slice(4).map((r) => r.url), ['rpc/admin_hero']);
+  for (let i = 0; i < 7; i++) { srv.open[i].answer(); await tick(5); }
+  assert.deepEqual(srv.open.slice(5).map((r) => r.url), ['recipes', 'sigils']);
+  assert.equal((await Promise.all(all)).length, 7);
+});
+
+test('what the hero does and the login never wait behind the tables', async () => {
+  const srv = gate();
+  const net = makeNet({ fetch: srv.fetch, lanes: 1, window: 0, hidden: () => false });
+  net.setRules({ read: ['sync'], act: ['fight_action'] });
+  const all = [table(net, 'zones'), table(net, 'perks')];
+  void net.fetch(URL0 + 'fight_action', { method: 'POST', body: '{}' }).catch(() => {});
+  all.push(net.fetch('https://db.example/auth/v1/health'));
+  await tick(20);
+  assert.deepEqual(srv.open.map((r) => r.url).sort(), ['https://db.example/auth/v1/health', 'rpc/play', 'zones']);
+  for (let i = 0; i < 4; i++) { srv.open[i]?.answer(); await tick(5); }
+  await Promise.all(all);
+});
+
+test('a silent server does not make the waiting ones wait one after another, and a refusal does not stop them', async () => {
+  let sent = 0;
+  const silent = makeNet({ lanes: 1, directTimeout: 40, fetch: async () => { sent++; return stalled(); } });
+  const t0 = Date.now();
+  const r = await Promise.allSettled(['a', 'b', 'c', 'd', 'e'].map((t) => table(silent, t)));
+  assert.ok(r.every((x) => x.status === 'rejected' && /no-answer-in-time/.test(String(x.reason))));
+  assert.ok(sent === 1 && Date.now() - t0 < 150, `${sent} sent`);
+  const cut = makeNet({ lanes: 1, fetch: async (i) => { if (String(i).endsWith('/a')) throw new TypeError('Failed to fetch'); return Response.json([]); } });
+  assert.deepEqual((await Promise.allSettled(['a', 'b', 'c'].map((t) => table(cut, t)))).map((x) => x.status), ['rejected', 'fulfilled', 'fulfilled']);
+});

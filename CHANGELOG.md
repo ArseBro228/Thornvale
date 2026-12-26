@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.41.5 — Room to Breathe (2026-12-26)
+
+- The game asks the server for a few things at a time instead of thirty at once. Somebody opening the game or the admin panel leaves more room for everybody else.
+- (Developers) Migration `0320_room_to_breathe.sql`: `lab_live_run()` runs every third minute, rests ten minutes after a slow round and steps aside while the Data API opens connections (`lab_live_wait()`); `admin_health()` no longer opens every table. `net.ts` sends at most four requests at once beside a batch. The Data API's Pool size belongs to it: docs/RELEASES.md, "Memory".
+
 ## v0.41.4 — All at Once (2026-12-26)
 
 - In a fight with several monsters, every one of them now acts every turn, alone and in a party. Before, a pack came one by one, and after a kill the others stood still until the next turn.
