@@ -278,10 +278,12 @@ lists (`lab_hero_names()`).
 
 **Life on the server (v0.31.6, migration 0225).** Autopilot needs an admin's open tab; "🌙 Live on the server" does
 not. `lab_live_set(bots, mode)` marks heroes as living (`lab_bots.live`, null stops it) and the cron job
-`tv-lab-life` calls the procedure `lab_live_run()` every minute. It refreshes `seen_at` of the living heroes (so
+`tv-lab-life` calls the procedure `lab_live_run()` every third minute (every minute before v0.41.5). First it asks
+`lab_live_wait()`: after a round of more than ten seconds, or one that never ended, the test heroes rest for ten minutes,
+and while the Data API has just opened three or more connections they skip the round. It refreshes `seen_at` of the living heroes (so
 they stay in "who is here" and in `online_now()`, the list of who is online) and then gives the
 heroes whose time has come a turn, five at a time with a commit after each batch (`lab_live_tick(5)`), at most
-`lab_switch.live_batch` (60) turns a minute and 25 seconds of work. One turn (`lab_live_one`) is: the hero's own
+`lab_switch.live_batch` (60) turns a round and 25 seconds of work. One turn (`lab_live_one`) is: the hero's own
 `sync()`, answers to invitations (`lab_step_core`), then one of: a blow in its fight (turns left alone are played
 on instinct by the game after 30 s, like any player's), nothing while it travels or Auto-Battles, or, when idle, a
 walk to a neighbouring place (`zone_paths`, no dungeons, `min_level` up to its level) or a fight with a normal
@@ -289,7 +291,7 @@ monster of the place of its level (`start_auto` once `auto_unlock_kills` is reac
 next turn comes 40 to 70 s later in a fight, at the end of a road, 2.5 to 5 min later in Auto-Battle and 80 to
 240 s later otherwise. Every action is a player call made as the hero (`lab_try`), so the game's rules hold and
 one hero's error never stops the others. The job returns at once while the lab is switched off or nobody lives.
-About 50 ms of database time per turn locally; 300 living heroes at the default pace are about one turn a second.
+About 50 ms of database time per turn locally. A round is a new connection each time and takes about 46 MB while it lasts.
 
 **Chat lines.** `lab_say()` takes a line from `lab_phrases` (lang, kind any/wild/city, scope both/place/global,
 `{place}` and `{monster}` filled in; among the fifteen lines that waited longest, so the list goes round before a

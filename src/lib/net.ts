@@ -50,6 +50,8 @@ export type NetOptions = {
   timeout?: number;
   /** The same for calls that go out on their own. */
   directTimeout?: number;
+  /** How many requests to the Data API may be on their way at once, beside a batch. */
+  lanes?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   hidden?: () => boolean;
@@ -95,6 +97,8 @@ export async function notBegun(r: Response): Promise<boolean> {
   } catch { return false; }
 }
 
+const SILENT = 'no-answer-in-time';
+
 export function makeNet(opts: NetOptions = {}) {
   const once: Fetch = opts.fetch ?? ((i, n) => globalThis.fetch(i, n));
   const BUSY = opts.busy ?? [300, 900, 1800];
@@ -116,6 +120,7 @@ export function makeNet(opts: NetOptions = {}) {
   const RETRIES = opts.retries ?? [400, 1500];
   const TIMEOUT = opts.timeout ?? 20_000;
   const DIRECT = opts.directTimeout ?? 25_000;
+  const LANES = Math.max(1, opts.lanes ?? 4);
   const now = opts.now ?? (() => Date.now());
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const hidden = opts.hidden ?? (() => typeof document !== 'undefined' && document.visibilityState === 'hidden');
@@ -164,7 +169,7 @@ export function makeNet(opts: NetOptions = {}) {
     const ctl = new AbortController();
     let t: ReturnType<typeof setTimeout> | undefined, giveUp = (_: unknown) => {};
     const late = new Promise<never>((_, no) => { giveUp = no; });
-    const wind = () => { clearTimeout(t); t = setTimeout(() => { giveUp(new TypeError('no-answer-in-time')); ctl.abort(); }, ms); };
+    const wind = () => { clearTimeout(t); t = setTimeout(() => { giveUp(new TypeError(SILENT)); ctl.abort(); }, ms); };
     const get = async () => {
       const r = await base(input, { ...init, signal: ctl.signal });
       if (!r.body) return r;
@@ -194,8 +199,32 @@ export function makeNet(opts: NetOptions = {}) {
       clearTimeout(t);
     }
   }
+  // v0.41.5: a page that opens asks for some thirty tables, the admin panel for ten things. Sent all at once, each takes a
+  // connection of its own on the database, and every new connection there costs 25 to 45 MB: two pages opening together
+  // filled the small server's memory and everybody waited. So only a few go at a time. A batch (what the hero does) never
+  // waits here, and neither do logins; a function call goes before a table.
+  let busyLanes = 0;
+  type Waiter = { go: () => void; drop: (e: unknown) => void };
+  const calls: Waiter[] = [], tables: Waiter[] = [];
+  async function inLane(url: string, send: () => Promise<Response>): Promise<Response> {
+    if (!url.includes('/rest/v1/') || url.endsWith('/rpc/play')) return send();
+    if (busyLanes < LANES) busyLanes++;
+    else await new Promise<void>((go, drop) => { (url.includes('/rest/v1/rpc/') ? calls : tables).push({ go, drop }); });
+    try {
+      return await send();
+    } catch (e) {
+      // The server is silent: whoever waits behind this one would only wait as long again, one after another.
+      if (e instanceof TypeError && e.message === SILENT) for (const w of [...calls.splice(0), ...tables.splice(0)]) w.drop(e);
+      throw e;
+    } finally {
+      const next = calls.shift() ?? tables.shift();
+      if (next) next.go(); else busyLanes--;       // the lane goes over to the next one as it is
+    }
+  }
+  const address = (input: RequestInfo | URL) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
   /** v0.39.8: a login the server calls expired (a device whose clock is slow does not notice by itself) is renewed once and the request sent again: a 401 means that nothing was done. */
-  async function reach(input: RequestInfo | URL, init?: RequestInit, ms = DIRECT): Promise<Response> {
+  const reach = (input: RequestInfo | URL, init?: RequestInit, ms = DIRECT): Promise<Response> => inLane(address(input), () => ask(input, init, ms));
+  async function ask(input: RequestInfo | URL, init: RequestInit | undefined, ms: number): Promise<Response> {
     const r = await whole(input, init, ms);
     if (r.status !== 401 || !renew || !/jwt expired/i.test(await r.clone().text())) return r;
     const headers = new Headers(init?.headers), sent = headers.get('authorization')?.replace(/^Bearer /, '') ?? '';

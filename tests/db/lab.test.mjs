@@ -561,3 +561,17 @@ test('admins keep the list of chat lines and the pace; players do not', async ()
   }
   assert.deepEqual(await player.call('online_now'), []);
 });
+
+// ---- v0.41.5 (migration 0320): the test heroes leave room on a small server ----------------------------------
+test('test heroes rest after a slow round and step aside when the server has just been busy', async () => {
+  const wait = async (set) => { await sql(`update public.lab_switch set ${set}`); return (await sql('select public.lab_live_wait() as w'))[0].w; };
+  assert.equal(await wait('live_began_at = null, live_ms = null'), null, 'the first round ever');
+  assert.equal(await wait(`live_began_at = now() - interval '3 minutes', live_ms = 900`), null);
+  assert.equal(await wait(`live_began_at = now() - interval '3 minutes', live_ms = 10001`), 'slow');
+  assert.equal(await wait(`live_began_at = now() - interval '3 minutes', live_ms = null`), 'slow', 'a round that never ended');
+  assert.equal(await wait(`live_began_at = now() - interval '11 minutes', live_ms = null`), null);
+  const def = (await sql(`select pg_get_functiondef('public.lab_live_run()'::regprocedure) as d`))[0].d;
+  assert.ok(def.indexOf('lab_live_wait') > 0 && def.indexOf('lab_live_wait') < def.indexOf('lab_live_tick'));
+  const player = await Player.create('Nosy');
+  await assert.rejects(player.call('lab_live_wait'), /permission denied/);
+});

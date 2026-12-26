@@ -187,6 +187,10 @@ test('health of the server: for the admins only', async () => {
   const h = await p.call('admin_health');
   const part = Object.fromEntries(h.parts.map((x) => [x.part, x]));
   assert.ok(h.size > 1e6 && h.size_warn === 350 * 1024 * 1024 && h.big.length === 5);
+  // v0.41.5: found without opening every table, and still the biggest ones with their real sizes.
+  const real = await sql(`select c.relname as table, pg_total_relation_size(c.oid) as bytes from pg_class c join pg_namespace n on n.oid = c.relnamespace
+     where c.relkind = 'r' and n.nspname in ('public', 'auth', 'cron') order by 2 desc limit 3`);
+  assert.deepEqual(h.big.slice(0, 3).map((t) => [t.table, Number(t.bytes)]), real.map((t) => [t.table, Number(t.bytes)]));
   assert.deepEqual([part.siege.fails, part.siege.error], [1, 'boom']);
   assert.equal(part.bank.error, null);
   assert.deepEqual([part.weather.late, part.minute.late, part.fronts.late, part.bank.late], [true, true, false, false]);

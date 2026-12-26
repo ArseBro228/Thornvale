@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.41.5',
+    date: '2026-12-26',
+    title: 'Room to Breathe',
+    changes: [
+      "The game asks the server for a few things at a time instead of thirty at once. Somebody opening the game or the admin panel leaves more room for everybody else.",
+    ],
+  },
+  {
     version: '0.41.4',
     date: '2026-12-26',
     title: 'All at Once',
