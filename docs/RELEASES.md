@@ -146,9 +146,18 @@ disk and back and every request waits, while the processor has nothing to do (20
 
 ## How many players fit
 
-Measured for v0.41.6 with `tests/load` on a database with 170 MB beside its cache, 0.8 of a processor core and two connections: 60 and 120
-players at once (a mix of idle, Auto-Battle, fights by hand and clicking) without a failed request. The hosted server is slower than that
-machine. What a month of the free plan allows, for all databases of the organization together:
+Measured for v0.41.6 with `tests/load` on a small copy (170 MB of memory, 0.8 of a processor core, two connections; its README says how), with
+players who stand about, run Auto-Battle, fight by hand and click:
+
+| At once | Failed requests | A request takes | Processor |
+| --- | --- | --- | --- |
+| 60 players | none | 62 ms, 95 of 100 under 0.13 s | 31% of a core |
+| 120 players | none | 156 ms, 95 of 100 under 0.6 s | 58% of a core |
+| 60 who all reload at the same moment | 1 of 100 (the game asks again) | 2.2 s, all in after 20 s | |
+| 30 who come back together after 8 hours of Auto-Battle, 30 who play | none | 0.6 s; the replays take turns | 67% of a core |
+
+The hosted server is slower than that machine, and its core is shared. What a month of the free plan allows, for all databases of the
+organization together:
 
 - **Traffic, 5 GB:** about 1 MB per player and hour. A first visit costs the server 33 KB, one after an update 29 KB.
 - **Logs, 1 GB:** every request to the Data API writes 1.6 to 1.8 KB of logs, so this limit comes first. "Errors only" under Project Settings,

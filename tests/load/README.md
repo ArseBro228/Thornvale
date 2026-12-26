@@ -47,9 +47,11 @@ batches), `flood` (a client sending batches as fast as it can).
 `LOAD_WHOLE=1` makes the new client ask for whole answers, as before v0.41.6. `LOAD_CONTAINERS` and `LOAD_CGROUP` name
 the containers to watch, when they are not those of the Supabase CLI.
 
-The players' server is smaller than any of this: about 170 MB beside the 224 MB of its own cache, a shared part of one
-core, and two connections for the Data API (docs/RELEASES.md, "Memory"). For numbers that say something about it, give
-the database container `--memory 400m --memory-swap 800m --cpus 0.8` and PostgREST `PGRST_DB_POOL=2`.
+The players' server is smaller than any of this: some 400 MB of memory for everything, a shared part of one core, and two
+connections for the Data API (docs/RELEASES.md, "Memory"). The numbers there come from a database container with
+`--cpus 0.8`, a disk held to 20 MB and 1,000 operations a second, and 170 MB of memory, its cache included (written into
+`memory.limit_in_bytes` of its cgroup once the cache is warm, so that the rest goes to swap); PostgREST had
+`PGRST_DB_POOL=2`. With a pool of ten that copy failed as the players' server did on 2026-12-26.
 
 ## What a virtual player sends
 
