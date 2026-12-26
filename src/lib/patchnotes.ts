@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.41.2',
+    date: '2026-12-26',
+    title: 'Asked Once',
+    changes: [
+      "Admins: opening a hero in the admin panel works again. It asked the server the same question about a thousand times in a row, lost the connection and closed the list.",
+    ],
+  },
+  {
     version: '0.41.1',
     date: '2026-12-25',
     title: 'An Open Line',
