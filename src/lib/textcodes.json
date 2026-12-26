@@ -4993,6 +4993,10 @@
    "kind": "log",
    "text": "Strike! Everybody who follows you goes at once."
   },
+  "l_pack_keeps_step": {
+   "kind": "log",
+   "text": "Those at the flank close in with it."
+  },
   "l_page_refrain": {
    "kind": "log",
    "text": "And all together now: {0}!"

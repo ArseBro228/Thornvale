@@ -412,6 +412,15 @@ A first visit loads what `App.svelte` imports (about 560 kB compressed, it was 1
 5. Run the new migration on the **test** database, then merge to `main`: testers have it.
 6. Players get it when `release` is moved to `main`, after the live database has the migrations: [RELEASES.md](RELEASES.md).
 
+## Fights with several monsters (v0.41.4)
+
+- One monster stands in front (the columns of `battles`); the others wait in `m_state.pack`. Those with `in` are at the flank, the rest arrive in turn `arrive`. **Every monster that has arrived acts in every round**, alone (`battle_monster_turn_v0170()`) and in a party (`party_monster_turn()`):
+  - in reach, the front one does its move and each one at the flank strikes (`battle_pack_round()`: 30%, 50% under a pack leader, `pack_flank()` and `PACK` in `types.ts`);
+  - out of reach they share the distance of the front one and walk with it (`battle_pack_walk()`);
+  - in the round of a kill (`m_state.fresh`) the one that steps up strikes from the flank once more if it was there before (`fresh_in`, `m_stepped()`), and `tv.spare` keeps every blow from knocking a hero out.
+- A pack stands around the hero from round 1. Only helpers who hear the noise, are called or belong to a Group Auto-Battle of several heroes come later.
+- `npm run sim -- --packs` measures fights with packs. v0.41.4 against v0.41.3: the same share of wins, 5 to 15% more damage taken.
+
 ## Time away (v0.38.9)
 
 - Auto-Battle and Auto-Gathering of a hero whose player was away are worked out over several requests: each one stops after about 1.5 to 4 seconds, `characters.action_ends_at` then still lies in the past, and `sync()` answers `catching_up`.

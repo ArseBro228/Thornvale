@@ -854,9 +854,9 @@ export const wearLevel = (minLevel: number) => Math.min(MAX_LEVEL, minLevel);
 /** v0.15.4: how many turns a monster stays before it slinks away (two-bar bosses stay longer).
  *  Mirrors battle_begin_turn() and party_round() in 0089. */
 export const turnLimit = (phases?: number | null, packN = 0, hoarder = false) => (hoarder ? 20 : (phases ?? 1) > 1 ? 120 : 80) + PACK_TURNS * packN;
-/** v0.15.8 monster packs. Mirrors pack_turns(), pack_flank(), pack_flank_led(), pack_helper_hp(), pack_helper_pay() in 0106. */
+/** v0.15.8 monster packs. Mirrors pack_turns(), pack_helper_hp(), pack_helper_pay() in 0106, pack_flank(), pack_flank_led() in 0319. */
 export const PACK_TURNS = 10;
-export const PACK = { flank: 0.35, flankLed: 0.6, hp: 0.6, pay: 0.6, minLevel: 4 };
+export const PACK = { flank: 0.3, flankLed: 0.5, hp: 0.6, pay: 0.6, minLevel: 4 };
 export const PACK_NAME: Record<string, string> = trObj({ canine: 'hunting pack', vermin: 'swarm', outlaw: 'gang', undead: 'risen host', flock: 'flock', band: 'band' });
 /** v0.15.4: the tier of anything by its level. Mirrors level_tier() in 0277. */
 export const levelTier = (lv: number) => Math.max(1, TIER_LEVEL.filter((x) => lv >= x).length);
@@ -990,7 +990,7 @@ export interface MState {
    *  that stepped up, the monster you attacked, gold snatched so far. */
   pack?: PackMember[];
   pack_n?: number;
-  /** v0.22.24: the turn the monster in front stepped up (nothing strikes you then); helpers that came running. */
+  /** v0.22.24: the turn the monster in front stepped up (v0.41.4: the others go on striking, but knock nobody out then); helpers that came running. */
   fresh?: number;
   /** The turn from which it can be stunned again, and whether it stays where it is. */
   stun_ok?: number;

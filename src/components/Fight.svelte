@@ -7,6 +7,7 @@
   import { stepAfterFight } from '../lib/nextstep.svelte';
   import Info from './Info.svelte';
   import BattleStage, { type Flank } from './BattleStage.svelte';
+  import { flankStrikes } from '../lib/packacts';
   import SkillBar, { type Tile } from './SkillBar.svelte';
   import { beast, heroUrl, sceneOf } from '../lib/stage';
   import { outfit, wornOf } from '../lib/gearslots';
@@ -285,7 +286,9 @@
   const gone = (h: { status: string }) => h.status === 'lost' || h.status === 'fled';   // after a win nobody is 'active' any more
   const friends = $derived(mates.slice(0, 3).map((h) => ({ key: h.character_id, name: h.name, url: figureOf(h.name), out: gone(h) })));
   const foeBeast = $derived(beast(battle.monster_name, foeVariant?.size, (ms.cur?.kind ?? battle.kind) === 'boss' || !!ms.gi));
-  const flank = $derived<Flank[]>(pack.flatMap((p, i) => (p.in ? [{ key: `${i}`, name: p.name, url: null, beast: beast(p.name), hp: p.hp, max: p.mx ?? p.hp, hint: __t('{0}: turn on it', [p.name]), onpick: hold ? undefined : () => act(`target:${i}`) }] : [])));
+  /** v0.41.4: who of them struck in the round that has just ended: they leap at you in the picture. */
+  const struck = $derived(flankStrikes(lines, pack.map((p) => p.name), turnNow - 1));
+  const flank = $derived<Flank[]>(pack.flatMap((p, i) => (p.in ? [{ key: `${i}`, struck: struck[i], name: p.name, url: null, beast: beast(p.name), hp: p.hp, max: p.mx ?? p.hp, hint: __t('{0}: turn on it', [p.name]), onpick: hold ? undefined : () => act(`target:${i}`) }] : [])));
   const foeStunned = $derived(!!(pf && active ? pf.stunned : battle.stunned) || reeling);
   const caption = $derived(!active || !ranged ? '' : [dist === 0 ? __t('Face to face') : __t('{0} apart', [plural(dist, 'step', 'steps')]),
     inReach ? __t('you can strike') : __t('Attack closes {0}', [newRange ? advanceBy : battle.h_move ?? 1]), dist > mReach ? __t('it cannot reach you') : __t('it can hit you')].join(' · '));
@@ -509,7 +512,7 @@
     <p class="bad small banner">Ambush! It struck first{battle.turn <= 1 ? ', but a first strike never knocks you out' : ''}. Fight, or try to flee.</p>
   {/if}
   {#if active && !party && ms.fresh === battle.turn && battle.turn > 1}
-    <p class="small banner breath">{battle.monster_name} has just stepped up: nothing strikes you for the rest of this turn.</p>
+    <p class="small banner breath">{battle.monster_name} has just stepped up. Until this turn ends the others strike only from the flank and cannot knock you out.</p>
   {/if}
   {#if active && ms.rising}
     <p class="small banner rise"><strong>Second bar.</strong> {ms.text || 'It rises again, stronger.'} It spends this turn gathering strength: heal up or strike.</p>
@@ -595,7 +598,7 @@
     </div>
     {#if pack.length}
       <div class="pack small">
-        {#if pack.some((p) => p.in)}<span class="muted lead" title="Enemies at your flank strike at {Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% strength every turn; the one in front strikes in full. When the one in front falls, the next steps up.">Also in this fight ({pack.length}):</span>{/if}
+        {#if pack.some((p) => p.in)}<span class="muted lead" title="All of them act every turn: those at your flank strike at {Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% strength, the one in front strikes in full. When the one in front falls, the next steps up.">Also in this fight ({pack.length}):</span>{/if}
         {#each pack as p, i (i)}
           {#if p.in}
           <div class="pm" class:in={p.in} class:main={p.main}>

@@ -13,7 +13,7 @@
   export interface Actor { key: string; name: string; url: string | null; out?: boolean }
   /** v0.39.5: one blow to show, for a fight that is not told by the two health bars (the world boss, whom everybody strikes). `by`: the friend who struck. */
   export interface Blow { n: number; foe?: number; hero?: number; heal?: number; crit?: boolean; by?: string }
-  export interface Flank extends Actor { beast: Beast | null; hp: number; max: number; onpick?: () => void; hint?: string }
+  export interface Flank extends Actor { beast: Beast | null; hp: number; max: number; /** v0.41.4: the round it last struck in, 0 = not in the last one */ struck?: number; onpick?: () => void; hint?: string }
 
   let {
     scene, night = false, hero, heroHp, friends = [], behind = [], more = 0, pets = [], foe, beast = null, foeHp, foeKey, crits = 0, flank = [], dist = null, reach = 1, foeReach = 1,
@@ -103,7 +103,7 @@
 
   {#each flank as f, i (f.key)}
     <button class="fig flank" style:left="{Math.min(92, foeX + 16 + i * 9)}%" style:--tall={(f.beast?.tall ?? 0.8) * 0.62} style:--i={i} disabled={!f.onpick} onclick={() => f.onpick?.()} title={f.hint ?? f.name} aria-label={f.hint ?? f.name}>
-      <span class="body">{#if f.beast}<img src={f.beast.url} class:turn={f.beast.turn} alt="" />{/if}</span>
+      {#key f.struck}<span class="body" class:strike={!!f.struck}>{#if f.beast}<img src={f.beast.url} class:turn={f.beast.turn} alt="" />{/if}</span>{/key}
       <span class="mini"><i style:width="{Math.max(0, Math.min(100, (f.hp / Math.max(1, f.max)) * 100))}%"></i></span>
     </button>
   {/each}
@@ -186,6 +186,8 @@
   .hurt { animation: shake 0.38s ease-out; }
   .hero .strike, .mate .strike { animation: lunge 0.34s ease-out; }
   .foe .strike { animation: lunge-left 0.34s ease-out; }
+  /* One after the other, right behind the one in front. */
+  .flank .strike { animation: leap 0.4s ease-out calc(0.6s + min(var(--i), 5) * 0.14s) backwards; }
   .pop { position: absolute; top: 57%; z-index: 7; transform: translateX(-50%); font: 700 1.45rem/1 var(--font-title); color: #ffb7a2; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 0 10px rgba(0, 0, 0, 0.8); pointer-events: none; animation: rise 1.25s ease-out forwards; }
   .pop.up { color: #b8f0a0; }
   .pop.small { font-size: 1.05rem; opacity: 0.85; top: 38%; }
@@ -200,6 +202,7 @@
   @keyframes shake { 0% { transform: none; filter: brightness(1.45); } 20% { transform: translateX(6px); } 45% { transform: translateX(-5px); } 70% { transform: translateX(3px); } 100% { transform: none; filter: none; } }
   @keyframes lunge { 40% { transform: translateX(16px); } }
   @keyframes lunge-left { 40% { transform: translateX(-16px); } }
+  @keyframes leap { 45% { transform: translate(-26px, 5px) scale(1.06); } }
   @keyframes rise { 0% { opacity: 0; translate: 0 8px; scale: 0.7; } 15% { opacity: 1; scale: 1.12; } 30% { scale: 1; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -34px; } }
   @media (prefers-reduced-motion: reduce) {
     .hurt, .strike, .flies, .flash, .intent.danger { animation: none !important; }

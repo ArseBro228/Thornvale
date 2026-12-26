@@ -47,25 +47,26 @@ test('a win followed by an ambush leaves you on your feet with a fight to play',
   assert.ok(me.battle.hero_hp >= 1);
 });
 
-test('when the next of a pack steps up, nothing strikes you that turn', async () => {
+test('when the next of a pack steps up, it fights on from the flank and cannot knock you out that turn', async () => {
   const p = await hero('Packbane');
   await p.call('start_fight', { p_monster: 'thornrat' });
-  // A helper already at the flank, and the rat about to fall.
-  await sql(`update public.battles set monster_hp = 1, distance = 0,
+  // A helper already at the flank that hits like a falling tree, and the rat about to fall.
+  await sql(`update public.battles set monster_hp = 1, distance = 0, hero = hero || '{"dodge": 0}'::jsonb,
                m_state = public.m_add_member(coalesce(nullif(m_state, '{}'::jsonb), '{"phase":1,"phases":1,"traits":[],"moves":[],"every":0}'::jsonb),
-                 public.m_member((select m from public.monsters m where id = 'bramble_wolf'), 1, 0) || '{"in":true}'::jsonb, 0.6)
+                 public.m_member((select m from public.monsters m where id = 'bramble_wolf'), 1, 0) || '{"in":true, "atk": 100000}'::jsonb, 0.6)
              where character_id = $1 and status = 'active'`, [p.heroId]);
   const before = await battleRow(p);
   const b = await p.call('fight_action', { p_action: 'attack' });
-  assert.equal(b.status, 'active');
+  assert.equal(b.status, 'active', 'no defeat in the turn of the kill');
   assert.equal(b.monster_name, 'Bramble Wolf');
-  assert.equal(b.hero_hp, before.hero_hp, 'no blow landed in the turn of the kill');
+  assert.ok(b.hero_hp < before.hero_hp / 10, `its blow landed all the same: ${before.hero_hp} -> ${b.hero_hp}`);   // 1, and what a hero recovers at the start of a turn
   assert.ok(codes(b).includes('l_falls_lv'));
-  assert.ok(codes(b).includes('l_breath_sizes_up'));
+  assert.ok(codes(b).includes('l_flanks_for'));
+  assert.ok(!codes(b).includes('l_breath_sizes_up'));
   assert.equal(b.m_state.fresh, before.turn);
-  // Next turn it fights normally.
+  // From the next turn on it fights as the one in front, and its blows can kill.
   const b2 = await p.call('fight_action', { p_action: 'guard' });
-  assert.ok(b2.dmg_taken > b.dmg_taken || b2.log.some((l) => /dodge/.test(l.x)), 'it strikes the turn after');
+  assert.equal(b2.status, 'lost');
 });
 
 test('a turn cannot be shorter than the minimum', async () => {
