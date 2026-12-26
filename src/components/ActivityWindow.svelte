@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Window from './Window.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
@@ -102,7 +103,7 @@
   const autoKey = $derived(kind === 'auto' ? `${c.auto_monster}|${c.action_started_at}` : null);
   $effect(() => {
     if (!autoKey) return;
-    void loadAutoSessions();
+    if (!untrack(() => game.me?.tally)) void loadAutoSessions();
     void loadBattles(1).then((b) => (lastFight = b[0]?.mode === 'auto' ? b[0] : null));
   });
   // v0.22.24: an Auto-Battle fight takes 2 s a turn; while it lasts, its log is shown as it is played.

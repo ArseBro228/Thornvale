@@ -404,13 +404,16 @@ select pg_temp.patch('public.sync_v0123()', $a$then (r::jsonb || '{"catching_up"
 -- ------------------------------------------------------------------------------------------------
 -- After every fight the game fetched the whole city again (quests on offer, shelves, prices): a tenth of the server's work. What
 -- a fight changes there is how far the quests are and what is left in the pouch, so the hero's own state carries both now, and the
--- city is only fetched when something else changed (src/lib/citykey.ts).
+-- city is only fetched when something else changed (src/lib/citykey.ts). The same for the count of a running Auto-Battle, which was
+-- a request of its own after every fight.
 select pg_temp.patch('public.get_my_state_core()',
 $a$    coalesce((select json_object_agg(resource_id, qty) from public.character_resources where character_id = c.id), '{}'::json) as resources,$a$,
 $b$    coalesce((select json_object_agg(resource_id, qty) from public.character_resources where character_id = c.id), '{}'::json) as resources,
     coalesce((select json_object_agg(cq.quest_id, json_build_array(cq.status, cq.progress) order by cq.quest_id) from public.character_quests cq
                where cq.character_id = c.id and cq.status in ('active', 'ready')), '{}'::json) as quests_now,   /* v0416 */
-    coalesce((select json_object_agg(p.consumable_id, p.qty order by p.consumable_id) from public.character_consumables p where p.character_id = c.id and p.qty > 0), '{}'::json) as pouch,$b$);
+    coalesce((select json_object_agg(p.consumable_id, p.qty order by p.consumable_id) from public.character_consumables p where p.character_id = c.id and p.qty > 0), '{}'::json) as pouch,
+    case when c.auto_monster is not null then (select to_jsonb(a) - '{sample,sample_sig,sample_ctx}'::text[] from public.auto_sessions a
+      where a.character_id = c.id and a.ended_at is null order by a.id desc limit 1) end as tally,$b$);
 
 -- Who lives in a place was looked up by reading all 5,900 monsters.
 create index if not exists monsters_zone on public.monsters (zone_id);

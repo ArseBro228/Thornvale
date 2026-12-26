@@ -65,7 +65,8 @@
   let showAutoLog = $state(false);
   // v0.31.1: keyed on the values (see App.svelte): once per new fight, not once per sync.
   const autoKey = $derived(c.auto_monster ? `${c.auto_monster}|${c.action_started_at}` : null);
-  $effect(() => { if (autoKey) void loadAutoSessions(); });
+  const autoAsk = $derived(me.tally ? null : autoKey);      // v0.41.6: the tally comes with the hero (an older server has to be asked)
+  $effect(() => { if (autoAsk) void loadAutoSessions(); });
   // v0.41.6: the last fight itself, line by line, only while somebody reads it (it came with every fight).
   $effect(() => {
     if (autoKey && showAutoLog) void loadBattles(1).then((b) => (lastAuto = b[0]?.mode === 'auto' ? b[0] : null));

@@ -88,6 +88,9 @@ async function newCity(p, state, more = [], name = 'more') {
   await play(meter, p, [...more, ...(same ? [] : [{ f: 'get_town', cond: true }, { f: 'get_city_state', cond: true }])], `play[${same ? name : more.length ? `${name}+city` : 'city'}]`);
 }
 
+/** NEW client: the ground is looked at when its stamp changed (somebody dropped something here, or a full bag left it). */
+const groundNews = (p, stamps) => { const was = p.ground; p.ground = stamps?.ground ?? was; return was === p.ground ? [] : [{ f: 'ground_here', cond: true }]; };
+
 // ---- what players do -----------------------------------------------------------------------------------------
 
 const work = {
@@ -134,7 +137,7 @@ const work = {
           const r = await newRefresh(p);
           state = r.state ?? state;
           meter.action(performance.now() - t1, !!r.state);
-          void newCity(p, state, [{ f: 'auto_sessions_mine', a: { p_limit: 5 }, cond: true }], 'tally');
+          void newCity(p, state);
         } else {
           const s = await oldRefresh(p, [
             () => get(meter, p, 'battles?select=*&status=neq.active&order=id.desc&limit=1', 'GET battles'),
@@ -178,7 +181,7 @@ const work = {
         }
         if (over) break;
         // the fight is over: the fresh hero, then quest progress and the ground
-        if (isNew) { const r = await newRefresh(p); void newCity(p, r.state, [{ f: 'ground_here', cond: true }], 'ground'); }
+        if (isNew) { const r = await newRefresh(p); void newCity(p, r.state, groundNews(p, r.stamps), 'ground'); }
         else await oldRefresh(p, [() => rpc(meter, p, 'nearby'), ...oldCity(p)]);
         await sleep(1500);
       }

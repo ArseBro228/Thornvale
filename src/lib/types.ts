@@ -523,6 +523,8 @@ export interface MyState {
   /** v0.41.6: how far the quests in hand are, and what is in the pouch (citykey.ts). */
   quests_now?: Record<string, ['active' | 'ready', number]>;
   pouch?: Record<string, number>;
+  /** v0.41.6: what the running Auto-Battle brought so far (auto.svelte.ts). */
+  tally?: import('./auto.svelte').AutoSession | null;
   stats: Stats;
   hp: number;
   xp_to_next: number;

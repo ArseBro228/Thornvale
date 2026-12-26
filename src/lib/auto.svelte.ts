@@ -1,4 +1,4 @@
-import { serverNow } from './game.svelte';
+import { game, serverNow } from './game.svelte';
 import { store } from './store';
 import { supabase } from './supabase';
 
@@ -47,7 +47,8 @@ export const autoS = $state({
   hold: false,
 });
 
-export const autoCurrent = () => autoS.sessions.find((s) => !s.ended_at) ?? null;
+/** The run that is going on. v0.41.6: it comes with the hero's state; only an older server has to be asked for it. */
+export const autoCurrent = () => game.me?.tally ?? autoS.sessions.find((s) => !s.ended_at) ?? null;
 
 export async function loadAutoSessions(): Promise<AutoSession[]> {
   const { data, error } = await supabase.rpc('auto_sessions_mine', { p_limit: 5 });
