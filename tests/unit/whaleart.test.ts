@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { END_ART } from '../../src/lib/endart.ts';
 import { SUN_ART } from '../../src/lib/sunart.ts';
@@ -21,3 +21,10 @@ for (const [where, art, fams, districts] of lands)
     assert.deepEqual(Object.keys(art).filter((n) => !names.has(n)), []);
     for (const a of new Set(Object.values(art))) assert.ok(existsSync(new URL(`../../src/assets/art/mob-${a}.webp`, import.meta.url)), a);
   });
+
+// v0.41.3: a portrait goes before the family's picture, so a monster that gets one and no cutout would vanish from its fight.
+test('every painted monster has its figure for the fight', () => {
+  const files = (dir: string) => readdirSync(new URL(`../../src/assets/${dir}/`, import.meta.url));
+  const stage = new Set(files('stage'));
+  assert.deepEqual(files('art').filter((f) => f.startsWith('mob-') && !stage.has(f.slice(4))), []);
+});

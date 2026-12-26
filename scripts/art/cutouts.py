@@ -5,6 +5,7 @@ The portraits src/assets/art/mob-*.webp are cut out of their painted background.
   1. python3 scripts/art/cutouts.py masks <birefnet.onnx> <dir>   one gray mask per portrait (about 8 s each on a CPU);
      the model is BiRefNet in ONNX form, 1024x1024 input. Masks drawn by hand work just as well.
   2. python3 scripts/art/cutouts.py cut <dir>                      clean the masks and write the figures.
+Both take names at the end to do only those: `... cut <dir> thorn-rabbit`.
 Needs Pillow and numpy; step 1 also onnxruntime. Run step 2 for a new family as well and add it to TALL in stage.ts.
 """
 import glob, os, sys
@@ -18,12 +19,16 @@ ART, OUT = os.path.join(ROOT, 'src/assets/art'), os.path.join(ROOT, 'src/assets/
 BUSTS = {'demon', 'undead', 'beast', 'wolf', 'stag', 'bandit', 'horror'}
 
 
-def masks(model: str, out: str) -> None:
+def portraits(only: tuple) -> list:
+    return [f for f in sorted(glob.glob(f'{ART}/mob-*.webp')) if not only or os.path.basename(f)[4:-5] in only]
+
+
+def masks(model: str, out: str, *only: str) -> None:
     import onnxruntime as ort
     net = ort.InferenceSession(model)
     os.makedirs(out, exist_ok=True)
     mean, sd = np.array([.485, .456, .406], np.float32), np.array([.229, .224, .225], np.float32)
-    for f in sorted(glob.glob(f'{ART}/mob-*.webp')):
+    for f in portraits(only):
         im = Image.open(f).convert('RGB')
         a = (np.asarray(im.resize((1024, 1024), Image.LANCZOS), np.float32) / 255 - mean) / sd
         m = 1 / (1 + np.exp(-net.run(None, {net.get_inputs()[0].name: a.transpose(2, 0, 1)[None]})[0][0, 0]))
@@ -48,9 +53,9 @@ def parts(on: np.ndarray):
         yield np.array(px)
 
 
-def cut(src: str) -> None:
+def cut(src: str, *only: str) -> None:
     os.makedirs(OUT, exist_ok=True)
-    for f in sorted(glob.glob(f'{ART}/mob-*.webp')):
+    for f in portraits(only):
         k = os.path.basename(f)[4:-5]
         im = Image.open(f).convert('RGB')
         a = np.asarray(Image.open(f'{src}/{k}.png').convert('L').resize(im.size)).astype(np.float32)

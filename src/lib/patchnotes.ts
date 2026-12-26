@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.41.3',
+    date: '2026-12-26',
+    title: 'Long Ears',
+    changes: [
+      "The Thorn Rabbit is a rabbit now. It had borrowed the picture of the plant monsters, a big beast of briar; now it has long ears, a short tail and a tangle of thorns on its back, in the fight and in the lists.",
+    ],
+  },
+  {
     version: '0.41.2',
     date: '2026-12-26',
     title: 'Asked Once',
