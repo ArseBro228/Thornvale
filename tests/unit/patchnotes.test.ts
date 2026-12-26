@@ -23,6 +23,10 @@ test('no note is lost, and a release does not change the older ones', () => {
   assert.deepEqual([...recent, ...older], PATCH_NOTES);
   assert.ok(recent.length >= LEAST);
   const [a, b, c] = PATCH_NOTES[0].version.split('.').map(Number);
+  // v0.41.2: once in the life of a minor version the older ones do change: with its fourth note it has enough of its own, and
+  // the minor version before it goes over to them.
+  const own = PATCH_NOTES.filter((n) => n.version.startsWith(`${a}.${b}.`)).length;
+  const goesOver = own + 1 === LEAST ? recent.slice(own) : [];
   const next = splitNotes([{ ...PATCH_NOTES[0], version: `${a}.${b}.${c + 1}` }, ...PATCH_NOTES]);
-  assert.deepEqual(next.older, older);
+  assert.deepEqual(next.older, [...goesOver, ...older]);
 });

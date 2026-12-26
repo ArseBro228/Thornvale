@@ -2,6 +2,10 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.41.2 — Asked Once (2026-12-26)
+
+- Admins: opening a hero in the admin panel works again. It asked the server the same question about a thousand times in a row, lost the connection and closed the list.
+
 ## v0.41.1 — An Open Line (2026-12-25)
 
 - Support is new in the menu (on a phone under More): your own private line to the administration, like a chat for two. Only you and the administration can read it.

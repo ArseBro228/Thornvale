@@ -1,3 +1,4 @@
+import { isBusy, setBusy } from './busy.svelte';
 import { joinParty, joinPartyFight, logLength, withFullLog } from './logjoin';
 import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
@@ -83,8 +84,6 @@ let raw_spots = $state.raw<PlaceSpot[]>([]);
 let raw_lootNames = $state.raw<Record<string, string>>({});
 let raw_itemBrief = $state.raw<Record<string, ItemTemplate>>({});
 
-let busy_n = $state(0);
-
 // One shared reactive store for the whole client.
 export const game = $state({
   ready: false,
@@ -147,8 +146,8 @@ export const game = $state({
   catchup: null as { total: number; behind: number } | null,
   toast: null as { text: string; kind: 'error' | 'ok' } | null,
   /** An action is on its way: buttons wait. v0.39.8: counted, so the first of two to finish does not free them for both. */
-  get busy(): boolean { return busy_n > 0; },
-  set busy(on: boolean) { busy_n = Math.max(0, busy_n + (on ? 1 : -1)); },
+  get busy(): boolean { return isBusy(); },
+  set busy(on: boolean) { setBusy(on); },
   guideOpen: false,
   /** v0.14.7: open the guide on a tab, with a search already typed (the item database). */
   guideAsk: null as { tab: string; q: string } | null,
