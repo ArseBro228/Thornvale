@@ -367,8 +367,10 @@
   @media (max-width: 860px) {
     .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
     /* search, filters and look on the first line, the order and "Usable now" on the second */
-    .bag :global(.tools .line .q) { flex-basis: 5rem; min-width: 5rem; } .bag :global(.tools .line select) { flex: 1 1 8.2rem; }
+    .bag :global(.tools .line .q) { flex-basis: 5rem; min-width: 5rem; padding-inline: 0.5rem; } .bag :global(.tools .line select) { flex: 1 1 8.2rem; }
     .bag .usable { flex: 1 1 8rem; min-width: 0; white-space: normal; line-height: 1.15; }
+    .seg button { min-width: 40px; min-height: 40px; } .bag :global(.tools > .chips .chip) { min-height: 40px; }
+    .after :global(.strip .tx) { flex-flow: row wrap; } .after :global(.strip .tx > .muted) { flex: 1 1 100%; white-space: normal; }
     /* 44 px for a finger, and all seven rows over the bar at the bottom */
     .hero { padding: 0.5rem 0.7rem; }
     .stage { grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 0.35rem; }
