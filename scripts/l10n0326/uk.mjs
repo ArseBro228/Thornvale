@@ -42,7 +42,8 @@ export const UI = [
   ["The steward's tasks lead far into the land: about {0} of road for all of them together. The crown's post carries you for free up to level {1}, and a horse of your own makes the rest shorter.",
     'Завдання управителя ведуть далеко вглиб краю: разом це близько {0} дороги. До рівня {1} тебе безкоштовно возить коронна пошта, а далі шлях скоротить власний кінь.'],
 
-  // places in the item database
+  // places in the item database, and in the panel of a land
+  ['Places', 'Місця'],
   ['Nearest:', 'Найближче:'],
   ['🚶 Take me there', '🚶 Відвести мене туди'],
   ['{0}, lv {1}+', '{0}, рів. {1}+'],

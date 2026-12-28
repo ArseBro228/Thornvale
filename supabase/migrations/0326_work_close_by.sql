@@ -383,7 +383,7 @@ begin
   return t;
 end $$;
 
--- Interface, patch notes and journal lines (66)
+-- Interface, patch notes and journal lines (67)
 with t(k, uk, src) as (values
   ('Board', 'Дошка', 'Board'),
   ('The village board', 'Сільська дошка', 'The village board'),
@@ -410,6 +410,7 @@ with t(k, uk, src) as (values
   ('🐎 You go on foot. A {0} costs {1} gold at any Stables, and you have {2}.', '🐎 Ти йдеш пішки. {0} коштує {1} золота в будь-яких Стайнях, а в тебе {2}.', '🐎 You go on foot. A {0} costs {1} gold at any Stables, and you have {2}.'),
   ('The post rider takes the reins back. "Buy your own," he says, not unkindly.', 'Поштар забирає повіддя. «Купи собі власного», каже він, і то без злості.', 'The post rider takes the reins back. "Buy your own," he says, not unkindly.'),
   ('The steward''s tasks lead far into the land: about {0} of road for all of them together. The crown''s post carries you for free up to level {1}, and a horse of your own makes the rest shorter.', 'Завдання управителя ведуть далеко вглиб краю: разом це близько {0} дороги. До рівня {1} тебе безкоштовно возить коронна пошта, а далі шлях скоротить власний кінь.', 'The steward''s tasks lead far into the land: about {0} of road for all of them together. The crown''s post carries you for free up to level {1}, and a horse of your own makes the rest shorter.'),
+  ('Places', 'Місця', 'Places'),
   ('Nearest:', 'Найближче:', 'Nearest:'),
   ('🚶 Take me there', '🚶 Відвести мене туди', '🚶 Take me there'),
   ('{0}, lv {1}+', '{0}, рів. {1}+', '{0}, lv {1}+'),

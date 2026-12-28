@@ -2,11 +2,10 @@
   // The quests one giver has for you, with their buttons: the Bounty board (in a city, and in a village at the trader's shed), the Watch,
   // the steward... It stands in City.svelte and, for villages, in AreaPanel.svelte.
   import type { Snippet } from 'svelte';
-  import { num } from '../lib/num';
   import { said } from '../lib/said';
-  import { __t, fmtDur } from '../lib/i18n/index.svelte';
+  import { fmtDur } from '../lib/i18n/index.svelte';
   import { game, serverNow } from '../lib/game.svelte';
-  import { acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, NPCS, questAt, questGoal, type Quest, type QuestNpc } from '../lib/city.svelte';
+  import { acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, NPCS, questAt, questGoal, questRewards, type Quest, type QuestNpc } from '../lib/city.svelte';
   import { noticeOrder, noticeSeconds } from '../lib/nextstep.svelte';
   import { TOWNSFOLK } from '../lib/townsfolk.svelte';
   import { STORY } from '../lib/storyline';
@@ -29,13 +28,6 @@
     return [...all].sort((x, y) => held(x) - held(y) || noticeOrder(x) - noticeOrder(y) || x.min_level - y.min_level);
   });
   let all = $state(false);
-  function rewards(q: Quest): string {
-    const r = [`${num(q.reward_gold)} gold`, `${num(q.reward_xp)} XP`];
-    if (q.reward_item) r.push(q.reward_item);
-    if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
-    if (q.reward_relic) r.push(__t('keepsake: {0}', [q.reward_relic]));
-    return r.join(' · ');
-  }
   const waitText = (iso: string) => {
     const ms = new Date(iso).getTime() - serverNow();
     if (ms <= 0) return null;
@@ -66,7 +58,7 @@
           <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
           <div class="small muted">{q.progress}/{q.need}</div>
         {/if}
-        <div class="small muted">Reward: {rewards(q)}</div>
+        <div class="small muted">Reward: {questRewards(q)}</div>
         <div class="row">
           {#if q.status === 'ready'}
             <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>

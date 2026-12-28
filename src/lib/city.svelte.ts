@@ -714,7 +714,7 @@ export async function loadFallen() {
 }
 
 export function questRewards(q: Quest, cls?: string): string {
-  const r = [`${q.reward_gold.toLocaleString()} gold`, `${q.reward_xp.toLocaleString()} XP`];
+  const r = [__t('{0} gold', [q.reward_gold.toLocaleString()]), __t('{0} XP', [q.reward_xp.toLocaleString()])];
   if (cls) r.unshift(`become ${cls}`);
   if (q.reward_item) r.push(q.reward_item);
   if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
