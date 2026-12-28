@@ -10,10 +10,12 @@
   import { game } from '../lib/game.svelte';
   import { itemdb, loadItemDb, type DbEntry, type DbGroup, type DbLine, type DbPlace } from '../lib/itemdb.svelte';
   import { untrack } from 'svelte';
-  import { fmtDur, plural } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { ISLE_REGIONS } from '../lib/types';
   import { freeLand, goTo, placeSeconds } from '../lib/nextstep.svelte';
   import { sideName } from '../lib/sides.svelte';
+  import { num } from '../lib/num';
+  import { wantedOf, type WantOrder } from '../lib/wanted.svelte';
 
   let { query = '' }: { query?: string } = $props();
 
@@ -66,6 +68,12 @@
       }
     });
     return out;
+  });
+  // v0.43.0: who asks for this material right now. One question when its entry opens (kept for five minutes), nothing for gear.
+  let asks = $state<{ id: string; list: WantOrder[] }>({ id: '', list: [] });
+  $effect(() => {
+    const id = current && game.resources[current.id] ? current.id : '';
+    if (id && game.me) void wantedOf(id).then((list) => { if (current?.id === id) asks = { id, list }; });
   });
   const stuck = $derived(game.busy || !!c?.action || !!c?.auto_monster || !!game.me?.battle);
   function lead(zone: string) {
@@ -159,6 +167,10 @@
       {#if current.facts.length}<p class="small">{current.facts.join(' · ')}</p>{/if}
       {#if current.flavor}<p class="small muted"><em>{current.flavor}</em></p>{/if}
       {#if current.kind === 'item'}<p class="small muted">These are the base numbers. A drop or a crafted piece rolls its own quality, rarity and bonus attributes.</p>{/if}
+      {#if asks.id === current.id && asks.list.length}
+        {@const o = asks.list[0]}
+        <p class="small wanted"><strong>{__t('Wanted: {0} at {1} gold in {2}.', [num(o.left), num(o.price), o.city_name])}</strong>{#if asks.list.length > 1}{' '}<span class="muted">{__t('Orders for it: {0}.', [asks.list.length])}</span>{/if}{' '}<span class="muted">{__t('Any auction house and any village board takes it.')}</span></p>
+      {/if}
       <h4>Where to get it</h4>
       {@render lines(current.sources, 's')}
       <h4>What it is for</h4>
@@ -215,4 +227,5 @@
   .near { margin: 0.2rem 0; }
   .far { color: var(--accent); }
   .top { align-items: center; gap: 0.75rem; }
+  .wanted { margin: 0; padding-left: 0.6rem; border-left: 3px solid var(--accent); }
 </style>

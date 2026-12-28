@@ -2,20 +2,23 @@
   import { num } from '../lib/num';
   import { tick } from 'svelte';
   import { store } from '../lib/store';
-  import TemperMark from './TemperMark.svelte';
-  import Price from './Price.svelte';
   import Metal from './Metal.svelte';
-  import { __t, fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
   import { confirm } from '../lib/ask.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry, itemCat } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
-  // v0.8.9: the auction house, redrawn as a market board: tabs for buying, selling and your own
-  // listings, item cards tinted by rarity, slot chips with icons, quick prices and a clear payout.
+  // v0.8.9: the auction house: buying, selling, what is wanted (v0.43.0), and your own lots and orders.
+  // v0.43.0: one line per lot, other heroes' goods only; a tap on the name opens everything about the piece.
   import ItemIcon from './ItemIcon.svelte';
-  import ItemCompare from './ItemCompare.svelte';
+  import ItemDetails from './ItemDetails.svelte';
+  import MyTrades from './MyTrades.svelte';
+  import ReqTag from './ReqTag.svelte';
+  import TradeRow from './TradeRow.svelte';
+  import Versus from './Versus.svelte';
+  import Wanted from './Wanted.svelte';
   import MaterialMarket from './MaterialMarket.svelte';
   import PhoneBar from './PhoneBar.svelte';
   import PhoneSheet from './PhoneSheet.svelte';
@@ -23,11 +26,9 @@
   import AuctionScope from './AuctionScope.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import { game, serverNow } from '../lib/game.svelte';
-  import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, cancelListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
-  import { against, wornOf } from '../lib/gearslots';
-  import { itemNums, numRows, numText } from '../lib/itemnums';
-  import { baseStatList, bonusList, grandLine } from '../lib/itemtext';
-  import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type Slot } from '../lib/types';
+  import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
+  import { wantOpen, wanted } from '../lib/wanted.svelte';
+  import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, rarityName, wearLevel, type InventoryEntry, type Slot } from '../lib/types';
   import type { AhFilters, AhScope } from '../lib/city.svelte';
   import { sideOf } from '../lib/sides.svelte';
 
@@ -36,7 +37,7 @@
   const cs = $derived(city.state!);
   const gold = $derived(c.gold);
 
-  type Tab = 'buy' | 'sell' | 'mine';
+  type Tab = 'buy' | 'sell' | 'want' | 'mine';
   let tab = $state<Tab>((store.get('tv-ah-tab') as Tab) || 'buy');
   $effect(() => store.set('tv-ah-tab', tab));
   // v0.15.4: the house trades materials too. Each tab has an Items side and a Materials side.
@@ -52,7 +53,7 @@
   let page = $state(0);
   let sellId = $state<number | null>(null);
   let form = $state<HTMLElement>();
-  let comparing = $state<number | null>(null);
+  let shownLot = $state<number | null>(null);
   let sellPrice = $state(0);
   let sellScope = $state<AhScope>((store.get('tv-ah-scope') as AhScope) || 'global');
   $effect(() => store.set('tv-ah-scope', sellScope));
@@ -69,10 +70,12 @@
   const sellGroups = $derived(sellView.apply(sellable, game.weaponTypes));
   let groupLots = $state(store.get('tv-ah-group') === '1');
   $effect(() => store.set('tv-ah-group', groupLots ? '1' : '0'));
+  // Your own lots stand under "My own": here is what others sell.
+  const others = $derived(city.listings.filter((l) => l.seller !== c.name));
   const lotGroups = $derived.by(() => {
-    if (!groupLots) return [{ key: 'all', label: '', items: city.listings }];
+    if (!groupLots) return [{ key: 'all', label: '', items: others }];
     const out: { key: string; label: string; items: typeof city.listings; o: number; s: number }[] = [];
-    for (const l of city.listings) {
+    for (const l of others) {
       const k = itemCat(l.entry.item, game.weaponTypes);
       const key = `${k.cat}:${k.sub}`;
       let g = out.find((x) => x.key === key);
@@ -149,27 +152,9 @@
     if (ms <= 0) return null;
     return fmtDur(Math.ceil(ms / 60000) * 60);
   }
-  /** Share of the 48 h listing time still left, 0..1. */
-  const leftShare = (l: Listing) =>
-    Math.max(0, Math.min(1, (new Date(l.expires_at).getTime() - now) / Math.max(1, new Date(l.expires_at).getTime() - new Date(l.created_at).getTime())));
-
   const rarityOf = (e: InventoryEntry) => e.rarity ?? e.item.rarity;
-  const wearing = $derived(wornOf(me.inventory));
-  const VERSUS: Record<string, (n: string, name: string) => string> = {
-    atk: (n, o) => __t('{0} attack vs {1}', [n, o]), def: (n, o) => __t('{0} armor vs {1}', [n, o]), spell_power: (n, o) => __t('{0} spell power vs {1}', [n, o]),
-    belt_uses: (n, o) => __t('{0} uses per fight vs {1}', [n, o]), belt_carry: (n, o) => __t('{0} carried of each vs {1}', [n, o]),
-    capacity: (n, o) => __t('{0} bag slots vs {1}', [n, o]),
-  };
-  /** The main numbers next to those of the piece you wear (v0.40.7: the same piece that the bag compares with, and named). */
-  function versus(e: InventoryEntry): { text: string; up: boolean }[] {
-    const o = against(wearing, e);
-    if (!o) return [];
-    const a = itemNums(e), b = itemNums(o.on), name = o.on.name ?? o.on.item.name;
-    const on = o.at === 'hand1' ? __t('{0} (main hand)', [name]) : o.at === 'hand2' ? __t('{0} (off hand)', [name]) : name;
-    return numRows(a, b).filter((r) => r.key in VERSUS && Math.abs((a[r.key] ?? 0) - (b[r.key] ?? 0)) > 1e-6).map((r) => {
-      const d = (a[r.key] ?? 0) - (b[r.key] ?? 0);
-      return { text: `${d > 0 ? '▲' : '▼'} ${VERSUS[r.key](numText(r, Math.abs(d)), on)}`, up: d > 0 };
-    });
+  async function buy(l: Listing) {
+    if (await confirm(`Buy ${l.entry.name} for ${l.price.toLocaleString()} gold?`, { yes: 'Buy' })) void buyListing(l.id);
   }
   const CHIPS = $derived<string[]>(['', ...SLOTS, 'tome']);
   const chipLabel = (s: string) => (s ? (SLOT_LABEL[s as Slot] ?? s) : 'All');
@@ -178,29 +163,27 @@
 {#snippet card(e: InventoryEntry)}
   {@const r = rarityOf(e)}
   <div class="top">
-    <ItemIcon e={e} rarity={r} size={46} />
+    <ItemIcon {e} rarity={r} size={46} />
     <div class="ttl">
       <span class="nm {r}" class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-      <span class="meta">
-        <span class="rtag {r}">{rarityName(r)}</span>
-        {SLOT_LABEL[e.item.slot] ?? e.item.slot}
-        · <Metal t={itemTier(e.item)} of={e.item} />
-      </span>
+      <span class="meta"><span class="rtag {r}">{rarityName(r)}</span>{SLOT_LABEL[e.item.slot] ?? e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} /></span>
     </div>
   </div>
-  <div class="chips">
-    {#each baseStatList(e) as s}<span class="st">{s}</span>{/each}
-    {#if e.temper || e.heart}<span class="st"><TemperMark {e} /></span>{/if}
-    {#each bonusList(e) as b}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
-  </div>
-  {#each versus(e) as v}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}
-  <ItemCompare {e} compare={comparing === e.id} />
-  {#if e.item.slot !== 'tome'}
-    <button class="link small cmpbtn" onclick={() => (comparing = comparing === e.id ? null : e.id)}>{comparing === e.id ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>
-  {/if}
-  {#if e.max_durability}
-    <div class="small muted" class:bad={e.durability !== null && e.durability <= 0}>Durability {e.durability}/{e.max_durability}</div>
-  {/if}
+  <ItemDetails entry={e} head={false} />
+{/snippet}
+
+{#snippet lot(l: Listing)}
+  {@const e = l.entry}
+  {@const r = rarityOf(e)}
+  {@const poor = gold < l.price}
+  <TradeRow price={l.price} why={poor ? __t('Not enough gold.') : ''}>
+    {#snippet pic()}<ItemIcon {e} rarity={r} size={40} />{/snippet}
+    {#snippet name()}<button class="link nmb {r}" class:ench={e.enchanted} aria-expanded={shownLot === l.id} onclick={() => (shownLot = shownLot === l.id ? null : l.id)}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</button>{/snippet}
+    {#snippet sub()}{rarityName(r)} · {SLOT_LABEL[e.item.slot] ?? e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} /> · lv {wearLevel(e.item.min_level)}{#if l.scope && l.scope !== 'global'}{' '}· <span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]}</span>{/if}{/snippet}
+    <div class="facts"><Versus {e} /><ReqTag item={e.item} short /></div>
+    {#snippet act()}<button disabled={game.busy || poor} aria-label={__t('Buy {0}', [e.name ?? e.item.name])} onclick={() => buy(l)}>Buy</button>{/snippet}
+  </TradeRow>
+  {#if shownLot === l.id}<div class="open"><p class="small">{__t('From {0}, on sale for another {1}.', [l.seller, left(l.expires_at) ?? __t('moment')])}{#if l.scope && l.scope !== 'global'}{' '}{l.scope === 'guild' ? __t('Only for your guild') : __t('Only for your kingdom')}.{/if}</p><ItemDetails entry={e} head={false} compareOpen /></div>{/if}
 {/snippet}
 
 {#snippet terms(e: InventoryEntry)}
@@ -230,13 +213,13 @@
 <div class="ah stack">
   {#if open}
     <Tabs fill label="Auction house" value={tab} onpick={(v) => (tab = v as typeof tab)} tabs={[
-      { id: 'buy', label: 'Buy' }, { id: 'sell', label: 'Sell' },
-      { id: 'mine', label: 'My listings', count: openListings + matOpen || undefined, points: waiting + matWaiting || undefined, title: __t('{0} of {1} items and {2} of {3} materials listed', [openListings, cs.auction_max_listings, matOpen, matMarket.max]) }]} />
+      { id: 'buy', label: 'Buy' }, { id: 'sell', label: 'Sell' }, { id: 'want', label: __t('Wanted') },
+      { id: 'mine', label: __t('My own'), count: openListings + matOpen + wantOpen() || undefined, points: waiting + matWaiting || undefined, title: __t('{0} of {1} items and {2} of {3} materials listed, {4} of {5} orders', [openListings, cs.auction_max_listings, matOpen, matMarket.max, wantOpen(), wanted.max]) }]} />
   {/if}
-  {#if open}
+  {#if open && (tab === 'buy' || tab === 'sell')}
     <div class="what" role="radiogroup" aria-label="What to trade">
-      <button class="chip" class:on={what === 'items'} role="radio" aria-checked={what === 'items'} onclick={() => (what = 'items')}>⚔ Items{#if tab === 'mine' && waiting}<span class="badge">{waiting}</span>{/if}</button>
-      <button class="chip" class:on={what === 'mats'} role="radio" aria-checked={what === 'mats'} onclick={() => (what = 'mats')}>⛏ Materials{#if tab === 'mine' && matWaiting}<span class="badge">{matWaiting}</span>{/if}</button>
+      <button class="chip" class:on={what === 'items'} role="radio" aria-checked={what === 'items'} onclick={() => (what = 'items')}>Items</button>
+      <button class="chip" class:on={what === 'mats'} role="radio" aria-checked={what === 'mats'} onclick={() => (what = 'mats')}>Materials</button>
       <Info>{what === 'mats' ? 'Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag, and dishes and drinks from the Larder.' : 'Gear, tools and tomes from your bag.'} Listings last 48 hours.</Info>
     </div>
   {/if}
@@ -246,8 +229,12 @@
       <span class="lock" aria-hidden="true">🔒</span>
       <p>The auction house opens to you at <strong>level {cs.auction_level}</strong>. You are level {c.level}.</p>
     </div>
+  {:else if tab === 'want'}
+    <Wanted />
+  {:else if tab === 'mine'}
+    <MyTrades {now} onwant={() => (tab = 'want')} />
   {:else if what === 'mats'}
-    <MaterialMarket {tab} />
+    <MaterialMarket {tab} onmine={() => (tab = 'mine')} />
   {:else if tab === 'buy'}
     <div class="panel stack">
       <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
@@ -302,32 +289,16 @@
           </div>
         </div>
       {/if}
-      {#if city.listings.length === 0}
-        <p class="empty muted">{city.browsing ? 'Looking…' : 'Nothing for sale here yet.'}</p>
+      {#if others.length === 0}
+        <p class="empty muted">{city.browsing ? 'Looking…' : fCount || slot || search ? __t('No lot fits that. Take a filter away.') : 'Nothing for sale here yet.'}</p>
       {/if}
-      {#each lotGroups as g (g.key)}
-      {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
-      <div class="grid" class:dim={city.browsing}>
-        {#each g.items as l (l.id)}
-          {@const mine = l.seller === c.name}
-          {@const r = rarityOf(l.entry)}
-          <article class="card {r}">
-            {@render card(l.entry)}
-            <footer>
-              <div class="price">
-                <strong class="gold"><Price n={l.price} /></strong>
-                <span class="small muted">{#if l.scope && l.scope !== 'global'}<span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]} {l.scope === 'guild' ? 'Guild' : 'Kingdom'}</span>{" "}{/if}{mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
-              </div>
-              <button disabled={game.busy || mine || gold < l.price}
-                title={gold < l.price ? `You need ${(l.price - gold).toLocaleString()} more gold` : undefined}
-                onclick={async () => { if (await confirm(`Buy ${l.entry.name} for ${l.price.toLocaleString()} gold?`, { yes: 'Buy' })) void buyListing(l.id); }}>
-                {mine ? 'Yours' : gold < l.price ? 'Too dear' : 'Buy'}
-              </button>
-            </footer>
-          </article>
+      <div class:dim={city.browsing}>
+        {#each lotGroups as g (g.key)}
+          {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+          {#each g.items as l (l.id)}{@render lot(l)}{/each}
         {/each}
       </div>
-      {/each}
+      {#if others.length < city.listings.length}<p class="small muted">{plural(city.listings.length - others.length, 'lot of your own is', 'lots of your own are')} not shown here: <button class="link" onclick={() => (tab = 'mine')}>{__t('My own')}</button></p>{/if}
       {#if city.listings.length === 30 || page > 0}
         <div class="row pager">
           <button class="small" disabled={page === 0} onclick={() => doBrowse(page - 1)}>‹ Previous</button>
@@ -373,51 +344,10 @@
       </div>
       {/each}
     </div>
-  {:else}
-    <div class="panel stack">
-      {#if cs.my_listings.length === 0}<p class="empty muted">You have nothing listed. Use the Sell tab.</p>{/if}
-      <div class="grid">
-        {#each cs.my_listings as l (l.id)}
-          {@const st = l.status === 'sold' ? 'sold' : l.status === 'returned' ? 'back' : l.expired ? 'expired' : 'live'}
-          <article class="card {rarityOf(l.entry)} st-{st}">
-            <span class="ribbon">{st === 'sold' ? 'Sold' : st === 'back' ? 'Taken back' : st === 'expired' ? 'Expired' : 'On sale'}</span>
-            {@render card(l.entry)}
-            {#if st === 'live'}<div class="timebar"><i style="width:{leftShare(l) * 100}%"></i></div>{/if}
-            <footer>
-              <div class="price">
-                <strong class="gold"><Price n={l.price} /></strong>
-                <span class="small muted">
-                  {st === 'sold' ? `${l.buyer} paid; you got ${(l.price - auctionCut(l.price)).toLocaleString()}g`
-                  : st === 'live' ? `ends in ${left(l.expires_at) ?? 'a moment'}`
-                  : st === 'expired' ? 'Not sold. Collect it.' : 'Back in your bag'}
-                </span>
-              </div>
-              {#if l.status === 'open'}
-                <button class:primary={l.expired} disabled={game.busy} onclick={() => cancelListing(l.id)}>{l.expired ? 'Collect' : 'Take back'}</button>
-              {/if}
-            </footer>
-          </article>
-        {/each}
-      </div>
-    </div>
   {/if}
 </div>
 
 <style>
-  .grouptoggle { display: inline-flex; gap: 0.35rem; align-items: center; }
-  .head { display: flex; flex-direction: column; gap: 0.6rem; background:
-    linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--panel)) 0%, var(--panel) 55%); }
-  .banner { display: flex; gap: 0.8rem; align-items: center; }
-  .banner p { margin: 0; }
-  .seal { width: 3rem; height: 3rem; flex: none; display: grid; place-items: center; font-size: 1.6rem; border-radius: 50%;
-    border: 2px solid var(--accent); background: radial-gradient(circle, color-mix(in srgb, var(--accent) 25%, transparent), transparent 70%); }
-  .pills { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .pill { font-size: 0.8rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); }
-  .pill.gold { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
-  .pill.good { color: var(--good); }
-  .tabs { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--line); margin: 0 -1rem -1rem; padding: 0 0.6rem; }
-  .tabs button { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; position: relative; padding: 0.5rem 0.8rem; }
-  .badge { margin-left: 0.35rem; font-size: max(0.7rem, var(--fs-min)); background: var(--accent); color: #1a1408; border-radius: 999px; padding: 0 0.4rem; }
   .what { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
   .locked { display: flex; gap: 0.7rem; align-items: center; }
   .locked p { margin: 0; }
@@ -425,38 +355,30 @@
   .icon { padding: 0.5rem 0.7rem; }
   .slotchips { display: flex; gap: 0.3rem; overflow-x: auto; padding-bottom: 0.2rem; scrollbar-width: thin; }
   .empty { text-align: center; padding: 1.5rem 0; margin: 0; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 0.6rem; transition: opacity 0.2s; }
-  .grid.dim { opacity: 0.5; }
-  .card { --rc: var(--common); color: var(--text); position: relative; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.75rem;
-    border-radius: 10px; border: 1px solid color-mix(in srgb, var(--rc) 35%, var(--line)); border-left: 4px solid var(--rc);
-    background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 8%, var(--panel-2)), var(--panel) 60%); }
-  .card.big { max-width: 34rem; scroll-margin: 4rem 0 1rem; }
+  .dim { opacity: 0.5; }
   .trash { --rc: var(--trash); } .common { --rc: var(--common); } .uncommon { --rc: var(--uncommon); } .rare { --rc: var(--rare); }
   .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); }
+  /* a lot: its name opens everything about the piece, right under the row */
+  .nmb { color: var(--rc); font: inherit; font-weight: 600; text-align: left; text-decoration: none; overflow-wrap: anywhere; min-height: 0; padding: 0; }
+  .nmb:hover { text-decoration: underline; }
+  .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.6rem; }
+  .open p { margin: 0 0 0.4rem; }
+  .open { padding: 0.4rem 0.7rem 0.7rem; margin-bottom: 0.3rem; background: var(--panel-2); border-radius: var(--r-2); }
+  .scopetag { color: var(--accent); font-weight: 600; }
+  /* the piece you are about to put up */
+  .card { --rc: var(--common); color: var(--text); display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.75rem;
+    border-radius: 10px; border: 1px solid color-mix(in srgb, var(--rc) 35%, var(--line)); border-left: 4px solid var(--rc);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 8%, var(--panel-2)), var(--panel) 60%); }
+  .card.trash { --rc: var(--trash); } .card.uncommon { --rc: var(--uncommon); } .card.rare { --rc: var(--rare); }
+  .card.epic { --rc: var(--epic); } .card.legendary { --rc: var(--legendary); } .card.mythical { --rc: var(--mythical); }
+  .card.big { max-width: 34rem; scroll-margin: 4rem 0 1rem; }
   .top { display: flex; gap: 0.6rem; align-items: center; }
   .ttl { display: flex; flex-direction: column; min-width: 0; }
   .nm { font-weight: 600; color: var(--rc); overflow: hidden; text-overflow: ellipsis; }
   .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
   .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); }
   .rtag { color: var(--rc); text-transform: capitalize; margin-right: 0.25rem; }
-  .scopetag { color: var(--accent); font-weight: 600; }
-  .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-  .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
-  .st.grand.bonus { color: #f0c45c; border-color: color-mix(in srgb, #f0c45c 55%, var(--line)); }
-  .st.bonus { color: var(--uncommon); border-color: color-mix(in srgb, var(--uncommon) 35%, var(--line)); }
-  footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); }
-  .price { display: flex; flex-direction: column; min-width: 0; }
-  .gold { color: var(--accent); font-size: 1.05rem; }
   .good { color: var(--good); } .bad { color: var(--bad-text); }
-  .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: max(0.68rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.06em;
-    padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
-  .st-live .ribbon { color: var(--accent); border-color: var(--accent); }
-  .st-sold .ribbon { color: var(--good); border-color: var(--good); }
-  .st-expired .ribbon { color: var(--bad-text); border-color: var(--bad); }
-  .st-back, .st-sold { opacity: 0.8; }
-  article[class*='st-'] .top { padding-right: 4.6rem; }
-  .timebar { height: 4px; border-radius: 2px; background: var(--bg); overflow: hidden; }
-  .timebar i { display: block; height: 100%; background: var(--accent); }
   .sellform { display: flex; flex-direction: column; gap: 0.45rem; border-top: 1px dashed var(--line); padding-top: 0.55rem; }
   .sellform.sheet { border: 0; padding: 0.7rem 0 0.9rem; }
   .sum { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; max-width: 20rem; }
@@ -468,11 +390,7 @@
   /* v0.22.12: on a phone a long name takes two lines instead of ending in "…" after a few letters. */
   @media (max-width: 500px) { .bn { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; line-height: 1.2; } }
   .pager { justify-content: center; }
-  @media (max-width: 600px) {
-    .grid { grid-template-columns: 1fr; }
-    .seal { width: 2.4rem; height: 2.4rem; font-size: 1.25rem; }
-  }
-  .cmpbtn { align-self: flex-start; }
+  .grouptoggle { display: inline-flex; gap: 0.35rem; align-items: center; }
   .fbtn { background: transparent; border-style: dashed; }
   .fbtn.on { border-color: var(--accent); color: var(--accent); }
   .adv { display: flex; flex-direction: column; gap: 0.35rem; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.15); }

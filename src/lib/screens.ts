@@ -64,6 +64,7 @@ export const SCREENS = {
   Tavern: { get: () => import('../components/Tavern.svelte'), name: 'Tavern' },
   Shop: { get: () => import('../components/Shop.svelte'), name: 'Shop' },
   AuctionHouse: { get: () => import('../components/AuctionHouse.svelte'), name: 'Auction house' },
+  Wanted: { get: () => import('../components/Wanted.svelte'), name: 'Wanted goods' },
   JunkDealer: { get: () => import('../components/JunkDealer.svelte'), name: 'Junk dealer' },
   Grocer: { get: () => import('../components/Grocer.svelte'), name: 'Grocer' },
   TradePost: { get: () => import('../components/TradePost.svelte'), name: 'Trading post' },
