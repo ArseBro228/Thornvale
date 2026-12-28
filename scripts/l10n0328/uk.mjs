@@ -9,6 +9,7 @@ export const UI = [
   ['{0} asked you to trade. To answer, find them under Here now and choose Trade.', 'Тобі пропонували обмін: {0}. Щоб відповісти, знайди цього героя в списку «Зараз тут» і вибери «Обмін».'],
 
   // words nobody asked the dictionary for
+  ['Bounty board', 'Дошка винагород'],
   ['Rings', 'Персні'],
   ['Necklaces', 'Намиста'],
   ['Belts', 'Пояси'],

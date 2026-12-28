@@ -196,13 +196,14 @@ begin
   return t;
 end $$;
 
--- Interface, patch notes and journal lines (156)
+-- Interface, patch notes and journal lines (157)
 with t(k, uk, src) as (values
   ('more', 'далі', 'more'),
   ('less', 'згорнути', 'less'),
   (', more than you have', ', більше, ніж у тебе є', ', more than you have'),
   ('(level {0}) wants to trade with you.', '(рівень {0}) пропонує тобі обмін.', '(level {0}) wants to trade with you.'),
   ('{0} asked you to trade. To answer, find them under Here now and choose Trade.', 'Тобі пропонували обмін: {0}. Щоб відповісти, знайди цього героя в списку «Зараз тут» і вибери «Обмін».', '{0} asked you to trade. To answer, find them under Here now and choose Trade.'),
+  ('Bounty board', 'Дошка винагород', 'Bounty board'),
   ('Rings', 'Персні', 'Rings'),
   ('Necklaces', 'Намиста', 'Necklaces'),
   ('Belts', 'Пояси', 'Belts'),
