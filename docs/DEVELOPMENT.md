@@ -92,6 +92,12 @@ how long each file takes, so that the slowest start first.
 | `sql_lint` | `plpgsql_check` finds an error in a function (a column that is gone, a wrong type), also in branches no test runs |
 | `mirrors` | a formula the client works out itself gives another number than the server's |
 
+**A test must not need a certain hour, day or machine.** Nights, weather, market days and the days of Kyiv come from the clock:
+a test that needs one of them arranges it (`clime({ night: true })`, `steady()` in `night_weather.test.mjs`, rows moved into the past).
+`TEST_DB_AT=2027-01-02T23:30Z npm run test:db -- weather` runs tests as if it were then, on the server and in the test, to find
+those that do not. How many milliseconds something takes says more about the machine than about the game: count
+statements, rows or calls instead.
+
 **In a browser.** `npm run test:e2e` plays the first minutes of the game (guest login, a new hero, a fight, the tabs) on a
 desktop and a phone screen, against the local backend of `npm run db:local`; it refuses any other. Playwright is not a
 dependency of the project: `npm i -g playwright && npx playwright install chromium` once. It is not part of the checks of a pull request.

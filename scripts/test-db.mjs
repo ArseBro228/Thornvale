@@ -8,6 +8,7 @@
 //   npm run test:db -- --prepare    only make the migrated database and leave it running
 //   npm run test:db -- --times      all tests, and save how long each file takes (tests/db/times.json)
 //   KEEP_DB=1 npm run test:db       leave the database running, so the next run only applies new migrations
+//   TEST_DB_AT=2027-01-02T23:30Z npm run test:db -- weather   as if it were then: does a test need a certain hour or day?
 //   TEST_DB_URL=postgres://... npm run test:db   use a database you already have (no Docker, one file at a time)
 //
 // Settings (environment):
@@ -24,6 +25,7 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
+import { Clock } from './lib/clock.mjs';
 import { boxRuns, boxUrl, copyDb, findSaved, IMAGE, removeBox, saveBox, secs, startBox } from './lib/dbbox.mjs';
 import { applyMigrations, connect, migrationFiles, root } from './lib/migrate.mjs';
 
@@ -35,13 +37,17 @@ const args = process.argv.slice(2);
 const prepare = args.includes('--prepare');
 const filters = args.filter((a) => !a.startsWith('--'));
 const own = !process.env.TEST_DB_URL; // our own container, or a database somebody else looks after
-const keep = !!process.env.KEEP_DB || prepare;
+const at = own ? process.env.TEST_DB_AT : null;
+const shift = at ? Date.parse(at) - Date.now() : 0;
+const clock = at ? new Clock() : null;
+const keep = (!!process.env.KEEP_DB || prepare) && !at;
 const url = process.env.TEST_DB_URL ?? boxUrl(PORT);
 
 async function start() {
   const files = migrationFiles(), saved = findSaved(files);
   console.log(`Starting ${IMAGE} on port ${PORT}${saved ? `, from a saved database at ${saved.list.at(-1).name}` : ''}...`);
-  await startBox({ name: NAME, port: PORT, saved });
+  clock?.moveBy(shift / 1000);
+  await startBox({ name: NAME, port: PORT, saved, box: clock?.box });
 }
 
 // ---------------------------------------------------------------- one copy of the database for each worker
@@ -96,7 +102,7 @@ function runFile(f, dbUrl) {
   return new Promise((done) => {
     const t0 = Date.now();
     const out = [];
-    const p = spawn(process.execPath, ['--test', '--test-reporter=spec', join(root, 'tests', 'db', f)], { cwd: root, env: { ...process.env, TEST_DB_URL: dbUrl } });
+    const p = spawn(process.execPath, ['--test', '--test-reporter=spec', join(root, 'tests', 'db', f)], { cwd: root, env: { ...process.env, TEST_DB_URL: dbUrl, TEST_DB_SHIFT: shift } });
     running.add(p);
     let hung = false;
     const limit = setTimeout(() => { hung = true; p.kill('SIGKILL'); }, FILE_LIMIT);
@@ -152,6 +158,7 @@ function cleanUp() {
   cleaning = true;
   for (const p of running) p.kill('SIGKILL');
   if (own && !keep) removeBox(NAME);
+  clock?.remove();
 }
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { cleanUp(); process.exit(130); });
 
@@ -160,7 +167,7 @@ try {
   const list = prepare ? [] : pick();
   if (!prepare && !list.length) throw new Error(`No test file has ${filters.join(' or ')} in its name.`);
   let fresh = false;
-  if (own && !boxRuns(NAME)) {
+  if (own && (at || !boxRuns(NAME))) {
     await start();
     fresh = true;
   }

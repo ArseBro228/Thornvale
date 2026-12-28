@@ -12,10 +12,10 @@ export const migrationsDir = join(root, 'supabase', 'migrations');
 export const md5 = (s) => createHash('md5').update(s).digest('hex');
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Every migration in order: [{ name, md5 }]. */
+/** Every migration in order: [{ name, md5, path }]. */
 export function migrationFiles(dir = migrationsDir) {
   return readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
-    .map((name) => ({ name, md5: md5(readFileSync(join(dir, name))) }));
+    .map((name) => ({ name, md5: md5(readFileSync(join(dir, name))), path: join(dir, name) }));
 }
 
 /** A connection, waiting up to `tries` seconds for the server to come up. */
@@ -55,15 +55,14 @@ export const CLOSED_BY_DEFAULT = `
 // databases. Not before: the older migrations count on it, and 0307 writes down by name what was open until then.
 
 /**
- * Applies every migration the database does not have yet. What ran is remembered in public._test_migrations with the
+ * Applies every migration of `files` (all of this repository) the database does not have yet. What ran is remembered in public._test_migrations with the
  * md5 of its text, so an edited file is noticed instead of the old version being tested (QA-09).
  * Returns { applied, already, secs }. Throws with a readable message.
  */
-export async function applyMigrations(url, { fresh = 'Start again with a fresh database.', onlyHere = true, log = () => {} } = {}) {
+export async function applyMigrations(url, { files = migrationFiles(), fresh = 'Start again with a fresh database.', onlyHere = true, log = () => {} } = {}) {
   await once(url, `create table if not exists public._test_migrations (name text primary key);
     alter table public._test_migrations add column if not exists md5 text`);
   const done = new Map((await once(url, 'select name, md5 from public._test_migrations')).rows.map((r) => [r.name, r.md5]));
-  const files = migrationFiles();
   const edited = files.filter((f) => done.get(f.name) && done.get(f.name) !== f.md5).map((f) => f.name);
   if (edited.length) throw new Error(`Changed since this database got them: ${edited.join(', ')}. ${fresh}`);
   const gone = [...done.keys()].filter((n) => !files.some((f) => f.name === n));
@@ -81,7 +80,7 @@ export async function applyMigrations(url, { fresh = 'Start again with a fresh d
     const c = await connect(url, 5);
     try {
       await c.query('begin');
-      await c.query(readFileSync(join(migrationsDir, f.name), 'utf8'));
+      await c.query(readFileSync(f.path, 'utf8'));
       await c.query('insert into public._test_migrations (name, md5) values ($1, $2)', [f.name, f.md5]);
       // The list a hosted database keeps (since 0307), written by scripts/release-bundle.mjs there.
       if ((await c.query(`select to_regclass('public.migration_log') is not null as ok`)).rows[0].ok) {

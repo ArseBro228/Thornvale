@@ -7,6 +7,16 @@
 import { after, before, beforeEach, afterEach } from 'node:test';
 import pg from 'pg';
 
+// TEST_DB_AT (scripts/test-db.mjs) runs the server at another moment: this process goes along.
+const shift = Number(process.env.TEST_DB_SHIFT ?? 0);
+if (shift) {
+  const Real = Date;
+  globalThis.Date = class extends Real {
+    constructor(...args) { super(...(args.length ? args : [Real.now() + shift])); }
+    static now() { return Real.now() + shift; }
+  };
+}
+
 /** The database connection for this test file. */
 export const db = new pg.Client({ connectionString: process.env.TEST_DB_URL });
 

@@ -38,7 +38,8 @@ export async function saveBox(name, port, files, log = console.log) {
   if (!cacheDir) return;
   mkdirSync(cacheDir, { recursive: true });
   const t0 = Date.now();
-  const id = `${base}-${md5(JSON.stringify(files)).slice(0, 12)}`;
+  const list = JSON.stringify(files.map((f) => ({ name: f.name, md5: f.md5 })));
+  const id = `${base}-${md5(list).slice(0, 12)}`;
   const part = join(cacheDir, `${id}.${process.pid}.part`);
   // Only a stopped server has a data folder that can be copied.
   docker('stop', '-t', '60', name);
@@ -46,7 +47,7 @@ export async function saveBox(name, port, files, log = console.log) {
     const cp = spawn('docker', ['cp', `${name}:/var/lib/postgresql/data`, '-'], { stdio: ['ignore', 'pipe', 'inherit'] });
     await Promise.all([ended(cp, 'docker cp'), pipeline(cp.stdout, createGzip({ level: constants.Z_BEST_SPEED }), createWriteStream(part))]);
     renameSync(part, join(cacheDir, `${id}.tgz`));
-    writeFileSync(join(cacheDir, `${id}.json`), JSON.stringify(files));
+    writeFileSync(join(cacheDir, `${id}.json`), list);
     // Older ones only take up room: another branch may want one, so the last three stay (in CI, where they travel, one).
     const old = readdirSync(cacheDir).filter((f) => f.endsWith('.tgz')).map((f) => [f, statSync(join(cacheDir, f)).mtimeMs]).sort((a, b) => b[1] - a[1]).slice(process.env.CI ? 1 : 3);
     for (const [f] of old) for (const g of [f, f.replace(/tgz$/, 'json')]) rmSync(join(cacheDir, g), { force: true });
