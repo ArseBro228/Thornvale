@@ -8,14 +8,17 @@
   import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
+  import Why from './Why.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow, toast } from '../lib/game.svelte';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { buildRoom, hangTrophies, harvest, loadBosses, loadHomes, pct, plantBeds, removeRoom, secsTo, unhangTrophy, type Boss, type HomesState, type RoomInfo, type RoomKind } from '../lib/homes.svelte';
+  import { goldShort, heldBy } from '../lib/held';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { profLevel, tierName } from '../lib/types';
 
-  let { st }: { st: HomesState } = $props();
+  /** `main`: the gold button may stand here. It does not while the bed above is what comes first. */
+  let { st, main = true }: { st: HomesState; main?: boolean } = $props();
   const me = $derived(game.me!);
   const home = $derived(st.home!);
   const more = $derived(home.more);
@@ -59,6 +62,7 @@
     return '';
   });
   const canPay = $derived(!!next && me.character.gold >= next.gold && Object.entries(next.mats).every(([id, n]) => have(id) >= n));
+  const noBuild = $derived(!next ? null : working ? __t('The builders are busy.') : goldShort(next.gold) ?? (canPay ? null : __t('Something is missing: it stands in red.')));
   async function build() {
     if (next && (await confirm(__t('Pay {0} gold and the materials, and let the builders start? It takes {1}.', [next.gold.toLocaleString(), fmtDur(next.secs)])))) void buildRoom(cur.kind);
   }
@@ -94,6 +98,7 @@
 
 <div class="rooms stack">
   <div class="spread small"><span>Rooms <strong>{more.rooms.length}/{space}</strong><Info><p>A bigger house has space for more rooms: {st.sizes.map((z) => Math.min(z.rooms, st.rooms.length)).join(', ')} from the cottage to the great house.</p><p>The builders do one thing at a time: the house or one of its rooms. A room can be used while it is improved.</p><p>If you take a room out, half of the gold you put into it comes back.</p></Info></span></div>
+  <div class="two stack">
   <div class="kinds" role="tablist" aria-label="Rooms" use:tabKeys>
     {#each st.rooms as k (k.kind)}
       {@const r = roomOf(k.kind)}
@@ -115,7 +120,7 @@
     {#if has}<div class="facts small">{#each does(cur.kind, has.fx) as t}<span>{t}</span>{/each}</div>{/if}
 
     {#if has && cur.kind === 'kitchen'}
-      <div class="row"><button class="primary" disabled={!!me.character.action} onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }}>Cook</button><span class="small muted">The bonus counts for every pot you start here, on Home Street.</span></div>
+      <div class="row"><Why text={heldBy()}>{#snippet children(by)}<button class:primary={main} disabled={!!me.character.action} aria-describedby={by} onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }}>Cook</button>{/snippet}</Why><span class="small muted">The bonus counts for every pot you start here, on Home Street.</span></div>
     {:else if has && cur.kind === 'garden'}
       <div class="beds">
         {#each beds as b, i (i)}
@@ -130,7 +135,7 @@
         {/each}
       </div>
       {#if ripe.length}
-        <div class="row"><button class="primary" disabled={busy} onclick={() => void pickAll(true)}>Pick and plant again</button><button disabled={busy} onclick={() => void pickAll(false)}>Pick</button></div>
+        <div class="row"><button class:primary={main} disabled={busy} onclick={() => void pickAll(true)}>Pick and plant again</button><button disabled={busy} onclick={() => void pickAll(false)}>Pick</button></div>
       {/if}
       {#if free}
         {#if plant}
@@ -138,7 +143,7 @@
             <select value={plant.id} onchange={(e) => (seed = e.currentTarget.value)} aria-label="What to plant">
               {#each seeds as p (p.id)}<option value={p.id}>{game.resources[p.id]?.name} ({have(p.id).toLocaleString()}), {fmtDur(p.secs)}</option>{/each}
             </select>
-            <button class:primary={!ripe.length} disabled={busy} onclick={() => void plantBeds(plant.id, many)}>{many > 1 ? __t('Plant {0} beds', [many]) : __t('Plant')}</button>
+            <button class:primary={main && !ripe.length} disabled={busy} onclick={() => void plantBeds(plant.id, many)}>{many > 1 ? __t('Plant {0} beds', [many]) : __t('Plant')}</button>
           </div>
         {:else}
           <p class="small muted note">To plant a bed you need one of the plant: a herb, or a vegetable or grain from the Grocer. Your Herbalism ({herb}) says which ones you can grow.</p>
@@ -160,7 +165,7 @@
               {#each others as b (b.id)}<option value={b.id}>{b.name}, Lv {b.level}</option>{/each}
             </select>
             <button disabled={busy} onclick={() => void hangTrophies([theBoss.id])}>Hang</button>
-            <button class="primary" disabled={busy} onclick={() => void hangTrophies(null)}>Hang the strongest</button>
+            <button class:primary={main} disabled={busy} onclick={() => void hangTrophies(null)}>Hang the strongest</button>
           </div>
         {:else if bosses}<p class="small muted note">{more.trophies.length ? 'You have no other boss to hang here. Beat more of them.' : 'You have not beaten a boss yet. Every one you beat can hang here.'}</p>{/if}
         <p class="small muted note">{plural(hooks, 'free hook', 'free hooks')}. The trophies count from your next sleep.</p>
@@ -186,7 +191,7 @@
             {#each Object.entries(next.mats) as [id, n] (id)}<span class:bad={have(id) < n} class:good={have(id) >= n}>{n} × {game.resources[id]?.name ?? id} <span class="muted">({have(id).toLocaleString()})</span></span>{/each}
             <span class="muted">{fmtDur(next.secs)}</span>
           </div>
-          <div class="row"><button class:primary={!has} disabled={busy || !canPay || working} onclick={build}>{has ? 'Improve' : 'Build'}</button>{#if working}<span class="small muted">The builders are busy.</span>{/if}</div>
+          <Why text={noBuild}>{#snippet children(by)}<button class:primary={main && !has} disabled={busy || !canPay || working} aria-describedby={by} onclick={build}>{has ? __t('Improve') : __t('Build')}</button>{/snippet}</Why>
         {/if}
       </div>
     {/if}
@@ -195,6 +200,7 @@
         <div class="row small"><button disabled={busy} onclick={remove}>Take it out for {back.toLocaleString()} gold</button><span class="muted">Half of the gold you put into it. It makes space for another room.</span></div>
       </Fold>
     {/if}
+  </div>
   </div>
 </div>
 
@@ -228,4 +234,10 @@
   .line:last-child { border-bottom: none; }
   .line button { min-height: 32px; min-width: 32px; padding: 0 0.5rem; }
   .grow { flex: 1; min-width: 0; }
+  /* Room for two columns: the rooms on the left, the one that is picked on the right. */
+  @container (min-width: 44rem) {
+    .two { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+    .two > .kinds { grid-template-columns: 1fr; }
+    .two > .deal { margin-top: 0; }
+  }
 </style>

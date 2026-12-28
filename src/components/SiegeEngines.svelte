@@ -45,7 +45,7 @@
           {#if c.can}
             <div class="row">
               <input type="number" min="1" max="20" bind:value={qty[k]} placeholder="1" aria-label="How many" />
-              <button class="primary small" disabled={game.busy || !ok(k, n)} onclick={() => buildEngine(k, n)}>Build</button>
+              <button class="small" disabled={game.busy || !ok(k, n)} onclick={() => buildEngine(k, n)}>Build</button>
             </div>
           {:else}
             <p class="small muted">{__t('Needs its perk in your charter.')}</p>
