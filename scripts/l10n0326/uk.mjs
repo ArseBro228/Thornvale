@@ -75,8 +75,8 @@ export const UI = [
   // the guide
   ["Townsfolk with 📜, the Steward's hall in a capital, the Bounty board by the gate of every city and in every village; your Quests tab lists them all",
     'Містяни з 📜, Зала управителя в столиці, дошка нагород біля брами кожного міста та в кожному селі; вкладка «Завдання» показує все взяте'],
-  ['Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. The Journal tab of any place keeps the full log of your last 15 fights.',
-    'Перемога дає <strong>досвід</strong>, <strong>золото</strong>, а іноді й <strong>спорядження</strong>. Вкладка «Журнал» у будь-якому місці зберігає повний запис твоїх останніх 15 боїв.'],
+  ['Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. The Journal tab of any place lists your last 15 fights, each of them blow by blow for three days.',
+    'Перемога дає <strong>досвід</strong>, <strong>золото</strong>, а іноді й <strong>спорядження</strong>. Вкладка «Журнал» у будь-якому місці показує твої останні 15 боїв, а кожен удар у них зберігається три дні.'],
   ['<strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes; mana takes 5 minutes. At night wounds do not heal in the wild: rest in a city, a village or at a camp fire. Nothing else is lost: no XP, no items.',
     '<strong>Поразка в бою</strong> коштує 10% золота, яке ти маєш при собі, і лишає тебе з 0 ОЗ. ОЗ відновлюються самі, від нуля до повного запасу за 2 хвилини; мані потрібно 5 хвилин. Уночі серед дикої природи рани не гояться: відпочивай у місті, у селі або біля багаття. Більше нічого не втрачається: ні досвіду, ні предметів.'],
   ['Your class: the story leads you to the trainers. 2 skill slots. Classless skills. Gathering, crafting, quests, parties, trading.',

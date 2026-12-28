@@ -333,7 +333,7 @@
       <h2>🧭 How the game works</h2>
       <ul>
         <li>The Adventure tab is one big <strong>map</strong> (see World &amp; travel, The map). You are always in one <strong>area</strong> of one land. Pick a monster in the area panel and press <strong>Fight</strong>. Fights open in a window over the map and are turn-based: you act, then the monster strikes back.</li>
-        <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. The Journal tab of any place keeps the full log of your last 15 fights.</li>
+        <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. The Journal tab of any place lists your last 15 fights, each of them blow by blow for three days.</li>
         <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 70, and every level takes longer than the one before.</li>
         <li>Monsters far below your level give much less XP and gold (10 levels below: a tenth, and less the further you go). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>

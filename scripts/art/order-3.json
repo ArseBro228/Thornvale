@@ -1,0 +1,876 @@
+[
+ {
+  "n": 222,
+  "slot": "mob-the-white-silence",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A snow-white ghost of winter, a tall thin figure made of nothing but driven snow and clear ice, white from top to bottom, no face, only an empty white hood with pale light inside, two very long white arms with icicles for fingers, snow blowing off it to the right. Floating in empty air, turned to the left, all of it in the picture with a little free space around it, white silhouette against dark blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.96,
+  "flies": true,
+  "check": "white and thin, not the bulky mob-ice; two arms",
+  "why": "painted again: Kaldmark, lv 30, today an ice golem",
+  "seeds": [
+   882466512,
+   813536380,
+   1111430928,
+   1325819871
+  ]
+ },
+ {
+  "n": 198,
+  "slot": "mob-harpy",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A harpy, half old woman and half vulture: the head and neck of a screaming old woman with long wild grey hair and an open mouth, sitting on the feathered body of a big grey vulture, wide ragged wings where the arms would be, long black talons stretched forward. In flight, wings spread, seen from the side, facing left, the whole body in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.84,
+  "flies": true,
+  "check": "wings instead of arms (no extra arms), two legs, covered by feathers",
+  "why": "painted again: Gull Harpy lv 12, Thunder Harpy, Storm Harpy: 15 names, all wrong today (plain crow)",
+  "seeds": [
+   194365999,
+   1392466105,
+   1050184283,
+   1075162312
+  ]
+ },
+ {
+  "n": 172,
+  "slot": "mob-leech",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "One giant leech, a smooth shining boneless slug body in dark olive, flat and thick, without any legs, its front end lifted high in a curve like a snake, ending in a round open sucker ringed with small teeth, wet mud dripping. Seen from the side, facing left, the whole body in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.46,
+  "check": "one leech, no legs, no eyes; not disgusting beyond a toad",
+  "why": "painted again: Leech Swarm lv 8, Marsh Leech, Mind Leech, flukes: 11 names, 50 places, today wasps or a crab",
+  "seeds": [
+   1036799555,
+   892803200,
+   1947742771,
+   298607893
+  ]
+ },
+ {
+  "n": 180,
+  "slot": "mob-treant",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A giant tree man of old oak wood, a thick bark body with a wooden face of deep furrows and hollow amber eyes, two long heavy arms of twisted branches hanging down to big hands of roots, two short thick legs like stumps, a crown of bare black twigs on the head. Standing, turned three-quarters to the left, the whole figure from head to feet in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 1.08,
+  "check": "trunk, arms and face readable; branches stay inside the picture",
+  "why": "painted again: Grafted Treant lv 10, The Rotfather, Heartwood Treant, Oakfathers: 61 names, today a briar beast",
+  "seeds": [
+   311053647,
+   533682087,
+   1565560512,
+   1475603025
+  ]
+ },
+ {
+  "n": 194,
+  "slot": "mob-dwarf",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A grey dwarf, a very short and very broad old miner with ash-grey stony skin and a long braided soot-black beard, heavy riveted leather and iron. His right hand holds one big pickaxe that rests on his shoulder, his left hand lifts a small miner's lamp. Standing, turned three-quarters to the left, the whole figure from head to feet in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.66,
+  "check": "short and wide; one pickaxe",
+  "why": "painted again: The Shift Boss lv 16, The Deep Foreman, Grey Dwarf, The Mine Lord, the smiths of Worldsend: 24 names, today a tall soldier",
+  "seeds": [
+   481343062,
+   1613833535,
+   911169735,
+   465189738
+  ]
+ },
+ {
+  "n": 177,
+  "slot": "mob-thornknight",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A fallen knight in rusted plate armour, black briar with long thorns growing out of every joint, a closed helm wreathed in thorns, a dull amber light behind the visor, one dark red rose at the throat. Both hands rest on the hilt of one single longsword whose point stands on the ground in front of him. Standing, turned three-quarters to the left, the whole figure from head to feet in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.92,
+  "check": "armour first, briar second; two arms, one sword",
+  "why": "painted again: Farmer Thorne lv 10, Hedge Sentry, Thorn Knight, Briar Knights, Huntsmen: 69 names, 32 of them wrong today",
+  "seeds": [
+   99937285,
+   1719713902,
+   1344809216,
+   66910522
+  ]
+ },
+ {
+  "n": 221,
+  "slot": "mob-the-sun-eaten-prince",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A dead desert prince like a hollow cracked clay statue with a fire inside: half of the face has broken away and bright golden light pours out of the hole, golden light shines through every crack of the dry brown skin, torn silk robes with gold embroidery, a tall crown of sun rays, one hand raised. Standing, turned three-quarters to the left, the whole figure from head to feet in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.86,
+  "check": "the light comes from inside him; two arms; no gore",
+  "why": "painted again: Sunreach, lv 26, today a skeleton knight",
+  "seeds": [
+   572969898,
+   1452500688,
+   1723301404,
+   796151271
+  ]
+ },
+ {
+  "n": 165,
+  "slot": "mob-the-briarsworn-assassin",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A thin hunched killer grown from briar, skin of dark bark, a deep hood of dead brown leaves with two small glowing amber eyes in the black shadow, a cloak of withered vines. In each hand one long curved black plant thorn, no metal. Standing, turned three-quarters to the left, the whole figure from head to feet in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.82,
+  "check": "two arms, two thorn daggers; not the cloth hood of mob-bandit",
+  "why": "painted again: story boss at lv 6, today a four-legged briar beast",
+  "seeds": [
+   516729250,
+   1168643598,
+   275512311,
+   2023842283
+  ]
+ },
+ {
+  "n": 218,
+  "slot": "mob-the-head-gardener",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A tall stooped gardener without a face: under the wide straw hat there is only a thick bunch of pale white and yellow flowers. A long earth-stained apron, big rusty hedge shears held open in both hands, roots hanging from the boots. Standing, turned three-quarters to the left, the whole figure from head to feet in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.88,
+  "check": "flowers instead of a face; one pair of shears; two arms",
+  "why": "painted again: Ashcross, lv 21, today a briar beast",
+  "seeds": [
+   63422422,
+   273644389,
+   1271987358,
+   460349819
+  ]
+ },
+ {
+  "n": 217,
+  "slot": "mob-the-briar-stag",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A huge dark stag with no antlers of bone: two big tangled bramble bushes with long black thorns and red berries grow out of its head instead, briar winds down its neck and legs, breath steaming, one hoof lifted. Seen from the side, facing left, the whole body in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.96,
+  "check": "four legs; antlers stay inside the picture",
+  "why": "painted again: Valdremar, lv 20, today the common stag",
+  "seeds": [
+   511052646,
+   356737896,
+   720061733,
+   56469991
+  ]
+ },
+ {
+  "n": 195,
+  "slot": "mob-lizard",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A giant monitor lizard of the swamp, a long flat body low on the ground, wet black skin with bright orange spots like a salamander, a spiny crest along the back, a short blunt head with an open mouth and a blue tongue, four clawed legs, a long thick tail. Seen from the side, facing left, the whole body in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 0.56,
+  "check": "four short legs, long tail, no wings",
+  "why": "painted again: Lava Skink lv 16, Ash Salamander, Oasis Crocodile: 10 names, all wrong today (toad)",
+  "seeds": [
+   940802148,
+   1416549567,
+   1607854566,
+   1633818342
+  ]
+ },
+ {
+  "n": 189,
+  "slot": "mob-wurm",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A gigantic earth worm monster rising out of a hole in the broken ground like a tower, a smooth body of thick brown rings, bent over to the left, the round open mouth at its end full of circles of white teeth, no eyes, clods of earth falling from it. Seen from the side, facing left, the whole body in the picture with a little free space around it, clear silhouette against paler blue-grey mist. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, soft vignette, single creature portrait, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": true,
+  "tall": 1,
+  "check": "no eyes, no legs, one mouth; not a dragon",
+  "why": "painted again: Rockfall Wyrm lv 11, Sand Wurm, Iceworm: 58 names, 91 places, today a winged dragon",
+  "seeds": [
+   1384214324,
+   335127678,
+   166497578,
+   332830065
+  ]
+ },
+ {
+  "n": 145,
+  "slot": "hero-any-mimic",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A lean fighter whose whole face is hidden behind a carved dark-wood beast mask with a wolf-like snout and short horns, two bright eyes behind the eye holes, a hood behind the mask, light leather armour sewn from mismatched pieces, the hilt of one curved sword behind the right shoulder. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "mask covers the whole face, no skin colour to see; one blade",
+  "why": "painted again: class choice and every portrait of the mimic: today an emoji in an empty frame",
+  "seeds": [
+   81308287,
+   1323900484,
+   278710177,
+   1191374921
+  ]
+ },
+ {
+  "n": 148,
+  "slot": "hero-any-twinsoul",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A fighter in a deep hood sewn from two halves, the left half gold cloth and the right half night-blue cloth. The face is lost in black shadow, only two shining eyes can be seen in it: one eye glows golden yellow, the other eye glows silver white. Light armour, one long straight spear blade rising behind the right shoulder. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "hood split exactly in two colours; only two eyes in the shadow",
+  "why": "painted again: class choice and every portrait of the twinsoul: today an emoji in an empty frame",
+  "seeds": [
+   311832253,
+   1683781740,
+   202620396,
+   458059868
+  ]
+ },
+ {
+  "n": 150,
+  "slot": "hero-any-hourkeeper",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A keeper of hours in a dusty midnight-blue robe and a long drooping nightcap, small round glasses that reflect golden candle light so that no eyes can be seen, a long grey scarf wound over nose and mouth. He holds up a long black iron arrow like a sword, a plain straight pointer with a leaf-shaped tip. A small hourglass hangs on the chest. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "eyes hidden by the shining glasses; clock hand is one clean pointer; no numbers",
+  "why": "painted again: class choice and every portrait of the hourkeeper: today an emoji in an empty frame",
+  "seeds": [
+   1205666999,
+   374662709,
+   587208871,
+   1248264170
+  ]
+ },
+ {
+  "n": 231,
+  "slot": "scene-home",
+  "size": [
+   1344,
+   768
+  ],
+  "save": 1200,
+  "prompt": "The inside of one small cottage room in the evening, seen from within the room: wooden walls and beams all around, a made bed on the left, a stone hearth with a fire in the back wall, a table with bread and a candle, a wooden chest, coats on hooks by the closed door, rain on the small window. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, wide view, the painting fills the whole picture from edge to edge, dark quiet ground across the lower third, no people, no lettering, wide landscape 16:9",
+  "wave": 8,
+  "cut": false,
+  "check": "cosy; no people",
+  "why": "painted again: your home and Home Street: the slot is wired in and has no file",
+  "seeds": [
+   92727929,
+   588574660,
+   1678064891,
+   966358561
+  ]
+ },
+ {
+  "n": 361,
+  "slot": "hero-human-twinsoul-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, human with weathered skin and ordinary features, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   1441501082,
+   600078597,
+   336147194,
+   1622727488
+  ]
+ },
+ {
+  "n": 362,
+  "slot": "hero-human-twinsoul-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, human with weathered skin and ordinary features, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   1953701669,
+   1572412505,
+   1718996799,
+   59194547
+  ]
+ },
+ {
+  "n": 363,
+  "slot": "hero-sylvan-twinsoul-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   564327210,
+   966410495,
+   597107281,
+   1001322063
+  ]
+ },
+ {
+  "n": 364,
+  "slot": "hero-sylvan-twinsoul-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   1529240408,
+   432855391,
+   473951717,
+   1487994732
+  ]
+ },
+ {
+  "n": 365,
+  "slot": "hero-stonekin-twinsoul-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   310567286,
+   607902808,
+   727713303,
+   393155764
+  ]
+ },
+ {
+  "n": 366,
+  "slot": "hero-stonekin-twinsoul-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, short broad stocky Stonekin dwarf-like folk, ruddy ash-dusted skin, ember glow in the eyes, braided hair, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   1252122219,
+   1693260041,
+   569124679,
+   909560608
+  ]
+ },
+ {
+  "n": 367,
+  "slot": "hero-hrim-twinsoul-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   522535931,
+   417860686,
+   967964248,
+   824046511
+  ]
+ },
+ {
+  "n": 368,
+  "slot": "hero-hrim-twinsoul-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   2043215321,
+   1852562230,
+   311391034,
+   1784178482
+  ]
+ },
+ {
+  "n": 369,
+  "slot": "hero-pell-twinsoul-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   878334063,
+   1961245645,
+   1136175799,
+   1164972246
+  ]
+ },
+ {
+  "n": 370,
+  "slot": "hero-pell-twinsoul-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   1952502725,
+   534347403,
+   1733853173,
+   345306103
+  ]
+ },
+ {
+  "n": 371,
+  "slot": "hero-thornblood-twinsoul-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   696019848,
+   805232746,
+   421437036,
+   44190714
+  ]
+ },
+ {
+  "n": 372,
+  "slot": "hero-thornblood-twinsoul-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, Thornblood with dark thorn-shaped marks and tiny thorns growing from the skin of cheeks and hands, sharp eyes, as a Twinsoul fighter in a hood sewn from two halves, one half gold cloth and one half night-blue cloth. The two eyes have different colours: one eye is shining golden yellow, the other eye is shining silver white. One long straight spear blade rises behind one shoulder, no other weapon. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   615883539,
+   1580676421,
+   1950326190,
+   824749682
+  ]
+ },
+ {
+  "n": 387,
+  "slot": "hero-sylvan-hourkeeper-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a keeper of hours in a dusty midnight-blue robe and a long drooping nightcap, holding up a long black iron arrow like a sword, a plain straight pointer with a leaf-shaped tip, a small hourglass on the chest. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   499575126,
+   100124781,
+   900047209,
+   737856261
+  ]
+ },
+ {
+  "n": 388,
+  "slot": "hero-sylvan-hourkeeper-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, tall slender Sylvan grove-elf with long pointed ears, faint leaf-green tint to the skin, moss and leaves woven in the hair, as a keeper of hours in a dusty midnight-blue robe and a long drooping nightcap, holding up a long black iron arrow like a sword, a plain straight pointer with a leaf-shaped tip, a small hourglass on the chest. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   1413544001,
+   416511135,
+   1310959448,
+   661108842
+  ]
+ },
+ {
+  "n": 391,
+  "slot": "hero-hrim-hourkeeper-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a keeper of hours in a dusty midnight-blue robe and a long drooping nightcap, holding up a long black iron arrow like a sword, a plain straight pointer with a leaf-shaped tip, a small hourglass on the chest. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   370900324,
+   991599973,
+   525699971,
+   1153343873
+  ]
+ },
+ {
+  "n": 392,
+  "slot": "hero-hrim-hourkeeper-f",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A woman, huge giant-blooded Hrim northerner, pale frost-blue skin, rime on the brows, heavy jaw, furs, as a keeper of hours in a dusty midnight-blue robe and a long drooping nightcap, holding up a long black iron arrow like a sword, a plain straight pointer with a leaf-shaped tip, a small hourglass on the chest. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   1681182947,
+   50415916,
+   1803431637,
+   2034867758
+  ]
+ },
+ {
+  "n": 393,
+  "slot": "hero-pell-hourkeeper-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a keeper of hours in a dusty midnight-blue robe and a long drooping nightcap, holding up a long black iron arrow like a sword, a plain straight pointer with a leaf-shaped tip, a small hourglass on the chest. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   619796378,
+   1293884608,
+   370705471,
+   896850403
+  ]
+ },
+ {
+  "n": 333,
+  "slot": "hero-pell-mimic-m",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A man, small quick Pell halfling-like wanderer, round human ears, bright clever eyes, travel-worn layered clothes, as a Mimic shapeshifter in light patched leather, a carved wooden beast mask pushed up on the forehead above the face, the hilt of one curved sword behind the right shoulder. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, head and shoulders, facing the viewer, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "people and look as asked; one weapon; no letters",
+  "why": "painted again: replaces hero-any-<class> for this people and look, no code needed",
+  "seeds": [
+   1525999568,
+   1769516911,
+   683117051,
+   915967735
+  ]
+ },
+ {
+  "n": 301,
+  "slot": "companion-hedge_archer",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A wiry poacher in a mud-green hood who holds a short wooden bow in front of the chest with an arrow laid on the string, a rabbit's foot on the quiver strap, a sharp sideways look. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, half figure, turned slightly to the right, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "one bow",
+  "why": "painted again: hired companion: an emoji in the tavern, in the roster and in every fight",
+  "seeds": [
+   536424956,
+   664620264,
+   917729593,
+   793674004
+  ]
+ },
+ {
+  "n": 314,
+  "slot": "companion-escaped_cuckoo",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A small carved wooden toy bird from an old clock, painted wooden feathers with chipped paint, round glass eyes, wooden joints, a long broken metal spring hanging out of its back, sitting proudly on a shelf. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, half figure, turned slightly to the right, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "one bird, no clock numbers",
+  "why": "painted again: hired companion: an emoji in the tavern, in the roster and in every fight",
+  "seeds": [
+   923872584,
+   1576857499,
+   1841812588,
+   1440209441
+  ]
+ },
+ {
+  "n": 324,
+  "slot": "companion-thorn_exile",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A tired knight of middle age in dark green plate armour, cut-off dry briar stumps on the shoulder plates, one dark red rose pinned to the breastplate, a sad proud face, oil painting mood. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, half figure, turned slightly to the right, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "one rose",
+  "why": "painted again: hired companion: an emoji in the tavern, in the roster and in every fight",
+  "seeds": [
+   1593716484,
+   108323743,
+   230909410,
+   1357292087
+  ]
+ },
+ {
+  "n": 307,
+  "slot": "companion-ember_adept",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 256,
+  "prompt": "A young mage who has just burnt something: black soot smeared over nose and cheeks, singed eyebrows, a guilty crooked grin, a robe with burnt black edges, one small flame dancing on the raised fingertip. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, character portrait, half figure, turned slightly to the right, centred, square, plain dark parchment background with faint thorn border, lit by warm side light",
+  "wave": 8,
+  "cut": false,
+  "check": "one small flame",
+  "why": "painted again: hired companion: an emoji in the tavern, in the roster and in every fight",
+  "seeds": [
+   998675576,
+   1990235534,
+   425083056,
+   2134544661
+  ]
+ },
+ {
+  "n": 438,
+  "slot": "city-cindermouth",
+  "size": [
+   1344,
+   768
+  ],
+  "save": 1200,
+  "prompt": "A small harbour built on a field of black lava rock at night, thin lines of glowing orange fire in the cracks of the ground, black stone quays, wooden ships on slipways, white steam where the sea meets the hot rock, small houses with orange windows. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, wide view, the painting fills the whole picture from edge to edge, dark quiet ground across the lower third, no people, no lettering, wide landscape 16:9",
+  "wave": 8,
+  "cut": false,
+  "check": "no lettering; no bright empty band at the bottom; not to be mixed up with another city",
+  "why": "painted again: harbour, lands from lv 21",
+  "seeds": [
+   544372773,
+   2032497582,
+   1133634064,
+   37864962
+  ]
+ },
+ {
+  "n": 445,
+  "slot": "city-dustwater",
+  "size": [
+   1344,
+   768
+  ],
+  "save": 1200,
+  "prompt": "A walled harbour town in a red desert at dusk: red sand dunes behind it, high red mud-brick walls with wooden beams, one covered stone well on the square, a few ships with slanted sails at anchor in the dusty haze. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, wide view, the painting fills the whole picture from edge to edge, dark quiet ground across the lower third, no people, no lettering, wide landscape 16:9",
+  "wave": 8,
+  "cut": false,
+  "check": "no lettering; no bright empty band at the bottom; not to be mixed up with another city",
+  "why": "painted again: harbour of Kharzul, lands from lv 50",
+  "seeds": [
+   1781664293,
+   656571415,
+   1343870499,
+   1118704069
+  ]
+ },
+ {
+  "n": 439,
+  "slot": "city-mosshithe",
+  "size": [
+   1344,
+   768
+  ],
+  "save": 1200,
+  "prompt": "A forest harbour at dusk where the masts of the ships are living trees: half-built wooden ships whose masts are green leafy trees growing out of the decks, a mossy slipway between giant old trunks, faintly glowing mushrooms, still dark water. Thornvale dark storybook fantasy, ink and gouache on parchment, visible brushwork, muted soot-brown and moss-green palette, warm antique-gold hearth-light as the only bright accent, cold blue-grey gloom, black thorn-briars at the edges, weathered low-fantasy medieval, painterly, wide view, the painting fills the whole picture from edge to edge, dark quiet ground across the lower third, no people, no lettering, wide landscape 16:9",
+  "wave": 8,
+  "cut": false,
+  "check": "no lettering; no bright empty band at the bottom; not to be mixed up with another city",
+  "why": "painted again: harbour, lands from lv 25",
+  "seeds": [
+   289800056,
+   828187936,
+   2146688070,
+   1930045589
+  ]
+ },
+ {
+  "n": 415,
+  "slot": "tree-kindred",
+  "size": [
+   1344,
+   768
+  ],
+  "save": 1280,
+  "prompt": "Twinsoul Kindred: a wide dark empty moor under a dark sky, a thin golden evening glow only on the far left edge and a calm blue night with a thin moon only on the far right edge, one tiny house with a lit window low in the left corner. Thornvale skill tree backdrop, wide dark atmospheric painting, calm open empty centre with low detail so small icons stay readable on top, main shapes and focal light pushed to the edges and corners, deep shadows, low contrast, soft vignette, no characters close up, no text, no letters, no UI, ink and gouache storybook fantasy on parchment texture, muted soot-brown palette, wide landscape 16:9",
+  "wave": 8,
+  "cut": false,
+  "check": "dark, empty middle, painted and not a cartoon",
+  "why": "class path",
+  "seeds": [
+   610495063,
+   999834103,
+   780159263,
+   1208913381
+  ]
+ },
+ {
+  "n": 256,
+  "slot": "crest-kaldmark",
+  "size": [
+   1024,
+   1024
+  ],
+  "save": 192,
+  "prompt": "one huge upright battle axe with a single broad shining steel blade, a plain ice-blue enamel ground behind it with one small snow-white mountain at its foot. Thornvale map icon, one bold simple emblem centred on a dark round medallion with a thin antique-gold rim that fills the whole square edge to edge, strong clean silhouette readable at small size, few large shapes, no tiny details, no text, ink and gouache storybook fantasy, muted soot-brown and moss-green palette, warm antique-gold hearth-light accent, plain dark background outside the medallion, square",
+  "wave": 8,
+  "cut": false,
+  "check": "one axe with one blade; readable at 48 px",
+  "why": "painted again: kingdom",
+  "seeds": [
+   1461217084,
+   1421728123,
+   1719032013,
+   484562152
+  ]
+ }
+]
