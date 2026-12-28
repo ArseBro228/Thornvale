@@ -137,6 +137,7 @@
   const word = $derived(!t ? '' : dirty || goodsDirty ? __t('You changed your side: send it first.')
     : t.my_ok ? __t('You have accepted. Now {0} has to accept.', [t.other.name])
       : t.their_ok ? __t('{0} has accepted. When you accept too, you trade.', [t.other.name])
+        : changes.length || undone ? __t('{0} changed the offer: see above.', [t.other.name])
         : nothing ? __t('Nothing is in the trade yet.')
           : resting ? __t('Their offer has just changed: look at it first.') : __t('Nobody has accepted yet.'));
   const stateId = $props.id();

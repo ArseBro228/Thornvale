@@ -7,6 +7,7 @@
   import ItemTools from './ItemTools.svelte';
   import ItemDetails from './ItemDetails.svelte';
   import { game, toast } from '../lib/game.svelte';
+  import { screen } from '../lib/screen.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { partMoved } from '../lib/homes.svelte';
   import { resTint } from '../lib/hearts';
@@ -34,11 +35,16 @@
   const iview = $derived(side === 'chest' ? chestView : bagView);
   const groups = $derived(iview.apply(list, game.weaponTypes));
   const shown = $derived(groups.flatMap((g) => g.items));
+  // v0.42.1: the list is part of the page (no box that scrolls inside the panel): a phone shows the first ones and "Show all".
+  const FIRST = 24;
+  let all = $state(false);
+  const cut = $derived(screen.phone && !all && shown.length > FIRST + 4 ? FIRST : Infinity);
+  const visible = $derived.by(() => { let n = cut; return groups.map((g) => { const items = g.items.slice(0, n); n -= items.length; return { ...g, items, n: g.items.length }; }).filter((g) => g.items.length); });
   const chestRoom = $derived(Math.max(0, space.items - items.length));
   const bagRoom = $derived(me.bag ? Math.max(0, me.bag.capacity - me.bag.used) : 0);
   const canMove = $derived(Math.min(shown.length, side === 'chest' ? bagRoom : chestRoom));
   let openItem = $state<number | null>(null);
-  function open(v: typeof side) { side = v; openItem = null; }
+  function open(v: typeof side) { side = v; openItem = null; all = false; }
   async function move(ids: number[]) {
     openItem = null;
     await (side === 'chest' ? fetch(ids) : store(ids));
@@ -58,6 +64,7 @@
     .sort((a, b) => a.r.sort - b.r.sort || a.r.name.localeCompare(b.r.name)));
   const kinds = $derived([...new Set(goods.map((x) => x.r.kind))]);
   const goodsShown = $derived(goods.filter((x) => (kind === 'all' || x.r.kind === kind) && (!q || x.r.name.toLowerCase().includes(q.toLowerCase()))));
+  const goodsCut = $derived(screen.phone && !all && goodsShown.length > FIRST + 4 ? FIRST : Infinity);
   const some = (n: number) => (amount ? Math.min(amount, n) : n);
   async function put(rows: typeof goods) {
     const g = Object.fromEntries(rows.filter((x) => x.bag > 0).map((x) => [x.id, some(x.bag)]));
@@ -86,8 +93,8 @@
         <Info>{vault ? __t('Worn gear and gear with runes in it cannot go into the vault. Locked items stay locked.') : __t('Worn gear and gear with runes in it cannot go into the chest. Locked items stay locked.')}</Info>
       </div>
       <div class="list">
-        {#each groups as g (g.key)}
-          {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
+        {#each visible as g (g.key)}
+          {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.n}</span></h5>{/if}
           {#each g.items as e (e.id)}
             <div class="line">
               <ItemIcon e={e} size={26} />
@@ -99,6 +106,7 @@
           {/each}
         {/each}
       </div>
+      {#if cut < shown.length}<button onclick={() => (all = true)}>{__t('Show all {0}', [shown.length])}</button>{/if}
     {:else}
       <p class="small muted">{side === 'bag' ? __t('Your bag is empty.') : vault ? __t('No items in the vault yet. Open "In your bag" to put some in.') : __t('No items in the chest yet. Open "In your bag" to put some in.')}</p>
     {/if}
@@ -115,7 +123,7 @@
       <span class="muted">Resource Bag {resUsed.toLocaleString()}/{(me.res_cap ?? 0).toLocaleString()}</span>
     </div>
     <div class="list">
-      {#each goodsShown as x (x.id)}
+      {#each goodsShown.slice(0, goodsCut) as x (x.id)}
         <div class="line mat">
           <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={24} />
           <span class="ln">{x.r.name} <MatMark r={x.r} /></span>
@@ -125,6 +133,7 @@
         </div>
       {/each}
     </div>
+    {#if goodsCut < goodsShown.length}<button onclick={() => (all = true)}>{__t('Show all {0}', [goodsShown.length])}</button>{/if}
   {:else}<p class="small muted">{vault ? __t('No materials in the vault or in your Resource Bag.') : __t('No materials in the chest or in your Resource Bag.')}</p>{/if}
 </div>
 
@@ -133,12 +142,12 @@
   .sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
   .side { display: flex; flex-direction: column; align-items: center; gap: 0.05rem; line-height: 1.25; padding: 0.4rem 0.3rem; border-radius: 10px; min-width: 0; }
   .side.on { border-color: var(--accent); background: var(--chosen); }
-  .list { max-height: 26rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+  .list { border: 1px solid var(--line); border-radius: 8px; }
   .ghead { margin: 0; padding: 0.35rem 0.5rem 0.15rem; }
   .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: none; }
   .ln { flex: 1; min-width: 0; text-align: left; text-decoration: none; overflow-wrap: anywhere; }
-  .line button { min-height: 32px; padding: 0 0.7rem; }
+  .line button { min-height: 36px; padding: 0 0.7rem; }
   .line button.ln { padding: 0; }
   .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); } .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
   .lined { padding: 0.3rem 0.5rem 0.5rem; border-bottom: 1px solid var(--line); }

@@ -173,6 +173,7 @@
   .nm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4rem; }
   .qty { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .act { display: flex; gap: 0.3rem; justify-content: flex-end; align-items: center; flex: none; max-width: 48%; }
+  .act button { white-space: nowrap; }
   .bt { min-width: 4rem; color: var(--muted); } .bt.on { color: var(--good); border-color: color-mix(in srgb, var(--good) 60%, var(--line)); }
   .act button { min-height: var(--h-2); }
   .good { color: var(--good); } .bad { color: var(--bad-text); }
@@ -184,5 +185,6 @@
   .sk:disabled { border-style: dashed; }
   .total { margin-left: auto; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  @media (max-width: 860px) { .act button, .cure { min-height: var(--h-3); } .act button { padding: 0 0.5rem; min-width: 3.4rem; } .cure { width: 100%; margin: 0; } }
+  /* Two short words stand side by side, two long ones (Ukrainian) under each other, and the name keeps its room. */
+  @media (max-width: 860px) { .act { flex-wrap: wrap; max-width: 42%; } .act button, .cure { min-height: var(--h-3); } .act button { padding: 0 0.6rem; min-width: 3.4rem; } .cure { width: 100%; margin: 0; } }
 </style>

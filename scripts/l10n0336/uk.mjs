@@ -100,6 +100,7 @@ export const UI = [
   ['You changed your side: send it first.', 'Твій бік змінено: спершу надішли його.'],
   ['You have accepted. Now {0} has to accept.', 'Ти погоджуєшся. Тепер має погодитися {0}.'],
   ['{0} has accepted. When you accept too, you trade.', '{0} погоджується. Коли погодишся й ти, обмін відбудеться.'],
+  ['{0} changed the offer: see above.', '{0} змінює пропозицію: глянь угорі.'],
   ['Nothing is in the trade yet.', 'В обміні ще нічого немає.'],
   ['Their offer has just changed: look at it first.', 'Їхня пропозиція щойно змінилася: спершу глянь.'],
   ['Nobody has accepted yet.', 'Ще ніхто не погодився.'],
