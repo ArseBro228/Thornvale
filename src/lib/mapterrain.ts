@@ -2,7 +2,7 @@
 // comes from the land shapes with a fixed seed, so it looks the same for everyone and follows any new land.
 // v0.34.1: moved here from MapPaint.svelte; the drawings themselves are in MapSymbols.svelte.
 import type { Region, Terrain } from './types';
-import { inside, rng, seedOf, type Pt } from './mapgeo';
+import { bboxOf, inside, insideOf, rng, seedOf, type Pt } from './mapgeo';
 import { geoCached } from './geocache';
 import { hashOf } from './bake';
 
@@ -44,19 +44,22 @@ function pick(r: () => number, list: [string, number][]): string {
 
 type Bounds = { x0: number; y0: number; w: number; h: number };
 const GRID = 100;
-/** Things bucketed in a grid, so each candidate spot checks the few near it, not all 500+. */
-function gridOf<T>(list: T[], at: (v: T) => Pt) {
-  const m = new Map<string, T[]>();
+/** Things bucketed in a grid, so each candidate spot checks the few near it, not all 500+. Asks `test` about them until one says yes. */
+function gridOf<T>(list: T[], at: (v: T) => Pt, test: (v: T, x: number, y: number) => boolean) {
+  const m = new Map<number, T[]>(), key = (i: number, j: number) => (i + 5000) * 10000 + j + 5000;
   for (const v of list) {
-    const [x, y] = at(v), k = `${Math.floor(x / GRID)},${Math.floor(y / GRID)}`;
-    const a = m.get(k);
+    const [x, y] = at(v), k = key(Math.floor(x / GRID), Math.floor(y / GRID)), a = m.get(k);
     if (a) a.push(v);
     else m.set(k, [v]);
   }
-  return (p: Pt): T[] => {
-    const gx = Math.floor(p[0] / GRID), gy = Math.floor(p[1] / GRID), out: T[] = [];
-    for (let i = gx - 1; i <= gx + 1; i++) for (let j = gy - 1; j <= gy + 1; j++) out.push(...(m.get(`${i},${j}`) ?? []));
-    return out;
+  return (x: number, y: number): boolean => {
+    const gx = Math.floor(x / GRID), gy = Math.floor(y / GRID);
+    for (let i = gx - 1; i <= gx + 1; i++)
+      for (let j = gy - 1; j <= gy + 1; j++) {
+        const near = m.get(key(i, j));
+        if (near) for (const v of near) if (test(v, x, y)) return true;
+      }
+    return false;
   };
 }
 
@@ -72,33 +75,30 @@ function noise(x: number, y: number): number {
 }
 
 function place(lands: Land[], outline: Pt[], box: Bounds, step: number): Sym[] {
-  const nodesNear = gridOf(lands.filter((l) => !l.r.water).map((l) => [l.r.x * step, l.r.y * step] as Pt), (n) => n);
   /** True where a drawing would sit on a land's marker or its name. */
-  const blocked = (p: Pt) =>
-    nodesNear(p).some(([nx, ny]) => {
-      const dx = p[0] - nx, dy = p[1] - ny;
-      return Math.hypot(dx, dy) < 50 || (Math.abs(dx) < 92 && dy > 20 && dy < 74);
-    });
+  const blocked = gridOf(lands.filter((l) => !l.r.water).map((l) => [l.r.x * step, l.r.y * step] as Pt), (n) => n, ([nx, ny], x, y) => {
+    const dx = x - nx, dy = y - ny;
+    return Math.hypot(dx, dy) < 50 || (Math.abs(dx) < 92 && dy > 20 && dy < 74);
+  });
   const symbols = (() => {
     const out: Sym[] = [];
     for (const l of lands) {
       const t = terrainOf(l.r);
       const r = rng(seedOf(l.r.id + t));
-      const xs = l.poly.map((p) => p[0]), ys = l.poly.map((p) => p[1]);
-      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const [x0, y0, x1, y1] = bboxOf(l.poly), within = insideOf(l.poly);
       // Jittered grid, so symbols spread evenly but not in rows.
       // v0.21.4: the open sea (ids starting with ~) gets only a few waves: it is most of the map.
       const gap = l.r.id.startsWith('~') ? 150 : t === 'fog' || t === 'storm' ? 40 : t === 'meadow' || t === 'fen' || t === 'fungal' || t === 'coast' ? 27 : 31;
+      const margin = 13;
       for (let y = y0 + gap / 2; y < y1; y += gap)
         for (let x = x0 + gap / 2; x < x1; x += gap) {
-          const p: Pt = [x + (r() - 0.5) * gap * 0.8, y + (r() - 0.5) * gap * 0.8];
+          const px = x + (r() - 0.5) * gap * 0.8, py = y + (r() - 0.5) * gap * 0.8;
           // v0.34.1: they grow in groves and ranges with open ground between, not evenly everywhere.
-          if (r() < 0.95 - 1.15 * noise(p[0] / 78, p[1] / 78)) continue;
-          const margin = 13;
-          if (![p, [p[0] + margin, p[1]], [p[0] - margin, p[1]], [p[0], p[1] + margin], [p[0], p[1] - margin]].every((q) => inside(q as Pt, l.poly)))
-            continue;
-          if (blocked(p)) continue;
-          out.push({ k: pick(r, KINDS[t]), x: p[0], y: p[1], s: 0.75 + r() * 0.5, f: r() < 0.5 });
+          if (r() < 0.95 - 1.15 * noise(px / 78, py / 78)) continue;
+          if (px + margin > x1 || px - margin < x0 || py + margin > y1 || py - margin < y0) continue;   // most of those outside
+          if (!within(px, py) || !within(px + margin, py) || !within(px - margin, py) || !within(px, py + margin) || !within(px, py - margin)) continue;
+          if (blocked(px, py)) continue;
+          out.push({ k: pick(r, KINDS[t]), x: px, y: py, s: 0.75 + r() * 0.5, f: r() < 0.5 });
         }
     }
     // Draw the ones further down last, so they overlap the ones behind them like on a painted map.
@@ -118,7 +118,7 @@ function place(lands: Land[], outline: Pt[], box: Bounds, step: number): Sym[] {
         const a = r() * Math.PI * 2, d = 95 + r() * 60;
         const p: Pt = [nx + Math.cos(a) * d, ny + Math.sin(a) * d];
         const pad = 34;
-        if ([p, [p[0] + pad, p[1]], [p[0] - pad, p[1]], [p[0], p[1] + pad * 0.6], [p[0], p[1] - pad]].every((q) => inside(q as Pt, l.poly)) && !blocked(p))
+        if ([p, [p[0] + pad, p[1]], [p[0] - pad, p[1]], [p[0], p[1] + pad * 0.6], [p[0], p[1] - pad]].every((q) => inside(q as Pt, l.poly)) && !blocked(p[0], p[1]))
           best = p;
       }
       if (best) out.push({ k, x: best[0], y: best[1], s: 1, f: false });
@@ -126,9 +126,9 @@ function place(lands: Land[], outline: Pt[], box: Bounds, step: number): Sym[] {
     return out;
   })();
   /** True inside open water (v0.5.2): no mountains along the map's edge there, so the sea runs off the map. */
-  const wet = (p: Pt) => lands.some((l) => l.r.water && inside(p, l.poly));
-  const landmarksNear = gridOf(landmarks, (m) => [m.x, m.y]);
-  const nearLandmark = (p: Pt) => landmarksNear(p).some((m) => Math.hypot(m.x - p[0], m.y - p[1]) < 46);
+  const water = lands.filter((l) => l.r.water).map((l) => ({ b: bboxOf(l.poly), poly: l.poly }));
+  const wet = (x: number, y: number) => water.some(({ b, poly }) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && inside([x, y], poly));
+  const nearLandmark = gridOf(landmarks, (m) => [m.x, m.y], (m, x, y) => Math.hypot(m.x - x, m.y - y) < 46);
 
   // A ring of mountains just inside the edge of the valley.
   const ring = (() => {
@@ -147,14 +147,14 @@ function place(lands: Land[], outline: Pt[], box: Bounds, step: number): Sym[] {
         const inward = 16 + r() * 10;
         x += ((cx - x) / d) * inward;
         y += ((cy - y) / d) * inward;
-        if (blocked([x, y]) || wet([x, y])) continue;
+        if (blocked(x, y) || wet(x, y)) continue;
         out.push({ k: r() < 0.35 ? 'snowpeak' : 'peak', x, y, s: 0.75 + r() * 0.35, f: r() < 0.5 });
       }
     }
     return out.sort((p, q) => p.y - q.y);
   })();
   // Drawing order: the mountain ring, the terrain, then the landmarks on top.
-  return [...ring, ...symbols.filter((s) => !nearLandmark([s.x, s.y])), ...landmarks];
+  return [...ring, ...symbols.filter((s) => !nearLandmark(s.x, s.y)), ...landmarks];
 }
 
 /** Every drawing of the map in drawing order. The same world always gives the same places, so they are kept on the device. */
