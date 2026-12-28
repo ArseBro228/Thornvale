@@ -424,7 +424,7 @@ with t(k, uk, src) as (values
   ('Put on', 'Вдягнути', 'Put on'),
   ('Put on: {0}', 'Вдягнути: {0}', 'Put on: {0}'),
   ('Save what I wear', 'Зберегти вдягнене', 'Save what I wear'),
-  ('Save what I wear here', 'Зберегти вдягнене сюди', 'Save what I wear here'),
+  ('Save over', 'Перезаписати', 'Save over'),
   ('Save what you wear now as {0}? What was saved there is gone.', 'Зберегти те, що на тобі зараз, у набір «{0}»? Того, що було в ньому, вже не буде.', 'Save what you wear now as {0}? What was saved there is gone.'),
   ('Forget', 'Забути', 'Forget'),
   ('Forget the set {0}? Your gear stays with you.', 'Забути набір «{0}»? Спорядження лишиться в тебе.', 'Forget the set {0}? Your gear stays with you.'),

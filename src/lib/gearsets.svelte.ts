@@ -54,6 +54,10 @@ export const lost = (s: GearSet, inv: InventoryEntry[]): string[] => {
   return Object.values(s.gear).filter((g) => !mine.has(g.id)).map((g) => g.name);
 };
 
+const key = (s: GearSet) => JSON.stringify([Object.entries(s.gear).map(([p, g]) => `${p}:${g.id}`).sort(), s.skills.map((k) => [k.id, k.s])]);
+/** The same pieces in the same places, and the same skills. */
+export const same = (a: GearSet, b: GearSet): boolean => key(a) === key(b);
+
 const WHY: Record<MissWhy, string> = trObj({
   gone: 'no longer yours', bank: 'in the bank', home: 'in the chest at home', need: 'cannot be worn now', gather: 'waits until you finish gathering',
   skill: 'cannot be used now', sigil: 'this Sigil is not known any more', none: 'used up',

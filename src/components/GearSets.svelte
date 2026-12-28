@@ -4,7 +4,7 @@
   import { confirm, prompt } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
   import { outfit } from '../lib/gearslots';
-  import { dropSet, gearsets, isOn, loadSets, lost, MORE_SETS_AT, nameSet, saveSet, setName, wearSet, type GearSet } from '../lib/gearsets.svelte';
+  import { dropSet, gearsets, isOn, loadSets, lost, MORE_SETS_AT, nameSet, same, saveSet, setName, wearSet, type GearSet } from '../lib/gearsets.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import HScroll from './HScroll.svelte';
   import Info from './Info.svelte';
@@ -21,8 +21,6 @@
   const on = $derived(new Set(gearsets.sets.filter((s) => isOn(s, me.inventory, me.my_skills, me.skill_sigils)).map((s) => s.no)));
   /** What was worn before is worth a chip only when it is not what is on now, nor one of the saved ones. */
   const before = $derived(gearsets.sets.find((s) => s.no === 0 && !on.has(0) && !mine.some((m) => same(m, s))));
-  const same = (a: GearSet, b: GearSet) => JSON.stringify([ids(a), a.skills.map((k) => [k.id, k.s])]) === JSON.stringify([ids(b), b.skills.map((k) => [k.id, k.s])]);
-  const ids = (s: GearSet) => Object.entries(s.gear).map(([p, g]) => `${p}:${g.id}`).sort();
   const fighting = $derived(['fight', 'pvp'].includes(c.action ?? ''));
   const why = $derived(fighting ? __t('Not in the middle of a fight') : null);
   const places = $derived(Array.from({ length: gearsets.max }, (_, i) => mine.find((s) => s.no === i + 1) ?? null));
@@ -46,7 +44,7 @@
 {#if gearsets.ready}
   <div class="sets">
     {#if mine.length}
-      <div class="bar"><HScroll role="group" label={__t('Saved sets')}>
+      <div class="slide"><HScroll role="group" label={__t('Saved sets')}>
         {#each mine as s (s.no)}
           <button class="chip" class:on={on.has(s.no)} aria-pressed={on.has(s.no)} disabled={game.busy || fighting} title={why ?? `${__t('Put on: {0}', [setName(s)])} (${what(s)})`} onclick={() => wear(s)}><span class="nm">{setName(s)}</span></button>
         {/each}
@@ -76,7 +74,7 @@
               {#if gone.length}<p class="small bad">{__t('No longer in your bag: {0}', [gone.join(', ')])}</p>{/if}
               <div class="acts">
                 <button disabled={game.busy || fighting || on.has(s.no)} title={why ?? undefined} onclick={() => wear(s)}>Put on</button>
-                {#if !on.has(s.no)}<button class="link small" disabled={game.busy} onclick={() => over(s)}>Save what I wear here</button>{/if}
+                {#if !on.has(s.no)}<button class="link small" disabled={game.busy} onclick={() => over(s)}>Save over</button>{/if}
                 <button class="link small" disabled={game.busy} onclick={() => rename(s)}>Rename</button>
                 <button class="link small" disabled={game.busy} onclick={() => drop(s)}>Forget</button>
               </div>
@@ -100,7 +98,7 @@
 <style>
   .sets { display: flex; align-items: center; gap: var(--s-2); min-height: var(--h-2); margin-bottom: var(--s-2); }
   .sets > p { flex: 1; min-width: 0; margin: 0; }
-  .bar { flex: 1; min-width: 0; }
+  .slide { flex: 1; min-width: 0; }
   .chip { flex: none; }
   .nm { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .more { border-style: dashed; }

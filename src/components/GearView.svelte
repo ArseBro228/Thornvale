@@ -51,6 +51,10 @@
   const groups = $derived(bagView.apply(bag.filter((e) => !usableOnly || usable(e)), game.weaponTypes));
   const shownCount = $derived(groups.reduce((a, g) => a + g.items.length, 0));
   const better = $derived(new Set(bag.filter((e) => isBetter(worn, e)).map((e) => e.id)));
+  /** A handful of pieces needs no search and no filters. Once they are here they stay: one could be set. */
+  // svelte-ignore state_referenced_locally
+  let tools = $state(bag.length > 6);
+  $effect(() => { if (bag.length > 6) tools = true; });
   const free = $derived(Math.max(0, Math.min(12, bagInfo.capacity - bagInfo.used)));
   // What came in since the last visit gets a small light.
   // svelte-ignore state_referenced_locally
@@ -206,16 +210,18 @@
   <section class="panel bag" class:over={overBag && drag?.equipped} role="group" aria-label={__t('Bag')} ondragover={(ev) => { if (drag?.equipped) { ev.preventDefault(); overBag = true; } }} ondragleave={() => (overBag = false)}
     ondrop={(ev) => { overBag = false; if (drag?.equipped) { ev.preventDefault(); void unequip(drag.id); dragId = null; close(); } }}>
     <div class="spread wrap">
-      <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info></h3>
+      {#snippet about()}<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info>{/snippet}
+      <h3 class={{ bad: bagFull, sr: part === 'bag' }}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}){#if part !== 'bag'}{@render about()}{/if}</h3>
       <div class="row">
-        {#if bag.length}<label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>{/if}
-        <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪</button>
+        {#if tools}<label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>{/if}
+        {#if part !== 'bag'}<button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={16} /></button>{/if}
         {#if bag.length}
           <button class="small" class:on={selecting} onclick={() => { selecting = !selecting; picked = new Set(); close(); }} title="Tick several items, then sell or dismantle them together">{selecting ? 'Cancel' : canSell ? 'Sell / dismantle many' : 'Dismantle many'}</button>
         {/if}
+        {#if part === 'bag'}{@render about()}{/if}
       </div>
     </div>
-    <AutoDismantle />
+    {#if part !== 'bag'}<AutoDismantle />{/if}
     {#if bagFull}<p class="small bad full">{#if me.auto_salvage?.on}Your bag is full: drops your auto-dismantle rules don't take are left behind.{:else}Your bag is full: new loot is left behind. With auto-dismantle on, junk never needs a slot.{/if}</p>{/if}
     {#if selecting}
       <div class="quick stack">
@@ -247,14 +253,14 @@
     {/if}
     {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>
     {:else}
-      <ItemTools view={bagView} items={bag} placeholder="Search">
+      {#if tools || bagView.advCount > 0}<ItemTools view={bagView} items={bag} placeholder="Search">
         {#snippet extra()}
           <div class="seg" role="group" aria-label="How the bag looks">
             <button class:on={prefs.bagLook === 'grid'} aria-pressed={prefs.bagLook === 'grid'} title="Tiles" aria-label="Tiles" onclick={() => pickedLook('grid')}><NavIcon name="grid" size={16} /></button>
             <button class:on={prefs.bagLook === 'list'} aria-pressed={prefs.bagLook === 'list'} title="List" aria-label="List" onclick={() => pickedLook('list')}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
           </div>
         {/snippet}
-      </ItemTools>
+      </ItemTools>{/if}
       {#if shownCount === 0}<p class="muted small">Nothing here matches.</p>{/if}
     {/if}
     {#each groups as g, gi (g.key)}
@@ -285,6 +291,8 @@
         {/each}
       {/if}
     {/each}
+    <!-- on a phone the finds come first, and this setting after them -->
+    {#if part === 'bag'}<div class="after"><AutoDismantle /></div>{/if}
   </section>
   {/if}
 </div></div>
@@ -315,6 +323,7 @@
   .bag .on { border-color: var(--accent); color: var(--accent); }
   .bad { color: var(--bad-text); } .full { margin: 0.35rem 0 0; }
   .bag > .spread { margin-bottom: 0.5rem; }
+  .after { margin-top: 0.75rem; }
   .bag :global(.tools) { margin: 0.5rem 0 0.6rem; }
   /* first the search, the filters and how the bag looks; then sorting */
   .bag :global(.tools .line .q) { order: 1; } .bag :global(.tools .line .fbtn) { order: 2; } .bag .seg { order: 3; } .bag :global(.tools .line select) { order: 4; max-width: 11rem; }
@@ -345,8 +354,8 @@
     .hero { position: static; max-height: none; display: flex; flex-direction: column; }
     .stage { width: 100%; max-width: 420px; margin: 0 auto; }
     /* the numbers first, then the figure with every place on the first page of a small phone */
-    .hero > :not(:global(.sets), :global(.left), .nums) { order: 1; }
-    .nums { padding: 0 0 0.45rem; }
+    .hero > :global(.sets), .hero > :global(.left) { order: -2; }
+    .nums { order: -1; justify-content: space-between; gap: 0.2rem 0.5rem; padding: 0 0.15rem 0.45rem; font-size: var(--fs-2); }
   }
   @media (max-width: 860px) {
     .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
