@@ -2,19 +2,20 @@
   import Window from './Window.svelte';
   import { store } from '../lib/store';
   import { __t } from '../lib/i18n/index.svelte';
+  import { older } from '../lib/versions';
   import { OLDER, PATCH_NOTES } from 'virtual:patchnotes';   // written in lib/patchnotes.ts
   import type { PatchNote } from '../lib/patchnotes';
 
   let { onclose, all = false }: { onclose: () => void; all?: boolean } = $props();
   const seen = store.get('tv-seen-version');
   let showAll = $state(false);
-  const isNew = (version: string) => all || !seen || newer(version, seen);
+  const isNew = (version: string) => all || !seen || older(seen, version);
   /** v0.40.1: the older notes are a file of their own, fetched by the button. */
-  let older = $state.raw<PatchNote[]>([]);
+  let past = $state.raw<PatchNote[]>([]);
   let failed = $state(false), busy = $state(false);
-  const have = $derived([...PATCH_NOTES, ...older].filter((n) => isNew(n.version)));
+  const have = $derived([...PATCH_NOTES, ...past].filter((n) => isNew(n.version)));
   const away = OLDER.filter(isNew).length;
-  const total = $derived(have.length + (older.length ? 0 : away));
+  const total = $derived(have.length + (past.length ? 0 : away));
   /** A long list starts with the newest few; the rest open on request. */
   const FEW = 3;
   const notes = $derived(showAll || total <= FEW + 1 ? have : have.slice(0, FEW));
@@ -24,21 +25,14 @@
     failed = false;
     busy = true;
     try {
-      if (away && !older.length) older = (await import('virtual:patchnotes-older')).OLDER_NOTES;
+      if (away && !past.length) past = (await import('virtual:patchnotes-older')).OLDER_NOTES;
       showAll = true;
     } catch { failed = true; }
     busy = false;
   }
 
-  function newer(a: string, b: string) {
-    const pa = a.split('.').map(Number);
-    const pb = b.split('.').map(Number);
-    for (let i = 0; i < 3; i++) if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) > (pb[i] ?? 0);
-    return false;
-  }
-
   function close() {
-    store.set('tv-seen-version', PATCH_NOTES[0].version);
+    if (!seen || older(seen, PATCH_NOTES[0].version)) store.set('tv-seen-version', PATCH_NOTES[0].version);   // never back to an older one
     onclose();
   }
 </script>
@@ -46,7 +40,7 @@
 <Window title={__t("What's new")} onclose={close} width={560} z={24}>
       {#each notes as n (n.version)}
         <section>
-          <h3 class="vh">v{n.version}: {n.title}</h3>
+          <h3 class="vh">v{n.version}: {__t(n.title)}</h3>
           <p class="muted small">{n.date}</p>
           <ul>
             {#each n.changes as ch, i (i)}<li>{__t(ch)}</li>{/each}

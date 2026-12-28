@@ -7,6 +7,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
+  import { hasNews } from './lib/versions';
   const TradeWindow = lazy('TradeWindow');
   const HeroLook = lazy('HeroLook');
   import { seen } from './lib/herolook.svelte';
@@ -135,7 +136,7 @@
     // v0.34.2: someone who opens the game for the first time sees the game, not notes about changes to it.
     const seen = store.get('tv-seen-version');
     if (!seen) store.set('tv-seen-version', __APP_VERSION__);
-    else if (seen !== __APP_VERSION__) notesOpen = true;
+    else if (hasNews(seen, __APP_VERSION__)) notesOpen = true;
   });
 
   // v0.21.5: a brand-new hero hears the prologue once, after choosing a race (and after the patch notes).
