@@ -96,12 +96,11 @@
           </div>
         {/each}
       </div>
-      <p class="small muted belted-by">{cs.belt_item ? __t('Belt: {0}', [cs.belt_item]) : __t('No belt worn')} · {__t('{0} per fight of each kind, {1} of each carried', [cs.belt_per_fight, num(cs.pouch_max)])}</p>
 
       <div class="chips" role="tablist" aria-label="Consumable groups" use:tabKeys>
         <button class="chip small" role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
         {#each CONSUMABLE_CATS.filter((x) => countIn(x.id) > 0 || cat === x.id) as g (g.id)}
-          <button class="chip small" role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{g.name} <span class="n">{countIn(g.id)}</span></button>
+          <button class="chip small" role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{__t(g.name)} <span class="n">{countIn(g.id)}</span></button>
         {/each}
       </div>
 
@@ -133,6 +132,7 @@
           {/each}
         </ul>
       {/if}
+      <p class="small muted belted-by">{cs.belt_item ? __t('Belt: {0}', [cs.belt_item]) : __t('No belt worn')} · {__t('{0} per fight of each kind, {1} of each carried', [cs.belt_per_fight, num(cs.pouch_max)])}</p>
 
       {#if skills.length && !inFight}
         <section class="fskills">
@@ -163,10 +163,10 @@
   .slot { display: flex; align-items: center; gap: 0.45rem; min-height: 36px; min-width: 0; padding: 0.15rem 0.5rem 0.15rem 0.3rem; border: 1px solid var(--line); border-radius: var(--r-2); background: color-mix(in srgb, var(--accent) 5%, transparent); }
   .bn { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; font-size: var(--fs-2); }
   kbd { flex: none; min-width: 1.5rem; text-align: center; padding: 0.1rem 0.3rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; font-size: var(--fs-1); color: var(--accent); background: var(--bg); }
-  .belted-by { margin: 0; }
+  .belted-by { margin: 0.5rem 0 0; }   /* under the list: on a small phone with the Biggest text it is three lines */
   .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .chips .n { color: var(--muted); font-size: max(0.78rem, var(--fs-min)); }
-  .list { container-type: inline-size; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .list { container-type: inline-size; list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
   @container (max-width: 18rem) { .list li .act { width: min-content; } }   /* a small phone with the Biggest text: the buttons under each other, the name keeps its room */
   .list li { display: flex; gap: 0.6rem; align-items: center; min-height: 50px; padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: 0; }
