@@ -2,6 +2,7 @@
 <script lang="ts">
   // v0.31.4 admin: the Test lab (v0.31.5: on every server where it is switched on, the players' one included). Test heroes ("bots") made, set up, moved, commanded and
   // fast-forwarded in bulk. All the work is in lib/lab.svelte.ts; this is its screen.
+  import { dateLocale } from '../lib/i18n/index.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
@@ -579,7 +580,7 @@
             <button disabled={lab.busy || !Object.keys(apMode).length || (ap.who === 'selected' && needTick)} onclick={() => void step(ap.who as Who, apMode)}>One step only</button>
           </div>
           {#if lab.feed.length}
-            <div class="feed small">{#each lab.feed as f, i (f.at + ':' + i)}<div><span class="muted">{new Date(f.at).toLocaleTimeString()}</span> {f.text}</div>{/each}</div>
+            <div class="feed small">{#each lab.feed as f, i (f.at + ':' + i)}<div><span class="muted">{new Date(f.at).toLocaleTimeString(dateLocale())}</span> {f.text}</div>{/each}</div>
           {/if}
         </div>
 
@@ -722,7 +723,7 @@
         <li>
           <button class="link logline" onclick={() => (openLog = openLog === e.id ? null : e.id)}>
             <span class:bad={!!e.error || (e.bad > 0 && e.ok === 0)} class:warn={e.bad > 0 && e.ok > 0} class:good={!e.error && e.bad === 0}>{e.error ? '✗' : e.bad ? '◐' : '✓'}</span>
-            <span class="muted">{new Date(e.at).toLocaleTimeString()}</span> {e.title} <span class="muted">· {resultText(e)} · {e.ms} ms</span>
+            <span class="muted">{new Date(e.at).toLocaleTimeString(dateLocale())}</span> {e.title} <span class="muted">· {resultText(e)} · {e.ms} ms</span>
           </button>
           {#if openLog === e.id || (e.bad > 0 && e === lab.log[0])}
             <div class="results">

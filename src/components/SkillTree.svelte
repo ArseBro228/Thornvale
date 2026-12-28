@@ -11,7 +11,7 @@
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import TreeCanvas from './TreeCanvas.svelte';
-  import { __t, i18n, plural, trObj } from '../lib/i18n/index.svelte';
+  import { __t, dateLocale, i18n, plural, trObj } from '../lib/i18n/index.svelte';
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a small subclass
   // branch. v0.34.7: the wide web, with gates, forks, full circles, growing, cursed and combo nodes, drawn as a painting
   // (treeart.ts, TreeCanvas.svelte). This file knows the rules: what you can learn, the cheapest road, what it all adds up to.
@@ -364,7 +364,7 @@
         <div class="small muted">
           {webSpent} on the web · {branchSpent} on the branch{#if mine}{' · ★ '}{mine.name}{/if}
         </div>
-        {#if freeWeek}<p class="small good">Resets and single-node refunds are free until {new Date(me.free_respec_until!).toLocaleDateString()}.</p>{/if}
+        {#if freeWeek}<p class="small good">Resets and single-node refunds are free until {new Date(me.free_respec_until!).toLocaleDateString(dateLocale())}.</p>{/if}
       </div>
 
       {#if sel}

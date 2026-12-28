@@ -13,7 +13,7 @@
   import { METAL_COLOR, levelTier } from '../lib/types';
   import { confirm } from '../lib/ask.svelte';
   import { act, game } from '../lib/game.svelte';
-  import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
+  import { __t, dateLocale, fmtDur, trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
   import type { EmbassyState } from '../lib/trade';
 
@@ -131,12 +131,12 @@
     {/if}
 
     {#if st.wanted_until}
-      <p class="small bad">⚠ You are Wanted for robbery until {new Date(st.wanted_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Anyone may attack you on the roads.</p>
+      <p class="small bad">⚠ You are Wanted for robbery until {new Date(st.wanted_until).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}. Anyone may attack you on the roads.</p>
     {/if}
     {#if st.merchant && st.escort_cost}
       <h5 class="sub">Escort<Info>Hired guards ride with your load. While they do, bandits find you half as often, and bandits or robbers who beat you carry off half as much. {st.escort_cost.toLocaleString()} gold an hour, up to {st.escort_max ?? 6} hours.</Info></h5>
       <div class="card">
-        {#if st.escort_until}<div class="small good">🛡 Your guards ride with you until {new Date(st.escort_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</div>{/if}
+        {#if st.escort_until}<div class="small good">🛡 Your guards ride with you until {new Date(st.escort_until).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}.</div>{/if}
         <div class="row">
           <select class="small" aria-label="Hours" bind:value={hours}>
             {#each [1, 2, 3, 4, 5, 6] as h (h)}<option value={h}>{fmtDur(h * 3600)}</option>{/each}

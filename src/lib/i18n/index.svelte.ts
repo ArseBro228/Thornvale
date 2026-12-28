@@ -271,8 +271,16 @@ export function __tH(key: string, args?: unknown[]): string {
   return safe.replace(/\{(\d+)\}/g, (m, i) => (args && Number(i) < args.length ? escHtml(args[Number(i)]) : m));
 }
 
-/** Locale for dates and numbers: the chosen language's (English keeps the browser's own). */
-export const dateLocale = (): string | undefined => (i18n.lang === 'en' ? undefined : localeOf(i18n.lang));
+/**
+ * Locale for dates and numbers: the chosen language's. In English it is the browser's own where that is an English one (12 or 24 hours,
+ * the order of day and month) and British English otherwise: a browser set to Russian or German must not write its weekdays into an
+ * English game.
+ */
+export const dateLocale = (): string => (i18n.lang === 'en' ? englishLocale() : localeOf(i18n.lang));
+function englishLocale(): string {
+  const own = typeof navigator === 'undefined' ? '' : navigator.language ?? '';
+  return /^en\b/i.test(own) ? own : 'en-GB';
+}
 // v0.39.8: a number written without a locale (hundreds of places) follows the game's language too, not only the dates.
 const numberText = Number.prototype.toLocaleString;
 Number.prototype.toLocaleString = function (this: number, locale?: Intl.LocalesArgument, opts?: Intl.NumberFormatOptions) {

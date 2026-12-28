@@ -28,7 +28,7 @@
   import { supabase } from '../lib/supabase';
   import { races, loadRaces } from '../lib/races.svelte';
   import { openSides, loadSides } from '../lib/sides.svelte';
-  import { __t, __tH, plural, trData } from '../lib/i18n/index.svelte';
+  import { __t, __tH, dateLocale, plural, trData } from '../lib/i18n/index.svelte';
   import { TIER_NEED } from '../lib/profbonus';
   import { softUp } from '../lib/softcap';
   import { STATES, TYPES } from '../lib/combos';
@@ -513,7 +513,7 @@
       {#if board.data}
         <p>There {board.data.n === 1 ? 'is one of them' : `are ${board.data.n} of them`} in Thornvale today.{#if !board.data.found.length}{' '}Nobody has found any yet.{/if}</p>
         {#if board.data.found.length}<div class="scroll"><table class="grid"><thead><tr><th>Class</th><th>First found by</th><th>When</th></tr></thead><tbody>
-          {#each board.data.found as f (f.id)}<tr><th>{knows(f.id) ? className(f.id as ClassId) : f.class}</th><td>{f.name}</td><td>{new Date(f.at).toLocaleDateString()}</td></tr>{/each}
+          {#each board.data.found as f (f.id)}<tr><th>{knows(f.id) ? className(f.id as ClassId) : f.class}</th><td>{f.name}</td><td>{new Date(f.at).toLocaleDateString(dateLocale())}</td></tr>{/each}
         </tbody></table></div>{/if}
       {/if}
     </section>

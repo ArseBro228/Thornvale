@@ -5,7 +5,7 @@
   import { confirm } from '../lib/ask.svelte';
   // v0.8.1: the tavern (Hearthmoor's Thorn & Tankard, or one a guild built in its city).
   import { onMount } from 'svelte';
-  import { plural } from '../lib/i18n/index.svelte';
+  import { dateLocale, plural } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { hireRecruit, loadTavern, rerollBoard, tavern, type Recruit } from '../lib/tavern.svelte';
   import CompanionRoster from './CompanionRoster.svelte';
@@ -28,7 +28,7 @@
 
   // v0.35.7: a stray of a class that is on no list.
   const clsName = (k: string) => (knows(k) ? CLASSES[k as ClassId]?.name ?? k : __t('Stray'));
-  const nextAt = $derived(st ? new Date(st.board_next).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+  const nextAt = $derived(st ? new Date(st.board_next).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' }) : '');
   const mats = $derived(Object.entries(st?.mats ?? {}).filter(([, q]) => q > 0));
 
   async function doHire(r: Recruit) {

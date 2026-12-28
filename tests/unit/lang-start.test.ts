@@ -183,3 +183,21 @@ test('a new player gets the language of the browser if the website has its words
     'has played here': await as(uk, { pieces: there(), store: { 'tv-known': '1' } }), 'has a login': await as(uk, { pieces: there(), gate: false }), 'has chosen': await as(uk, { pieces: there(), store: { 'tv-lang': 'en' } }),
   })) assert.deepEqual([got.m.i18n.lang, got.m.__t('Play now')], ['en', 'Play now'], why);
 });
+
+test('dates and numbers: an English game writes them in English, in a browser set to any language', async () => {
+  const was = Object.getOwnPropertyDescriptor(globalThis, 'navigator')!;
+  const browser = (language: string) => Object.defineProperty(globalThis, 'navigator', { value: { language, languages: [language] }, configurable: true });
+  const saturday = new Date(Date.UTC(2024, 0, 6, 12));
+  try {
+    const r = await start({ store: { 'tv-lang': 'en' } });
+    const day = () => saturday.toLocaleDateString(r.m.dateLocale(), { weekday: 'long', timeZone: 'UTC' });
+    browser('ru-RU');
+    assert.deepEqual([r.m.dateLocale(), day(), (1234.5).toLocaleString()], ['en-GB', 'Saturday', '1,234.5']);
+    browser('en-US');
+    assert.deepEqual([r.m.dateLocale(), day()], ['en-US', 'Saturday']);
+    const u = await start({ device: copy });
+    assert.equal(u.m.dateLocale(), 'uk');
+  } finally {
+    Object.defineProperty(globalThis, 'navigator', was);
+  }
+});

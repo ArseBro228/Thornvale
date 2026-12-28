@@ -15,7 +15,7 @@
   import { HERB_COLOR } from '../lib/brewart';
   import { herbName, herbOf, HERBS } from '../lib/brews';
   import { screen } from '../lib/screen.svelte';
-  import { __t, fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, dateLocale, fmtDur } from '../lib/i18n/index.svelte';
   import { EACH_MAX, fitsMethod, lacking, NEEDS, POT_MAX, POT_MIN, potTrouble } from '../lib/pot';
   import { CAMP_INFO, type CampKind } from '../lib/types';
 
@@ -244,7 +244,7 @@
     {#if !campfire}
       <Fold id="cooktips" title="The Master Cook's tips" note={hintReady ? __t('One is ready') : ''} plain>
         <div class="row small"><button class="small" disabled={game.busy || !hintReady} onclick={() => askHint()}>Ask for a tip</button>
-          <span class="muted">{hintReady ? 'One tip a day, in any city.' : `Next tip ${new Date(L.hint_at ?? '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</span></div>
+          <span class="muted">{hintReady ? 'One tip a day, in any city.' : `Next tip ${new Date(L.hint_at ?? '').toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })}.`}</span></div>
         {#each (L.hints ?? []).slice(0, 5) as h (h.at)}
           <div class="row small"><span class="grow">For a {VIRTUE[h.virtue]} pot: {ingName(h.a)} with {ingName(h.b)}, {METHOD_INFO[h.method]?.name}.</span>
             <button class="link small" onclick={() => { pot = { [h.a]: 1, [h.b]: 1 }; herb = ''; method = h.method; }}>Fill the pot</button></div>
