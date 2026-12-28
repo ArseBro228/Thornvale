@@ -55,7 +55,9 @@
   // The same in every building and above the other tabs. A hurt hero reads that first where monsters are.
   let opened = $state('');
   const beasts = $derived(game.monsters.some((m) => m.zone_id === c.location));
-  const elsewhere = $derived(strip ? !!s?.target || (!!s?.act?.tab && s.act.tab !== tab) : !there && !trail.to && (!care || (care.kind === 'rest' && !beasts)));
+  // What is done on another page counts too, but not on the isle: a castaway sees every button of the story.
+  const page = $derived(!!s?.act?.tab && s.act.tab !== (tab || 'adventure') && (strip || s.act.tab !== 'city'));
+  const elsewhere = $derived(strip ? !!s?.target || page : (!there || (page && !!c.side)) && !trail.to && (!care || (care.kind === 'rest' && !beasts)));
   const short = $derived(brief && screen.phone && elsewhere && opened !== s?.key);
   // On foot over the long roads: the post up to its last level, then the price of a horse.
   $effect(() => { if (c.side && !game.me?.mount && c.level >= POST_LEVEL - 2) void loadMounts(); });

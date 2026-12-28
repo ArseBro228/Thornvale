@@ -67,4 +67,4 @@ async function run(fn: string, task: string, done?: string) {
 }
 export const takeTask = (id: string) => run('court_take', id, 'Task taken. Hand it in here when it is done, or in any other hall that serves you.');
 export const dropTask = (id: string) => run('court_drop', id);
-export const claimTask = (id: string) => run('court_claim', id, 'The Herald enters your service in the ledger. Rewards are in your journal.');
+export const claimTask = (id: string) => run('court_claim', id, 'Your service is written into the ledger. The rewards are in your journal.');
