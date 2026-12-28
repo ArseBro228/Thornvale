@@ -448,6 +448,15 @@ A first visit loads what `App.svelte` imports (about 560 kB compressed, it was 1
 - Between two such requests the hero is only half way through the night. **Nothing may judge the hero by `now()` while `action_ends_at <= now()`**: `hp_at(hero, now())` counts hours that have not been worked out yet. `night_watch()` once did and carried nearly every gatherer in a dark land home after two ambushes, for 5% of their gold. The replay finds the right moment itself (`dark_at`) and calls `gloom_fall(hero, true)`, which is free.
 - `npm run sim` plays every class at every level with shop gear of its tier. To see what an update does to heroes that exist already, run the new migrations on a database of the old version with heroes in it and compare the tables row by row: new databases never show what old rows do.
 
+### A group whose heroes are all away (v0.42.0)
+
+- **When a fight may be worked out.** `party_auto_run()` fights every fight of a Group Auto-Battle for real while one of its players is at the game (`party_auto_seen()`: `seen_at` within five minutes; test heroes that live on the server do not count). It works fights out (`party_auto_ff()`) when nobody can have seen them: all players have been away for five minutes, or the fight is overdue by more than three (the server stood still, or a group of more than six cannot keep up).
+- **Looks.** For a group that nobody watches the job of the minute comes by every `group_look_mins` (`party_autos.look_at`), fights one fight for real and works out the rest since the last look. A sample needs eight real fights that are alike; what starts it over is in `party_auto_sample()` and `auto_sample_add()`. A block also ends at a level, a defeat, a broken piece, an empty belt or quiver and at the next night, weather or meal, and a real fight follows. `party_autos.known` lets the first request of a hero who comes back settle everything without waiting for a real fight.
+- **Between two looks the heroes are up to a quarter of an hour behind**: do not judge them by `now()` (see above). Before a hero is taken out of a run (stopping, leaving, a siege) call `party_auto_settle(run)`, or the fights since the last look are missing.
+- **What a won fight gives stands in two places**: in `battle_conclude()` and the triggers of `battles` for real fights, in `auto_ff_wins()` (what is found and learned) and `auto_ff_book()` (records, deeds, gold, wear, XP, the session) for worked-out ones, alone and in a group. Something new belongs into both.
+- **Locks** are taken in the order party, run, heroes. The job goes past a group or a hero that is held; only a hero who stops or leaves waits.
+- `tests/db/groups_away.test.mjs` and `groups_away_queue.test.mjs` (several requests at the same moment) hold all this.
+
 ## The world map (v0.34.1)
 
 The map is one canvas the size of its window, drawn once per frame while something moves (`src/lib/mapdraw.ts`).
