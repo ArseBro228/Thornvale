@@ -1,6 +1,6 @@
 import { trObj } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
-// Guilds (v0.4.4): found or join at a city's Guild hall, then roster, requests and guild chat from anywhere.
+// Guilds (v0.4.4): founded at a city's Guild hall; asking, joining, roster, requests and guild chat work from anywhere.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
@@ -47,6 +47,8 @@ export interface GuildListing {
   created_at: string;
   side?: string | null;
   independent?: boolean;
+  /** v0.43.0: the day somebody of it was here last ("2026-12-28"). */
+  seen?: string | null;
 }
 
 export interface GuildMember {
@@ -57,6 +59,8 @@ export interface GuildMember {
   rank: GuildRank;
   joined_at: string;
   side?: string | null;
+  /** v0.43.0: the day this hero was here last. */
+  seen?: string | null;
 }
 
 export interface GuildRequest {
@@ -79,7 +83,7 @@ export interface MyGuild {
   members?: GuildMember[];
   requests?: GuildRequest[];
   lands?: { id: string; name: string; since: string | null }[];
-  my_requests: { guild_id: string; name: string; tag: string; created_at: string }[];
+  my_requests: { guild_id: string; name: string; tag: string; created_at: string; /** v0.43.0: then it falls away */ until?: string }[];
   invites?: InviteToGuild[];
   /** v0.20.0: what breaking away costs now (0 while free), and when an independent guild may swear to a kingdom. */
   independence_cost?: number;
