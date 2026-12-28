@@ -68,7 +68,7 @@
     <div class="w">
       <p><strong>{l.name}</strong>{' '}<span class="muted small">{#if l.independent}⚖ independent{:else if l.side}{sideOf(l.side)?.crest ?? ''} {sideName(l.side)}{/if}</span></p>
       {#if l.motto}<p class="small"><em>“{l.motto}”</em></p>{/if}
-      <p class="small muted">{l.members}/{l.max_members} members · led by {l.leader ?? '—'} · average level {l.avg_level ?? '—'}{#if l.lands.length}{' '}· holds {l.lands.map((x) => trData(x)).join(', ')}{/if}</p>
+      <p class="small muted">{l.members}/{l.max_members} members · led by {l.leader_name ?? l.leader ?? '—'} · average level {l.avg_level ?? '—'}{#if l.lands.length}{' '}· holds {l.lands.map((x) => trData(x)).join(', ')}{/if}</p>
       <p class="small" class:good={alive(l)} class:muted={!alive(l)}>{seen(l)}</p>
     </div>
     {#if mineToo}
@@ -108,7 +108,7 @@
   </ScreenHead>
 {/if}
 {#each mine.invites ?? [] as i, n (i.guild_id)}
-  <OneLine tone="accent" title={__t('{0} invites you', [i.name])} sub={`${plural(i.members, 'member', 'members')} · ${__t('from {0}', [i.by])}${i.motto ? ` · “${i.motto}”` : ''}`}>
+  <OneLine tone="accent" title={__t('{0} invites you', [i.name])} sub={`${plural(i.members, 'member', 'members')} · ${__t('from {0}', [i.hero_name ?? i.by])}${i.motto ? ` · “${i.motto}”` : ''}`}>
     {#snippet act()}<button class:primary={!n} disabled={game.busy} aria-label={__t('Join {0}', [i.name])} onclick={() => answerGuild(i, true)}>Join</button><button disabled={game.busy} onclick={() => answerGuild(i, false)}>No thanks</button>{/snippet}
   </OneLine>
 {/each}

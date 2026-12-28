@@ -358,6 +358,7 @@
   .warn { color: var(--accent); }
   button.small { min-height: var(--h-2); padding: 0.3rem 0.6rem; font-size: var(--fs-2); }
   @media (pointer: coarse) { button.small { min-height: var(--h-3); } .declare label { min-height: var(--h-3); } }
+  .row .link { margin-right: var(--s-2); }
   button.danger { border-color: var(--bad); color: var(--bad-text); }
   label { display: flex; gap: 0.4rem; align-items: center; }
   input { min-width: 0; }

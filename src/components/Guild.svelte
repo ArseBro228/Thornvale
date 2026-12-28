@@ -55,6 +55,7 @@
 
   // What waits: heroes at the door first, then walls under attack, then what only the leader can answer.
   const requests = $derived(officer ? mine?.requests ?? [] : []);
+  const hero = (r: { name: string; hero_name?: string }) => r.hero_name ?? r.name;
   interface Waits { key: string; bad?: boolean; title: string; sub?: string; tab?: GuildTab; land?: string }
   const sieges = $derived((siege.data?.sieges ?? []).filter((x) => x.status === 'pending' && g && (x.attacker === g.id || x.defender_ref === g.id)).map((x): Waits => ({
     key: `s${x.id}`, bad: x.attacker !== g!.id, land: x.region, title: x.attacker === g!.id ? __t('We besiege {0}', [landName(x.region)]) : __t('{0} besieges our land {1}', [x.attacker_name, landName(x.region)]),
@@ -127,9 +128,10 @@
       <GuildHall />
       <KingdomPanel />
     {:else}
+      {#if screen.phone && requests.length}<h3>{plural(requests.length, 'hero asks to join', 'heroes ask to join')}</h3>{/if}
       {#each allAsk ? requests : requests.slice(0, 3) as r, i (r.id)}
-        <OneLine tone="accent" title={__t('{0} asks to join', [r.name])} sub={__t('level {0} {1}', [r.level, className(r.class as ClassId | null)])}>
-          {#snippet act()}<button class:primary={!i} disabled={game.busy} aria-label={__t('Accept: {0}', [r.name])} onclick={() => answerRequest(r.id, true)}>Accept</button><button disabled={game.busy} aria-label={__t('Refuse: {0}', [r.name])} onclick={() => answerRequest(r.id, false)}>Refuse</button>{/snippet}
+        <OneLine tone="accent" title={screen.phone ? hero(r) : __t('{0} asks to join', [hero(r)])} sub={__t('level {0} {1}', [r.level, className(r.class as ClassId | null)])}>
+          {#snippet act()}<button class:primary={!i} disabled={game.busy} aria-label={__t('Accept: {0}', [hero(r)])} onclick={() => answerRequest(r.id, true)}>Accept</button><button disabled={game.busy} aria-label={__t('Refuse: {0}', [hero(r)])} title="Refuse" onclick={() => answerRequest(r.id, false)}>{#if screen.phone}✕{:else}Refuse{/if}</button>{/snippet}
         </OneLine>
       {/each}
       {#if requests.length > 3}<button class="link small all" onclick={() => (allAsk = !allAsk)}>{allAsk ? 'Show the first 3' : __t('Show all {0} who ask', [requests.length])}</button>{/if}

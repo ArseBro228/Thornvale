@@ -61,7 +61,7 @@ test('the list names the day somebody was here last, and the guilds of this week
   await seen(a, 40); await seen(m, 12); await seen(n, 90); await seen(b, 2);
   const all = await c.call('guild_list', { p_search: 'House Z' });
   assert.deepEqual(all.map((x) => [x.tag, x.members, x.seen]), [['ZSML', 1, await day(2)], ['ZBIG', 3, await day(12)]]);
-  assert.equal(all[1].leader, (await a.hero()).name);
+  assert.deepEqual([all[1].leader, all[1].leader_name], Array(2).fill((await a.hero()).name));
   assert.equal((await c.call('guild_list', { p_search: 'zsm' }))[0].id, small, 'found by its tag as well');
   assert.deepEqual(await c.call('guild_list', { p_search: '%' }), [], 'a search is for letters, not for patterns');
 });
@@ -70,7 +70,7 @@ test('the members of a guild see on which day each of them was here last: a day,
   const [a, b, c] = [await hero('Rolla'), await hero('Rollb'), await hero('Rollc')], g = await guild('ROLL', a);
   for (const p of [b, c]) await sql(`insert into public.guild_members (guild_id, character_id, rank) values ($1, $2, 'member')`, [g, p.heroId]);
   await seen(a, 0); await seen(b, 3); await sql('delete from public.hero_visits where character_id = $1', [c.heroId]); await sql('update public.characters set seen_at = null where id = $1', [c.heroId]);
-  const m = Object.fromEntries((await a.call('my_guild')).members.map((x) => [x.id, x.seen]));
+  const m = Object.fromEntries((await a.call('my_guild')).members.map((x) => [x.id, x.seen_at]));
   assert.deepEqual([m[a.heroId], m[b.heroId], m[c.heroId]], [await day(0), await day(3), null]);
 });
 

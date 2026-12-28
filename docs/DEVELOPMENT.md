@@ -821,6 +821,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - The device knows the hour from `king` in `get_city_state()` and the clock of the game (`serverNow()`, once a minute): there is no timer. Nobody asks for the king when the night begins.
 - **Who hears of the king:** only the topic `tv:boss`, joined by `watchKing()` while the Boss page is open; `boss_tell()` sends at most one message in two seconds, and one at once when he
   falls. `boss_now()` is the whole page in one question, and `attack_boss()` answers with it.
+- On the Quests tab the embers are one line (`Embers.svelte`); ▾ opens the panel, and the device remembers how it was left.
 - To see a night on a local copy: `update combat_tune set val = <hour now> where key = 'king_from'` (and `king_dow`), then `call minute_run()`. In tests `king_mins` is 0 unless a test sets it.
 
 ## The surveyor's story and the Hall of Names (migration 0338)
@@ -988,6 +989,11 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 - **Before the gold is paid**: `siege_quote(land)` says how thick the walls are, how hard this hero strikes, how often, and how many strikes there is time for. It must follow `siege_strike()`; `siege_walls()` is used by both the quote and the declaration.
 - **Invites** are a part of `my_guild()` for a hero without a guild. The nudge and the stamp are called `guild` (see The heartbeat); `HelpCards.svelte` shows the card, and one for a land just taken.
 - `game.mapLand = <land>` opens the map on a land with its panel; `buildIn(land)` also opens the list of buildings.
+- **Asking and joining work from everywhere** (migration 0339), founding needs a Guild hall. `guild_join_now()` holds the row of the guild, so a guild never has more than `guild_max_members()` and nobody joins one that is just ending.
+- **Somebody was here last on a day, never at an hour**: `seen` in `guild_list()` and `seen_at` of the members in `my_guild()` are dates, worked out from `hero_visits` and `characters.seen_at`. `src/lib/lastseen.ts` turns them into words. The list names the guilds of the last seven days first.
+- **A request ends by itself**: `guild_requests_fade()` is a part of the hourly `retention_sweep()`. It takes requests older than `guild_ask_days()` and those a guild may no longer accept, and writes one line into the hero's journal for each.
+- **The Guild page** is put together in `Guild.svelte`: what waits for an answer first (`OneLine`), then `GuildMembers`, lands and settings; `GuildTreasury` is a page of its own and `GuildFinder` is what a hero without a guild sees. The ids of its pages (`guild`, `stores`, `diplomacy`, `hall`) are used from outside (`guildView.tab`).
+- A name a player chose must stand under a key that says so (`hero_name`, `leader_name`) or in a row that is known as a hero (`seen_at` and others, `HERO_MARKERS` in `lib/i18n/index.svelte.ts`). Under a plain `name` it is looked up in the dictionary and may come out as the name of a place.
 
 ## First steps (v0.40.9, migration 0316)
 
@@ -1164,6 +1170,13 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - Words on a coloured tile (`Swatches.svelte`) use its own `--quiet`, `--ok` and `--no`; `tests/unit/bench.test.ts` counts their contrast on every material. A stronger colour of a tile fails there first.
 - Recipes of materials (`Workshop.svelte`): one line each, in the two lists of `splitRecipes()` (`src/lib/recipelist.ts`); the chosen one stands beside them, or under its line where it is narrow. Do not sort "now" by the number that can be made: the lines would jump while the work runs.
 - The kitchen names what stands in the way before it asks the server: `src/lib/pot.ts` (`potTrouble()`, `fitsMethod()`, `lacking()`). Its limits mirror `pot_dish()`; `tests/db/kitchen_words.test.mjs` cooks every family in every way and compares.
+
+## The quest log (v0.43.0)
+
+- `QuestLog.svelte` is a list and one quest. From 640 px of its own width the chosen quest stands beside the list (`QuestView`, with its buttons in `QuestActs`); in a narrower box a tap opens it in a `PhoneSheet`.
+- The order is `questOrder()` in `src/lib/questrows.ts`: ready to hand in, then the story, then the nearest by road, and it is the same for quests, tasks of the court and orders of a town. `stepRow()` moves the choice with the arrow keys.
+- One gold button: the main one of the chosen quest, unless the hearth chest of the embers waits. A new kind of quest needs a row there and its case in `QuestActs`, nothing else.
+- The next quest of the story that waits at its giver is a row as well (`storyStep()` in `nextstep.svelte.ts`), so the story never drops out of the list between two quests.
 
 ## Reforging (v0.37.8)
 

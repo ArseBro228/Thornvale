@@ -71,7 +71,7 @@
   <div class="give">
     <label>Give gold <input type="number" min="1" max={purse} inputmode="numeric" bind:value={gift} /></label>
     <div class="row">
-      {#each [0.1, 0.5, 1] as part (part)}<button class="chip small" onclick={() => (gift = Math.floor(purse * part))}>{part === 1 ? __t('All') : part === 0.5 ? __t('Half') : '10%'}</button>{/each}
+      {#each [0.1, 0.5, 1] as part (part)}<button class="chip" onclick={() => (gift = Math.floor(purse * part))}>{part === 1 ? __t('All') : part === 0.5 ? __t('Half') : '10%'}</button>{/each}
     </div>
     <button disabled={game.busy || !okGift} onclick={giveGold}>Give</button>
     <span class="small muted">You have {num(purse)} gold.</span>
@@ -126,7 +126,7 @@
   <Window title={__t('Hand out: {0}', [resName(hand.id)])} onclose={() => (hand = null)} width={420} z={23}>
     <div class="form">
       <label>How many <input type="number" min="1" max={most} inputmode="numeric" bind:value={qty} /></label>
-      <div class="row"><button class="chip small" onclick={() => (qty = Math.ceil(most / 2))}>{__t('Half')}</button><button class="chip small" onclick={() => (qty = most)}>{__t('All')}</button><span class="small muted">{num(most)} in the storehouse</span></div>
+      <div class="row"><button class="chip" onclick={() => (qty = Math.ceil(most / 2))}>{__t('Half')}</button><button class="chip" onclick={() => (qty = most)}>{__t('All')}</button><span class="small muted">{num(most)} in the storehouse</span></div>
       <label>To whom <select bind:value={to}>{#each mine.members ?? [] as m (m.id)}<option value={m.id}>{m.id === c.id ? __t('{0} (you)', [m.name]) : m.name}</option>{/each}</select></label>
     </div>
     {#snippet foot()}<button class="primary" disabled={game.busy || !(qty >= 1 && qty <= most)} onclick={() => void give()}>Hand out</button><button onclick={() => (hand = null)}>Cancel</button>{/snippet}

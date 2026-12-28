@@ -18,7 +18,7 @@
   const some = $derived(members.some(may));
   function last(m: GuildMember): string {
     if (online.has(m.name) || m.id === me) return __t('now');
-    const d = daysSince(m.seen, serverNow());
+    const d = daysSince(m.seen_at, serverNow());
     return d === null ? '—' : d === 0 ? __t('today') : d === 1 ? __t('yesterday') : U(d, 'd');
   }
   /** Whose buttons are open. */
@@ -56,7 +56,7 @@
   h3 { margin: 0 0 var(--s-2); }
   h3 .muted { font-weight: 400; }
   ul { margin: 0; padding: 0; list-style: none; }
-  li { --cols: minmax(0, 1fr) 2.4rem 6.2rem 4.6rem 4.8rem; display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0 var(--s-2); min-height: 38px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
+  li { --cols: minmax(0, 1fr) 2.2rem 5.7rem 4.2rem 4.4rem; display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0 var(--s-2); min-height: 38px; border-top: 1px solid var(--line); font-size: var(--fs-3); }
   .some li { grid-template-columns: var(--cols) 2.25rem; }
   .hd { min-height: 1.7rem; border-top: 0; font-size: var(--fs-1); color: var(--muted); }
   .who { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }

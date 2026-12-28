@@ -527,6 +527,10 @@
    "pvp_do_v0170"
   ],
   [
+   "{0} did not answer in {1} days. Your request to join is withdrawn.",
+   "guild_requests_fade"
+  ],
+  [
    "{0} does not suffer a new crown on its border: a front opens between {1} and {2}.",
    "crown_fronts",
    "chat"
@@ -975,6 +979,10 @@
   [
    "{0} of your pots burnt.",
    "cook_core"
+  ],
+  [
+   "{0} only takes heroes of its own side. Your request to join is withdrawn.",
+   "guild_requests_fade"
   ],
   [
    "{0} opens the gate, and the Moon pulls. The water stands higher than it is allowed to.",
@@ -1544,7 +1552,7 @@
   ],
   [
    "%You dodge.",
-   "battle_monster_strike_v0225"
+   "battle_monster_strike_v0345"
   ],
   [
    "^(You recover|A shield of)",
@@ -2583,6 +2591,10 @@
    "auto_salvage_check"
   ],
   [
+   "Nobody of {0} has been seen for {1} days. Your request to join is withdrawn.",
+   "guild_requests_fade"
+  ],
+  [
    "Nobody was left to defend the land.",
    "siege_battle"
   ],
@@ -2776,7 +2788,7 @@
   ],
   [
    "Riposte: you answer the blow and hit",
-   "battle_monster_strike_v0225"
+   "battle_monster_strike_v0345"
   ],
   [
    "rise",

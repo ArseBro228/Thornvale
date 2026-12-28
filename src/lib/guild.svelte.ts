@@ -42,6 +42,7 @@ export interface GuildListing {
   members: number;
   max_members: number;
   leader: string | null;
+  leader_name?: string | null;
   avg_level: number | null;
   lands: string[];
   created_at: string;
@@ -60,19 +61,20 @@ export interface GuildMember {
   joined_at: string;
   side?: string | null;
   /** v0.43.0: the day this hero was here last. */
-  seen?: string | null;
+  seen_at?: string | null;
 }
 
 export interface GuildRequest {
   id: string;
   name: string;
+  hero_name?: string;
   level: number;
   class: string | null;
   created_at: string;
 }
 
 /** v0.40.6: guilds that invite this hero. They come with the guild, wherever the hero stands. */
-export interface InviteToGuild { guild_id: string; name: string; tag: string; color: string; motto: string; members: number; by: string; at: string }
+export interface InviteToGuild { guild_id: string; name: string; tag: string; color: string; motto: string; members: number; by: string; /** v0.43.0: the same hero; under this key the name stays as the player chose it, whatever the language */ hero_name?: string; at: string }
 
 export interface MyGuild {
   guild: Guild | null;
