@@ -5,10 +5,11 @@ import { joinParty, joinPartyFight, logLength, withFullLog } from './logjoin';
 import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { saveStep } from './authlink';
-import { emailLink, forgetLogin, kept, otherLink, reachable, supabase } from './supabase';
+import { emailLink, forgetLogin, kept, otherLink, reachable, supabase, url as serverUrl } from './supabase';
 import { confirm } from './ask.svelte';
 import { report, reportAs } from './report';
 import { contentRevs, keptRows } from './contentcache';
+import { shelf } from './shelf';
 import { allRows, WORLD, type WorldName } from './worldtables';
 import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
@@ -386,9 +387,12 @@ async function afterLogin() {
     return;     // nobody is logged in: the start screen (a log-out begins with a clean page, see initAuth)
   }
   // v0.31.1: which calls may share a request. Known from the last visit already; asked again without waiting.
-  if (net.on) void loadPlayRules();
-  else await loadPlayRules();
-  const world = loadContent(), admin = checkAdmin();
+  // v0.42.0: on a first visit the world comes meanwhile: it lies with the website's files (shelf.ts), and is most of what there is to load.
+  const first = !net.on, rules = loadPlayRules();
+  if (first) void shelf(serverUrl ?? '');
+  const world = loadContent();
+  if (first) await rules;
+  const admin = checkAdmin();
   let ok = await refresh(true);
   // v0.40.7: nobody waits for the whole world to be asked for a name: the form needs none of it. The rest comes in behind it (createHero waits).
   if (ok && !game.me && !game.banned) game.ready = true;
@@ -401,7 +405,9 @@ async function afterLogin() {
   if (!came && !game.banned) { showMe(null); ok = false; }
   game.loadFailed = !ok && !game.banned;
   if (game.banned || !ok) return;
-  await Promise.all([loadChat(), loadChatStatus()]);
+  // v0.42.0: the hero's screen does not wait for the chat; its lines come in behind it.
+  void loadChat();
+  void loadChatStatus();
   startRealtime();
   startPartyPoll();
   startPulse(() => myChannel?.state === 'joined');
@@ -921,7 +927,10 @@ async function loadChat() {
     .select('id, author, kind, body, created_at, character_id')
     .order('id', { ascending: false })
     .limit(80);
-  if (!error) game.chat = ((data ?? []) as ChatMessage[]).reverse();
+  if (error) return;
+  const lines = ((data ?? []) as ChatMessage[]).reverse(), last = lines.at(-1)?.id ?? 0;
+  // v0.42.0: what was heard while the answer was on its way is newer than the answer, and stays.
+  game.chat = [...lines, ...game.chat.filter((m) => m.id > last)];
 }
 
 // ---------------------------------------------------------------------------

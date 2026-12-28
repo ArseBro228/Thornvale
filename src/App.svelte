@@ -361,7 +361,8 @@
 {#if !configured}
   <SetupNeeded />
 {:else if !game.ready}
-  <p class="muted" style="text-align:center;margin-top:30vh">Lighting the lanterns…{#if game.world.of && game.world.have < game.world.of}<br /><span class="small">{game.world.have} / {game.world.of}</span>{/if}</p>
+  <!-- v0.42.0: over the page and not in it, so that nothing moves when the hero's screen takes its place. -->
+  <p class="lanterns muted">Lighting the lanterns…{#if game.world.of && game.world.have < game.world.of}<br /><span class="small">{game.world.have} / {game.world.of}</span>{/if}</p>
 {:else if game.loadFailed && !game.me}
   <!-- v0.39.8: before the log-in form: a hero that is only out of reach must never look like a hero that is gone. -->
   <div class="panel stack banned">
@@ -690,6 +691,7 @@
     .toast { bottom: auto; top: calc(var(--header, 0px) + 0.4rem); width: max-content; max-width: 94vw; }
     :global(body:has(input:focus:not([type='checkbox']):not([type='radio']):not([type='range']), textarea:focus)) .cards { display: none; }
   }
+  .lanterns { position: fixed; inset: 30vh 0 auto; margin: 0; text-align: center; }
   .banned { max-width: 32rem; margin: 20vh auto 0; text-align: center; }
   .banned .row { justify-content: center; }
   .banned:has(.line) { margin-top: 6vh; }

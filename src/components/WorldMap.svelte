@@ -655,7 +655,9 @@
   let areaKey = $state<string | null>(null);
   let sheetOpen = $state(true);
   // v0.13.0: on a phone the sheet has three heights: folded, half and full; drag the handle or tap it.
-  let sheetFull = $state(false);
+  /** v0.42.0: whether the hero stands in a building of a city (its gate is none). */
+  const inside = () => { const id = standsAt(), sp = id ? city.spots.find((s) => s.id === id) : null; return !!sp && sp.kind !== 'gate' && c.action !== 'travel'; };
+  let sheetFull = $state(untrack(() => narrow && inside()));   // (from the first drawing on: a sheet that grows afterwards moves everything under the thumb)
   let dragY: number | null = null;
   function grabDown(e: PointerEvent) {
     dragY = e.clientY;
@@ -701,8 +703,7 @@
     const spotId = standsAt();
     if (!narrow || spotId === lastSpot) return;
     lastSpot = spotId ?? null;
-    const sp = spotId ? city.spots.find((s) => s.id === spotId) : null;
-    if (!sp || sp.kind === 'gate' || c.action === 'travel') return;
+    if (!inside()) return;
     sheetOpen = true;
     sheetFull = true;
   });
