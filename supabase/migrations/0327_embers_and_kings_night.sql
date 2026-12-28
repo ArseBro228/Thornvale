@@ -60,7 +60,7 @@ create table if not exists public.king_nights (
   falls integer not null default 0,
   rung_at timestamptz,                        -- the bells have told everybody
   begun_at timestamptz,                       -- the king has been fitted to those who are here
-  paid_at timestamptz                         -- the chests are given out
+  paid_at timestamptz                         -- it is closed: the chests are given out from here on
 );
 create table if not exists public.king_night_hits (
   day date not null references public.king_nights(day) on delete cascade,
@@ -72,6 +72,7 @@ create table if not exists public.king_night_hits (
   primary key (day, character_id)
 );
 create index if not exists king_night_hits_hero on public.king_night_hits (character_id, day desc);
+create index if not exists zone_loot_item on public.zone_loot (item_id);     -- boss_drop() asks for every piece whether it is found anywhere
 alter table public.hero_embers enable row level security;
 alter table public.king_nights enable row level security;
 alter table public.king_night_hits enable row level security;
@@ -392,7 +393,7 @@ end $function$;
 -- Every minute: the bells a quarter of an hour before, the beginning, a king who stood too long, and the chests at the end.
 create or replace function public.king_night_tick() returns void
 language plpgsql security definer set search_path to 'public' as $function$
-declare n record; k public.king_nights; w public.world_boss; want bigint; r record; e text; bad text; got int;
+declare n record; k public.king_nights; w public.world_boss; want bigint; ids uuid[]; hero uuid; e text; bad text; got int;
 begin
   select * into n from public.king_night(now());
   if now() >= n.starts_at then
@@ -416,19 +417,24 @@ begin
     end if;
   end if;
 
-  for k in select * from public.king_nights x where x.begun_at is not null and x.paid_at is null and x.ends_at <= now() order by x.day loop
-    perform 1 from public.world_boss where id = 1 for update;               -- strikes wait until the chests are given out
-    update public.king_nights set paid_at = now() where day = k.day and paid_at is null;
-    continue when not found;
-    perform public.heroes_lock(array(select h.character_id from public.king_night_hits h where h.day = k.day and h.hits >= public.ct('king_hits')));
-    for r in select h.character_id from public.king_night_hits h where h.day = k.day and h.hits >= public.ct('king_hits') order by h.character_id loop
-      e := public.tick_try(format('select public.king_chest_pay(%L, %L)', k.day, r.character_id));      -- one chest that fails takes no other with it
-      bad := coalesce(bad, 'chest of ' || r.character_id || ': ' || e);
+  -- What is over is closed, once.
+  if exists (select 1 from public.king_nights x where x.begun_at is not null and x.paid_at is null and x.ends_at <= now()) then
+    perform 1 from public.world_boss where id = 1 for update;               -- strikes that are under way still count
+    for k in update public.king_nights x set paid_at = now() where x.begun_at is not null and x.paid_at is null and x.ends_at <= now() returning * loop
+      select count(*) into got from public.king_night_hits h where h.day = k.day and h.hits >= public.ct('king_hits');
+      if k.falls > 0 or got > 0 then
+        perform public.system_chat(format('The King''s Night is over. Falls of the King: %s. Chests carried home: %s.', k.falls, got));
+      end if;
     end loop;
-    select count(*) into got from public.king_night_hits h where h.day = k.day and h.paid is not null;
-    if k.falls > 0 or got > 0 then
-      perform public.system_chat(format('The King''s Night is over. Falls of the King: %s. Chests carried home: %s.', k.falls, got));
-    end if;
+  end if;
+  -- Its chests: sixty at a time. One that failed takes no other with it and is tried again every minute for a day.
+  for k in select * from public.king_nights x where x.paid_at > now() - interval '1 day' order by x.day loop
+    ids := array(select h.character_id from public.king_night_hits h where h.day = k.day and h.paid is null and h.hits >= public.ct('king_hits') order by h.character_id limit 60);
+    perform public.heroes_lock(ids);
+    foreach hero in array ids loop
+      e := public.tick_try(format('select public.king_chest_pay(%L, %L)', k.day, hero));
+      bad := coalesce(bad, 'chest of ' || hero || ': ' || e);
+    end loop;
   end loop;
   if bad is not null then perform set_config('tv.tick_err', bad, true); end if;
 end $function$;
