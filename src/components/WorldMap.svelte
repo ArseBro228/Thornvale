@@ -373,7 +373,7 @@
         const mid = ls.reduce((a, r) => (Math.hypot(r.x - mx, r.y - my) < Math.hypot(a.x - mx, a.y - my) ? r : a));
         [x, y] = [mid.x * STEP, mid.y * STEP];
       }
-      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', edges, x, y };
+      return { side, name: s ? trData(s.name) : '' /* (v0.43.0: no id over the water while the sides are on their way) */, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', edges, x, y };
     });
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
@@ -1315,7 +1315,7 @@
     });
   });
   const bigNames = $derived<BigName[]>([
-    ...kingdoms.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.36, '#000000') })),
+    ...kingdoms.filter((x) => x.name).map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.36, '#000000') })),
     ...continents.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: x.kind, color: '#c3cdbf' })),
     ...seaLabels.map((x) => ({ text: x.r.name, x: x.x, y: x.y, kind: 'sea' as const, color: '#a9bbb2' })),
     ...(hasSea ? [{ text: __t('The Open Sea'), x: Math.sin(2.36) * (DISC_R + 1.8) * STEP, y: -Math.cos(2.36) * (DISC_R + 1.8) * STEP, kind: 'sea' as const, color: '#a9bbb2' }] : []),
