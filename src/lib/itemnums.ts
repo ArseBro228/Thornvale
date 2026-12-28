@@ -33,6 +33,8 @@ export function itemNums(e: Numbered): Record<string, number> {
   for (const [k, v] of Object.entries(e.bonus ?? {})) o[k] = (o[k] ?? 0) + Number(v);
   return o;
 }
+/** Two pieces that come off together, as one: the server adds up what every worn piece gives, too. */
+export const sumNums = (all: Record<string, number>[]): Record<string, number> => all.reduce((o, n) => { for (const [k, v] of Object.entries(n)) o[k] = (o[k] ?? 0) + v; return o; }, {} as Record<string, number>);
 /** The rows two pieces need: everything that at least one of them has. */
 export const numRows = (a: Record<string, number>, b: Record<string, number>): NumRow[] => ROWS.filter((r) => Math.abs(a[r.key] ?? 0) > 1e-6 || Math.abs(b[r.key] ?? 0) > 1e-6);
 export function numText(r: NumRow, v: number): string {

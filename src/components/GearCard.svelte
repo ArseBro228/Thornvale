@@ -6,7 +6,7 @@
   import { confirm } from '../lib/ask.svelte';
   import type { Figure, Outfit } from '../lib/dollart';
   import { atJunk, dismantle, equip, game, lockItem, resText, sell, unequip } from '../lib/game.svelte';
-  import { alsoOff, bestPlace, canWear, heldBy, isBetter, oneHanded, PLACE_LABEL, placesOf, type Worn } from '../lib/gearslots';
+  import { alsoOff, bestPlace, canWear, heldBy, isBetter, oneHanded, PLACE_LABEL, placesOf, whyNot, type Worn } from '../lib/gearslots';
   import { dropItem } from '../lib/ground.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { precious } from '../lib/precious';
@@ -34,11 +34,15 @@
     const all = placesOf(e);
     if (place && all.includes(place)) return [{ s: place, label: worn[place] ? 'Swap in' : 'Equip' }];
     if (oneHanded(e)) return all.map((s) => ({ s, label: PLACE_LABEL[s] }));
-    if (all[0] === 'ring1' && worn.ring1 && worn.ring2) return [{ s: 'ring1', label: __t('First ring') }, { s: 'ring2', label: __t('Second ring') }];
+    if (all[0] === 'ring1' && worn.ring1 && worn.ring2) return [{ s: 'ring1', label: __t('Swap the first ring') }, { s: 'ring2', label: __t('Swap the second ring') }];
     const s = bestPlace(worn, e);
+    if (s && all[0] === 'ring1' && (worn.ring1 || worn.ring2)) return [{ s, label: __t('Put on the free finger') }];
     return s ? [{ s, label: worn[s] ? 'Swap in' : 'Equip' }] : [];
   });
   const off = $derived(e && choices.length ? alsoOff(worn, e, choices[0].s) : undefined);
+  /** Under the buttons, in words: what keeps you from wearing it. */
+  const why = $derived(e && !e.equipped && e.item.slot !== 'camp' && choices.length ? whyNot(e) : null);
+  const whyId = $props.id();
 
   let el = $state<HTMLElement | null>(null);
   let pos = $state({ x: 0, y: 0 });
@@ -122,7 +126,7 @@
       {:else if e.item.slot === 'camp'}
         <button class="primary" disabled={game.busy || !wearable} title="Into your Camp kit: out of the bag, working at your camp (sky window)" onclick={() => wear(e!)}>{__t('⛺ Pack')}</button>
       {:else if e.item.slot !== 'tome'}
-        {#each choices as c (c.s)}<button class="primary" disabled={game.busy || !wearable} title={wearable ? undefined : __t('You cannot wear this yet')} onclick={() => wear(e!, c.s)}>{c.label}</button>{/each}
+        {#each choices as c (c.s)}<button class="primary" disabled={game.busy || !wearable} aria-describedby={why ? whyId : undefined} onclick={() => wear(e!, c.s)}>{c.label}</button>{/each}
       {/if}
       <span class="sp"></span>
       <button class="ic" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} class:on={e.locked} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e!.id, !e!.locked)}><NavIcon name="lock" size={16} /></button>
@@ -131,7 +135,8 @@
         {#if !e.locked && Object.keys(e.salvage ?? {}).length}<button class="ic" disabled={game.busy || inFight} title="Dismantle into {resText(e.salvage)}" aria-label="Dismantle" onclick={() => breakIt(e!)}>🔨</button>{/if}
         {#if !e.locked}<button class="ic" disabled={game.busy || inFight} title="Drop on the ground here (others can pick it up)" aria-label="Drop" onclick={() => dropIt(e!)}>⤓</button>{/if}
       {/if}
-      {#if off}<span class="small muted off">takes off {nameOf(off)}</span>{/if}
+      {#if off}<span class="small muted off">{__t('Takes off {0} too.', [nameOf(off)])}</span>{/if}
+      {#if why}<span class="small bad off" id={whyId}>{why}</span>{/if}
     </footer>
   {/if}
 </aside>
@@ -162,8 +167,9 @@
   .mini { display: none; }
   @media (max-width: 860px) {
     .gearcard { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; max-height: 72dvh; border-radius: 16px 16px 0 0; border-width: 2px 0 0; animation: up 0.18s ease-out; }
-    header { padding-top: 0.8rem; }
-    footer { padding-bottom: calc(0.6rem + env(safe-area-inset-bottom)); }
+    header { padding: 0.8rem calc(0.75rem + var(--notch-r)) 0.55rem calc(0.75rem + var(--notch-l)); }
+    .scroll { padding-left: calc(0.75rem + var(--notch-l)); padding-right: calc(0.75rem + var(--notch-r)); }
+    footer { padding: 0.6rem calc(0.75rem + var(--notch-r)) calc(0.6rem + env(safe-area-inset-bottom)) calc(0.75rem + var(--notch-l)); }
     .mini { display: block; width: 92px; flex: none; margin: -0.4rem 0 -0.3rem; }
   }
   @keyframes up { from { transform: translateY(30%); } }

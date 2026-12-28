@@ -68,3 +68,38 @@ test('less damage taken is better, and a doubt speaks for the new piece', () => 
   assert.equal(N.linesBeat({ def: 100 }, { def: 95, crit: 0.03 }, 30), false, 'maybe');
   assert.equal(N.linesBeat({ def: 100 }, { def: 5, crit: 0.03 }, 30), true, 'clearly worse');
 });
+
+const maul = (atk: number, over: object = {}) => piece({ slot: 'weapon', wtype: 'maul', atk }, over);
+const shield = (def: number) => piece({ slot: 'shield', def });
+/** The comparison of the item card: what comes off, and the difference in every row. */
+const card = (w: object, e: any) => {
+  const s = G.swapOf(w, e), a = N.itemNums(e), b = G.swapNums(s);
+  return { free: s.free, on: s.on?.id ?? null, also: s.also?.id ?? null, diff: Object.fromEntries(N.numRows(a, b).map((r: any) => [r.key, Math.round(((a[r.key] ?? 0) - (b[r.key] ?? 0)) * 1000) / 1000])) };
+};
+
+test('a ring with a free finger is a gain, not a trade with the worn ring', () => {
+  const ring = (over: object) => piece({ slot: 'ring' }, over);
+  const epic = ring({ bonus: { crit: 0.05, str: 9 } }), plain = ring({ bonus: { crit: 0.01, vit: 2 } });
+  assert.deepEqual(card({ ring1: epic }, plain), { free: true, on: null, also: null, diff: { crit: 0.01, vit: 2 } }, 'every number of it is a gain');
+  assert.equal(card({ ring2: epic }, plain).free, true, 'the first finger free');
+  const both = card({ ring1: epic, ring2: ring({ bonus: { crit: 0.02 } }) }, plain);
+  assert.equal(both.free, false, 'no finger left');
+  assert.deepEqual(both.diff, { crit: -0.01, vit: 2 }, 'against the weaker ring');
+});
+
+test('a two-handed weapon counts against both hands', () => {
+  const s = sword(60, { bonus: { crit: 0.02 } }), sh = shield(40), m = maul(90);
+  assert.deepEqual(card({ hand1: s, hand2: sh }, m), { free: false, on: s.id, also: sh.id, diff: { atk: 30, def: -40, crit: -0.02 } });
+  assert.equal(G.isBetter({ hand1: s, hand2: sh }, maul(900)), false, 'another grip is no green arrow');
+  assert.deepEqual(card({ hand1: sword(9), hand2: sword(5) }, m).diff, { atk: 76 }, 'both weapons come off');
+  const two = maul(80);
+  assert.deepEqual(card({ hand1: two }, shield(20)), { free: false, on: two.id, also: null, diff: { atk: -80, def: 20 } }, 'a shield takes the two-hander off');
+  assert.equal(G.isBetter({ hand1: two }, m), true, 'one two-hander against another');
+  assert.equal(card({ hand2: sh }, sword(1)).free, true, 'an empty main hand');
+});
+
+test('why a piece cannot be worn is said in words', () => {
+  assert.equal(G.whyNot(sword(5, {}, { min_level: 1 })), null);
+  const w = G.whyNot(sword(5, {}, { min_level: 40, req_str: 120 }));
+  assert.match(w, /level 40/); assert.match(w, /120 Strength/);
+});
