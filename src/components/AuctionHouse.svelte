@@ -365,7 +365,7 @@
   .nmb:hover { text-decoration: underline; }
   @media (pointer: coarse) { .nmb { margin-inline: -0.4rem; } }
   .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.6rem; }
-  .facts :global(.vs > :nth-child(2):last-child) { flex: 1 1 7rem; }   /* the arrow and the one thing it says stay on one line */
+  .facts :global(.vs > [role='img'] + :last-child) { flex: 1 1 7rem; }   /* the arrow and the one thing it says stay on one line */
   .open p { margin: 0 0 0.4rem; }
   .open { padding: 0.4rem 0.7rem 0.7rem; margin-bottom: 0.3rem; background: var(--panel-2); border-radius: var(--r-2); }
   .scopetag { color: var(--accent); font-weight: 600; }
