@@ -18,7 +18,7 @@
   import { chainFrom, chainPace, chainWait, rimOpen, windArrow, windAt, windsOf, windUntil } from '../lib/chains';
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
-  import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
+  import { city, districtOf, DISTRICTS, questZones, sellsAt, standsAt } from '../lib/city.svelte';
   import { DUNGEON_KIND, GATHER_INFO, isleMul, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
   const SiegePanel = lazy('SiegePanel');
   const SettlementsPanel = lazy('SettlementsPanel');
@@ -732,7 +732,7 @@
     const z = game.zones.find((x) => x.id === c.location);
     if (z?.dungeon) return `dungeon:${z.dungeon}`;   // v0.22.10: every floor is the one dungeon area
     if (!z?.city) return c.location;
-    const spotId = city.town?.spot ?? c.city_spot;
+    const spotId = standsAt();
     const sp = city.spots.find((s) => s.id === spotId && s.city === z.id) ?? city.spots.find((s) => s.city === z.id && s.kind === 'gate');
     const k = sp ? `${z.id}:${districtOf(sp)}` : z.id;
     return findArea(k) ? k : z.id;
@@ -749,7 +749,7 @@
   // Arriving at a building in a city (not its gate) opens the sheet at full height; ▾ folds it back.
   let lastSpot: string | null = null;
   $effect(() => {
-    const spotId = city.town?.spot ?? c.city_spot;
+    const spotId = standsAt();
     if (!narrow || spotId === lastSpot) return;
     lastSpot = spotId ?? null;
     const sp = spotId ? city.spots.find((s) => s.id === spotId) : null;

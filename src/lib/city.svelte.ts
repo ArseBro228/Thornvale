@@ -257,6 +257,8 @@ export const city = $state({
   browsing: false,
 });
 
+/** The building the hero stands at. Their own state says it first: the town's answer comes a moment later, and with it alone the end of a walk opened the old building once more. */
+export const standsAt = (): string | null => game.me?.character.city_spot ?? city.town?.spot ?? null;
 
 export async function loadCity() {
   await Promise.all([loadInto<CityState>('get_city_state', (st) => {

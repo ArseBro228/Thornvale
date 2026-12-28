@@ -56,3 +56,14 @@ test('nothing moves while nobody looks', async () => {
   await settle();
   assert.deepEqual(h.asked, []);
 });
+
+test('the building the hero stands at is what their own state says; the town\'s answer comes a moment later', async () => {
+  const game: any = { me: { character: { city_spot: 'mill_tools' } } };
+  const m = await moduleOf("export { standsAt, city } from './city.svelte.ts';", /\/city\.svelte\.ts$/, { game, store: { get: () => null } });
+  m.city.town = { spot: 'mill_auction' };
+  assert.equal(m.standsAt(), 'mill_tools', 'not the old building once more');
+  game.me.character.city_spot = null;
+  assert.equal(m.standsAt(), 'mill_auction');
+  m.city.town = null;
+  assert.equal(m.standsAt(), null);
+});
