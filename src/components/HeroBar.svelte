@@ -507,6 +507,19 @@
   .bar-wrap:not(.phone) .lines { display: flex; flex: 1 1 0; justify-content: center; align-items: center; gap: var(--s-1); min-width: 0; height: 1.75rem; overflow: clip; overflow-clip-margin: 4px; }
   .bar-wrap:not(.phone) .lines > * { flex: 0 1 auto; width: auto; min-width: 5rem; height: 1.75rem; margin-top: 0; }
   .bar-wrap:not(.phone) .lines > .legs { flex: 0 1 18rem; }
+  /* The night's warning keeps words beside "Tend". Where the line is short and has a road, a fight or the night to show, the guest's
+     reminder stands aside (Settings keeps its red dot); where a sign stands by the name, the sky says its hour and weather by the icons. */
+  .bar-wrap:not(.phone) .lines { container: lines / inline-size; }
+  .bar-wrap:not(.phone) .lines > .darkrow { min-width: 10rem; }
+  @container lines (max-width: 34rem) {
+    .lines:has(> .status, > .darkrow, > .replay) > :global(.save) { display: none; }
+  }
+  /* (.bar-wrap here too: these go over the rules of the line above.) */
+  @container lines (max-width: 22rem) {
+    .bar-wrap:not(.phone) .lines:has(> .darkrow) > .status { min-width: max-content; }
+    .lines:has(> .darkrow) > .status :is(.st, .open) { display: none; }
+  }
+  @media (max-width: 1500px) { .bar-wrap:not(.phone) .who:has(> .warn) .skyt { display: none; } }
   /* the offer to install the game, which is a card on a phone */
   .bar-wrap:not(.phone) .lines > :global(.hint) { flex: 0 9 auto; flex-wrap: nowrap; min-width: 0; max-width: 34rem; margin: 0; padding: 0 0.4rem 0 0.65rem; font-size: var(--fs-2); }
   .lines > :global(.hint .txt) { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
