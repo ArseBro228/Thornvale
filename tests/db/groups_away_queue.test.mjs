@@ -47,7 +47,10 @@ async function group(name, min, n = 2) {
   await q(`insert into public.auto_sessions (character_id, monster_id, monster_name, group_run) select unnest($1::uuid[]), 'thornrat', 'Thornrat', $2`, [ids, id]);
   await q(`update public.characters set group_auto = $1, action = 'group' where id = any($2)`, [id, ids]);
   const g = { id, party, hs, ids };
-  for (let i = 0; i < 40 && !(await state(g)).known; i++) await q('select public.party_auto_run($1, false, true)', [id]);
+  for (let i = 0; i < 40 && !(await state(g)).known; i++) {     // the weather may change on the way: then once more
+    await q(`update public.party_autos set next_at = least(next_at, now() - interval '10 minutes') where id = $1`, [id]);
+    await q('select public.party_auto_run($1, false, true)', [id]);
+  }
   assert.equal((await state(g)).known, true);
   await due(g, min);
   return g;

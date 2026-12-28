@@ -1023,7 +1023,7 @@
   ],
   [
    "{0} reached level {1}!",
-   "auto_ff",
+   "auto_ff_book",
    "chat"
   ],
   [
@@ -1816,7 +1816,7 @@
   ],
   [
    "Auto-combat unlocked against the {0}.",
-   "battle_conclude"
+   "auto_ff_book"
   ],
   [
    "Auto-combat: fights {0}, won {1}, ambushes {2}. +{3} XP, +{4} gold.",
@@ -4693,7 +4693,7 @@
   ],
   [
    "Your {0} broke! It gives nothing until you repair it (Hero tab).",
-   "auto_ff"
+   "auto_ff_book"
   ],
   [
    "Your {0} hits again",
@@ -4781,7 +4781,7 @@
   ],
   [
    "Your oath {0} has {1} of 3 stars in the oath book now.",
-   "oath_deed"
+   "oath_book_add"
   ],
   [
    "Your oath goes with the blow: {0} Weight.",

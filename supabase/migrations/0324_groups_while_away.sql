@@ -599,4 +599,35 @@ revoke all on function public.party_auto_sample(bigint, timestamptz), public.par
 -- "skill:<card>@a:<ally>" is dealt with as a whole by the function below; the card left the hand here already and was then not found in it.
 select pg_temp.patch('public.battle_act_v0356(public.battles, text)', $a$act like 'target:%' or act = 'flee' then return public.battle_act_v0355(b, act); end if;$a$, $b$act like 'target:%' or act like '%@%' or act = 'flee' then return public.battle_act_v0355(b, act); end if;   /* v0324 */$b$);
 
+-- ---- Ukrainian (written by scripts/l10n0324/gen.mjs) ----
+drop function if exists pg_temp.names(text, text);
+create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
+declare m text;
+begin
+  for m in select distinct x[1] from regexp_matches(t, '\{\{([^}]+)\}\}', 'g') x loop
+    t := replace(t, '{{' || m || '}}', coalesce((select tr.text from public.translations tr
+           where tr.lang = p_lang and tr.section = 'content' and tr.key = m and tr.text <> ''), m));
+  end loop;
+  return t;
+end $$;
+
+-- Interface, patch notes and journal lines (2)
+with t(k, uk, src) as (values
+  ('Nobody of your group was there to see {0} of these fights, so they were worked out from the group''s latest real fights, with the same chances for loot and materials.', '{0} із цих боїв ніхто з твоєї групи не бачив, тож їх вирахувано за останніми справжніми боями групи, з тими самими шансами на здобич і матеріали.', 'Nobody of your group was there to see {0} of these fights, so they were worked out from the group''s latest real fights, with the same chances for loot and materials.'),
+  ('<strong>When all of you are away</strong>, the server plays one fight of the group now and then and works the others out from the group''s latest real fights, as it does for a hero alone (see Auto-Battle). XP, gold, loot, materials, wear and used supplies come out as if every fight were played. As soon as one of you opens the game, every fight is played again. Each summary says how many fights were worked out.', '<strong>Коли нікого з вас немає в грі</strong>, сервер час від часу розігрує один бій групи, а решту вираховує за останніми справжніми боями групи, так само як для героя, що б’ється наодинці (див. «Автобій»). Досвід, золото, здобич, матеріали, знос і витрачені припаси виходять такі, наче розіграно кожен бій. Щойно хтось із вас відкриє гру, знову розігрується кожен бій. У підсумку в кожного видно, скільки боїв вирахувано.', '<strong>When all of you are away</strong>, the server plays one fight of the group now and then and works the others out from the group''s latest real fights, as it does for a hero alone (see Auto-Battle). XP, gold, loot, materials, wear and used supplies come out as if every fight were played. As soon as one of you opens the game, every fight is played again. Each summary says how many fights were worked out.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, 'v0.42.0 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
 notify pgrst, 'reload schema';
