@@ -237,6 +237,15 @@ test('an unchanged answer is not downloaded again', async () => {
   assert.deepEqual(c.data, a.data);
 });
 
+test('every read says what the client holds, but for those whose answers are tiny or always new; an action never does', async () => {
+  const srv = server({ ...game(), a_new_book: () => ({ pages: 9 }), pulse: () => ({ mail: 0 }) });
+  const { net, rpc } = client(srv, { read: ['a_new_book', 'pulse'], act: ['do_spend'] });
+  for (let i = 0; i < 2; i++) { assert.deepEqual((await rpc('a_new_book')).data, { pages: 9 }); await rpc('pulse'); await rpc('do_spend', { n: 1 }); }
+  const said = srv.plays().map((p) => [p.body.p.c[0].f, 'h' in p.body.p.c[0]]);
+  assert.deepEqual(said.slice(0, 3), [['a_new_book', true], ['pulse', false], ['do_spend', false]]);
+  assert.equal(net.stats.unchanged, 1);
+});
+
 test('the same question asked twice at once is sent once', async () => {
   const srv = server(game());
   const { net, rpc } = client(srv);

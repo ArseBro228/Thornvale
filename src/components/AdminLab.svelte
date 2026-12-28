@@ -4,7 +4,8 @@
   // fast-forwarded in bulk. All the work is in lib/lab.svelte.ts; this is its screen.
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
-  import { onDestroy, onMount } from 'svelte';
+  import { onMount } from 'svelte';
+  import { whileSeen } from '../lib/seen';
   import { supabase } from '../lib/supabase';
   import { game } from '../lib/game.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -23,7 +24,6 @@
   let tab = $state<Tab>('make');
   let search = $state('');
   let openLog = $state<number | null>(null);
-  let timer: ReturnType<typeof setInterval> | null = null;
 
   // lists for the pickers
   let classes = $state<string[]>([]);
@@ -31,7 +31,9 @@
   let monsters = $state<{ id: string; name: string; level: number; zone_id: string }[]>([]);
   let monstersFor = '';
 
-  onMount(async () => {
+  // the list follows what the heroes do while something moves on its own
+  onMount(() => { void begin(); return whileSeen(() => { if (!lab.busy && (lab.autos.length || lab.running)) return loadBots().catch(() => {}); }, 6000); });
+  async function begin() {
     void loadRaces();
     void loadSides();
     await loadBots().catch(() => {});
@@ -45,10 +47,7 @@
       if (!page || page.length < 1000) break;
     }
     spots = all;
-    // the list follows what the heroes do while something moves on its own
-    timer = setInterval(() => { if (!lab.busy && (lab.autos.length || lab.running) && document.visibilityState === 'visible') void loadBots().catch(() => {}); }, 6000);
-  });
-  onDestroy(() => { if (timer) clearInterval(timer); });
+  }
 
   const ticked = $derived(lab.bots.filter((b) => selected.has(b.id)));
   const shown = $derived(lab.bots.filter((b) => !search.trim() || `${b.name} ${b.squad} ${b.class ?? ''} ${b.location_name ?? ''}`.toLowerCase().includes(search.trim().toLowerCase())));

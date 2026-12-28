@@ -23,7 +23,7 @@
   } from '../lib/types';
   import { lampOf, sky, wardLeft, weatherIn } from '../lib/clime.svelte';
   import { HEART_WEATHER, heartName, heartOfLand } from '../lib/hearts';
-  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
+  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt, standsAt } from '../lib/city.svelte';
   import SellTag from './SellTag.svelte';
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
@@ -116,7 +116,7 @@
     const waits = [60, 400, 1000].map((ms) => setTimeout(show, ms));   // the picture, the sheet that grows and the shop itself come one after the other
     return () => waits.forEach(clearTimeout);
   });
-  const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === (city.town?.spot ?? c.city_spot)) : undefined);
+  const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === standsAt()) : undefined);
   const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
   const land = $derived(game.regions.find((r) => r.id === area.land));
   // v0.28.1: the most specific painting there is: this place's own, else its land's, else its terrain's.
@@ -133,8 +133,9 @@
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount) * isleMul(c.side, area.land));
   // v0.17.0: the whole shortest walk, followed stop after stop without clicking each one.
+  const inLand = $derived(new Set(game.zones.filter((x) => x.region === area.land).map((x) => x.id)));
   const path = $derived(
-    here || myLand !== area.land ? null : shortestPath(c.location, z.id, game.paths, (id) => game.zones.find((x) => x.id === id)?.region === area.land),
+    here || myLand !== area.land ? null : shortestPath(c.location, z.id, game.paths, (id) => inLand.has(id)),
   );
   const pathSecs = $derived(path ? Math.max(10 * path.zones.length, Math.round(path.total * travelMul)) : 0);
   const viaNames = $derived(path ? path.zones.slice(0, -1).map((id) => game.zones.find((x) => x.id === id)?.name ?? id) : []);

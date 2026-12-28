@@ -3,6 +3,7 @@
   // it joins the fight when you stand there and leads the way when you do not.
   // v0.40.6: the guild's news that wait for an answer stand here too: an invite, and a land just taken.
   import { game, liveHp } from '../lib/game.svelte';
+  import { whileSeen } from '../lib/seen';
   import { helpCalls, joinFight, loadHelp } from '../lib/social.svelte';
   import { goTo, secondsTo, trail } from '../lib/nextstep.svelte';
   import { fmtDur, plural, trData } from '../lib/i18n/index.svelte';
@@ -20,9 +21,7 @@
   // While a card is up it is looked after: a fight that is over takes its card along.
   const any = $derived(calls.length > 0);
   $effect(() => {
-    if (!any) return;
-    const t = setInterval(() => { if (document.visibilityState === 'visible') void loadHelp(); }, 20000);
-    return () => clearInterval(t);
+    if (any) return whileSeen(loadHelp, 20_000);
   });
   // An invite put aside stays on the Guild page; a land's card that was closed does not come back on this device.
   let later = $state<string[]>(JSON.parse(visit.get('tv-ginv') ?? '[]'));

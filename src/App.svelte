@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DISCORD } from './lib/contact';
+  import { screen } from './lib/screen.svelte';
   import { store, visit } from './lib/store';
   import { holdFocus, revealed } from './lib/modal';
   import Safe from './components/Safe.svelte';
@@ -93,6 +94,7 @@
   /** v0.26.4: true once the Adventure tab was opened; from then on the map stays mounted (hidden on other tabs). */
   let advSeen = $state(true);
   $effect(() => { if (tab === 'adventure' || tab === 'chat') advSeen = true; });
+  $effect.pre(() => { screen.map = tab === 'adventure' || (tab === 'chat' && !narrow); });
   let notesOpen = $state(false);
   let guideOldRu = $state(false);
   // v0.14.3: the skill tree is a workspace, so like the map it takes the whole window.
@@ -164,7 +166,7 @@
   // v0.41.6: a fight only moves the quests on and empties the pouch; the hero's state says both (citykey.ts).
   let questsLoaded = false;
   const questKey = $derived(game.me ? cityKey(game.me) : null);
-  $effect(() => { const me = game.me; if (me) untrack(() => followHero(me, city.state, city.town)); });
+  $effect(() => { if (game.fetchedAt && game.me) untrack(() => followHero(game.me!, city.state, city.town)); });   // with every new state
   $effect(() => {
     if (questKey === null) return;
     if (!questsLoaded) {

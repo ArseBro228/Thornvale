@@ -5,6 +5,7 @@
 
 <script lang="ts">
   import { num } from '../lib/num';
+  import { screen } from '../lib/screen.svelte';
   import { lazy } from '../lib/lazy';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
@@ -17,7 +18,7 @@
   import { chainFrom, chainPace, chainWait, rimOpen, windArrow, windAt, windsOf, windUntil } from '../lib/chains';
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
-  import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
+  import { city, districtOf, DISTRICTS, questZones, sellsAt, standsAt } from '../lib/city.svelte';
   import { DUNGEON_KIND, GATHER_INFO, isleMul, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
   const SiegePanel = lazy('SiegePanel');
   const SettlementsPanel = lazy('SettlementsPanel');
@@ -29,18 +30,18 @@
   import { diplo, loadDiplo } from '../lib/diplomacy.svelte';
   import { loadWars, wars } from '../lib/guildwar.svelte';
   import { loadBanners, type Banners } from '../lib/guildhall.svelte';
-  import { bboxOf, cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, seedOf, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
+  import { bboxOf, circleOutline, seedOf, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
   import { FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
   import { capitalId, loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
   import { TileStore } from '../lib/maptiles';
-  import type { Fog, TileWorld } from '../lib/maptiledraw';
+  import type { Fog } from '../lib/maptiledraw';
   import { drawMap, hitAt, landRadius, tilesWanted, whenPicture, type BigName, type Hit, type LandMark, type PlaceMark, type RoadLine, type Scene } from '../lib/mapdraw';
-  import { bakedAssets, groupShapes, mix, tileWorld, type Territory } from '../lib/mapworld';
-  import { geoCached } from '../lib/geocache';
-  import { hashOf } from '../lib/bake';
+  import { bakedAssets } from '../lib/mapworld';
+  import { layOf, mix, polysOf, worldKey, type Borders, type Laid, type Lay } from '../lib/maplay';
+  import { shapeAt } from '../lib/geocache';
   import AreaPanel from './AreaPanel.svelte';
   import SeaMarks from './SeaMarks.svelte';
   const SeaPanel = lazy('SeaPanel');
@@ -275,53 +276,32 @@
   const far = $derived(!wide ? [] : farPoints(game.regions).map((f) => ({ id: f.id, name: f.of.name, description: '', min_level: f.of.levels[0], x: f.x, y: f.y,
     entry: null, open: false, sort: 0, terrain: 'fog', water: false, owner_kind: 'none', continent: f.of.id }) as Region));
   const solid = $derived(far.length ? [...game.regions, ...far] : game.regions);
-  const sea = $derived.by((): Region[] => {
-    if (!hasSea) return [];
-    const pts = geoCached<Pt[]>('sea', hashOf(`${__APP_VERSION__}|${DISC_R}|${WORLD_R}|${solid.map((r) => `${r.x},${r.y}`).join(';')}`),
-      () => seaPoints(solid.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R), (v) => v, (v) => (Array.isArray(v) ? (v as Pt[]) : null));
-    return pts.map(([x, y], i) => ({ id: `~sea${i}`, name: 'The Open Sea', description: '', min_level: 41, x, y, entry: null, open: false,
-      sort: 0, terrain: 'coast', water: true, owner_kind: 'none' }) as Region);
+  /**
+   * v0.4.2: the shapes of the lands: outlines, and the borders of realms and kingdoms. They are kept on the device; when they are not (a first
+   * visit, a land that changed hands) the map's worker works them out (lib/maptiles.ts) and the map goes on with what it has until then.
+   */
+  const lay = $derived.by((): Lay | null => (!game.regions.length ? null : layOf({
+    step: STEP, box: { ...box }, outline, sea: hasSea ? { disc: DISC_R, world: WORLD_R } : null,
+    lands: solid.map((r) => ({ id: r.id, x: r.x, y: r.y, terrain: r.terrain, water: !!r.water, parent: r.parent ?? null, side: r.side ?? null, realm: realmKey(r), far: r.id.startsWith('~far'), sunless: r.continent === 'sunless' })),
+    realms: realmList.map(({ key, title }) => ({ key, title })),
+  })));
+  let come = $state(0); // shapes have come from the worker
+  const laid = $derived.by(() => (void come, lay && shapeAt<Laid>('lands', lay.key)));
+  let before: Borders | null = null;
+  const borders = $derived.by(() => (void come, (before = (lay && shapeAt<Borders>('borders', lay.borders)) ?? before)));
+  $effect(() => {
+    const l = lay;
+    if (l && !(shapeAt('lands', l.key) && shapeAt('borders', l.borders))) void store.shapes(l).then(() => come++);
   });
-  type Cell = { poly: Pt[]; across: number[] | null; d: string };
-  const all = $derived(hasSea ? [...solid, ...sea] : solid);
-  /** Where the lands are: everything drawn from their shapes depends on it. */
-  const landsKey = $derived(hashOf(`${hasSea}|${STEP}|${all.map((r) => `${r.id}:${r.x}:${r.y}`).join(';')}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}`));
+  /** Every land with its outline. Until that is there, a square around the land's heart: enough to know its places. */
   const territories = $derived.by(() => {
-    if (!game.regions.length) return [];
-    // v0.26.4: the shapes only depend on where the lands are, so they are kept on the device (lib/geocache.ts).
-    const geo = geoCached<Cell[]>(
-      'territories',
-      landsKey,
-      () => {
-        if (hasSea) {
-          const cs = cellsNear(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline, 4 * STEP);
-          return cs.map((c) => ({ poly: c.poly, across: c.across, d: wobblyPath(c.poly, 7) }));
-        }
-        const cs = cells(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline);
-        return cs.map((poly) => ({ poly, across: null, d: wobblyPath(poly, 7) }));
-      },
-      (v) => v,
-      (v) => (Array.isArray(v) && v.length === all.length ? (v as Cell[]) : null),
-    );
-    return all.map((r, i) => ({ r, poly: geo[i].poly, across: geo[i].across, d: geo[i].d }));
-  });
-  /** v0.21.4: the coastlines of the round world and the continents (edges between land and the open sea). */
-  const coast = $derived.by(() => {
-    if (!hasSea) return '';
-    const n = solid.length;
-    let d = '';
-    territories.forEach((t, i) => {
-      if (i >= n || t.r.water || !t.across) return;
-      t.poly.forEach((a, k) => {
-        const j = t.across![k];
-        if (j < n) return;
-        const b = t.poly[(k + 1) % t.poly.length];
-        if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) return;
-        d += 'M' + wobblyEdge(a, b, 7).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
-      });
+    const polys = laid && polysOf(laid), e = STEP * 0.8;
+    return solid.map((r, i) => {
+      const x = r.x * STEP, y = r.y * STEP;
+      return { r, poly: polys ? polys[i] : ([[x - e, y - e], [x + e, y - e], [x + e, y + e], [x - e, y + e]] as Pt[]) };
     });
-    return d;
   });
+  const outlineOf = (t: (typeof territories)[number]) => wobblyPath(t.poly, 7);
   /** v0.21.4: one big name per continent, over the middle of its lands. v0.36.6: also per group of islands and per far land. */
   const CONTINENT_NAME: Record<string, string> = trObj({
     varrowmere: 'Varrowmere', kharzul: 'The Kharzul Wastes', cradle: 'The Briar Cradle', isle_candle: 'The Candle Isles', isle_cutpurse: 'The Cutpurse Keys',
@@ -352,61 +332,26 @@
     : `${r.owner_kind}:${r.owner_ref ?? r.owner_name}`;
   const realmTitle = (r: Region) =>
     r.owner_kind === 'guild' ? `Lands of ${r.owner_name}` : r.owner_kind === 'faction' ? `${r.owner_name}` : `Realm of ${(r.owner_name ?? '').replace(/^The /, 'the ')}`;
-  const realms = $derived.by(() => {
-    if (!territories.length) return [];
-    const keys = territories.map((t) => (t.r.water ? '~' : realmKey(t.r)));
-    const polys = territories.map((t) => t.poly);
+  const realmList = $derived.by(() => {
     const groups = new Map<string, Region[]>();
-    territories.forEach((t, i) => {
-      const k = keys[i];
-      if (k && k !== '~') groups.set(k, [...(groups.get(k) ?? []), t.r]);
-    });
-    const list = [...groups.entries()]
+    for (const r of solid) {
+      const k = r.water ? null : realmKey(r);
+      if (k) groups.set(k, [...(groups.get(k) ?? []), r]);
+    }
+    return [...groups.entries()]
       .filter(([, rs]) => rs.length > 1)
       .sort((a, b) => b[1].length - a[1].length)
       .map(([key, rs]) => {
         const seat = rs.find((r) => !r.parent) ?? rs[0];
         return { key, lands: rs, seat, title: realmTitle(seat), color: ownerColor(seat) };
       });
-    // v0.40.1: borders and places of the names are kept on the device, too, until a land changes hands.
-    type Drawn = { d: string; x: number; y: number; shown: boolean };
-    const drawn = geoCached<Drawn[]>('realms', hashOf(`${__APP_VERSION__}|${landsKey}|${keys.join()}|${list.map((x) => x.title).join()}`), () => {
-      const placed: { x: number; y: number; w: number }[] = [];
-      return list.map(({ key, lands: rs, title }) => {
-        const mine = territories.filter((t) => rs.includes(t.r)).map((t) => t.poly);
-        // The name goes inside the realm, clear of every land's node and name, and of other realm names.
-        const w = title.length * 10.5 + 16;
-        const free = (x: number, y: number) =>
-          [[x - w / 2, y], [x + w / 2, y], [x, y]].every((pt) => mine.some((poly) => inside(pt as Pt, poly))) &&
-          game.regions.every((r) => Math.abs(x - r.x * STEP) > w / 2 + 78 || y < r.y * STEP - 42 || y > r.y * STEP + 80) &&
-          placed.every((o) => Math.abs(x - o.x) > (w + o.w) / 2 || Math.abs(y - o.y) > 26);
-        const cx = (rs.reduce((a, r) => a + r.x, 0) / rs.length) * STEP, cy = (rs.reduce((a, r) => a + r.y, 0) / rs.length) * STEP;
-        let best: [number, number] | null = null, bestD = Infinity;
-        for (const poly of mine) {
-          const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]);
-          for (let y = Math.min(...ys); y < Math.max(...ys); y += 12)
-            for (let x = Math.min(...xs); x < Math.max(...xs); x += 12) {
-              const d = Math.hypot(x - cx, y - cy);
-              if (d < bestD && free(x, y)) [best, bestD] = [[x, y], d];
-            }
-        }
-        const [x, y] = best ?? [cx, cy];
-        if (best) placed.push({ x, y, w });
-        return { d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
-      });
-    }, (v) => v, (v) => (Array.isArray(v) && v.length === list.length ? (v as Drawn[]) : null));
-    return list.map((x, i) => ({ ...x, ...drawn[i] }));
   });
+  const realms = $derived(realmList.map((x) => ({ ...x, ...(borders?.realms.find((b) => b.key === x.key) ?? { edges: [], x: 0, y: 0, shown: false }) })));
   // --- Kingdoms (v0.20.3): one wide border and one big name per kingdom, and for the Free City ------------
   $effect(() => void loadSides());
   const kingdoms = $derived.by(() => {
-    if (!round || !territories.length) return [];
-    const keys = territories.map((t) => t.r.side ?? null);
-    const polys = territories.map((t) => t.poly);
-    const sides = [...new Set(keys.filter((k): k is string => !!k))];
-    const borders = geoCached<string[]>('kingdoms', hashOf(`${__APP_VERSION__}|${landsKey}|${keys.join()}`), () => sides.map((side) => groupBorder(polys, keys, side, 7)),
-      (v) => v, (v) => (Array.isArray(v) && v.length === sides.length ? (v as string[]) : null));
-    return sides.map((side, i) => {
+    if (!round || !borders) return [];
+    return borders.kingdoms.map(({ side, edges }) => {
       const s = sideOf(side);
       const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === capitalId(s))
         ?? game.regions.find((r) => r.side === side && r.owner_ref === side);
@@ -415,20 +360,20 @@
       let [x, y] = cap && k ? [cap.x * STEP * k, cap.y * STEP * k] : [0, -1.7 * STEP];
       if (s?.kind === 'crown') {
         // v0.33.6: a player kingdom's name sits on the land nearest the middle of its realm.
-        const ls = territories.filter((t) => t.r.side === side).map((t) => t.r);
+        const ls = solid.filter((r) => r.side === side);
         const mx = ls.reduce((a, r) => a + r.x, 0) / ls.length, my = ls.reduce((a, r) => a + r.y, 0) / ls.length;
         const mid = ls.reduce((a, r) => (Math.hypot(r.x - mx, r.y - my) < Math.hypot(a.x - mx, a.y - my) ? r : a));
         [x, y] = [mid.x * STEP, mid.y * STEP];
       }
-      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', d: borders[i], x, y };
+      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', edges, x, y };
     });
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
   const seaLabels = $derived.by(() => {
-    const ws = territories.filter((t) => t.r.water && !t.r.id.startsWith('~'));
+    const ws = solid.filter((r) => r.water);
     if (!ws.length) return [];
     const mid = ws[Math.floor(ws.length / 2)];
-    return [{ r: mid.r, x: mid.r.x * STEP, y: mid.r.y * STEP }];
+    return [{ r: mid, x: mid.x * STEP, y: mid.y * STEP }];
   });
   const realmOf = (r: Region) => realms.find((rm) => rm.key === realmKey(r));
 
@@ -731,7 +676,7 @@
     const z = game.zones.find((x) => x.id === c.location);
     if (z?.dungeon) return `dungeon:${z.dungeon}`;   // v0.22.10: every floor is the one dungeon area
     if (!z?.city) return c.location;
-    const spotId = city.town?.spot ?? c.city_spot;
+    const spotId = standsAt();
     const sp = city.spots.find((s) => s.id === spotId && s.city === z.id) ?? city.spots.find((s) => s.city === z.id && s.kind === 'gate');
     const k = sp ? `${z.id}:${districtOf(sp)}` : z.id;
     return findArea(k) ? k : z.id;
@@ -748,7 +693,7 @@
   // Arriving at a building in a city (not its gate) opens the sheet at full height; ▾ folds it back.
   let lastSpot: string | null = null;
   $effect(() => {
-    const spotId = city.town?.spot ?? c.city_spot;
+    const spotId = standsAt();
     if (!narrow || spotId === lastSpot) return;
     lastSpot = spotId ?? null;
     const sp = spotId ? city.spots.find((s) => s.id === spotId) : null;
@@ -913,6 +858,7 @@
   /** v0.13.0: a city's districts drawn as a walled town (paving, houses, walls, towers, gates). */
   const town = $derived(focusCells.length ? townLook(focusCells, focusLinks) : null);
   const focusTerr = $derived(focus ? territories.find((t) => t.r.id === focus) : undefined);
+  const focusLine = $derived(focusTerr && outlineOf(focusTerr));
   /** v0.29.9: a walk between two places is a bent trail from one clearing's rim to the other's. */
   const rimOf = (x: AreaCell) => (x.area.type === 'city' || !x.poly.length ? 0 : Math.hypot(x.poly[0][0] - x.c[0], x.poly[0][1] - x.c[1]) * 0.85);
   const trailOf = (l: { a: AreaCell; b: AreaCell }) => trail(l.a.c, l.b.c, l.a.area.key < l.b.area.key ? l.a.area.key + l.b.area.key : l.b.area.key + l.a.area.key, rimOf(l.a), rimOf(l.b));
@@ -1197,20 +1143,21 @@
   });
 
   let shapes = $state.raw<Map<string, string> | null>(null);
+  /** What the tiles are painted from, as text: only a new world or new drawings paint them again. */
+  const paint = $derived(shapes && lay && laid ? worldKey(lay, [...shapes.keys()]) : null);
   $effect(() => {
-    if (!shapes || !territories.length || !valleyPath) return;
-    const [m, terr, b, path, shore] = [shapes, territories as Territory[], { ...box }, valleyPath, coast];
+    if (!paint) return;
     untrack(() => {
-      const key = hashOf(`${__APP_VERSION__}|${landsKey}|${[...m.keys()].join()}|${Object.values(b).join()}|${terr.map((t) => `${t.r.terrain ?? ''}:${t.r.water ? 1 : 0}:${t.r.parent ?? ''}`).join()}`);
-      store.setWorld(geoCached<TileWorld>('world', key, () => tileWorld(m, terr, outline, path, shore, b, STEP), (v) => v, (v) => ((v as TileWorld).syms instanceof Float32Array ? (v as TileWorld) : null)));
-      void store.load(() => bakedAssets(m, terr, path, b));
+      const [m, l] = [shapes!, lay!];
+      void store.setWorld(l, [...m.keys()], dry.map((t) => bboxOf(t.poly)));
+      void store.load(() => bakedAssets(m, l, valleyPath, () => store.wash(l)));
     });
   });
   /** Fog by land, as text, so nothing downstream runs again unless it really changed. */
   const fogOf = $derived(dry.map((t) => (t.r.id.startsWith('~far') ? '3' : fogged(t.r) ? '2' : seen(t.r) ? '0' : '1')).join(''));
   const groups = $derived([
-    ...kingdoms.map((x) => ({ kind: 'kingdom' as const, band: mix(x.color, 0.62, '#5a4630'), line: mix(mix(x.color, 0.62, '#5a4630'), 0.62, '#000000'), edges: groupShapes(x.d) })),
-    ...realms.map((x) => ({ kind: 'realm' as const, band: mix(x.color, 0.55, '#5a4630'), line: mix(mix(x.color, 0.6, '#5a4630'), 0.55, '#000000'), edges: groupShapes(x.d) })),
+    ...kingdoms.map((x) => ({ kind: 'kingdom' as const, band: mix(x.color, 0.62, '#5a4630'), line: mix(mix(x.color, 0.62, '#5a4630'), 0.62, '#000000'), edges: x.edges })),
+    ...realms.map((x) => ({ kind: 'realm' as const, band: mix(x.color, 0.55, '#5a4630'), line: mix(mix(x.color, 0.6, '#5a4630'), 0.55, '#000000'), edges: x.edges })),
   ]);
   $effect(() => {
     if (!dry.length) return;
@@ -1300,8 +1247,8 @@
     };
   });
   const pathOfLand = (id: string | null) => {
-    const t = id ? territories.find((x) => x.r.id === id) : null;
-    return t ? new Path2D(t.d) : null;
+    const t = laid && id ? territories.find((x) => x.r.id === id) : null;
+    return t ? new Path2D(outlineOf(t)) : null;
   };
   const focusPath = $derived(pathOfLand(focus));
   const outlines = $derived.by(() => {
@@ -1313,7 +1260,7 @@
   // Your portrait moves along the road while you travel (once a second is plenty: roads take many minutes).
   let clock = $state(serverNow());
   $effect(() => {
-    if (!headingTo) return;
+    if (!headingTo || !screen.map) return;
     clock = serverNow();
     const t = setInterval(() => (clock = serverNow()), 1000);
     return () => clearInterval(t);
@@ -1331,7 +1278,7 @@
   let pace = 16, drawnAt = 0, moved = false;
   $effect(() => {
     const el = canvas;
-    if (!el || !cam.w || !cam.h) return;
+    if (!el || !cam.w || !cam.h || !screen.map) return;   // behind another tab nobody sees it
     const [s, now, moving, chartNow] = [scene, cam.at, cam.moving, seaChart];
     // A device that cannot keep up draws fewer pixels while the map moves, and all of them once it rests.
     const t = performance.now(), gap = t - drawnAt;
@@ -1371,10 +1318,12 @@
   function landAt(sx: number, sy: number): Region | null {
     const [mx, my] = mapPoint(sx, sy);
     let best: Region | null = null, bd = Infinity;
-    for (const t of territories) {
-      const d = (t.r.x * STEP - mx) ** 2 + (t.r.y * STEP - my) ** 2;
-      if (d < bd) [best, bd] = [t.r, d];
+    for (const r of solid) {
+      const d = (r.x * STEP - mx) ** 2 + (r.y * STEP - my) ** 2;
+      if (d < bd) [best, bd] = [r, d];
     }
+    // Out on the open sea one of its points is nearer than any land.
+    for (let i = 0; laid && i < laid.sea.length; i += 2) if ((laid.sea[i] * STEP - mx) ** 2 + (laid.sea[i + 1] * STEP - my) ** 2 < bd) return null;
     return best && !best.water && !fogged(best) ? best : null;
   }
   function tapMap(e: MouseEvent) {
@@ -1513,7 +1462,7 @@
             {/if}
             {#each focusCells as x (x.area.key)}
               {#if x.area.type !== 'city'}<path d={x.d} class="clearing" class:lair={x.area.type === 'lair'} class:deep={x.area.type === 'dungeon'} />{/if}
-              <path d={x.d || focusTerr?.d} class="area-fill" class:site={x.area.type !== 'city'} class:on={x.area.key === areaKey} style="fill:{areaFill(x)}"
+              <path d={x.d || focusLine} class="area-fill" class:site={x.area.type !== 'city'} class:on={x.area.key === areaKey} style="fill:{areaFill(x)}"
                 onclick={() => pickArea(x)} role="presentation" />
             {/each}
             {#each focusCells as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line hot" class:street={x.area.type === 'city'} />{/if}{/each}

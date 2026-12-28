@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.37.2: beside the sea chart: the ship, the weather, the voyage that is planned or under way, and what can be done at anchor (go ashore, into a harbour, search a wreck).
   // In a harbour it plans the voyage of a ship that lies there.
+  import RunBar from './RunBar.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import GalleonActs from './GalleonActs.svelte';
@@ -49,7 +50,6 @@
     const v = voyage(ships.waters, w, ship.route, q);
     return { n: ship.route.length + 1, secs: left + v.secs, food: v.food, last: ship.dock_at ? place(ship.dock_at) : waterName(ship.route.at(-1) ?? ship.to_water) };
   });
-  const legPct = $derived(ship?.started_at && ship.arrives_at ? Math.min(100, (100 * (now - new Date(ship.started_at).getTime())) / Math.max(1, new Date(ship.arrives_at).getTime() - new Date(ship.started_at).getTime())) : 0);
 
   // ---- the plan ----
   const steer = $derived(!!ship?.mine && !under && ship.state !== 'battle' && (ship.state === 'docked' ? ship.city === c.location : aboard));
@@ -139,7 +139,7 @@
 
   {#if under && ahead}
     <div class="box stack">
-      <div class="bar thin"><div style="width:{legPct}%;background:var(--accent)"></div></div>
+      {#if ship.started_at && ship.arrives_at}<RunBar from={Date.parse(ship.started_at)} to={Date.parse(ship.arrives_at)} />{/if}
       {#if ahead.n > 1 || ship.dock_at}<p class="small">Then on to {ahead.last}: {plural(ahead.n, 'water', 'waters')} in about {mins(ahead.secs)}{#if ahead.food > ship.rations}, <span class="bad">and the food will not last</span>{/if}. The voyage goes on while you are away.</p>{/if}
       {#if ship.mine && (ship.route.length || ship.dock_at)}<div class="row"><button disabled={game.busy} onclick={() => void haltShip(ship.id)}>⚓ Drop anchor at the next water</button></div>{/if}
       {#if !ship.mine}<p class="small muted">{ship.owner} is the captain and chooses the way.</p>{/if}

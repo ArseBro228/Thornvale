@@ -9,7 +9,7 @@ import { acceptQuest, chestWorn, city, claimQuest, dialogue, myQuests, questGive
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
-import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, mountRoadMul, type Battle, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
+import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, mountRoadMul, type Battle, type ClassId, type InventoryEntry, type Monster, type RegionRoad, type Zone } from './types';
 import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
 import { careFor, courtLeads, offered, type Care } from './nextpick';
@@ -63,9 +63,13 @@ export function atTarget(t: Target): boolean {
 }
 
 /** The lands between here and there, by road time. The isle's ships are the Harbourmaster's, never a road. */
+let onFoot: { of: unknown; lands: unknown; roads: RegionRoad[]; open: Set<string> } | null = null;
 function roadsTo(from: string, to: string): { lands: string[]; total: number } | null {
-  const roads = game.roads.filter((r) => !(r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b))));
-  const p = shortestPath(from, to, roads, (id) => !!game.regions.find((r) => r.id === id && r.open && r.entry));
+  if (onFoot?.of !== game.roads || onFoot.lands !== game.regions) onFoot = {
+    of: game.roads, roads: game.roads.filter((r) => !(r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b)))),
+    lands: game.regions, open: new Set(game.regions.filter((r) => r.open && r.entry).map((r) => r.id)),
+  };
+  const { roads, open } = onFoot, p = shortestPath(from, to, roads, (id) => open.has(id));
   return p && { lands: p.zones, total: p.total };
 }
 const inLand = (land: string | undefined) => (id: string) => zoneOf(id)?.region === land;

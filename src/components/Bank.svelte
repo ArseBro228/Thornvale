@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RunBar from './RunBar.svelte';
   import LoadLine from './LoadLine.svelte';
   import Story from './Story.svelte';
   import Why from './Why.svelte';
@@ -144,7 +145,7 @@
         <div class="paper" class:done={left === 0}>
           <div class="txt"><strong>{n(d.amount)} gold</strong> <span class="good">+{n(Math.floor(d.amount * d.rate))}</span>
             <div class="small muted">{left > 0 ? __t('{0} left, until {1}', [longTime(left), bankDay(d.until, true)]) : __t('The time is over: collect your gold.')}</div>
-            {#if left > 0}<div class="bar thin"><div style="width:{Math.min(100, 100 - (left / (d.days * 86400)) * 100)}%"></div></div>{/if}
+            {#if left > 0}<RunBar from={Date.parse(d.until) - d.days * 86400e3} to={Date.parse(d.until)} />{/if}
           </div>
           <button class="small" class:primary={left === 0} disabled={busy} onclick={() => void unlock(d)}>{left === 0 ? __t('Collect') : __t('Take out early')}</button>
         </div>
@@ -168,7 +169,7 @@
         <div class="paper" class:warn={dueLeft < 86400}>
           <div class="txt"><strong>{n(loan.amount)} gold for {plural(loan.days, 'day', 'days')}</strong> <span class="muted small">{rate(loan.rate)}</span>
             <div class="small" class:bad={dueLeft < 86400}>{__t('{0} left, until {1}', [longTime(dueLeft), bankDay(loan.due, true)])}</div>
-            <div class="bar thin"><div style="width:{Math.min(100, 100 - (dueLeft / (loan.days * 86400)) * 100)}%"></div></div>
+            <RunBar from={Date.parse(loan.due) - loan.days * 86400e3} to={Date.parse(loan.due)} />
             <div class="small muted">Paid back now: {n(loan.owed)}. On the last day: {n(dueSum)}.{loan.paid ? ` ${__t('You have paid {0} already.', [n(loan.paid)])}` : ''}</div>
           </div>
         </div>
@@ -239,8 +240,7 @@
   .paper { display: flex; gap: 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; }
   .paper.done { border-color: var(--good); }
   .paper.warn { border-color: var(--bad); }
-  .paper .bar { margin: 0.3rem 0; }
-  .paper .bar div { background: var(--accent); }
+  .paper :global(.bar) { margin: 0.3rem 0; }
   .gets { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { text-align: right; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--line); }

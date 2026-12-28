@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.37.0: the rooms of a house: which ones there are, what they do, the beds of the Garden, the wall of the Trophy hall, and the next level of each.
   import { store } from '../lib/store';
+  import RunBar from './RunBar.svelte';
   import Fold from './Fold.svelte';
   import Story from './Story.svelte';
   import Info from './Info.svelte';
@@ -172,7 +173,8 @@
     {#if left > 0}
       {@const z = cur.levels[level]}
       <div class="small">The builders are at work: level {level + 1} in {fmtDur(left)}.</div>
-      <div class="bar thin"><div style="width:{Math.min(100, 100 - (left / Math.max(1, z?.secs ?? 1)) * 100)}%;background:var(--good)"></div></div>
+      {@const end = Date.parse(mine!.ready_at!)}
+      <RunBar from={end - (z?.secs ?? 1) * 1000} to={end} tone="good" />
     {:else if next}
       <div class="next stack" class:first={!has}>
         <div class="facts small"><strong>Level {next.level}</strong>{#each does(cur.kind, next.fx) as t}<span>{t}</span>{/each}</div>

@@ -91,11 +91,16 @@ export function cellsNear(sites: Pt[], outline: Pt[], reach: number): { poly: Pt
     for (let x = gx - 2; x <= gx + 2; x++)
       for (let y = gy - 2; y <= gy + 2; y++)
         for (const j of grid.get(`${x},${y}`) ?? []) if (j !== i) near.push([j, Math.hypot(sites[j][0] - s[0], sites[j][1] - s[1])]);
-    // Nearest first: the cell shrinks fast and later cuts touch fewer corners.
+    // Nearest first: the cell shrinks fast and later cuts touch fewer corners. A site more than twice as far as the cell's farthest
+    // corner cannot touch it any more, and nor can those behind it.
     near.sort((p, q) => p[1] - q[1]);
-    for (const [j] of near) {
-      const o = sites[j];
+    const far = () => 2.001 * Math.max(0, ...poly.map((p) => Math.hypot(p[0] - s[0], p[1] - s[1])));
+    let most = far();
+    for (const [j, d] of near) {
+      if (d > most) break;
+      const o = sites[j], was = poly.length, first = poly[0];
       cut([(s[0] + o[0]) / 2, (s[1] + o[1]) / 2], [o[0] - s[0], o[1] - s[1]], j);
+      if (poly.length !== was || poly[0] !== first || across.includes(j)) most = far();
     }
     return { poly, across };
   });
@@ -289,6 +294,19 @@ export function inside(p: Pt, poly: Pt[]): boolean {
     if (yi > p[1] !== yj > p[1] && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c;
   }
   return c;
+}
+
+/** inside() for many points in one polygon. */
+export function insideOf(poly: Pt[]): (x: number, y: number) => boolean {
+  const n = poly.length, xs = Float64Array.from(poly, (p) => p[0]), ys = Float64Array.from(poly, (p) => p[1]);
+  return (x, y) => {
+    let c = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const xi = xs[i], yi = ys[i], yj = ys[j];
+      if (yi > y !== yj > y && x < ((xs[j] - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
 }
 
 /** v0.20.3: the round world. A circle of radius r around (cx, cy) as a polygon. */
