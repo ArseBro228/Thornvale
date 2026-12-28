@@ -14,6 +14,7 @@
   import AutoDismantle from './AutoDismantle.svelte';
   import Fold from './Fold.svelte';
   import GearCard from './GearCard.svelte';
+  import GearSets from './GearSets.svelte';
   import GearTile from './GearTile.svelte';
   import Info from './Info.svelte';
   import ItemTools from './ItemTools.svelte';
@@ -169,6 +170,7 @@
 
 <div class="room"><div class="gear">
   <section class="panel hero">
+    <GearSets />
     <div class="stage" bind:this={stage}>
       <div class="col">{#each LEFT as s (s)}{@render cell(s)}{/each}</div>
       <div class="fig">

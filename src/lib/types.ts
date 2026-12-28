@@ -79,6 +79,8 @@ export interface Character {
   /** v0.27.7: when a skill ('item' for the pouch) is ready again outside a fight; the gloom takes nothing until ward_until. */
   field_cd?: Record<string, string>;
   ward_until?: string | null;
+  /** v0342: the title worn under the name (a feat brings it, src/lib/feats.svelte.ts). */
+  title?: string | null;
   id: string;
   name: string;
   /** null until a trainer in the class hall initiates the hero. */
@@ -1823,6 +1825,8 @@ export const PARTY_MAX = 20;
 export interface PartyMember {
   id: string;
   name: string;
+  /** v0342: the title they wear. */
+  title?: string | null;
   class: ClassId | null;
   subclass: string | null;
   level: number;

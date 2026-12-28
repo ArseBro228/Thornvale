@@ -20,6 +20,7 @@
   import { openWars, wars } from '../lib/wars.svelte';
   import WarBoard from './WarBoard.svelte';
   const SidePicker = lazy('SidePicker');
+  const Deeds = lazy('Deeds');
   import { trData } from '../lib/i18n/index.svelte';
   import { CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, gripKey, gearSpikes, STAT_NAMES, STAT_BLURB, type StatId } from '../lib/types';
 
@@ -34,8 +35,8 @@
   const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
 
   // v0.22.20: five views on one row (Professions used to hide behind a second row under Stats).
-  type View = 'gear' | 'stats' | 'prof' | 'materials' | 'companions';
-  const VIEW_IDS: View[] = ['gear', 'stats', 'prof', 'materials', 'companions'];
+  type View = 'gear' | 'stats' | 'prof' | 'materials' | 'companions' | 'feats';
+  const VIEW_IDS: View[] = ['gear', 'stats', 'prof', 'materials', 'companions', 'feats'];
   function savedView(): View {
     const v = store.get('tv-hero-view') as View | null;
     if (v === 'stats' && store.get('tv-stat-tab') === 'prof') return 'prof';
@@ -103,6 +104,7 @@
       { id: 'gear', label: 'Gear & bag', count: `${bagInfo.used}${bagInfo.capacity ? `/${bagInfo.capacity}` : ''}`, full: bagFull },
       { id: 'stats', label: 'Stats', points: c.stat_points || undefined, dot: (me.relics ?? []).some((r) => !r.used_at), title: c.stat_points ? 'Attribute points to spend' : undefined },
       { id: 'prof', label: 'Professions' }, { id: 'materials', label: 'Materials' }, { id: 'companions', label: 'Companions' },
+      { id: 'feats', label: 'Feats' },
     ]} />
   </div>
 
@@ -112,6 +114,7 @@
       <HeroPortrait {c} size={56} />
       <div class="who">
         <h2>{c.name}</h2>
+        {#if c.title}<div class="ttl">{c.title}</div>{/if}
         <div class="muted small">Level {c.level}{" "}{#if c.race}{raceName(c.race)}{" "}{/if}{className(c.class)}{#if ladderLine}{' · '}{ladderLine}{/if}</div>
         {#if mySide}<div class="small side"><span class="crest">{mySide.crest}</span> {trData(mySide.name)}<Info><p><span class="good">＋ {trData(mySide.advantage)}</span></p><p><span class="bad">－ {trData(mySide.drawback)}</span></p></Info></div>{/if}
       </div>
@@ -263,6 +266,7 @@
 
   {#if view === 'gear'}<GearView />{/if}
   {#if view === 'materials'}<ResourceBag />{/if}
+  {#if view === 'feats'}<Deeds />{/if}
   {#if view === 'companions'}
     <div class="panel stack">
       <h3>Companions<Info>Hired at a tavern. Call them to your side or send them back from anywhere; training happens at a tavern.</Info></h3>
@@ -276,6 +280,7 @@
   .who { flex: 1; min-width: 0; }
   .who h2 { margin: 0; }
   .who-b { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; flex: none; }
+  .ttl { color: var(--accent); font-style: italic; line-height: 1.25; }
   .bad { color: var(--bad-text); margin: 0; }
   /* The row of views stays in sight; on phones it covers the gap above it. */
   .views { position: sticky; top: 0; z-index: 2; background: var(--bg); }

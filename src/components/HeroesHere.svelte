@@ -133,6 +133,7 @@
               <span class="nm">
                 {#if h.guild}<span class="tag" style:border-color={h.guild_color ?? undefined}>{h.guild}</span>{/if}
                 <strong>{h.name}</strong>
+                {#if h.title}<em class="small">{h.title}</em>{/if}
                 <span class="muted small">{className(h.class as ClassId | null)} {h.level}</span>
                 {#if sideOf(h.side)}{@const sd = sideOf(h.side)!}<span class="small" style:color={sd.color} title={sd.name}>{sd.crest} {sd.name}</span>{/if}
                 {#if h.bounty}<span class="bad small" title="Beat them in the open world to claim it">💰 {h.bounty.toLocaleString()}</span>{/if}

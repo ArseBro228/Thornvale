@@ -93,6 +93,7 @@
               <span class="nm">
                 {#if m.id === party.leader_id}<span class="crown" title="Party leader">♛</span>{/if}
                 <button class="hname" title="See the hero" onclick={() => lookAt(m.name)}><strong>{m.name}</strong></button>
+                {#if m.title}<em>{m.title}</em>{/if}
                 <span class="muted">{className(m.class)} {m.level}</span>
                 {#if game.online.includes(m.name)}<span class="dot" title="Online"></span>{/if}
               </span>

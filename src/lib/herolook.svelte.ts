@@ -6,7 +6,7 @@ import { supabase } from './supabase';
 import type { InventoryEntry } from './types';
 
 export interface HeroSeen {
-  id: string; name: string; level: number; race: string | null; class: string | null; subclass: string | null; side: string | null; portrait: 'm' | 'f' | null;
+  id: string; name: string; /** v0342: worn under the name, and how many of its three seals are earned */ title?: string | null; title_step?: number | null; level: number; race: string | null; class: string | null; subclass: string | null; side: string | null; portrait: 'm' | 'f' | null;
   guild: { tag: string; name: string; color: string | null } | null;
   gear: InventoryEntry[];
 }
