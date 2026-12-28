@@ -12,6 +12,8 @@ export const CODES = catalog.codes as Record<string, { kind: 'log' | 'err'; text
 /** English: fill {0}, {1}... */
 export const plainTr: Tr = (s, a) => s.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < a.length ? String(a[Number(i)] ?? '') : m));
 const same: TrData = (s) => s;
+/** A word inside a line, in the player's language. The article ("A " before a monster) is English only. */
+export const lineWord = (s: string, lang: string, td: TrData): string => (lang !== 'en' && /^An? $/.test(s) ? '' : td(s));
 
 const num = (v: unknown) => Number(v ?? 0);
 

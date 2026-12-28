@@ -69,3 +69,13 @@ test('heroes of the Test lab are no people, and the answer holds nothing but num
     for (const n of Object.values(row)) assert.equal(typeof n, 'number');
   }
 });
+
+test('the story of the isle, the initiations and the fight log speak to the player with one word in Ukrainian', async () => {
+  const vy = "(^|[^а-яіїєґ’'])(ви|вас|вам|вами|ваш|ваша|ваше|ваші|вашого|вашої|вашому|вашій|вашу|вашим|вашими|ваших)([^а-яіїєґ’']|$)";
+  const intros = await sql(`select q.id from public.quests q join public.translations t on t.lang = 'ua' and t.section = 'content' and t.key = q.intro
+    where (q.id like 'story\\_%' or q.id like 'init\\_%') and lower(t.text) ~ $1`, [vy]);
+  assert.deepEqual(intros, []);
+  // only lines about several people at once, or about the two sides of a fight, say "ви"
+  const log = await sql(`select key from public.translations where lang = 'ua' and section = 'code' and key like 'l\\_%' and lower(text) ~ $1 order by key`, [vy]);
+  assert.deepEqual(log.map((r) => r.key).filter((k) => !['l_answer_back', 'l_combo_duet', 'l_fall_back_apart', 'l_gi_faces', 'l_gi_ledge_bad', 'l_gi_share', 'l_party_away', 'l_soul_side'].includes(k)), []);
+});

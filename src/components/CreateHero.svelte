@@ -14,6 +14,8 @@
   const w = $derived(game.world);
   const here = $derived(!w.of || w.have >= w.of);
   const valid = $derived(/^[A-Za-z][A-Za-z0-9_]{2,15}$/.test(name));
+  /** Why the button is off: said as soon as something is typed that cannot be a name. */
+  const wrong = $derived(!name || valid ? '' : /[^A-Za-z0-9_]/.test(name) ? __t('Only the letters A to Z, digits and _ can stand in a name.') : /^[^A-Za-z]/.test(name) ? __t('A name begins with a letter.') : __t('A name has at least 3 letters.'));
   const sent = $derived(game.busy && valid && !game.authError);
 </script>
 
@@ -30,11 +32,10 @@
       <h1>Create your hero</h1>
       <LangPicker />
     </div>
-    <label class="stack">
-      <span class="muted small">Name (3-16 letters, numbers or _). It is also your username for logging in.</span>
-      <input bind:value={name} maxlength="16" autocomplete="off" oninput={() => (game.authError = null)} aria-invalid={!!game.authError} />
-      {#if game.authError}<span class="small bad" role="alert" style="display:block">{game.authError}</span>{/if}
-      <span class="small en-note">Names must be written in English (Latin letters A-Z).</span>
+    <label>
+      <span class="q">What is your hero called?</span>
+      <input bind:value={name} maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" oninput={() => (game.authError = null)} aria-invalid={!!game.authError || !!wrong} aria-describedby="name-rule" />
+      <span class="small" id="name-rule" class:bad={!!game.authError || !!wrong} class:muted={!game.authError && !wrong} role="status">{game.authError || wrong || __t('3 to 16 letters from A to Z. You also log in with this name.')}</span>
     </label>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>
     {#if !here}
@@ -45,9 +46,8 @@
       </div>
     {/if}
     <p class="small">
-      Every hero starts as a <strong>castaway</strong> on Hearthmoor Isle. Its story teaches you the game step by step, up
-      to level 6; then a ship takes you to the banner you choose, one way. Next you choose your race. Your class comes in
-      the town, from one of its class trainers.
+      Next you choose your race. Then you wake up as a castaway on Hearthmoor Isle: its story teaches you the game step by step,
+      and you choose your class in its town. At level 6 a ship takes you to the kingdom you choose.
     </p>
     <Fold id="create-classes" title="The classes" plain>
       <div class="classes">
@@ -72,8 +72,10 @@
   @media (max-aspect-ratio: 1/1) { .wrap { margin-top: calc(56.25vw - 2.5rem); } }
   form > button.primary { width: 100%; }
   .own { margin-top: 0.75rem; padding: 0.2rem 1rem; }
-  .top h1 { margin: 0; }
-  label.stack { display: block; }
+  .top h1 { margin: 0; text-wrap: balance; }
+  @media (max-width: 480px) { .top h1 { font-size: 1.35rem; } }
+  label { display: grid; gap: 0.4rem; }
+  .q { font-weight: 600; }
   [role='status'] p { margin: 0 0 0.35rem; }
   input { width: 100%; }
   .classes { display: grid; gap: 0.5rem; }

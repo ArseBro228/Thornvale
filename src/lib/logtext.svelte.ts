@@ -4,11 +4,11 @@
 import { __t, i18n, trServer } from './i18n/index.svelte';
 import { ABOUT, ABOUT_BLOW } from './partylines';
 import { othersDeed } from './ringtext';
-import { CODES, lineText } from './textcodes';
+import { CODES, lineText, lineWord } from './textcodes';
 import type { BattleLine } from './types';
 
 const tr = (s: string, args: unknown[]) => __t(s, args);
-const td = (s: string) => trServer(s);
+const td = (s: string) => lineWord(s, i18n.lang, trServer);
 
 /** A fight log line as text. */
 export const logLine = (l: BattleLine) => an(l.k ? lineText(l, tr, td) : trServer(l.x));
