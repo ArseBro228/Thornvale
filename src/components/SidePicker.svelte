@@ -10,7 +10,9 @@
   import { loadRaces, raceName } from '../lib/races.svelte';
   import { fmtDur, trData, __t } from '../lib/i18n/index.svelte';
   import { myQuests, TRAINERS, type Quest } from '../lib/city.svelte';
+  import { POST_LEVEL } from '../lib/types';
   import SaveCard from './SaveCard.svelte';
+  import ArtIcon from './ArtIcon.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
   let { mode = 'first', onclose }: { mode?: 'first' | 'change'; onclose?: () => void } = $props();
@@ -35,8 +37,8 @@
     return (paid ? ' ' + __t('Your finished quests are paid as you leave: {0}.', [paid]) : '') + (left ? ' ' + __t('These stay behind unfinished: {0}.', [left]) : '');
   }
   const isleDeed = (q: Quest) => ISLE_REGIONS.has((q.kind === 'land' ? q.target : game.zones.find((z) => z.id === (q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id))?.region) ?? '');
-  /** Minutes of road on foot, one way, over the whole story of the steward (measured on the map, v0.39.8). */
-  const STORY_ROAD: Record<string, number> = { sunreach: 653, duskmere: 652, kaldmark: 532, sylvarran: 726, valdremar: 774, varnholt: 614, ashcross: 0 };
+  /** Minutes of road, one way, over the whole story of the steward: on the post as far as it goes, then on foot (tests/db/work_close_by.test.mjs counts them on the map). */
+  const STORY_ROAD: Record<string, number> = { sunreach: 512, duskmere: 545, kaldmark: 423, sylvarran: 608, valdremar: 619, varnholt: 506, ashcross: 0 };
 
   async function confirm() {
     if (!chosen) return;
@@ -65,7 +67,6 @@
     {:else}
       <p class="small">You belong to <strong>{sideName(me?.side)}</strong>. {#if free}Your kingdom has fallen, so this change is <strong>free</strong>. It works only in a city,{:else}Changing sides costs <strong>{cost.toLocaleString()} gold</strong> (500 per level), works only in a city,{/if} and you must then wait 7 days before changing again. You leave a kingdom guild of another side.</p>
     {/if}
-    {#if mode === 'first' && onIsle()}<SaveCard sail />{/if}
     {#if !sides.loaded}
       <p class="muted">Loading…</p>
     {:else}
@@ -74,7 +75,7 @@
           {@const k = crownOf(s)}
           <button class="side" class:on={pick === s.id} class:mine={me?.side === s.id} disabled={(mode === 'change' && me?.side === s.id) || full(s)}
             onclick={() => (pick = s.id)} aria-pressed={pick === s.id} style="--c:{s.color}">
-            <span class="head"><span class="crest">{s.crest}</span><strong>{trData(s.name)}</strong>
+            <span class="head"><ArtIcon art={`crest-${s.id}`} size={56} round><span class="crest">{s.crest}</span></ArtIcon><strong>{trData(s.name)}</strong>
               {#if s.kind === 'neutral'}<span class="tag">neutral</span>{/if}
               {#if s.kind === 'crown'}<span class="tag">player kingdom</span>{/if}
               {#if s.home_race && s.home_race === me?.race}<span class="tag kin" title="Home of your race">your people</span>{/if}</span>
@@ -96,13 +97,15 @@
           <p class="muted">Capital: {trData(chosen.capital)} {#if chosen.towns}· towns: {trData(chosen.towns)}{/if} {#if chosen.home_race}· home of the {raceName(chosen.home_race)}{/if}</p>
           {#if chosen.later}<p class="muted">⏳ {trData(chosen.later)}</p>{/if}
           {#if mode === 'first' && chosen.id in STORY_ROAD}
-            <p class="muted">🚶 {STORY_ROAD[chosen.id] ? __t("The steward's tasks lead far into the land: about {0} on foot for all of them together. A horse makes it shorter.", [fmtDur(STORY_ROAD[chosen.id] * 60)]) : __t("The steward's tasks all lie close to the city.")}</p>
+            <p class="muted">🚶 {STORY_ROAD[chosen.id] ? __t("The steward's tasks lead far into the land: about {0} of road for all of them together. The crown's post carries you for free up to level {1}, and a horse of your own makes the rest shorter.", [fmtDur(STORY_ROAD[chosen.id] * 60), POST_LEVEL]) : __t("The steward's tasks all lie close to the city.")}</p>
           {/if}
           {#if mode === 'first' && onIsle()}
             <p class="muted">⛵ The ship sails at once and lands you at the docks of {trData(chosen.capital)}. No ship comes back to the isle. The lands of the other crowns ask a border writ of {borderFee.toLocaleString()} gold at your level for each 24 hours you spend in them.</p>
           {/if}
         </div>
       {/if}
+      <!-- Under the banners: above them it pushed every one of them off a phone's screen. -->
+      {#if mode === 'first' && onIsle()}<SaveCard sail />{/if}
       <!-- v0.34.2: always in view, or a tap on a side seems to do nothing. -->
       <button class="primary go" disabled={!chosen || game.busy} onclick={confirm}>
         {#if !chosen}Pick a side
@@ -130,7 +133,7 @@
   .tag { font-size: 0.75em; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.45rem; }
   .tag.kin { border-color: var(--good, #7fbf7f); color: var(--good, #7fbf7f); }
   .good { color: var(--good, #7fbf7f); }
-  .bad { color: var(--bad, #d98a7a); }
+  .bad { color: var(--bad-text); }
   .lore { border-left: 3px solid var(--c); padding-left: 0.75rem; }
   .lore p { margin: 0.2rem 0; }
 </style>

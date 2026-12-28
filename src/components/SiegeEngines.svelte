@@ -40,7 +40,7 @@
           <div class="small muted">{__t(ENGINE_BLURB[k])}</div>
           <div class="small">
             💰 <span class:bad={gold < c.gold * n}>{(c.gold * n).toLocaleString()}</span>
-            {#each c.mats as m (m.label)}{' · '}<span class:bad={m.have < m.n * n}>{m.n * n} × {__t(m.label)}</span> <span class="muted">({m.have})</span>{/each}
+            {#each c.mats as m}{' · '}<span class:bad={m.have < m.n * n}>{m.n * n} × {__t(m.label)}</span> <span class="muted">({m.have})</span>{/each}
           </div>
           {#if c.can}
             <div class="row">
@@ -60,6 +60,6 @@
   .eng { border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.55rem; background: rgba(0, 0, 0, 0.15); }
   .eng > * + * { margin-top: 0.25rem; }
   .eng input { width: 4.5rem; }
-  .bad { color: var(--bad, #e66); }
+  .bad { color: var(--bad-text); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
 </style>

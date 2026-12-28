@@ -164,7 +164,7 @@ export interface Almanac {
   today: number;
   days: { d: number; season: SeasonId; hours: number }[];
 }
-export interface SkyMap { at: string; night: boolean; season: SeasonId; weather: Record<string, string>; /** v0.38.6: the lamps that burn on the Sunless Coast, land -> until */ lamps?: Record<string, string>; /** v0.38.8: where the wind blows to now and in the next four turns (0 to 7), and when this one ends */ winds?: number[]; wind_until?: string }
+export interface SkyMap { at: string; night: boolean; season: SeasonId; weather: Record<string, string>; /** How each weather of this season stretches a road into the land it hangs over; missing while there is no weather. */ roads?: Record<string, number> | null; /** v0.38.6: the lamps that burn on the Sunless Coast, land -> until */ lamps?: Record<string, string>; /** v0.38.8: where the wind blows to now and in the next four turns (0 to 7), and when this one ends */ winds?: number[]; wind_until?: string }
 
 export const climeData = $state<{ open: boolean; almanac: Almanac | null; map: SkyMap | null; mapAt: number }>({
   open: false, almanac: null, map: null, mapAt: 0,
@@ -185,6 +185,8 @@ export async function loadSkyMap(force = false) {
   if (!error && data) climeData.map = data as SkyMap;
 }
 export const weatherIn = (region: string | null | undefined): string => (region && climeData.map?.weather?.[region]) || 'clear';
+/** What the season and the weather make of a road into this land (1 = as long as it is). Until the weather map is read, the sky over the hero has to do. */
+export const roadSky = (region: string): number => (climeData.map ? climeData.map.roads?.[weatherIn(region)] : sky()?.fx?.travel) ?? 1;
 
 /** v0.38.6: when the lamp of a land goes out, or null when it is dark there now. */
 export const lampOf = (region: string | null | undefined, now = serverNow()): string | null => {

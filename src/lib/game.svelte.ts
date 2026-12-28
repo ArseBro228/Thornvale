@@ -1,19 +1,25 @@
+import { untrack } from 'svelte';
 import { isBusy, setBusy } from './busy.svelte';
+import { share, show } from './share';
 import { joinParty, joinPartyFight, logLength, withFullLog } from './logjoin';
-import { errText } from './logtext.svelte';
+import { errText } from './errtext';
+import { authErrText, door, onKept, passwordProblem, toast } from './login.svelte';
+export { authErrText, toast };
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { saveStep } from './authlink';
-import { emailLink, forgetLogin, kept, otherLink, reachable, supabase } from './supabase';
+import { emailLink, forgetLogin, kept, otherLink, reachable, supabase, url as serverUrl } from './supabase';
 import { confirm } from './ask.svelte';
 import { report, reportAs } from './report';
 import { contentRevs, keptRows } from './contentcache';
+import { shelf } from './shelf';
 import { allRows, WORLD, type WorldName } from './worldtables';
 import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
 import { errorCode, lineTrouble, noFunction } from './textcodes';
 import { CHAIN_HEADER, chainHeader, keepRules, net, type Rules } from './net';
 import { askPulse, onBeat, onPulse, pokePulse, setHot, startPulse } from './pulse';
-import { __t, trData } from './i18n/index.svelte';
+import { onceSeen } from './seen';
+import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { setMagic, type Grand, type RuneWord } from './magic';
 import type { Oath } from './oath';
@@ -36,7 +42,6 @@ import type {
   Resource,
   Ingredient,
   Battle,
-  BossDamage,
   FightAction,
   ChatMessage,
   ChatStatus,
@@ -56,7 +61,6 @@ import type {
   Subclass,
   StatId,
   WeaponType,
-  WorldBoss,
   Zone,
   PlaceSpot,
 } from './types';
@@ -136,8 +140,6 @@ export const game = $state({
   set runeWords(v: RuneWord[]) { raw_words = v; },
   skillPoints: null as SkillPoints | null,
   chat: [] as ChatMessage[],
-  boss: null as WorldBoss | null,
-  board: [] as BossDamage[],
   online: [] as string[],
   // difference between server clock and ours, so timers line up
   clockSkewMs: 0,
@@ -145,7 +147,8 @@ export const game = $state({
   fetchedAt: 0,
   /** v0.14.9: offline auto-combat still being replayed: how far behind the hero was at most and is now (ms). */
   catchup: null as { total: number; behind: number } | null,
-  toast: null as { text: string; kind: 'error' | 'ok' } | null,
+  get toast() { return door.toast; },
+  set toast(v: { text: string; kind: 'error' | 'ok' } | null) { door.toast = v; },
   /** An action is on its way: buttons wait. v0.39.8: counted, so the first of two to finish does not free them for both. */
   get busy(): boolean { return isBusy(); },
   set busy(on: boolean) { setBusy(on); },
@@ -189,10 +192,8 @@ export const game = $state({
   chatStatus: null as ChatStatus | null,
   /** True after opening a password reset link: the app asks for a new password. */
   passwordRecovery: false,
-  /** v0.30.8: an email that still has to be confirmed (after signing up or a refused login). */
-  unconfirmedEmail: null as string | null,
-  /** v0.40.3: why the login page's form was not accepted; it stands in the form until it is sent again or another one is opened. */
-  authError: null as string | null,
+  get authError() { return door.error; },
+  set authError(v: string | null) { door.error = v; },
   /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
   party: null as PartyState | null,
   /** Set to switch the main tab (e.g. 'city' from the Adventure tab); App clears it. */
@@ -220,15 +221,14 @@ const skills_now = $derived.by(() => {
   return raw_skills.map((s) => mine.get(s.id) ?? s);
 });
 
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function toast(text: string, kind: 'error' | 'ok' = 'ok') {
-  game.toast = { text, kind };
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (game.toast = null), kind === 'error' ? 6000 : 3500); // errors stay longer (v0.18.0)
+/** Moves once a minute: a text such as "12 min ago" that has no clock of its own is written again then. */
+let minute = $state(0);
+/** Called every second while somebody looks at the game (ticker.svelte.ts). */
+export function minuteTick(t = Math.floor(Date.now() / 60_000)) {
+  if (t !== minute) minute = t;
 }
-
-
 export function serverNow(): number {
+  void minute;
   return Date.now() + game.clockSkewMs;
 }
 
@@ -380,9 +380,12 @@ async function afterLogin() {
     return;     // nobody is logged in: the start screen (a log-out begins with a clean page, see initAuth)
   }
   // v0.31.1: which calls may share a request. Known from the last visit already; asked again without waiting.
-  if (net.on) void loadPlayRules();
-  else await loadPlayRules();
-  const world = loadContent(), admin = checkAdmin();
+  // v0.42.0: on a first visit the world comes meanwhile: it lies with the website's files (shelf.ts), and is most of what there is to load.
+  const first = !net.on, rules = loadPlayRules();
+  if (first) void shelf(serverUrl ?? '');
+  const world = loadContent();
+  if (first) await rules;
+  const admin = checkAdmin();
   let ok = await refresh(true);
   // v0.40.7: nobody waits for the whole world to be asked for a name: the form needs none of it. The rest comes in behind it (createHero waits).
   if (ok && !game.me && !game.banned) game.ready = true;
@@ -392,10 +395,12 @@ async function afterLogin() {
     await new Promise((r) => setTimeout(r, 1500 * i));
     ok = await refresh(i < 3);
   }
-  if (!came && !game.banned) { game.me = null; ok = false; }
+  if (!came && !game.banned) { showMe(null); ok = false; }
   game.loadFailed = !ok && !game.banned;
   if (game.banned || !ok) return;
-  await Promise.all([loadChat(), loadBoss(), loadChatStatus()]);
+  // v0.42.0: the hero's screen does not wait for the chat; its lines come in behind it.
+  void loadChat();
+  void loadChatStatus();
   startRealtime();
   startPartyPoll();
   startPulse(() => myChannel?.state === 'joined');
@@ -455,116 +460,6 @@ type Marked<B> = B & { setHeader(name: string, value: string): Marked<B> };
 /** Puts a call into chain `g` at position `pos` (no chain: the call is left as it is). */
 function inChain<B>(b: B, g: string | undefined, pos: number): B {
   return g ? ((b as Marked<B>).setHeader(CHAIN_HEADER, chainHeader(g, pos)) as B) : b;
-}
-
-export async function playAsGuest() {
-  // v0.39.8: never a new guest over a hero that is only out of reach.
-  if (kept()) return retryLogin();
-  const { error } = await supabase.auth.signInAnonymously();
-  if (error) toast(errText(error), 'error');
-}
-
-/** Passwords: 8 to 72 characters (72 is the most bcrypt uses). */
-export function passwordProblem(pw: string): string | null {
-  if (pw.length < 8) return 'Use at least 8 characters for your password.';
-  if (pw.length > 72) return 'Use at most 72 characters for your password.';
-  return null;
-}
-
-export function authErrText(e: unknown): string {
-  // The login service says this with status 500, which errText takes for a busy server.
-  if (/error sending|not authorized/i.test(String((e as { message?: unknown } | null)?.message ?? ''))) return 'The letter could not be sent, so nothing was changed. Try again later, or ask us on Discord.';
-  const msg = errText(e);
-  if (/invalid login credentials/i.test(msg)) return 'Wrong name or password.';
-  if (/already (been )?registered|already exists/i.test(msg)) return 'That email already has an account. Log in instead.';
-  if (/email not confirmed/i.test(msg)) return 'Confirm your email first: open the link we sent you.';
-  if (/rate limit|too many|for security purposes/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
-  return msg;
-}
-
-/** v0.39.8: asks before another login takes the place of a guest hero that is still on this device. */
-const mayReplace = async () => !kept()?.guest || await confirm('A guest hero that is not saved is still on this device. If you log in to another account you cannot get back to it. Go on?', { yes: 'Log in', danger: true });
-
-/** Logs in with a hero name or an email, plus a password. Returns true on success. */
-export async function logIn(login: string, password: string): Promise<boolean> {
-  login = login.trim();
-  let email = login;
-  if (!(await mayReplace())) return false;
-  game.authError = null;
-  game.busy = true;
-  try {
-    if (!login.includes('@')) {
-      const { data, error } = await supabase.rpc('login_email', { p_name: login, p_password: password });
-      if (error) throw error;
-      const r = data as { email?: string; error?: string };
-      if (!r.email) {
-        game.authError = r.error ?? __t('Wrong name or password.');
-        return false;
-      }
-      email = r.email;
-    }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      if (/email not confirmed/i.test(errText(error))) game.unconfirmedEmail = email;
-      throw error;
-    }
-    game.unconfirmedEmail = null;
-    return true;
-  } catch (e) {
-    game.authError = authErrText(e);
-    return false;
-  } finally {
-    game.busy = false;
-  }
-}
-
-/** Makes a new account with an email and password. Your hero name is chosen next. */
-export async function signUp(email: string, password: string): Promise<boolean> {
-  const bad = passwordProblem(password);
-  if (bad) {
-    game.authError = bad;
-    return false;
-  }
-  if (!(await mayReplace())) return false;
-  game.authError = null;
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    if (error) throw error;
-    if (!data.session) {
-      game.unconfirmedEmail = email.trim();
-      return false;
-    }
-    return true;
-  } catch (e) {
-    game.authError = authErrText(e);
-    return false;
-  } finally {
-    game.busy = false;
-  }
-}
-
-/** v0.30.8: sends the confirm-your-email letter again. */
-export async function resendConfirmation(email: string) {
-  game.busy = true;
-  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
-  game.busy = false;
-  if (error) toast(authErrText(error), 'error');
-  else toast('Sent. Check your inbox and your spam folder.');
-}
-
-/** Emails a link to set a new password. */
-export async function sendPasswordReset(email: string) {
-  game.authError = null;
-  game.busy = true;
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
-  game.busy = false;
-  if (error) game.authError = authErrText(error);
-  else toast('If that email has an account, a link to set a new password is on its way. Check your spam folder too.');
 }
 
 /** Sets a new password for the signed-in account (also used after a reset link). */
@@ -638,11 +533,17 @@ export async function signOut() {
 // Data
 // ---------------------------------------------------------------------------
 
-/** v0.6.1: places come and go with guild buildings; reload just the places and their paths. */
-export async function reloadPlaces() {
-  const [z, paths] = await Promise.all([fetchRows<Zone>('zones'), fetchRows<ZonePath>('zone_paths', ['a', 'b'])]);
-  if (z) game.zones = z;
-  if (paths) game.paths = paths;
+/** v0.6.1: places come and go with guild buildings: only theirs and the paths to them are fetched (all of them are 2 MB). False when they did not come. */
+export async function reloadPlaces(): Promise<boolean> {
+  const [z, paths] = await Promise.all([
+    allRows<Zone>(supabase, { ...WORLD.zones, where: (q) => q.not('settlement', 'is', null) }),
+    allRows<ZonePath>(supabase, { ...WORLD.zone_paths, where: (q) => q.or('a.like.stl_*,b.like.stl_*') }),
+  ]);
+  if (!z || !paths) return false;
+  const guilds = (id: string) => id.startsWith('stl_');
+  game.zones = [...game.zones.filter((x) => x.settlement == null), ...z].sort((a, b) => a.sort - b.sort);
+  game.paths = [...game.paths.filter((p) => !guilds(p.a) && !guilds(p.b)), ...paths];
+  return true;
 }
 
 /** v0.22.4: every row of a table (or the chosen columns), page by page. Null if any page failed: never a part. */
@@ -741,13 +642,34 @@ let hold = 0;
 /** v0.17.9: after a failed catch-up batch, the replay waits until this time (ms) before going on. */
 let replayBackoffUntil = 0;
 
+/** The hero's state as the server last sent it: plain, never written to. `game.me` shows it. */
+let held: MyState | null = null;
+/**
+ * Takes a new state over. Only the differences are written (share.ts), so only what shows them works again. What somebody holds of
+ * `game.me` is therefore always the state of now: to compare with an earlier one, keep the values and not the object.
+ */
+function showMe(s: MyState | null) {
+  const me = game.me, was = held;
+  if (!s || !me || !was || was.character.id !== s.character.id) {
+    held = s;
+    game.me = s;
+    return;
+  }
+  const next = held = share(was, s);
+  untrack(() => show(me, was, next));
+}
+/** A piece of the state that came by another way: a turn of a fight, settings that were saved. */
+export function patchMe(part: Partial<MyState>) {
+  if (held && game.me) showMe({ ...held, ...part });
+}
+
 /** v0.35.7: the hidden classes the last look at the tree was for. */
 let told = '';
 function applyState(s: MyState | null) {
   const prevBattle = game.me?.battle?.id;
   const wasOpen = wandererOpen();
-  const before = game.me;
-  game.me = s;
+  const before = held;
+  showMe(s);
   // v0.16.1: tell the player what ended on its own since the last look.
   if (!replaying) noticeChanges(before, s, {
     zone: (id) => game.zones.find((z) => z.id === id)?.name ?? '',
@@ -766,7 +688,9 @@ function applyState(s: MyState | null) {
   if (s?.battle?.ambush && s.battle.id !== prevBattle && !s.catching_up) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   if (s) {
     game.fetchedAt = new Date(s.server_time).getTime();
-    game.clockSkewMs = game.fetchedAt - Date.now();
+    // Everything that reads the server's clock works again when this moves: a few ms of the way are not worth it.
+    const skew = game.fetchedAt - Date.now();
+    if (Math.abs(skew - game.clockSkewMs) > 250) game.clockSkewMs = skew;
   }
   // How far behind the hero's story still is, for the progress line.
   const ends = s?.catching_up && s.character.action_ends_at ? new Date(s.character.action_ends_at).getTime() : 0;
@@ -835,6 +759,7 @@ export async function retryLogin() {
   game.loadFailed = false;
   await enter();
 }
+onKept(() => void retryLogin());
 
 /** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile.
  *  Returns false when the server call failed (quiet: no error toast, the caller retries). */
@@ -859,7 +784,7 @@ export async function refresh(quiet = false, chain?: string, pos = 1): Promise<b
     // v0.20.1: a banned hero gets the reason on a screen of its own instead of the game.
     if (errorCode(error)?.startsWith('e_banned')) {
       game.banned = errText(error);
-      game.me = null;
+      showMe(null);
       stopRealtime();
       return true;
     }
@@ -886,28 +811,14 @@ async function loadChat() {
     .select('id, author, kind, body, created_at, character_id')
     .order('id', { ascending: false })
     .limit(80);
-  if (!error) game.chat = ((data ?? []) as ChatMessage[]).reverse();
-}
-
-async function loadBoss() {
-  const { data } = await supabase.from('world_boss').select('*').eq('id', 1).single();
-  if (!data) return;
-  game.boss = data as WorldBoss;
-  await loadBoard(game.boss.generation);
-}
-
-async function loadBoard(generation: number) {
-  const { data } = await supabase
-    .from('boss_damage')
-    .select('*')
-    .eq('generation', generation)
-    .order('damage', { ascending: false })
-    .limit(20);
-  if (data) game.board = data as BossDamage[];
+  if (error) return;
+  const lines = ((data ?? []) as ChatMessage[]).reverse(), last = lines.at(-1)?.id ?? 0;
+  // v0.42.0: what was heard while the answer was on its way is newer than the answer, and stays.
+  game.chat = [...lines, ...game.chat.filter((m) => m.id > last)];
 }
 
 // ---------------------------------------------------------------------------
-// Realtime: chat, boss and who is online
+// Realtime: chat and who is online
 // ---------------------------------------------------------------------------
 
 let channels: RealtimeChannel[] = [];
@@ -918,16 +829,6 @@ let myChannel: RealtimeChannel | null = null;
 export async function loadChatStatus() {
   const { data, error } = await supabase.rpc('my_chat_status');
   if (!error) game.chatStatus = (data ?? null) as ChatStatus | null;
-}
-
-/** Applies a world boss row (from a load or a broadcast). */
-function bossNews(next: WorldBoss) {
-  const newGen = game.boss && next.generation !== game.boss.generation;
-  game.boss = next;
-  if (newGen) {
-    game.board = [];
-    void refresh(); // rewards may have landed in our log
-  }
 }
 
 function startRealtime() {
@@ -945,16 +846,9 @@ function startRealtime() {
         const ids = new Set((m.ids as number[]) ?? []);
         game.chat = game.chat.filter((x) => !ids.has(x.id));
       },
-      boss: (m) => bossNews(m as unknown as WorldBoss),
-      dmg: (m) => {
-        const row = m as unknown as BossDamage;
-        if (!game.boss || row.generation !== game.boss.generation) return;
-        const others = game.board.filter((b) => b.character_id !== row.character_id);
-        game.board = [...others, row].sort((a, b) => b.damage - a.damage).slice(0, 20);
-      },
     },
-    // Back after a drop: catch up on what was said and hit in between.
-    () => void Promise.all([loadChat(), loadBoss()]),
+    // Back after a drop: catch up on what was said in between.
+    () => void loadChat(),
   );
   const me = game.me?.character.id;
   const mine = me
@@ -998,33 +892,35 @@ function stopRealtime() {
 // Actions. Each one is an RPC; the server checks every rule.
 // ---------------------------------------------------------------------------
 
-export async function act<T>(fn: string, args?: Record<string, unknown>, reload = true): Promise<T | null> {
+/** `ok`: what is said when it worked. `also`: how to load what else on the screen it changes, and the names of the reads that asks for. */
+export interface ActMore<T> { ok?: string | ((answer: T) => string); also?: [load: () => Promise<unknown>, ...reads: string[]] }
+
+/** One action. Null when the server refused it (and said why); with `more`, a function that answers nothing gives true. */
+export async function act<T>(fn: string, args?: Record<string, unknown>, reload = true, more?: ActMore<T>): Promise<T | null> {
   game.busy = true;
   // v0.14.9: what the player does goes before the background replay of offline fights.
   hold++;
   try {
     if (replayStep) await replayStep;
-    if (reload && net.kindOf(fn) === 'act') {
-      // v0.31.1: the action and the fresh state it needs afterwards leave together, as one request. The server
-      // runs them in this order and skips the state when the action is refused.
-      const g = `a${++chainN}`;
-      const first = inChain(supabase.rpc(fn, args), g, 0).then((r) => r);
-      const fresh = refresh(false, g);
-      const { data, error } = await first;
-      await fresh.catch(() => false);
-      if (error) {
-        toast(errText(error), 'error');
-        return null;
-      }
-      return data as T;
-    }
-    const { data, error } = await supabase.rpc(fn, args);
+    // v0.31.1: the action and the fresh state it needs afterwards leave together, as one request. The server
+    // runs them in this order and skips the state when the action is refused.
+    const g = reload && net.kindOf(fn) === 'act' ? `a${++chainN}` : undefined;
+    const first = inChain(supabase.rpc(fn, args), g, 0).then((r) => r);
+    const fresh = () => (reload ? refresh(false, g).catch(() => false) : null);
+    // v0.42.0: what else the screen shows of it goes along (the city, the tavern, the bench): one way to the server instead of two.
+    // Only what the server reads in the same bundle: anything else would go out beside the action and might be answered before it.
+    const [load, ...reads] = more?.also ?? [], along = !!g && reads.every((f) => net.kindOf(f) === 'read');
+    const rest = g ? Promise.all([fresh(), along ? load?.() : null]) : null;
+    rest?.catch(() => {});
+    const { data, error } = await first;
     if (error) {
+      await rest;
       toast(errText(error), 'error');
       return null;
     }
-    if (reload) await refresh();
-    return data as T;
+    if (more?.ok) toast(typeof more.ok === 'string' ? more.ok : more.ok(data as T));
+    await Promise.all([rest ?? fresh(), along ? null : load?.()]);
+    return (more ? data ?? true : data) as T;
   } finally {
     hold--;
     game.busy = false;
@@ -1068,11 +964,11 @@ export async function startFight(monster: string) {
  * v0.22.24: 'tick' acts for nobody: it lets the server play a turn whose time ran out (on instinct).
  */
 export async function fightAction(action: FightAction) {
-  if (game.busy || !game.me?.battle) return;
+  const prev = held?.battle;
+  if (game.busy || !prev) return;
   game.busy = true;
   try {
     // v0.17.7: say how many log lines we have; the answer then carries only the new ones.
-    const prev = game.me.battle;
     const { data, error } = await supabase.rpc('fight_action', { p_action: action, p_since: logLength(prev), p_battle: prev.id });
     if (error) {
       // The turn is still being played out: nothing is wrong, and nothing changed.
@@ -1096,7 +992,7 @@ export async function fightAction(action: FightAction) {
     if (b.status === 'active') {
       // v0.31.1: a state asked for before this answer is older than the fight we now show.
       stateTouched();
-      game.me.battle = b;
+      patchMe({ battle: b });
     } else {
       game.lastBattle = b;
       await refresh();
@@ -1300,24 +1196,6 @@ export async function sell(id: number) {
   if (gold) toast(`Sold for ${gold} gold.`);
 }
 
-export async function attackBoss(skill?: string) {
-  const r = await act<{
-    damage: number; crit: boolean; taken: number; killed: boolean;
-    skill?: string | null; hits?: number; healed?: number; stunned?: boolean; shielded?: boolean;
-  }>('attack_boss', skill ? { p_skill: skill } : undefined);
-  if (r) {
-    const dmg = r.damage.toLocaleString();
-    const how = r.skill ? __t('{0} hits for {1}{2}', [trData(r.skill), dmg, (r.hits ?? 1) > 1 ? __t(' in {0} hits', [r.hits]) : '']) : `You hit for ${dmg}`;
-    const back = r.stunned ? 'The king reels and cannot answer.' : r.taken > 0 ? `The king lashes you for ${r.taken}${r.shielded ? __t(' through your shield') : ''}.` : r.shielded ? 'Your shield takes the king\'s answer.' : 'You slip the king\'s answer.';
-    toast(
-      r.killed
-        ? `Final blow! ${how}.`
-        : `${how}${r.crit ? ' (critical!)' : ''}.${r.healed ? ` You recover ${r.healed} HP.` : ''} ${back}`,
-    );
-  }
-  return r;
-}
-
 export async function sendChat(body: string) {
   const { error } = await supabase.rpc('send_chat', { p_body: body });
   if (error) {
@@ -1332,7 +1210,8 @@ export async function sendChat(body: string) {
 // Parties. The server owns everything; the client polls party_state (faster during a party fight).
 // ---------------------------------------------------------------------------
 
-let partyTimer: ReturnType<typeof setTimeout> | undefined;
+/** Calls off the next look at a party fight. */
+let laterParty = () => {};
 
 /** Fetches party, invites and the party fight, and keeps `me.battle` in step with it. */
 export async function refreshParty() {
@@ -1348,7 +1227,7 @@ export async function refreshParty() {
   });
   let p = data as PartyState | null;
   if (p?.same) return;
-  const joined = !error && p?.fight ? joinPartyFight(had, p.fight, game.me?.battle) : undefined;
+  const joined = !error && p?.fight ? joinPartyFight(had, p.fight, held?.battle) : undefined;
   const party = !error && p ? joinParty(old?.party, p) : undefined;
   if (p && joined !== null && !(party === null && p.party)) {
     if (joined) p.fight = joined;
@@ -1380,7 +1259,7 @@ export async function refreshParty() {
       game.lastBattle = null;
       if (!game.busy) await refresh();
     } else if (f.mine && !game.busy) {
-      game.me.battle = f.mine;
+      patchMe({ battle: f.mine });
     }
   } else if (mine && mine.group_id === f.id) {
     game.lastBattle = f.mine;
@@ -1391,13 +1270,12 @@ export async function refreshParty() {
 let offParty: (() => void) | null = null;
 /**
  * v0.31.1: the party is fetched when its stamp in the heartbeat changes or the server nudges us (an invite, a
- * member, a fight). Only during a party fight it is still asked every 2 s, as before.
+ * member, a fight). Only during a party fight it is still asked every 2 s, while the page is in view.
  */
 function startPartyPoll() {
   stopPartyPoll();
   const look = async () => {
-    clearTimeout(partyTimer);
-    partyTimer = undefined;
+    laterParty();
     const ok = await refreshParty();
     const fighting = game.party?.fight?.status === 'active' || !!game.me?.battle?.group_id;
     const grouped = !!game.party?.party || (game.party?.invites.length ?? 0) > 0;
@@ -1405,15 +1283,15 @@ function startPartyPoll() {
     setHot('party', grouped ? 10 : 0);
     // v0.38.4: a big party looks a little less often, every hero of it is looking.
     const pause = (game.party?.fight?.heroes.length ?? 0) > 8 ? 3000 : 2000;
-    if (fighting && offParty && !partyTimer) partyTimer = setTimeout(() => void look(), pause);
+    laterParty();
+    if (fighting && offParty) laterParty = onceSeen(look, pause);
     return ok;
   };
   offParty = onPulse('party', look);
 }
 
 function stopPartyPoll() {
-  clearTimeout(partyTimer);
-  partyTimer = undefined;
+  laterParty();
   offParty?.();
   offParty = null;
   setHot('party', 0);

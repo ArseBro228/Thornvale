@@ -12,12 +12,12 @@
 import { store } from '../store';
 import { supabase, setResponseHook, url as serverUrl } from '../supabase';
 import { forget, keepAnywhere, keptAnywhere } from '../localstore';
-import { shelfWords } from '../shelf';
+import { shelf, shelfPieces, shelfWords } from '../shelf';
 import catalog from '../textcodes.json';
 import { SHAPES, WORDS } from '../shapesdata';
 import { FORMS, HERBS, STEMS } from '../brewsdata';
 import { wayBack } from './english';
-import { newestWords, type Dict, type News, type Words } from './words';
+import { allPieces, expectWords, langOf, newestWords, wordsCame, wordsFor, wordsMissing, wordsMove, type Dict, type News, type Piece, type Words } from './words';
 
 export type Lang = string;
 export interface LangInfo { code: string; name: string; native: string; published: boolean; rev: number }
@@ -30,11 +30,7 @@ const dictKey = (l: string) => `tv-dict-${l}`;
 /** Languages a player can pick (English first). Admins also get hidden ones, to preview them. */
 export const LANGS = $state<LangInfo[]>([ENGLISH, ...store.json<LangInfo[]>(LS_LANGS, []).filter((l) => l.code !== 'en')]);
 
-export const i18n = $state<{ lang: Lang; rev: number; loading: boolean }>({
-  lang: store.get(LS_LANG) || 'en',
-  rev: 0,
-  loading: false,
-});
+export const i18n = $state<{ lang: Lang; rev: number }>({ lang: store.get(LS_LANG) || 'en', rev: 0 });
 if (typeof document !== 'undefined') document.documentElement.lang = localeOf(i18n.lang);
 
 let UI: Dict | null = null;
@@ -54,13 +50,13 @@ function shapeNames(c: Dict): Dict {
   return out;
 }
 
-/** Makes the dictionary active. Code translations become ui entries for today's English templates. */
-function apply(d: Words) {
-  const ui: Dict = { ...d.ui };
+/** Makes a dictionary active, or (v0.42.0) adds a piece of it. Code translations become ui entries for today's English templates. */
+function apply(d: Words, piece?: Piece) {
+  const have = piece ? UI ?? {} : {}, ui: Dict = { ...d.ui };
   const codes = (catalog as { codes: Record<string, { text: string }> }).codes;
   for (const [k, [text, src]] of Object.entries(d.code ?? {})) {
     const tpl = codes[k]?.text;
-    if (!tpl || ui[tpl]) continue;
+    if (!tpl || ui[tpl] || have[tpl]) continue;
     // A translation of an older template is still used while it has the same {0} slots.
     if (src === tpl || placeholders(text) === placeholders(tpl)) ui[tpl] = text;
   }
@@ -69,20 +65,26 @@ function apply(d: Words) {
     if (/^\s/.test(k) && !/^\s/.test(ui[k])) ui[k] = /^\s+/.exec(k)![0] + ui[k];
     if (/\s$/.test(k) && !/\s$/.test(ui[k])) ui[k] += /\s+$/.exec(k)![0];
   }
-  UI = ui;
-  CONTENT = { ...shapeNames(d.content ?? {}), ...d.content };
-  buildMatcher(ui);
-  i18n.rev = d.rev;
-  setResponseHook(translateData);
+  UI = piece ? { ...have, ...ui } : ui;
+  if (!piece || piece === 'names') {
+    CONTENT = { ...shapeNames(d.content ?? {}), ...d.content };
+    buildMatcher(UI);
+    i18n.rev = d.rev;
+  }
+  setResponseHook(intoLanguage);
 }
 
-async function fetchDict(lang: string, kept: Words | null, early: (w: Words) => void): Promise<Words | 'same' | null> {
+/** Every answer of the server passes here (supabase.ts). v0.42.0: one that holds words waits for the names while they are on their way. */
+const intoLanguage = (data: unknown, text: string): unknown =>
+  (wordsMissing('names') && /[A-Z][a-z]/.test(text) ? wordsFor('names').then(() => translateData(data)) : translateData(data));
+
+async function fetchDict(lang: string, kept: Words | null, early: (w: Words) => void, website = () => shelfWords<Words>(serverUrl ?? '', lang)): Promise<Words | 'same' | null> {
   let old = false;   // a server before v0.41.6 knows only the whole dictionary
   const got = await newestWords(kept, async (rev, since, after) => {
     const { data, error } = await supabase.rpc('tr_news', { p_lang: lang, p_rev: rev, p_since: since, p_after: after });
     if (error?.code === 'PGRST202') old = true;
     return error || !data ? null : (data as News);
-  }, () => shelfWords<Words>(serverUrl ?? '', lang), early);
+  }, website, early);
   if (!old) return got;
   const { data, error } = await supabase.rpc('tr_dict', { p_lang: lang, p_rev: kept?.rev ?? null });
   if (error || !data) return null;
@@ -99,36 +101,104 @@ async function refreshLangs() {
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** v0.42.0: somebody who is here for the first time gets the language the browser asks for, if the website has its words. */
+async function offer() {
+  const wishes = navigator.languages ?? [navigator.language ?? ''];
+  if (store.get(LS_LANG) || store.get('tv-known') || !langOf(wishes, () => true)) return;
+  const there = (await Promise.race([shelf(serverUrl ?? ''), pause(4000)]))?.pieces ?? {}, lang = langOf(wishes, (l) => l in there);
+  if (!lang) return;
+  i18n.lang = lang;
+  store.set(LS_LANG, lang);
+  document.documentElement.lang = localeOf(lang);
+}
+
+/** How much of the words is here, under the name of the game while nothing else is on the screen (index.html). */
+function tell(share: number) {
+  const hall = typeof document === 'undefined' ? null : document.getElementById('hall');
+  if (hall) hall.dataset.note = `${Math.floor(100 * share)}%`;
+}
+
 /**
- * Call once before the app mounts. Starts with the kept dictionary when the server says it is still the newest one. After an update
- * (or on the first visit) it waits up to 5 s for the new words, because many labels are read only once; on failure the game runs with
- * the words it has.
+ * v0.42.0: no words on this device yet. They come from the website in pieces, and each is used as soon as it is here: whoever needs some
+ * waits for them (wordsFor in words.ts), as long as anything comes. Without the pieces: the whole dictionary, from the website or the server.
+ */
+async function firstWords(lang: string) {
+  let late = false, on: Words | null = null;
+  const moved = () => wordsMove(() => { late = true; });
+  const all = (w: Words) => { if (w !== on) apply(w); on = w; wordsCame('start', 'ui', 'names'); };
+  expectWords('start', 'ui', 'names');
+  setResponseHook(intoLanguage);
+  moved();
+  const phrases = loadPhrases();
+  const got = await fetchDict(lang, null, all, async () => {
+    const cut = await shelfPieces<Words>(serverUrl ?? '', lang);
+    if (cut) {
+      let came = 0;
+      on = await allPieces(cut.start, async (n) => {
+        if (n === 2) await pause(6000);   // the books can wait until the first screen is filled: on a slow line they took it 5 s
+        const w = await cut.read(n, (bytes) => { moved(); if (n < 2) tell((came += bytes) / (cut.bytes[0] + cut.bytes[1])); });
+        if (n) await phrases;
+        return w;
+      }, (piece, w) => { apply(w, piece); if (piece !== 'books') wordsCame(piece); });
+      if (on) return on;
+    }
+    await phrases;
+    moved();
+    return shelfWords<Words>(serverUrl ?? '', lang);
+  }).catch(() => null);
+  if (got && got !== 'same') {
+    void keepAnywhere('data', dictKey(lang), got);
+    all(got);
+  }
+  wordsCame('start', 'ui', 'names');
+  if (late && got) anewUnseen();
+}
+
+/** The words came after the game had begun without them, and many labels are read only once: the page starts anew while nobody looks at it, once per visit. */
+function anewUnseen() {
+  const go = () => {
+    if (!document.hidden || document.querySelector('[role="dialog"]') || document.activeElement?.matches('input, textarea, select')) return;
+    try {
+      if (sessionStorage.getItem('tv-words-late')) return;
+      sessionStorage.setItem('tv-words-late', '1');
+    } catch { return; }
+    location.reload();
+  };
+  document.addEventListener('visibilitychange', go);
+  go();
+}
+
+/**
+ * Call once before the app mounts (`gate`: only the start page comes now). Starts with the kept dictionary when the server says it is still
+ * the newest one. After an update it waits up to 5 s for the new words, because many labels are read only once; on failure the game runs with
+ * the words it has. The first visit: firstWords().
  * v0.36.3: the words used to be kept in localStorage, which holds about 5 million letters for the whole site. The Ukrainian dictionary
  * outgrew it: the new one was not saved, so every start began with the old words and new names stayed English. IndexedDB has room.
  */
-export async function initLang(): Promise<void> {
+export async function initLang(gate = false): Promise<void> {
   const langs = refreshLangs();
+  if (gate) await offer();
   const lang = i18n.lang;
   if (lang === 'en') return;
-  const [cached] = await Promise.all([keptAnywhere<Words>('data', dictKey(lang)), loadPhrases()]);
-  if (cached) apply(cached);
+  const cached = await keptAnywhere<Words>('data', dictKey(lang));
+  if (!cached) {
+    void firstWords(lang);
+    return wordsFor(gate ? 'start' : 'ui');
+  }
+  await loadPhrases();
+  apply(cached);
   let known = false; // the server has told whether there are newer words
   void langs.then(() => { known = true; });
-  let ready = false, begun = () => {};
-  const some = new Promise<void>((r) => { begun = r; }).then(() => pause(1500));
+  let ready = false;
   // v0.41.6: the list of languages already says whether there are new words: mostly not, and then nothing more is asked.
-  const load = langs.then(() => (cached?.at && LANGS.some((l) => l.code === lang && l.rev === cached.rev) ? 'same' as const
-    : fetchDict(lang, cached, (w) => { apply(w); begun(); }))).then((d) => {
+  const load = langs.then(() => (cached.at && LANGS.some((l) => l.code === lang && l.rev === cached.rev) ? 'same' as const : fetchDict(lang, cached, apply))).then((d) => {
     if (d && d !== 'same') {
       void keepAnywhere('data', dictKey(lang), d);
       apply(d);
     }
   }).catch(() => {}).then(() => { ready = true; });
-  i18n.loading = true;
-  if (cached) await Promise.race([load, pause(700)]);
-  const newer = !cached || !known || LANGS.some((l) => l.code === lang && l.rev !== cached.rev);
-  if (!ready && newer) await Promise.race([load, some, pause(5000)]);   // (the website's copy is enough to begin with)
-  i18n.loading = false;
+  await Promise.race([load, pause(700)]);
+  if (!ready && (!known || LANGS.some((l) => l.code === lang && l.rev !== cached.rev))) await Promise.race([load, pause(5000)]);
 }
 
 export function setLang(l: Lang) {
@@ -281,7 +351,7 @@ function walk(v: unknown, dict: Dict, depth: number): unknown {
   for (const k in o) {
     const x = o[k];
     if (typeof x === 'string') {
-      if (x === GONE) { o[k] = UI?.[GONE] || x; continue; }
+      if (x === GONE || (x === 'Companion' && o.id === 'companion')) { o[k] = UI?.[x] || x; continue; }   // v0.42.0: + a companion without a name of its own (hero_pets)
       if (PLAYER_KEYS.has(k) || (hero && k === 'name') || (typed && k === 'body') || x.length < 2 || x.length > 2000) continue;
       // Lowercase one-word values are ids the game compares (class 'warden', rarity 'epic'), whatever the field.
       if (/^[a-z0-9_.:-]+$/.test(x) && !TEXT_KEYS.has(k)) continue;
@@ -363,6 +433,12 @@ const ITEM_NAME = /^(Thornblessed )?((?:Crude|Fine|Superior|Masterwork) )?(.+?)(
 // too ("Heavy Crossbow"), so the whole name is looked up first.
 const TEMPERED = /^(Lively|Honest|Pure|Heavy|True|Angry|Barbed|Hungry|Swift|Living|Light|Stout|Springy|Patient|Stubborn|Warm|Wild|Pale|Deep|Kind|Patched|Nimble|Weathered|Padded|Scaly|Hot|Bristly|Sated|Towering|Faithful|Merciless|Moonlit|Radiant|Proud|Steadfast|Primal|Shrouded|Titanic|Crisp|Dreaming|Bright|Noble|Thorny|Hollow|Glowing|Final|Shaggy|Stealthy|Soaring|Massive|Fiery|Tidal|Ghostly|Unbroken|Homely|Airy|Snug|Smooth|Restful|Starry|Stately|Chilly|Dusky|Silent|Lofty|Sunny|Devoted|Kingly|Ancient|Flowing|Shaded|Endless|Clear|Golden|Lucky|Crimson|Calm|Dreamy|Keen|Icy|Bottomless|Twilit|Stormy|Blazing|Beating|Regal|Flawless|Soothing|Eclipsed|Everlasting) (.+)$/;
 
+// v0.42.0: the words before a name ("Fine Iron Sword") have one form in the dictionary, and in a language with genders it fits only some of the names. Where there
+// is a row for the make itself, it comes behind the name as tempers do: "... · добротна якість"; else the word stays in front, as before.
+const MAKE: Record<string, () => string> = {
+  Thornblessed: () => glue('Thornblessed make'), Crude: () => glue('Crude make'), Fine: () => glue('Fine make'), Superior: () => glue('Superior make'), Masterwork: () => glue('Masterwork make'),
+};
+
 // v0.37.6: a piece with a heart has it after its name ("Iron Sword of Rime", "Crown of Thorns and Rime"); heart_word() on the server.
 const HEARTED = /^(.+) (?:of|and) (Embers|Rime|Thunder|Rot|Night|Prisms)$/;
 
@@ -422,8 +498,13 @@ export function trServer(s: string, depth = 0): string {
   const nature = body && !CONTENT?.[body] ? TEMPERED.exec(body) : null;
   const plain = nature ? nature[2] : body;
   if (item && plain && (item[1] || item[2] || item[4] || nature || heart) && CONTENT?.[plain]) {
-    const w = (x?: string) => (x ? (UI?.[x.trim()] || x.trim()) : '');
-    out = [w(item[1]), w(item[2]), CONTENT[plain], item[4]?.trim() ?? ''].filter(Boolean).join(' ');
+    const front: string[] = [], behind: string[] = [];
+    for (const x of [item[1], item[2]]) {
+      if (!x) continue;
+      const k = x.trim(), make = MAKE[k]();
+      if (make === `${k} make`) front.push(UI[k] || k); else behind.push(` · ${make}`);
+    }
+    out = [...front, CONTENT[plain], item[4]?.trim() ?? ''].filter(Boolean).join(' ') + behind.join('');
     if (nature) { const n = UI[`${nature[1]} temper`] || UI[`${nature[1]} stone`] || nature[1]; out += ` · ${n[0].toLowerCase()}${n.slice(1)}`; }
     if (heart) { const n = UI[`Heart of ${heart[2]}`] || heart[2]; out += ` · ${n[0].toLowerCase()}${n.slice(1)}`; }
   }
@@ -442,6 +523,12 @@ function trOwn(s: string, depth: number): string | null {
     const n = CONTENT?.[pet[1]] || (pet[1] === 'Companion' && glue('Companion'));
     if (n) return glue('your {0}').replace('{0}', n);
   }
+  // v0.42.0: "Tobin the Wandering Monk": a companion's own name, and what they are (tavern_state).
+  const who = /^([A-Z]\S*) the (.+)$/.exec(s), what = who && CONTENT?.[who[2]];
+  if (who && what) return glue('{0} the {1}').replace('{0}', who[1]).replace('{1}', what[0].toLowerCase() + what.slice(1));
+  // v0.42.0: "It takes 217 fire every turn for 3 turns.": a sentence of its own; else "{0} takes {1}." has it, with "It" as a name.
+  const dot = /^It (takes \d+(?: [a-z]+)? every turn for \d+ turns?)(\.?)$/.exec(s);
+  if (dot) { const x = trServer(`it ${dot[1]}`, depth + 1); if (x !== `it ${dot[1]}`) return x[0].toUpperCase() + x.slice(1) + dot[2]; }
   // "Heavy Blow hits": the label of a skill's blow.
   const blow = /^(.+) (?:hits|strikes)$/.exec(s);
   if (blow && CONTENT?.[blow[1]]) return glue('{0} strikes').replace('{0}', CONTENT[blow[1]]);
@@ -474,9 +561,10 @@ function trPieces(s: string, depth: number): string {
   const count = /^(\d[\d,.\s]*) × (.+)$/.exec(s);
   if (count) return `${count[1]} × ${trServer(count[2], depth + 1)}`;
   const a = /^(a|an|A|An) (.+)$/.exec(s);
-  if (a && CONTENT?.[a[2]]) {
+  const one = a && (CONTENT?.[a[2]] || (/^[A-Z]/.test(a[2]) && UI?.[a[2]]));   // v0.42.0: "a Druid": the classes are words of the interface
+  if (one) {
     const own = UI?.['a {0}'];
-    return own ? own.replace('{0}', CONTENT[a[2]]) : CONTENT[a[2]];
+    return own ? own.replace('{0}', one) : one;
   }
   const parts = (re: RegExp) => {
     const bits = s.split(re);

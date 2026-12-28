@@ -168,10 +168,18 @@ test('attributes, the skill tree, a bounty: the errands fill from the real actio
   await p.call('claim_quest', { p_id: b.id });
   assert.equal((await cq(p, 'story_bounty')).status, 'ready');
   // The wrappers are in place for the rest. (v0.31.9: cooking counts when the pots are done, in cook_core.)
-  for (const fn of ['learn_perk', 'start_auto', 'party_auto_start', 'party_start_fight', 'join_fight', 'cook_core', 'dismantle_item', 'dismantle_items', 'auction_list', 'auction_list_resource']) {
+  for (const fn of ['learn_perk', 'start_auto', 'party_auto_start', 'party_start_fight', 'join_fight', 'cook_core', 'dismantle_items', 'auction_list', 'auction_list_resource']) {
     const [{ src }] = await sql(`select prosrc src from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [fn]);
     assert.match(src, /quest_do/, fn);
   }
+  // Every piece taken apart counts once, alone or with others.
+  await sql(`update public.quests set need = 9 where id = 'story_salvage'`);
+  await take(p, 'story_salvage');
+  const pieces = (await sql(`insert into public.inventory (character_id, item_id) select $1, 'pale_cleaver' from generate_series(1, 3) returning id`, [p.heroId])).map((r) => r.id);
+  await p.call('dismantle_item', { p_inv: pieces[0] });
+  assert.equal((await cq(p, 'story_salvage')).progress, 1);
+  await p.call('dismantle_items', { p_ids: pieces.slice(1) });
+  assert.equal((await cq(p, 'story_salvage')).progress, 3);
 });
 
 test('Auto-Battle unlocks after 5 wins on the isle, 20 elsewhere and in dungeons', async () => {

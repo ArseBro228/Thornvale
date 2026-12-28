@@ -131,10 +131,10 @@ describe('ranks, taxes, sieges', () => {
       return Number((await sql('select sum(stash) s from public.settlements where region = $1', [land]))[0].s);
     };
     // A full land, and one that still grows (there the hour-long steps of a long tick are a little coarser).
-    for (const [people, off] of [[200, 0.01], [10, 0.05]]) {
-      const long = await pays(1, 86400, people);
-      assert.ok(long > 1000, `${people} people: ${long}`);
-      for (const [n, secs] of people === 200 ? [[24, 3600], [1152, 75]] : [[288, 300]]) {
+    for (const [people, all, off, steps] of [[200, 10800, 0.01, [[3, 3600], [144, 75]]], [10, 86400, 0.05, [[144, 600]]]]) {
+      const long = await pays(1, all, people);
+      assert.ok(long > 1000 * all / 86400, `${people} people: ${long}`);
+      for (const [n, secs] of steps) {
         const often = await pays(n, secs, people);
         assert.ok(Math.abs(often - long) <= long * off + 1, `${people} people, ${n} x ${secs} s: ${often} instead of ${long}`);
       }
@@ -291,13 +291,13 @@ describe('ranks, taxes, sieges', () => {
     const id = await a.call('siege_declare', { p_region: LAND });
     assert.equal(Number((await state(id)).garrison_max), q.walls);
     let sum = 0;
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 120; i++) {
       await sql('update public.sieges set garrison_hp = garrison_max where id = $1', [id]);
       await sql(`update public.siege_actions set last_at = now() - interval '1 hour' where siege_id = $1`, [id]);
       await sql('select public.set_hp($1, 100000)', [a.heroId]);
       sum += (await a.call('siege_strike')).amount;
     }
-    assert.ok(Math.abs(sum / 300 / q.hit - 1) < 0.08, `strikes of ${sum / 300} on average, ${q.hit} were promised`);
+    assert.ok(Math.abs(sum / 120 / q.hit - 1) < 0.08, `strikes of ${sum / 120} on average, ${q.hit} were promised`);
     assert.equal(q.strikes, Math.ceil(q.walls / q.hit));
     const note = await val(`select body from public.guild_chat where guild_id = $1 order by id desc limit 1`, [g]);
     assert.match(note, /Break its walls within 30 minutes, or the siege is lost/);

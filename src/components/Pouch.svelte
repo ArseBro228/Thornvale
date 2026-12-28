@@ -2,6 +2,7 @@
   // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
   // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
   import Window from './Window.svelte';
+  import { tabKeys } from '../lib/tabkeys';
   import { store } from '../lib/store';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
@@ -13,6 +14,7 @@
   import { CONSUMABLE_CATS, type ConsumableCategory } from '../lib/types';
   import { catOf, effectText, isMana, isOther } from '../lib/consumables';
   import { prefs } from '../lib/prefs.svelte';
+  import { HURT, medicineFor } from '../lib/nextpick';
   import BrewIcon from './BrewIcon.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
@@ -61,6 +63,8 @@
   const total = $derived(carried.reduce((n, k) => n + qtyOf(k), 0));
   const beltHeal = $derived(cs?.shop.find((k) => k.id === cs?.belt) ?? null);
   const beltMana = $derived(cs?.shop.find((k) => k.id === cs?.belt_mana) ?? null);
+  // "Tend wounds" opens this window, so a hurt hero finds the medicine for it on the gold button.
+  const cure = $derived(inFight || hp.hp >= hp.max * HURT ? undefined : medicineFor(carried.filter((k) => !isMana(k) && !isOther(k)), 1 - hp.hp / hp.max));
   const onBelt = (k: Consumable) => (isMana(k) ? cs?.belt_mana === k.id : cs?.belt === k.id);
   const over = (k: Consumable) => qtyOf(k) > (cs?.pouch_max ?? Infinity);
 
@@ -98,7 +102,7 @@
       </p>
 
       {#if game.me}
-        <p class="small vitals"><span>❤ {hp.hp.toLocaleString()} / {hp.max.toLocaleString()} HP</span> <span>💧 {mana.toLocaleString()} / {(game.me.max_mana ?? 0).toLocaleString()} mana</span>{#if ward > 0} <span class="good">🛡 warded for {fmtDur(ward)}</span>{/if}</p>
+        <p class="small vitals"><span>❤ {hp.hp.toLocaleString()} / {hp.max.toLocaleString()} HP</span> <span>💧 {mana.toLocaleString()} / {(game.me.max_mana ?? 0).toLocaleString()} mana</span>{#if ward > 0}{' '}<span class="good">🛡 warded for {fmtDur(ward)}</span>{/if}</p>
       {/if}
       {#if skills.length && !inFight}
         <section class="stack fskills">
@@ -120,7 +124,7 @@
         </section>
       {/if}
 
-      <div class="chips" role="tablist" aria-label="Consumable groups">
+      <div class="chips" role="tablist" aria-label="Consumable groups" use:tabKeys>
         <button class="chip small" role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
         {#each CONSUMABLE_CATS.filter((x) => countIn(x.id) > 0 || cat === x.id) as g (g.id)}
           <button class="chip small" role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{g.name} <span class="n">{countIn(g.id)}</span></button>
@@ -128,7 +132,7 @@
       </div>
 
       {#if carried.length === 0}
-        <p class="muted small">Your pouch is empty. The Apothecary in Hearthmoor (or in a guild city) sells medicine and potions, and alchemists brew more at the Herb Garden.</p>
+        <p class="muted small">Your pouch is empty. The Apothecary of any city sells medicine and potions, and alchemists brew more at the Herb Garden.</p>
       {:else if shown.length === 0}
         <p class="muted small">Nothing of this kind in your pouch.</p>
       {:else}
@@ -165,7 +169,10 @@
     {/if}
     <!-- v0.21.8: dishes to eat anywhere; v0.30.5: the pot and water everywhere. v0.33.9: in the Cooking & camp window. -->
   {#snippet foot()}
-      <button class="primary" onclick={() => { game.cookTab = 'eat'; game.cookOpen = true; onclose(); }}>🍲 Cook and eat</button>
+      {#if cure}
+        <button class="primary" disabled={game.busy || itemWait > 0} onclick={() => cure && useItem(cure)}>🩹 {itemWait > 0 ? __t('{0} ({1} s)', [cure.name, itemWait]) : __t('Use: {0}', [cure.name])}</button>
+      {/if}
+      <button class:primary={!cure} onclick={() => { game.cookTab = 'eat'; game.cookOpen = true; onclose(); }}>🍲 Cook and eat</button>
       <button onclick={() => { game.cookTab = 'camp'; game.cookOpen = true; onclose(); }}>⛺ Camp</button>
   {/snippet}
 </Window>
@@ -177,7 +184,7 @@
   .slot .row { gap: 0.45rem; align-items: center; flex-wrap: nowrap; min-width: 0; }
   .slot strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .chips .n { opacity: 0.7; font-size: max(0.78rem, var(--fs-min)); }
+  .chips .n { color: var(--muted); font-size: max(0.78rem, var(--fs-min)); }
   .list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
   .list li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem; border: 1px solid var(--line); border-radius: 10px; }
   .list li.belted { border-color: color-mix(in srgb, var(--good, #8cc06a) 55%, var(--line)); }
@@ -185,7 +192,7 @@
   .nowrap { flex-wrap: nowrap; gap: 0.5rem; }
   .qty { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .act { display: grid; gap: 0.25rem; justify-items: end; flex: none; }
-  .qty.bad { color: var(--bad); }
+  .qty.bad { color: var(--bad-text); }
   .good { color: var(--good, #8cc06a); }
   .vitals { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin: 0; font-variant-numeric: tabular-nums; }
   .fskills { gap: 0.4rem; }

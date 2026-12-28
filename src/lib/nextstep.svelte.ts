@@ -3,18 +3,21 @@
 // The beginner's story used to say what to do in words ("walk up to Hearthmoor and find the Watch house"), and the
 // player had to find every place on the map alone. This reads the hero's quests, works out the one thing to do
 // now, and leads the hero there: road, path and street, one after another, with one button. NextStep.svelte shows it.
+import { num } from './num';
 import { store, visit } from './store';
 import { allocate, craft, equip, game, gather, liveHp, planRoute, planWalk, startAuto, startFight, ISLE_REGIONS, serverNow, toast } from './game.svelte';
 import { acceptQuest, chestWorn, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, trialLevel, upgradeItem, walkSeconds, walkTo, wearAgain, type Quest } from './city.svelte';
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
-import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, mountRoadMul, type Battle, type ClassId, type InventoryEntry, type Monster, type Zone } from './types';
+import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, POST_LEVEL, postRide, roadMul, tradeGoods, type Battle, type ClassId, type InventoryEntry, type Monster, type Region, type Zone } from './types';
 import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
-import { careFor, courtLeads, offered, type Care } from './nextpick';
-import { sky } from './clime.svelte';
+import { careFor, courtLeads, HUNT_BELOW, huntOrder, lightestFirst, nearestPlace, offered, villageTab, type Care } from './nextpick';
+import { quickest, roadSeconds, type Pace } from './roads';
+import { roadSky, sky } from './clime.svelte';
 import { claimTask, court } from './court.svelte';
+import { kingsTally, kingWaits } from './king.svelte';
 import { trData, __t } from './i18n/index.svelte';
 
 /** A place to stand: a zone, and inside a city one of its buildings. */
@@ -46,6 +49,23 @@ function zoneOf(id: string | null | undefined): Zone | undefined {
   if (zoneIndex.of !== game.zones) zoneIndex = { of: game.zones, map: new Map(game.zones.map((z) => [z.id, z])) };
   return id ? zoneIndex.map.get(id) : undefined;
 }
+let landIndex: { of: unknown; map: Map<string, Region> } = { of: null, map: new Map() };
+function landById(id: string | null | undefined): Region | undefined {
+  if (landIndex.of !== game.regions) landIndex = { of: game.regions, map: new Map(game.regions.map((r) => [r.id, r])) };
+  return id ? landIndex.map.get(id) : undefined;
+}
+/** The floors of every dungeon from the top down, each with its guardian. */
+let floorIndex: { zones: unknown; monsters: unknown; map: Map<string, { zone: Zone; boss?: Monster }[]> } = { zones: null, monsters: null, map: new Map() };
+function floorsOf(dungeon: string): { zone: Zone; boss?: Monster }[] {
+  if (floorIndex.zones !== game.zones || floorIndex.monsters !== game.monsters) {
+    const boss = new Map<string, Monster>(), map: typeof floorIndex.map = new Map();
+    for (const m of game.monsters) if (m.kind === 'boss' && !boss.has(m.zone_id)) boss.set(m.zone_id, m);
+    for (const z of game.zones) if (z.dungeon) map.set(z.dungeon, [...(map.get(z.dungeon) ?? []), { zone: z, boss: boss.get(z.id) }]);
+    for (const floors of map.values()) floors.sort((a, b) => (a.zone.floor ?? 1) - (b.zone.floor ?? 1));
+    floorIndex = { zones: game.zones, monsters: game.monsters, map };
+  }
+  return floorIndex.map.get(dungeon) ?? [];
+}
 const spotOf = (id: string | undefined) => (id ? city.spots.find((s) => s.id === id) : undefined);
 /** The hero's own row first: it changes together with the action, while the town's copy may come a moment later. */
 const mySpot = () => game.me?.character.city_spot ?? city.town?.spot ?? null;
@@ -62,11 +82,30 @@ export function atTarget(t: Target): boolean {
   return !t.spot || mySpot() === t.spot;
 }
 
-/** The lands between here and there, by road time. The isle's ships are the Harbourmaster's, never a road. */
-function roadsTo(from: string, to: string): { lands: string[]; total: number } | null {
-  const roads = game.roads.filter((r) => !(r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b))));
-  const p = shortestPath(from, to, roads, (id) => !!game.regions.find((r) => r.id === id && r.open && r.entry));
-  return p && { lands: p.zones, total: p.total };
+/** What this hero brings along on the long roads. */
+export function myPace(): Pace {
+  const me = game.me!, fx = sideOf(me.character.side)?.fx;
+  return { hunt: me.perk_effects?.hunt_speed ?? 0, ride: roadMul(me), side: Number(fx?.road_pct ?? 0), own: Number(fx?.own_road_pct ?? 0), isle: isleMul(me.character.side, zoneOf(me.character.location)?.region) };
+}
+/** Seconds this hero needs for one long road, as the server will count them. Only a drink or a charter of the guild makes it shorter still. */
+export function legSeconds(seconds: number, from: string, to: string, pace = myPace()): number {
+  const side = game.me!.character.side;
+  return roadSeconds(seconds, pace, !!side && landById(from)?.side === side && landById(to)?.side === side, roadSky(to));
+}
+/** The quickest ways over the roads from the land this hero stands in, under this sky: one pass, and a new one when one of them changes. The isle's ships are the Harbourmaster's, never a road. */
+const ways = $derived.by((): ReturnType<typeof quickest> => {
+  const from = zoneOf(game.me?.character.location)?.region;
+  if (!from) return new Map();
+  const pace = myPace();
+  return quickest(from, game.roads.filter((r) => !(r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b)))),
+    (id) => { const l = landById(id); return !!l?.open && !!l.entry; }, (secs, a, b) => legSeconds(secs, a, b, pace));
+});
+/** The lands on the way from here to another one, and its seconds. */
+function roadsTo(to: string): { lands: string[]; total: number } | null {
+  const end = ways.get(to), lands: string[] = [];
+  if (!end) return null;
+  for (let l = to; ways.get(l)!.by; l = ways.get(l)!.by) lands.unshift(l);
+  return { lands, total: end.secs };
 }
 const inLand = (land: string | undefined) => (id: string) => zoneOf(id)?.region === land;
 
@@ -85,9 +124,9 @@ export function secondsTo(t: Target): number | null {
   const quick = (1 - (me.perk_effects?.hunt_speed ?? 0)) * isleMul(me.character.side, from.region);
   let secs = 0, at: string = from.id;
   if (from.region !== to.region) {
-    const way = roadsTo(from.region ?? '', to.region ?? '');
+    const way = roadsTo(to.region ?? '');
     if (!way) return null;
-    secs += way.total * quick * mountRoadMul(me.mount);
+    secs += way.total;
     at = game.regions.find((r) => r.id === to.region)?.entry ?? to.id;
   }
   if (at !== to.id) {
@@ -100,33 +139,37 @@ export function secondsTo(t: Target): number | null {
   return Math.round(secs);
 }
 
-/** Road seconds from a land to every land that can be reached from it: one pass, kept until the hero is somewhere else. */
-let far: { from: string; roads: unknown; to: Map<string, number> } | null = null;
-function roadTimes(from: string): Map<string, number> {
-  if (far && far.from === from && far.roads === game.roads) return far.to;
-  const next = new Map<string, [string, number][]>();
-  for (const r of game.roads) {
-    if (r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b))) continue;
-    for (const [a, b] of [[r.a, r.b], [r.b, r.a]]) next.set(a, [...(next.get(a) ?? []), [b, r.seconds]]);
-  }
-  const to = new Map<string, number>([[from, 0]]), open = new Set([from]);
-  while (open.size) {
-    let u = '';
-    for (const k of open) if (!u || to.get(k)! < to.get(u)!) u = k;
-    open.delete(u);
-    for (const [v, secs] of next.get(u) ?? [])
-      if (to.get(u)! + secs < (to.get(v) ?? Infinity)) { to.set(v, to.get(u)! + secs); open.add(v); }
-  }
-  far = { from, roads: game.roads, to };
-  return to;
-}
-/** Road time to a land for this hero, on foot or on their mount; null when no road leads there. */
+/** Road time to a land for this hero, on foot, with the post or on their mount; null when no road leads there. */
 export function landSeconds(land: string | null | undefined): number | null {
-  const me = game.me, from = zoneOf(me?.character.location)?.region;
-  if (!me || !from || !land) return null;
-  const t = roadTimes(from).get(land);
-  return t === undefined ? null : Math.round(t * (1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount) * isleMul(me.character.side, from));
+  const way = land ? ways.get(land) : undefined;
+  return way ? Math.round(way.secs) : null;
 }
+
+/** How the hero gets along on the long roads, for a way that leads out of this land: on the post, its last levels, and then the best horse they can pay. */
+export function roadNote(zone: string | null | undefined): string {
+  const me = game.me!, c = me.character;
+  if (me.mount || !c.side || !zone || zoneOf(zone)?.region === zoneOf(c.location)?.region) return '';
+  const horse = [...city.mounts].sort((a, b) => a.price - b.price)[0];
+  if (postRide(me)) {
+    if (!horse || c.level < POST_LEVEL - 2)
+      return c.side === 'ashcross' ? __t("🐎 On the Council's post, free up to level {0}.", [POST_LEVEL]) : __t("🐎 On the crown's post, free up to level {0}.", [POST_LEVEL]);
+    return __t('🐎 The post carries you up to level {0}. After that you need a horse: a {1} costs {2} gold at any Stables, and you have {3}.', [POST_LEVEL, trData(horse.name), num(horse.price), num(c.gold)]);
+  }
+  const best = city.mounts.filter((m) => m.price <= c.gold && m.min_level <= c.level).sort((a, b) => b.speed - a.speed)[0];
+  return best ? __t('🐎 You go on foot. A {0} costs {1} gold at any Stables, and you have {2}.', [trData(best.name), num(best.price), num(c.gold)]) : '';
+}
+
+/** Seconds to a place, about, worked out quickly enough for a long list: the road to its land, then the paths inside it. Null when no way is known. */
+export function placeSeconds(zone: string): number | null {
+  const me = game.me, from = zoneOf(me?.character.location), to = zoneOf(zone);
+  const road = landSeconds(to?.region);
+  if (!me || !from || !to || road === null) return null;
+  const at = from.region === to.region ? from.id : landById(to.region)?.entry ?? to.id;
+  const p = shortestPath(at, to.id, game.paths, inLand(to.region));
+  return p ? Math.round(road + p.total * (1 - (me.perk_effects?.hunt_speed ?? 0)) * isleMul(me.character.side, from.region) * mountMul(me.mount)) : null;
+}
+/** Is this land the hero's own side's, or nobody's? The others ask for a border writ. */
+export const freeLand = (land: string | null | undefined) => { const l = landById(land); return !l?.side || l.side === game.me?.character.side; };
 
 // ---- the way there ------------------------------------------------------------------------------
 export const trail = $state<{ to: Target | null }>({ to: null });
@@ -166,7 +209,7 @@ export async function followTrail() {
   if (asked === here) { trail.to = null; return; } // the server refused that leg: the toast says why
   asked = here;
   if (from.region !== to.region) {
-    const way = roadsTo(from.region ?? '', to.region ?? '');
+    const way = roadsTo(to.region ?? '');
     if (!way?.lands.length) { trail.to = null; return; }
     await planRoute(way.lands);
   } else if (from.id !== to.id) {
@@ -200,11 +243,7 @@ const cityWith = (spot: string) => city.spots.find((s) => s.id === spot)?.city ?
 
 /** Where the giver of a quest stands. */
 export function giverTarget(q: { id: string; npc: string }): Target | undefined {
-  // Any Bounty board takes a bounty: the one in this city, else the one nearest by road.
-  if (q.npc === 'board') {
-    const s = boardSpot();
-    return s && { zone: s.city, spot: s.id };
-  }
+  if (q.npc === 'board') return nearestBoard();
   const p = folk(q.npc);
   if (p?.zone) return { zone: p.zone, talk: { who: p.id, quest: q.id } };
   if (p?.spot) return { zone: cityWith(p.spot), spot: p.spot, talk: { who: p.id, quest: q.id } };
@@ -218,7 +257,36 @@ export function giverTarget(q: { id: string; npc: string }): Target | undefined 
   return s && { zone: s.city, spot: s.id };
 }
 
-const boardSpot = () => nearestSpot((s) => s.npc === 'board');
+/** Every Bounty board: by the gate of a city, and in a village at the trader's shed (a village has no buildings to walk between: the place is enough). */
+let boardsOf: { spots: unknown; zones: unknown; all: Target[] } | null = null;
+function boards(): Target[] {
+  if (boardsOf?.spots !== city.spots || boardsOf.zones !== game.zones)
+    boardsOf = { spots: city.spots, zones: game.zones, all: [...city.spots.filter((s) => s.npc === 'board').map((s): Target => ({ zone: s.city, spot: s.id })),
+      ...game.zones.filter(hasVillageBoard).map((z): Target => ({ zone: z.id }))] };
+  return boardsOf.all;
+}
+export const hasVillageBoard = (z: Zone | undefined) => !!z?.trade && !z.city;
+/** Any board takes and pays a bounty: the one here, else the nearest by road, in the hero's own lands or in one without a crown. */
+export function nearestBoard(): Target | undefined {
+  const at = zoneOf(game.me?.character.location);
+  const landOf = (t: Target) => zoneOf(t.zone)?.region;
+  return boards().find((t) => t.zone === at?.id)
+    ?? nearestPlace(boards(), (t) => landSeconds(landOf(t)), (t) => landOf(t) === at?.region || freeLand(landOf(t)), (t) => placeSeconds(t.zone));
+}
+/** Which tab a village opens with. */
+export function firstVillageTab(): 'board' | 'main' {
+  const board = (city.state?.quests ?? []).filter((q) => q.npc === 'board');
+  return villageTab({ ready: board.some((q) => q.status === 'ready'), goods: tradeGoods(game.me!.resources) > 0,
+    open: myQuests().length < (city.state?.quest_max_active ?? 6) && board.some(takeable) });
+}
+/** Can this notice be taken now? One that was done before comes back after a while. */
+const takeable = (q: Quest) => q.min_level <= game.me!.character.level && (!q.status || (q.status === 'claimed' && q.repeatable && Date.parse(q.available_at ?? '') <= serverNow()));
+/** The hall of a court that serves this hero: the one in the own capital or one of the envoys, whichever is nearer. */
+export function courtTarget(): Target | undefined {
+  const side = game.me?.character.side;
+  const s = side ? nearestSpot((x) => x.kind === 'court' && (x.npc === side || x.npc === 'envoys')) : undefined;
+  return s && { zone: s.city, spot: s.id };
+}
 /** Such a building here, or else the one that is nearest by road. */
 export function nearestSpot(fits: (s: (typeof city.spots)[number]) => boolean) {
   const here = game.me?.character.location;
@@ -317,22 +385,24 @@ function growStep(key: string, title: string, text: string): Step {
 
 /**
  * Where a hero past the first hunting grounds grows best: the nearest place with a monster of their level or a little
- * under it, in their own kingdom's lands or in lands without a crown. Fights pay less the further below you they are.
+ * under it, in their own kingdom's lands or in lands without a crown. Fights pay less the further below you they are (huntOrder).
  */
 function huntStep(key: string, title: string, text: string): Step {
   const c = game.me!.character;
   const mine = zoneOf(c.location)?.region;
-  let pick: { m: Monster; secs: number } | undefined;
+  let pick: { m: Monster; cost: number } | undefined;
   const byZone = new Map<string, Monster[]>();
-  for (const m of game.monsters) if (m.level <= c.level && m.level >= c.level - 2 && huntable(m)) byZone.set(m.zone_id, [...(byZone.get(m.zone_id) ?? []), m]);
+  for (const m of game.monsters) if (m.level <= c.level && m.level >= c.level - HUNT_BELOW && huntable(m)) byZone.set(m.zone_id, [...(byZone.get(m.zone_id) ?? []), m]);
   for (const [zone, list] of byZone) {
-    const land = game.regions.find((r) => r.id === zoneOf(zone)?.region);
+    const land = landById(zoneOf(zone)?.region);
     if (!land?.open || (land.id !== mine && land.side && land.side !== c.side)) continue;
     const road = landSeconds(land.id);
     if (road === null) continue;
     const secs = zone === c.location ? 0 : road + 60;
     const m = fair(list);
-    if (m && (!pick || secs < pick.secs)) pick = { m, secs };
+    if (!m) continue;
+    const cost = huntOrder(secs, c.level - m.level);
+    if (!pick || cost < pick.cost) pick = { m, cost };
   }
   if (!pick) return growStep(key, title, text);
   return wise({ key, icon: '⭐', title, text, target: { zone: pick.m.zone_id }, act: fightAct(pick.m), alts: atTarget({ zone: pick.m.zone_id }) ? [autoAct(pick.m)] : undefined }, pick.m);
@@ -590,7 +660,22 @@ export function nextStep(): Step | null {
   if (s && !s.target && /^(in|new):/.test(s.key)) s = null;
   // v0.40.9: out in the dark with open wounds the way to a hearth comes first (NextStep.svelte shows it); points can wait.
   if (s?.act?.fight && !game.me?.battle && bleeding()?.kind === 'dark') return s;
-  return game.me && !game.me.battle && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL) ? getReady(s) ?? s : s;
+  s = game.me && !game.me.battle && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL) ? getReady(s) ?? s : s;
+  return (kingWaits() && kingsStep(s)) || s;
+}
+
+/** The night the hero said "Later" to. */
+const skipped = $state({ night: '' });
+/** One hour a week the Briar King comes first, from wherever the hero is, until ten strikes are done. */
+function kingsStep(s: Step | null): Step | undefined {
+  const n = city.state?.king, mine = kingsTally();
+  if (!n || game.me!.battle || skipped.night === n.starts_at) return undefined;
+  return {
+    key: 'king', icon: '👑', title: __t("The King's Night has begun"), progress: mine?.hits ? { n: mine.hits, of: mine.need } : undefined,
+    text: __t('The Briar King does not stay down tonight. Strike him from wherever you are: every fall makes the chest bigger.'),
+    act: { tab: 'boss', label: __t('Strike the king'), run: openTab('boss') },
+    alts: [{ label: s ? __t('Later: {0}', [s.title]) : __t('Later'), run: () => { skipped.night = n.starts_at; } }],
+  };
 }
 
 /** The story waits for a level (`next`, when it is known): bounties pay twice for the fights that lead there. */
@@ -611,11 +696,11 @@ function between(next: number | null): Step {
     : __t('Every win brings you closer to the next level, and a bounty pays for the same wins a second time.');
   const hunt = huntStep(`grow:${next ?? 'on'}`, title, text);
   // A notice worth taking: open now, no harder than the hero.
-  const free = board.filter((q) => !q.status && !(q.kind === 'kill' && q.need === 1) && q.min_level <= c.level && myQuests().length < (st.quest_max_active ?? 6));
+  const free = board.filter((q) => takeable(q) && !(q.kind === 'kill' && q.need === 1) && myQuests().length < (st.quest_max_active ?? 6));
   const at = free.length ? giverTarget({ id: '', npc: 'board' }) : undefined;
   if (!at) return hunt;
   if (c.location === at.zone && !hunt.alts) {
-    const best = [...free].sort((a, b) => noticeOrder(a) - noticeOrder(b))[0];
+    const best = noticesFirst(free)[0];
     return { key: `board:${next ?? 'on'}`, icon: '📌', title: __t('Take a bounty'), text, target: at,
       act: { label: __t('❗ Accept: {0}', [best.title]), disabled: game.busy, run: () => { void acceptQuest(best.id); } },
       alts: [{ label: __t('Just hunt'), run: () => { if (hunt.target) goTo(hunt.target); } }] };
@@ -625,33 +710,35 @@ function between(next: number | null): Step {
 
 /** v0.40.0: the last guardian of a dungeon this hero has not cleared, of their level or up to twelve below: the nearest one. */
 function dungeonStep(): Step | undefined {
-  const me = game.me!, c = me.character;
+  const me = game.me!, c = me.character, beaten = (m: Monster) => me.records[m.id]?.kills > 0;
   const left = game.dungeons.filter((d) => {
     if (d.min_level > c.level || d.min_level < c.level - 12) return false;
-    const land = game.regions.find((r) => r.id === d.region);
+    const land = landById(d.region);
     if (!land?.open || (land.side && land.side !== c.side) || landSeconds(d.region) === null) return false;
-    const last = game.zones.find((z) => z.dungeon === d.id && (z.floor ?? 1) === d.floors);
-    const boss = last && game.monsters.find((m) => m.zone_id === last.id && m.kind === 'boss');
-    return !!boss && !(me.records[boss.id]?.kills > 0);
+    const last = floorsOf(d.id).find((f) => (f.zone.floor ?? 1) === d.floors)?.boss;
+    return !!last && !beaten(last);
   }).sort((a, b) => (landSeconds(a.region) ?? 0) - (landSeconds(b.region) ?? 0))[0];
-  return left && {
-    key: `dungeon:${left.id}`, icon: '🗝', title: __t('Clear a dungeon: {0}', [trData(left.name)]), target: { zone: left.entry },
+  if (!left) return undefined;
+  // Down to the first guardian still standing: each one bars the stair behind it until this hero has beaten it once.
+  const guard = floorsOf(left.id).map((f) => f.boss).find((m) => m && !beaten(m));
+  return wise({
+    key: `dungeon:${left.id}`, icon: '🗝', title: __t('Clear a dungeon: {0}', [trData(left.name)]), target: { zone: guard?.zone_id ?? left.entry }, act: fightAct(guard),
     text: __t('Level {0}, {1} floors. You have not beaten its last guardian yet. Take medicine, and company if you can.', [left.min_level, left.floors]),
-    act: { tab: 'adventure', label: __t('Look around here'), run: openTab('adventure') },
-  };
+  }, guard);
 }
 /** The court of the hero's side: a finished task to hand in, or one worth taking. */
 function courtStep(): Step | undefined {
   const st = court.state;
-  if (!st?.court || !st.city || st.side !== game.me!.character.side) return undefined;
-  const target = { zone: st.city, spot: st.court };
+  if (!st || st.side !== game.me!.character.side) return undefined;
+  const target = courtTarget();
+  if (!target) return undefined;
   const done = st.tasks.find((t) => t.status === 'ready');
   if (done) return { key: `court:${done.id}`, icon: '👑', title: __t('Hand in: {0}', [done.title]), target, text: __t('{0} is waiting for you at {1}.', [__t('The court'), placeName(target)]),
     act: { label: __t('✔ Hand in'), disabled: game.busy, run: () => { void claimTask(done.id); } } };
   if (st.tasks.some((t) => t.status === 'active')) return undefined;
   const open = st.tasks.find((t) => !t.status && t.period === 'daily') ?? st.tasks.find((t) => !t.status);
   return open && { key: 'court:take', icon: '👑', title: __t('Take a task at the court'), target,
-    text: __t('Today for example: {0}. The court pays in gold, experience and reputation.', [open.title]), act: { tab: 'city', label: __t('Read the tasks'), run: openTab('city') } };
+    text: __t('Today for example: {0}. The court pays in gold, experience and reputation.', [open.title]), act: { tab: 'city', label: __t('Read the tasks'), run: () => { court.look = true; openTab('city')(); } } };
 }
 /** v0.40.9: while the story waits for a level, the court has work too: it leads the card in its own city and is a button below it anywhere else. */
 function withCourt(base: Step): Step {
@@ -676,11 +763,13 @@ function onward(): Step {
 }
 
 /** How well a notice suits the hero: near their level, and near on the road (twenty minutes count like a level). */
-export function noticeOrder(q: Pick<Quest, 'kind' | 'target' | 'min_level'>): number {
+function noticeOrder(q: Pick<Quest, 'kind' | 'target' | 'min_level'>): number {
   const c = game.me!.character;
   const land = q.kind === 'land' ? q.target : zoneOf(q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id)?.region;
   return Math.abs(q.min_level + 1 - c.level) + (q.min_level > c.level ? 5 : 0) + (landSeconds(land) ?? 36000) / 1200;
 }
+/** Notices, the ones that suit the hero first. */
+export const noticesFirst = <Q extends Pick<Quest, 'kind' | 'target' | 'min_level'>>(all: Q[]): Q[] => lightestFirst(all, noticeOrder, (a, b) => a.min_level - b.min_level);
 /** Road time to where a notice sends you. */
 export const noticeSeconds = (q: Pick<Quest, 'kind' | 'target'>) =>
   landSeconds(q.kind === 'land' ? q.target : zoneOf(q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id)?.region);

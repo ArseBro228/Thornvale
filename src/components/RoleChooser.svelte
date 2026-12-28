@@ -30,7 +30,7 @@
           <p class="small mech" title={ROLE_MECH[r.id].long}><strong>{ROLE_MECH[r.id].icon} {ROLE_MECH[r.id].name}:</strong> {ROLE_MECH[r.id].long}</p>
         {/if}
         <div class="fx small">
-          {#each roleEffects(r) as e (e.text)}<span class:good={e.good} class:bad={!e.good}>{e.text}</span>{/each}
+          {#each roleEffects(r) as e}<span class:good={e.good} class:bad={!e.good}>{e.text}</span>{/each}
         </div>
         <ul class="small">
           {#each skillsOf(r.id) as k (k.id)}
@@ -60,7 +60,7 @@
   .fx { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .fx span { border: 1px solid var(--line); border-radius: 4px; padding: 0 0.4rem; }
   .fx .good { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
-  .fx .bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+  .fx .bad { color: var(--bad-text); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
   ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
   li { display: grid; grid-template-columns: 2.6rem 1.2rem 1fr; gap: 0.3rem; align-items: baseline; }
   .lv { color: var(--muted); }

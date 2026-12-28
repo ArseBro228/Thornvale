@@ -3,8 +3,8 @@
   // v0.18.1: one auto-dismantle rule, built as a sentence: "Dismantle <rarities> that <conditions>".
   // Nothing is live until "Save rule". A rule with no rarity needs the deliberate "Any rarity" pick.
   import { game } from '../lib/game.svelte';
-  import { ARMOR, explain, QUALS, RARS, ruleSentence, SLOTS } from '../lib/autosalv.svelte';
-  import { RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from '../lib/types';
+  import { ARMOR, explain, QUALS, RARS, ruleName, ruleSentence, SLOTS } from '../lib/autosalv.svelte';
+  import { QUALITY_LABEL, RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from '../lib/types';
 
   let { rule, isNew, keep, onsave, ondelete, onback }: {
     rule: SalvageRule; isNew: boolean; keep: AutoSalvage['keep'];
@@ -106,7 +106,7 @@
   function save() {
     if (problem) return;
     const o = clean(r);
-    if (!o.name) o.name = ruleSentence(o, wname).replace(/^Dismantle /, '').replace(/\.$/, '').slice(0, 30);
+    if (!o.name) o.name = ruleName(o, wname);
     onsave(o);
   }
   async function del() {
@@ -138,7 +138,7 @@
       <section class="cond">
         <div class="spread"><h3>{COND_LABEL[k]}</h3><button class="link small" onclick={() => drop(k)} aria-label="Remove {COND_LABEL[k]}">✕ remove</button></div>
         {#if k === 'qualities'}
-          <div class="chips">{#each QUALS as x (x)}<button class="chip" class:on={r.qualities?.includes(x)} onclick={() => (r.qualities = toggleIn(r.qualities, x))}>{x[0].toUpperCase() + x.slice(1)}</button>{/each}</div>
+          <div class="chips">{#each QUALS as x (x)}<button class="chip" class:on={r.qualities?.includes(x)} onclick={() => (r.qualities = toggleIn(r.qualities, x))}>{QUALITY_LABEL[x]}</button>{/each}</div>
         {:else if k === 'slots'}
           <div class="chips">{#each SLOTS as x (x)}<button class="chip" class:on={r.slots?.includes(x)} onclick={() => (r.slots = toggleIn(r.slots, x))}>{SLOT_LABEL[x as keyof typeof SLOT_LABEL] ?? x}</button>{/each}</div>
         {:else if k === 'armor'}
@@ -193,8 +193,8 @@
   .cond { padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .chip.on::before { content: '✓ '; }
-  .anyc { color: var(--bad); }
-  .warn { color: var(--bad); margin: 0; }
+  .anyc { color: var(--bad-text); }
+  .warn { color: var(--bad-text); margin: 0; }
   .nums { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
   .nums input { width: 4.5rem; }
   .addc { min-height: 44px; align-self: flex-start; }

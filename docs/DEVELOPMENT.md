@@ -68,11 +68,12 @@ Server tests play the game through the same RPCs the client calls, with no UI, a
 copy of the database:
 
 ```bash
-npm run check            # types
+npm run check            # types, and spaces that Svelte would drop
 npm test                 # client unit tests in tests/unit (no Docker)
 npm run test:db          # needs Docker: starts Postgres, applies every migration, runs tests/db
 npm run test:db -- fight # only test files whose name contains "fight"
 KEEP_DB=1 npm run test:db   # keep the database running for faster re-runs (only new migrations are applied)
+npm run test:golden      # what do players get that is different? See below
 npm run test:e2e         # a few minutes in a real browser, see below
 ```
 
@@ -92,8 +93,23 @@ how long each file takes, so that the slowest start first.
 | `sql_lint` | `plpgsql_check` finds an error in a function (a column that is gone, a wrong type), also in branches no test runs |
 | `mirrors` | a formula the client works out itself gives another number than the server's |
 
+**A test must not need a certain hour, day or machine.** Nights, weather, market days and the days of Kyiv come from the clock:
+a test that needs one of them arranges it (`clime({ night: true })`, `steady()` in `night_weather.test.mjs`, rows moved into the past).
+`TEST_DB_AT=2027-01-02T23:30Z npm run test:db -- weather` runs tests as if it were then, on the server and in the test, to find
+those that do not. How many milliseconds something takes says more about the machine than about the game: count
+statements, rows or calls instead. On a busy machine a request may say that it is still catching up (`catching_up`) or that a part of it
+was not run (`{"s": 2}`): the test asks again, as the game does. A test that opens connections of its own imports `./clock.mjs`.
+
+**The golden comparison.** `npm run test:golden` plays the same five thousand calls on the game before a change and after it,
+at the same frozen moment and with the same dice, and prints every answer and every table that is different. Run it for a
+rewrite that must not change anything (no difference may be left) and before a release (every difference is one you meant).
+[tests/golden/README.md](../tests/golden/README.md) says more.
+
 **In a browser.** `npm run test:e2e` plays the first minutes of the game (guest login, a new hero, a fight, the tabs) on a
-desktop and a phone screen, against the local backend of `npm run db:local`; it refuses any other. Playwright is not a
+desktop and a phone screen, then three things that go through many hands: a sword is made in the workshop and worn, two heroes
+trade it for gold, two heroes fight one monster together. It runs against the local backend of `npm run db:local` and refuses any
+other. `E2E_URL` names a site that is served already and `E2E_DB` its database (a journey gives its hero what a new one does not
+have yet). The chat test needs the Realtime server; where none answers it is skipped and says so. Playwright is not a
 dependency of the project: `npm i -g playwright && npx playwright install chromium` once. It is not part of the checks of a pull request.
 
 **On GitHub** `.github/workflows/ci.yml` runs types, unit tests, the build and the server tests for every pull request and
@@ -122,7 +138,9 @@ server creates a database or thousands of tables). Run the file again.
 - A batch with actions carries an idempotency key, a sequence number and the time it was sent. If the answer is
   lost, `net.ts` sends the same batch again and the server answers from `play_done` instead of acting twice.
 - `act()` in `game.svelte.ts` sends an action together with the `sync` that follows it as one chain: if the action
-  is refused, the server skips the rest of the chain.
+  is refused, the server skips the rest of the chain. What else the screen shows of the action goes along:
+  `act('companion_train', args, true, { ok: 'Trained.', also: [loadTavern, 'tavern_state'] })`, with the names of the reads that asks for. So one tap is one request. Do not write
+  another copy of it (busy, call, toast, load again). Guild, settlement, siege, trade, mail and friends still have theirs.
 - Limits are rows in `net_tune` (calls per batch, calls and requests per minute and account, time budget).
 - **Transaction-local settings.** Game functions pass hints to each other in `tv.*` settings
   (`set_config('tv.x', ..., true)`). A request used to be one call; in a batch every such setting is cleared
@@ -150,6 +168,11 @@ The functions know nothing of it: they return the whole answer, and tests call t
 - Something that every action needs belongs into `get_my_state()` rather than into a request of its own: `quests_now`, `pouch` and `tally` (the
   running Auto-Battle) came that way, and the city and the list of sessions are no longer fetched after every fight.
 - `tests/db/light_travel.test.mjs` lives through a hero's day and compares the parts with the whole at every step.
+- **The hero's things are not even built when nothing about them changed (v0.42.0, 0325).** `play()` tells the state what the player holds (`tv.inv_held`), and
+  `inv_parts()` compares a hash of what goes *in*: the version (`xmin`, `ctid`) of the rows of `inventory`, `item_templates` and `weapon_types`, and of the functions named in
+  `inv_rules()`. A new field of a thing goes into `inv_row()`, a function it calls into `inv_rules()`. If one of them ever reads something else (another table, a setting, the
+  hero, the clock), that has to go into the hash as well, or the player keeps looking at an old list. `tests/db/lighter_answers.test.mjs` follows the texts of the
+  functions and changes every column once; without `play()` (a direct call, a test) `inv_list()` gives the whole list.
 
 **A crowd that comes back at once.** Catching up a hero after hours of Auto-Battle or gathering is the most expensive thing the server
 does. `sync_core_v0166()` does it for one hero at a time once somebody is more than three minutes behind (an advisory lock); the others get
@@ -238,7 +261,7 @@ Migration 0307. The rule everywhere: closed, until a migration opens it by name.
   The player's functions begin with `support_hero()`, not `my_character()`: a banned hero may write too. They never say which admin answered. `support_say` and `admin_support_say` nudge the other
   side (`tv:admin` event `support`; `poke(hero, 'support')`) without the words; the stamp in `pulse()` is the number of answers not seen. Client: `lib/support.svelte.ts`, `Support.svelte`, `AdminSupport.svelte`.
 - **Realtime.** Private topics only, sent by the database (`rt_send`), and `rt_can_listen()` says who may join: `tv:world`, `tv:me:<hero>`, `tv:guild:<id>`,
-  `tv:party:<id>`, `tv:place:<zone>`, `tv:admin`, `tv:pvp:<fight>` (fighters and who stands there), `tv:settlements`, `tv:sieges`. The client listens with
+  `tv:party:<id>`, `tv:place:<zone>`, `tv:admin`, `tv:pvp:<fight>` (fighters and who stands there), `tv:settlements`, `tv:sieges`, `tv:boss` (only while the Boss page is open). The client listens with
   `listen()` or `watchLands()`, never with `supabase.channel()`. Who is online is `online_now()`: whose game sent a batch in the last four minutes.
 - **Login by hero name** (`login_email`). Wrong passwords are counted for a name, for an address and for both together; an address the account has
   logged in from before answers only for its own. The numbers stand in the function. The address comes from `cf-connecting-ip` or the first `x-forwarded-for`,
@@ -255,9 +278,23 @@ went into it for an experienced hero, nearly all of it for nothing. What to keep
   or named in the test, on purpose.
 - **A function called per row must be cheap to start.** A `language sql` function that is not inlined (it has `security definer`
   or a `set`) plans its queries again at every call; plpgsql keeps the plan. Constants come from one call before the loop.
+  It is not inlined either when it calls itself `immutable` and uses something that is only `stable`, such as `extract(epoch from t)` of a `timestamptz` (`weather_block()` did, 1,900
+  calls for one weather map), or when a parameter that costs something occurs twice in it (`cm_priority()`: a millisecond of planning for every choice of a skill). `explain (verbose)` shows
+  whether its name is still in the plan. And a small function that is called hundreds of times and writes out every name (`ct()`) needs no `set search_path`: that alone is a quarter of its time.
 - **No function call on the other side of an index**: `where id = f(x)` runs `f` for every row when `f` is volatile. Put it into a
-  variable, or `(select f(x))`.
-- **One stat sheet per request.** `stats_keep(true)` remembers the sheet, `stats_forget()` drops it when the hero has changed.
+  variable, or `(select f(x))`. The same in a row policy: `user_id = (select auth.uid())`, or every hero is looked at. And a page that reads a table itself
+  names the hero (`.eq('character_id', ...)`): the policy hides the rows of others, it does not find your own.
+- **The Data API plans once for all heroes (v0.42.0, 0322).** Its login role has two settings: `plan_cache_mode = force_generic_plan` (a statement in a function
+  is planned at the first call of a connection and never again for the one hero) and `random_page_cost = 1.1` (the data lies in memory). `select rolconfig from pg_roles where rolname =
+  'authenticator'` shows them. Your own psql has neither: set both before you look at a plan or measure a function. A statement that is only good with the plan for one
+  value (a rare `status` with an index of its own, `p_x is null or ...` over a large table) needs that value written out, or a branch of its own.
+- **Every statement costs memory in every connection, for good.** A line `x := a + b;` in plpgsql keeps about 17 KB for each connection that ever ran it, so three thousand of them
+  are most of the 75 to 83 MB a connection holds (docs/RELEASES.md, "Memory"). Rather one `select ... into a, b, c` than ten assignments, and no
+  copy of a large function for one more case.
+- **What the worn pieces say stands in two places:** `gear_info()` for whoever wants only that, `gear_look()` (its key `g` is the same answer) for the stat sheet and the state, with
+  what they would ask next. Whoever changes one changes the other; `tests/db/quick_answers.test.mjs` compares them.
+- **One stat sheet per request, one list of skills per fight.** `stats_keep(true)` remembers them (`stats_remember(kind, hero, text)`), `stats_forget()` drops them when the hero has changed.
+  A new kind goes into the list in `stats_forget_one()`, and every table it is made of has the trigger `zz_perk_bonus_forget`.
 - **A heartbeat reads.** `pulse()` and `nearby()` come from everybody every few seconds: `seen_at` is written at most every 45 s
   (the shortest thing that looks at it waits 3 minutes), and the night watch looks into the dark once a minute.
 - A list of heroes has an end: `nearby()` gives 60 (own party and guild first) and the true number in `here_n`.
@@ -268,8 +305,9 @@ went into it for an experienced hero, nearly all of it for nothing. What to keep
 Auto-Battle is saved by itself (a commit), so nobody waits for the whole minute. A new periodic job is a new line in `tick_parts()`.
 A function that goes over many things gives each of them a `begin ... exception when others then perform public.tick_fail(what,
 sqlerrm); end;`, so that one bad row does not stop the rest. `tick_log` keeps for each part the last run, how long it took, the last
-good run and the last failure; the admin panel shows it (`admin_health()`). `minute_tick()` does the same in one transaction, for
-tests and by hand. A table that grows with every fight, deal or letter needs a line in `retention_sweep()` (once an hour): first
+good run and the last failure; the admin panel shows it (`admin_health()`). Parts that went well are noted together (`tick_notes`), one that fails at once.
+`minute_tick()` does the same in one transaction, for tests and by hand. A part looks first whether there is anything to do: a row of `weather_now` says how long it
+holds (`until`), and lands are worked out every 30 minutes (every five while somebody of a guild that builds there is online), because whoever acts on a land brings it up to date first. A table that grows with every fight, deal or letter needs a line in `retention_sweep()` (once an hour): first
 look up what the client and the admin panel still read, and never delete anything that holds gold, items or a parcel.
 
 ## The test lab (v0.31.4)
@@ -295,29 +333,31 @@ the players' database, a time skip "with their guilds" can open a siege on a rea
 hours of warning, and gold or items a test hero hands to a player are real. `/watch` leaves test heroes out of its
 lists (`lab_hero_names()`).
 
-**Life on the server (v0.31.6, migration 0225).** Autopilot needs an admin's open tab; "🌙 Live on the server" does
-not. `lab_live_set(bots, mode)` marks heroes as living (`lab_bots.live`, null stops it) and the cron job
-`tv-lab-life` calls the procedure `lab_live_run()` every third minute (every minute before v0.41.5). First it asks
-`lab_live_wait()`: after a round of more than ten seconds, or one that never ended, the test heroes rest for ten minutes,
-and while the Data API has just opened three or more connections they skip the round. It refreshes `seen_at` of the living heroes (so
-they stay in "who is here" and in `online_now()`, the list of who is online) and then gives the
-heroes whose time has come a turn, five at a time with a commit after each batch (`lab_live_tick(5)`), at most
-`lab_switch.live_batch` (60) turns a round and 25 seconds of work. One turn (`lab_live_one`) is: the hero's own
-`sync()`, answers to invitations (`lab_step_core`), then one of: a blow in its fight (turns left alone are played
-on instinct by the game after 30 s, like any player's), nothing while it travels or Auto-Battles, or, when idle, a
-walk to a neighbouring place (`zone_paths`, no dungeons, `min_level` up to its level) or a fight with a normal
-monster of the place of its level (`start_auto` once `auto_unlock_kills` is reached, `start_fight` before). The
-next turn comes 40 to 70 s later in a fight, at the end of a road, 2.5 to 5 min later in Auto-Battle and 80 to
-240 s later otherwise. Every action is a player call made as the hero (`lab_try`), so the game's rules hold and
-one hero's error never stops the others. The job returns at once while the lab is switched off or nobody lives.
-About 50 ms of database time per turn locally. A round is a new connection each time and takes about 46 MB while it lasts.
+**Life on the server (v0.31.6; since v0.42.0 with the heartbeats, migration 0323).** Autopilot needs an admin's open tab; "🌙 Live on the server"
+does not. `lab_live_set(bots, mode)` marks heroes as living (`lab_bots.live`, null stops it). There is no job for them: every `pulse()` of a
+player calls `lab_beat(hero, place)`, which moves at most one of them, over the connection that is open anyway, and only one at a time on the whole server
+(an advisory lock). Nobody online = no turn and no cost. Who is next:
+
+1. whoever this player has asked for something (`lab_asked()`: party, friend, guild, trade, duel), three seconds later, as if it had to think;
+2. whoever stands beside the player, every 25 to 65 seconds;
+3. the others every 10 to 20 minutes, or when they arrive somewhere.
+
+A request that only asks (`play_look()` marks it with `lab.look`) takes a turn that is due; one that a player waits for takes it only when nobody has for another
+40 seconds. One turn (`lab_live_one`) is: the hero's own `sync()` where something is to be settled, answers to what waits for it (`lab_step_core`), then one of: a
+blow in its fight, a walk to a neighbouring place (rather one with a player in it, as long as fewer than two living heroes stand there), a fight with a normal monster of its level
+(only where a player can see it), or standing about. In a party led by a player it stays ready beside the leader and follows. In a group's fight it plays on instinct
+from the first round (`h_state.away`), so nobody waits for it. `lab_rest()` stops the clock of its own fight and of an Auto-Battle between two turns: ten minutes without a turn are never played
+out. Every action is a player call made as the hero (`lab_try`), so the game's rules hold. A turn that fails is rolled back and noted in `live_did`; it never spoils the
+heartbeat, waits 0.2 seconds at most for a row, and puts the player's own request back as it was (`lab_unwear`, `lock_timeout`). Its settings are called `lab.*`
+because `play_tidy()` wipes `tv.*` between two calls. A turn takes 15 to 25 ms of the processor. `tests/db/lab_heartbeat.test.mjs` and
+`lab_crowd.test.mjs` (eight heartbeats at once) play it.
 
 **Chat lines.** `lab_say()` takes a line from `lab_phrases` (lang, kind any/wild/city, scope both/place/global,
 `{place}` and `{monster}` filled in; among the fifteen lines that waited longest, so the list goes round before a
 line returns) and says it as the hero: in Location chat seven times in ten when a real player stands in the same
 place, otherwise in Global. Waiting times in `lab_switch`: `chat_gap_hero` (1500 s between two lines of one
 hero), `chat_gap_global` (300 s between any two lines of test heroes in Global), `chat_gap_place` (180 s per
-place). Living heroes roll 3% ("rare"), 8% or 20% per turn before that. Autopilot's `chat` uses the same list and
+place). Living heroes roll 3% ("rare"), 8% or 20% for every 195 seconds since their last turn before that. Autopilot's `chat` uses the same list and
 waiting times; `chat_free: true` skips them (the "Busy chat" scenario). A hero's language is drawn from the
 `langs` given when it starts living. Admins edit the lines on the lab screen (`lab_phrases_add/_del/_list`).
 
@@ -408,9 +448,20 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 
 ## What a player downloads (v0.40.1)
 
-A first visit loads what `App.svelte` imports (about 560 kB compressed, it was 1,265); every other screen is a file of its own.
-`npm run build && npm run size` prints the numbers and fails when they are over the budget at the top of `scripts/size.mjs`; every pull request runs it.
+`npm run build && npm run size` prints the numbers (compressed) and fails when they are over the budget at the top of `scripts/size.mjs`; every pull request runs it.
 
+| Step | What | Budget |
+|---|---|---|
+| The start page | `Gate.svelte` and the login, for a visitor who is not logged in. The build names its files in the head of the page. | 170 kB |
+| A hero on the screen | what `App.svelte` imports. The script in `index.html` asks for these files (`tvFiles`): at once for a login on the device, else behind the start page. | 560 kB |
+| Behind the first screen | the screens a hero opens next (`ahead()` in `App.svelte`) and the drawings of gear | 1,700 kB |
+
+- **The start page knows nothing of the game.** `src/Gate.svelte` may import what needs no hero: `lib/login.svelte.ts` (`door`, `toast`), `lib/errtext.ts`, the words. One import of `game.svelte.ts`
+  brings 400 kB back, and `npm run size` says so.
+- **While somebody reads the start page** the game's files, the words and the world's tables come (`fetchWorldAhead()` in `lib/contentcache.ts`: from the website, never from the game server, and
+  not on a device that saves data). Whoever logs in after that waits for the hero alone.
+- **The drawings of gear** are `lib/forgeart.ts`, 60 kB, and only `lib/gearart.svelte.ts` may load it. Take `drawing(…)` or `pictureOf(…)` from there; until they are here it answers with nothing and the
+  tile shows its sign.
 - **A new screen or window**: a line in `src/lib/screens.ts`, and `const Name = lazy('Name');` instead of the import where it is used. It is then used like
   the component itself, only `bind:` does not reach through. One plain import of it anywhere puts it back into the start (`tests/unit/screens.test.ts`).
   A window that decides by itself whether it shows must be mounted only when there is something to show (see `PvpArena`, `SeaBattle` in `App.svelte`), with `quiet`.
@@ -448,6 +499,17 @@ A first visit loads what `App.svelte` imports (about 560 kB compressed, it was 1
 - Between two such requests the hero is only half way through the night. **Nothing may judge the hero by `now()` while `action_ends_at <= now()`**: `hp_at(hero, now())` counts hours that have not been worked out yet. `night_watch()` once did and carried nearly every gatherer in a dark land home after two ambushes, for 5% of their gold. The replay finds the right moment itself (`dark_at`) and calls `gloom_fall(hero, true)`, which is free.
 - `npm run sim` plays every class at every level with shop gear of its tier. To see what an update does to heroes that exist already, run the new migrations on a database of the old version with heroes in it and compare the tables row by row: new databases never show what old rows do.
 
+### A group whose heroes are all away (v0.42.0)
+
+- **When a fight may be worked out.** `party_auto_run()` fights every fight of a Group Auto-Battle for real while one of its players is at the game (`party_auto_seen()`: `seen_at` within five minutes; test heroes that live on the server do not count). It works fights out (`party_auto_ff()`) when nobody can have seen them: all players have been away for five minutes, or the fight is overdue by more than three (the server stood still, or a group of more than six cannot keep up).
+- **Looks.** For a group that nobody watches the job of the minute comes by every `group_look_mins` (`party_autos.look_at`), fights one fight for real and works out the rest since the last look. Three real fights under the same circumstances (`group_min_sample`) are enough for a block of nine, four for sixteen and so on; what starts the sample over is in `party_auto_sample()` and `auto_sample_add()`. A block also ends at a level, a defeat, a broken piece, an empty belt or quiver and at the next night, weather or meal, and a real fight follows. `party_autos.known` lets the first request of a hero who comes back settle everything without waiting for a real fight.
+- **Mana goes on through a block from fight to fight** (`ms` and `mp` in the sample, a tonic below 30%). Whatever takes many fights to settle has to be followed like this: taken from the fight that was drawn last, it would stay for hours where the first real fights had it. HP settles within a fight or two and comes from the draw.
+- **Between two looks the heroes are up to a quarter of an hour behind**, a big group whose gear breaks piece by piece up to an hour or two at the end of a night (every broken piece, like every change of weather, asks for three real fights, and a group gets at most 1/240 of the server): do not judge them by `now()` (see above). Before a hero is taken out of a run (stopping, leaving, a siege) call `party_auto_settle(run)`, or the fights since the last look are missing.
+- **What a won fight gives stands in two places**: in `battle_conclude()` and the triggers of `battles` for real fights, in `auto_ff_wins()` (what is found and learned) and `auto_ff_book()` (records, deeds, gold, wear, XP, the session) for worked-out ones, alone and in a group. Something new belongs into both.
+- **Rare things come in clusters.** A worked-out fight repeats one of the latest real ones, and one fight in five to fifteen is real. On average everything is as often as in real fights, but what happens once in a thousand fights (somebody falls while the others win) comes less often and then several times. Finds are rolled anew for every fight. More looks (`group_look_mins`) make it smoother and cost more.
+- **Locks** are taken in the order party, run, heroes. The job goes past a group or a hero that is held; only a hero who stops or leaves waits (`party_auto_settle()` takes the party and the run also when there is nothing to do). Heroes are held `for no key update`, never `for update`: a request writes down the hero's visit, which refers to the hero, before it asks for the hero's row, and a stronger lock later on in the group's transaction would make the two wait for each other.
+- `tests/db/groups_away.test.mjs` and `groups_away_queue.test.mjs` (several requests at the same moment) hold all this.
+
 ## The world map (v0.34.1)
 
 The map is one canvas the size of its window, drawn once per frame while something moves (`src/lib/mapdraw.ts`).
@@ -455,6 +517,8 @@ The map is one canvas the size of its window, drawn once per frame while somethi
 - **Background** (`maptiledraw.ts`, `maptiles.ts`): ground, water, symbols, borders and fog are square tiles of 512 pixels
   in seven steps of detail, drawn in a worker (or on the page where a worker can't). A missing tile is covered by a
   coarser or finer one. Anything new that stays put on the map belongs here.
+- **Shapes** (outlines, borders, what the tiles are painted from) are worked out in the same worker from plain data (`Lay` in `maplay.ts`, the work in `mapshapes.ts`) and kept on the device
+  (`geocache.ts`). Raise `SHAPES` in `maplay.ts` when one comes out differently; `tests/unit/mapgeo.test.ts` notices it. Never call `mapshapes.ts` from the page: it is seconds of a slow phone.
 - **Markers, names and roads** are drawn over the tiles every frame from the `scene` in `WorldMap.svelte`. Their sizes are
   screen pixels. Draw text and markers through `sprite()`, never with `fillText` in a frame.
 - **Camera** (`mapcam.svelte.ts`): the only thing that moves the map. Layout that is costly follows `cam.zoom` (set when it
@@ -664,19 +728,49 @@ Since v0.19.2 languages and translations live in the database (`languages`, `tra
 admins edit them in the admin panel's **Localization** tab. The build writes `/i18n-catalog.json` (every interface
 text and text code, from `scripts/i18n-catalog.mjs`); the tab adds the names and descriptions from the data tables
 (`admin_tr_content()`) and shows what is missing or outdated per category. Players get a language's dictionary
-as a file of the website (see "The shelf" below), and what is newer than their copy from `tr_news()`; the browser keeps it. Names in
+as files of the website (the shelf: the build writes the words and the world's tables beside the game, `scripts/lib/shelf.mjs`), and what is newer than their copy from `tr_news()`; the browser keeps it. Names in
 server answers are translated as they arrive (`translateData` in `src/lib/i18n/index.svelte.ts`).
 
 - Interface text needs nothing extra: new text shows up in the Localization tab as Missing after the next deploy.
-- Constant tables of labels are wrapped in `trObj(...)`; the catalog reads their values too.
+- In the markup of a component every word that is shown is asked for, also a lone lower-case one (`{out ? 'sold' : …}`), and so are the
+  attributes title, label, placeholder, alt, aria-label, and sub, text, yes and no of the shared parts.
+- In a script a single word may be a label or an id, and the build cannot tell: a table of labels goes into `trObj({ … })`, a lone word
+  into `__t('never')`. An id is shown through its table (`SLOT_LABEL[x.slot]`, `QUALITY_LABEL`, `PROF_LABEL`, `elWord()`), a name of the
+  server through `trData(name)`. `tests/unit/one-word-labels.test.ts` finds single words and ids that are shown as they are.
 - A component with `<!-- i18n:skip -->` on its first line is left alone; elements with `data-noi18n` too.
-- The game mounts only after the language's dictionary has loaded (`src/main.ts`), so labels built when a module
-  loads (`trObj` tables, constant lists) are already translated.
+- **The words come in pieces** (v0.42.0). `/shelf.json` holds the texts of the start page itself and names three files for each language: `ui` (all other texts of the client), `names` (names and descriptions out of
+  the game's tables, server sentences) and `books` (guide, What's new, admin panel). `pieceOf` in `scripts/lib/wordcut.mjs` sorts a text by who uses it, so a new text needs nothing. The game mounts when `ui` is
+  here (`wordsFor('ui')` in `src/main.ts`), so labels built when a module loads (`trObj` tables, constant lists) are already translated; answers of the server wait for `names`. The whole dictionary stays on
+  the shelf for pages of an older release, and a page that finds no pieces takes it. `books` is asked for six seconds after `names`, so the line belongs to the first screen.
+- A browser that asks for a language in `OFFERED` (`lib/i18n/words.ts`, today Ukrainian) gets it at the first visit. A language is offered when it is translated as a whole.
 - Literals in scripts are wrapped when they read like text (a sentence, or words next to a space such as
   `{0} armor`); strings compared in code (`===`, `case`, `includes`...) and ids are not. Never compare a shown text
   in code: compare the id or state behind it (`scripts/i18n-leftovers.mjs` lists prose left unwrapped).
+- A few small words in a script that are all names of styles as well ("at sea") look like a list of classes and need `__t('at sea')`; the same
+  test knows every phrase the build took for one.
 - Counts: `${n} turn${n === 1 ? '' : 's'}` and `n === 1 ? 'land' : 'lands'` become `__t.w(n, 'turn', 'turns')`, translated
   under the key `turn|turns` with the language's own plural forms (as `plural()`); prefer writing them that way.
+- Many languages bend a name inside a sentence, and the dictionary has only its basic form. So give the translator the whole sentence with the name in it
+  (`Swear to {0}`, not `Swear to` and then the name): the Ukrainian row then puts it behind a colon or in brackets («Присягнути: {0}»).
+  One English word with two meanings is two texts ("Keep as a friend", not "Keep", which is also the tower of a castle).
+- The make of a piece and its temper stand behind its name when the language has the rows "Fine make", "Superior make" and so on (`trServer()`): «Залізний меч +1 · добротна якість».
+- New Ukrainian texts come with a migration of the release: `scripts/l10n0328/uk.mjs` holds the pairs, `gen.mjs` checks every key and writes the SQL, which leaves an admin's own wording as it is.
+- **Ukrainian speaks to the player with "ти", and one thing has one name** (migration 0328 put the old texts right; `tests/unit/ukrainian-names.test.ts` finds an old name in new ones):
+
+  | English | Ukrainian |
+  |---|---|
+  | Resource Bag, bag, backpack, pouch, quiver | Сумка ресурсів, сумка, наплічник, торбинка, сагайдак |
+  | storehouse, vault, treasury | склад, сховище, скарбниця |
+  | HP, stats, attribute | ОЗ, характеристики, атрибут |
+  | Skill tree, a skill of a hero, a skill of a trade | Дерево умінь, уміння, навичка |
+  | subclass, specialization | підклас, спеціалізація |
+  | frost, shadow, arcane damage | шкода холодом, темрявою, таємною магією |
+  | map, sea chart, playing card | мапа, морська карта, карта |
+  | Guide, party, banner, camp fire | Посібник, загін, стяг, табірне вогнище |
+  | bounty, Bounty board, a price on a hero's head | винагорода, Дошка винагород, нагорода за голову |
+  | steward, governor | управитель, намісник |
+
+  English endings have no place in a Ukrainian sentence: put a number or a name behind a colon («Солдатів: {0}», «Не для твого класу: {0}»), so that no word has to bend.
 - `<!-- i18n:rich -->` on a component's first line (the guide) keeps `<strong>`/`<em>`/`<br>` inside one sentence
   key (`__tH`); translators keep the same tags.
 - Every string field of a server answer is looked up (content names first). Lowercase one-word values are ids and are
@@ -695,6 +789,23 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - `town_order_goods(station, special)` says what can be asked for: no arrows, tomes or raw materials, and nothing above tier 15 (its materials come from the deepest guardians only). New finished materials must be added to its list of kinds.
 - Pay = 1.25 x `town_order_worth()` (what the Junk Dealer pays) + 24 / 36 / 54 x `fight_income()` of the tier's level (v0.39.2; before it 1 x and 8 / 12 / 18). The day's limit (6 to 10 orders) keeps it in bounds. Ranks: `town_rank()` in SQL and `RANKS` in `src/lib/townorders.svelte.ts` must agree.
 - `town_order_pick()` chooses the pieces. A new way to make a piece dear to its owner (like runes or enchantments) must be left out there too.
+
+## The Day's Embers and the King's Night (migration 0327)
+
+- **A deed** is one line, `perform public.ember_do(hero, 'gather');`, after the thing is done: it never refuses, and a deed that counts already costs one look by key. The ten kinds are
+  bits in `ember_bit()`; `src/lib/deeds.ts` names them and `embers.svelte.ts` knows the way to each (`tests/db/embers.test.mjs` compares). `quest_do()` hears of most deeds; whoever
+  writes a new way to do one of the ten calls `ember_do()` there.
+- One row per hero (`hero_embers`), for this day and this week. Day and week are those of the court: `court_day()`, `court_key('weekly')`. `embers` in `get_my_state()` carries all that the
+  panel, the sign on the "Next step" card and the dot need; `embers.ts` reads it for the moment somebody looks, so an answer from before midnight shows the new day.
+- What an ember, the hearth chest and the night's chest are worth is counted in fights of the hero's level: `fights_worth(level, fights)`, with the numbers in `combat_tune` (`ember_*`, `king_*`).
+- **The night** is `king_night(t)`: weekday, hour (20.5 is half past eight) and minutes from `combat_tune`, in Kyiv's time; `king_mins` 0 = no nights. A night that has begun keeps its hours
+  (`king_nights`). `king_night_tick()` in `tick_parts()` rings the bells, begins, tires the king, closes and pays; the first strike begins the night, too, when it comes before the minute.
+- **His health in the night** is `king_strikes` strikes of everybody who struck him in the last ten minutes. `king_strike_each()` says what one strike of a hero does: all strikes of this
+  night count, those of the three days before weigh like five more. On other days it is `boss_health()` as before, which leaves the strikes of a night out (`boss_damage.night`).
+- The device knows the hour from `king` in `get_city_state()` and the clock of the game (`serverNow()`, once a minute): there is no timer. Nobody asks for the king when the night begins.
+- **Who hears of the king:** only the topic `tv:boss`, joined by `watchKing()` while the Boss page is open; `boss_tell()` sends at most one message in two seconds, and one at once when he
+  falls. `boss_now()` is the whole page in one question, and `attack_boss()` answers with it.
+- To see a night on a local copy: `update combat_tune set val = <hour now> where key = 'king_from'` (and `king_dow`), then `call minute_run()`. In tests `king_mins` is 0 unless a test sets it.
 
 ## What monsters leave, and cloth (v0.37.4)
 
@@ -757,7 +868,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 
 ## Starting the game while a release spreads (v0.39.1)
 
-- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through the files the game starts with (the start page names them all), asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
+- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that (`tvMend`): it walks through the files the page starts with (the start page's in its head, the game's in `tvFiles`), asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
 - After `git push origin main:release` do not open the players' site before a minute has passed.
 
 ## When the server or a file does not answer (v0.39.8)
@@ -851,22 +962,123 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 - The card "Next step" (`nextstep.svelte.ts`): what can be decided without the client's state (wounds, the open quest, the court) is in `nextpick.ts`, with `tests/unit/nextstep.test.ts`.
 - `FIRST_CLASSES` in `src/lib/classinfo.ts` are the four under "Good for a first hero". Every class on the list stays choosable.
 
-## One look (v0.41.0)
+## Work close to the hero (v0.42.0, migration 0326)
 
-Look here before you draw a new screen; most of it is in `src/app.css` and needs no style of your own.
+- **What the Court counts.** `battle_conclude()` and `auto_ff()` tell `court_kills()` about the monster that was fought, `kill_credit()` about what fell beside it. A new way to win has to do the same, once per win.
+- **What the Court offers.** `court_offers(hero)` draws from the tasks a hero can do. A task that needs a dungeon has `court_tasks.needs = 'dungeon'` and is offered from the first dungeon on that the hero may walk to. From level `court_free_from` (41) on, lands without a crown count like the own ones.
+- **Halls of the envoys** are places `<city>_envoys` (`city_spots.kind = 'court'`) in the cities that have an embassy and no Court. `court_require()` lets every sworn hero take and settle tasks there; a charter is unlocked only at the Court of the own capital. A new city with an embassy needs a hall.
+- **The board of bounties** hangs in every place with a trade post (`zones.trade`). `quest_giver_require()` decides that; the pay, the limits and the waiting times are those of the city. In the client `giverTarget()` finds the nearest one.
+- **How long a road takes** is counted twice, step by step in the same order: `journey_leg_untolled()` on the server and `roadSeconds()` in `src/lib/roads.ts` for the map, the bar of a journey and the card "Next step". `myPace()` collects what the hero brings: skill tree, horse, pack animal (`PACK_DRAG` = `pack_mounts`), the crown's post (`postRide()` = `post_ride()`) and the traits of the side. `clime_map().roads` sends what the season and the weather make of it. Whoever changes one side changes the other: `tests/db/mirrors.test.mjs` compares them.
+- **The crown's post:** up to level `post_level` a sworn hero without a horse and without a load rides the long roads at `post_speed`, the pace of a Hill Pony.
+- **Who waits by a road** is chosen by `road_ambusher(land, land, level)`: first of all somebody at most `ambush_over` levels above the hero. Below `ambush_calm_level` nobody comes where only stronger ones live.
+- **The second place by each capital** (levels 11 to 41, behind the field at the gate) is written by `node scripts/seconddoor.mjs` into migration 0330: places, monsters, loot, bounties, Ukrainian. Change the script, not the SQL; once 0330 is on the hosted databases, a change needs a new migration. A monster's English name decides its picture (`src/lib/mobfamily.ts`) and what it leaves (`monster_kin()`): try both before you settle on a name.
+- `tests/db/work_close_by.test.mjs` fails when a city loses its last ore, wood or herbs of a tier up to 7 within an hour on foot, or when a land with a village has no board.
 
-- **Colours of buttons.** Filled gold (`.primary`) = the one action of a screen, or something ready to hand in. Rows of a list have plain buttons. Gold outline = chosen. Green = you are here, or ready.
-- **A chip that filters or picks** is `<button class="chip" class:on={…} aria-pressed={…}>` (`.small` in tight rows). Bigger tiles that are chosen take `border-color: var(--accent); background: var(--chosen)`.
-- **Titles in a panel** are `h4`/`h5` as they are; `class="sub"` makes the quiet line of capitals over a list. Links, checkboxes and sliders are gold by themselves (`a`, `accent-color`).
-- **A row of a shop** is `TradeRow`: picture, name, facts, then the amount or the price and the buttons. On a phone they are a foot of its own. Requirements stand once, as chips; why nothing can be bought goes into `why`.
-- **A window** is `Window`: name and ✕, `tabs`, a middle that scrolls, `foot`. Give `steady` to one whose content changes, so that ✕ does not move; `tabs` does it by itself. It hangs on `document.body`; a window that belongs to a place takes `z={23}`, so that a fight (24) covers it. For a workbench or a choice on a phone there is `PhoneSheet`, for a question `AskWindow`. An `ArtSlot` right inside `Window` or `TradeRow` needs a `<div>` around it, because its property is called `slot`.
-- **Numbers.** `num(n)` from `src/lib/num.ts` for gold and every other number that can pass a thousand. `plural(n, 'quest', 'quests')` prints the number itself (`tests/unit/plural-once.test.ts` finds one printed twice).
-- **Long lists on a phone** show the first ones and "Show all"; no box that scrolls inside the panel that scrolls.
+## State, clocks and questions in the client (v0.42.0)
+
+A phone is slow and most of what a page does is for nobody. Four rules keep it quiet; `tests/unit/share`, `state`, `seen`, `ticker` and `net` watch them.
+
+- **State is written by its differences.** `game.me` is one live object that stays. `showMe(state)` and `patchMe(part)` in `game.svelte.ts` compare a new answer with the last one (`share()`) and write only what
+  differs (`show()`, `lib/share.ts`); rows with an `id` are found by it. So: never assign `game.me` or a part of it anywhere else, and never compare a value read from it with one read before an `await`: it is the
+  same object and has moved on. An effect or `$derived` that reads one field runs when that field changes, not with every answer. One that must run with every new state reads `game.fetchedAt`. World
+  tables are `$state.raw`: replace the list, do not write into it.
+- **Asking by the clock** goes through `lib/seen.ts`: `whileSeen(ask, ms)` and `onceSeen(fn, ms)` rest behind another tab and ask at once when the page is looked at again. `setInterval` is for what is on the
+  screen, and an effect gives back the way to stop it. News need no clock at all: they come with the heartbeat (`onPulse`).
+- **Every read is conditional.** `net.ts` sends the hash of the answer it holds and gets "unchanged"; the caller gets the whole answer all the same. So a read may be asked again without a second thought, if it has
+  an order (`json_agg(... order by ...)`) and says nothing that is different each time. Tiny answers and those that always differ are in `ALWAYS_WHOLE`.
+- **What moves by itself is moved by the browser.** `<RunBar from to />` for everything that fills from one moment to another, and `transform`, never a `width` that follows the clock: that lays out the whole page.
+  Behind another tab, and behind another screen on a phone, the map rests.
+
+Where the hero stands inside a city is `standsAt()` (`city.svelte.ts`), not `city.town.spot`: the town's answer can be older than the hero's.
+
+How to measure: a processor four times slower and "Slow 4G" in the browser's tools, a phone's size, the second visit as well as the first. Blocks over 50 ms are what a finger feels.
+
+## How a screen is built (v0.42.0)
+
+Read this before you draw or change a screen. Nearly everything is there already: the rules in `src/app.css`, the parts in `src/components`. Take a part, give it your words, and write only the rules that nobody else needs.
+
+**Phone or PC.** A phone is a window up to 860 px wide: `@media (max-width: 860px)`, in a script `screen.phone`. Above that is a PC, and there the width of the window says little: menu, map and chat take their part, and of 1280 px one screen gets 386 and another 812. So a wide form asks its own box, never the window:
+
+```css
+.shop { container-type: inline-size; }
+@container (min-width: 600px) { .row { grid-template-columns: 40px 1fr auto; } }
+```
+
+In some browsers such a box also holds whatever is `position: fixed` inside it. `Window` and `PhoneSheet` hang on the page itself and `Info` lies over it, so use them and no window of your own.
+
+**Sizes come from a scale.** The names stand at the top of `src/app.css`. A new rule takes the nearest one and brings no number of its own.
+
+| Name | What it is for |
+|---|---|
+| `--fs-1` to `--fs-7` | Text: 1 counts and tags, 2 quiet lines and chips (`.small`), 3 rows and buttons, 4 running text, 5 the name on a card, 6 the title of a panel or window (`h2`), 7 `h1`. 1 and 2 never get smaller than `--fs-min`, the smallest text of a phone. |
+| `--s-1` to `--s-5` | Gaps and paddings: 0.25, 0.5, 0.75, 1 and 1.5 rem |
+| `--r-1`, `--r-2`, `--r-3` | Corners: marks (4), buttons, rows and fields (8), panels and windows (12). A pill is 999px, a dot 50%. |
+| `--h-1` to `--h-4` | What you press: 30 inside a row, 36 chips and the buttons of a row, 40 the usual, 44 the foot of a window and whatever a finger must hit |
+| `--z-dock` `--z-card` `--z-place` `--z-fight` `--z-win` `--z-over` `--z-call` `--z-gate` `--z-toast` | What lies over what, from below: 8, 20, 23, 24, 25, 60, 70, 90, 200. A window that belongs to a place (`z={23}`) is covered by a fight, the settings are not. |
+| `--text` `--muted` `--accent` `--good` `--bad-text` | Words. `--bad` is for bars and borders: as a word it is too dark. Words on a colour somebody chose (the banner of a guild): `style={guildColors(g.color)}` or `inkOn(color)` from `src/lib/ink.ts`. |
+| `--notch-l` `--notch-r` | What the notch of a turned phone takes: added to the padding of whatever reaches the edge of the screen |
+
+Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 is 4, 1.1 to 1.2 is 5, 1.25 to 1.45 is 6, more is 7.
+
+**One gold button.** Filled gold (`class="primary"`) is the one action of a screen, or something ready to hand in: one on a screen, never one in every row. Rows of a list have plain buttons. Gold outline = chosen (`--chosen` behind it). Green = you are here, or ready.
+
+**The parts.** `?` = may be left out; { } = a snippet. More is said in the first lines of each file.
+
+| Part | Use it for |
+|---|---|
+| `ScreenHead` `title?` `art?` `flat?` {`sub` `info` `right`} | The top of a screen: its name, one line, numbers at the right end, its painting. On a PC the painting stands small beside the name, on a phone above it. One painting on a screen. Inside a window: `flat` and no `title`. |
+| `Tabs` `tabs` `value` `onpick` `label` `fill?` | The views of a screen: words on a line. A tab is `{ id, label, icon?, count?, full?, points?, alert?, disabled? }`: `count` a quiet number, red when `full`; `points` a green one, something to spend or read. A filter is no tab but a chip: `<button class="chip" class:on={…} aria-pressed={…}>` (`.small` in tight rows). |
+| `HScroll` `role?` `label?` | A row that slides sideways and shows it. A row of tabs of your own is `role="tablist"` with `aria-label` and `use:tabKeys` (`src/lib/tabkeys.ts`; `HScroll` and `Tabs` have it): arrows, Home and End walk along it. |
+| `Window` `title` `onclose` `width?` `steady?` `book?` `at?` `z?` {`head` `info` `side` `tabs` `foot`} | A window: name and ✕, tabs, a middle that scrolls, a foot that stays. All hang at the same height; `steady` gives one whose content changes a least size (`tabs` does it by itself), `at` = which view is open: a new one begins at its top. On a phone a workbench or a choice is a `PhoneSheet` `title` `onclose` `full?` {`head` `foot`}. An `ArtSlot` right inside `Window` or `TradeRow` needs a `<div>` around it, because its property is called `slot`. |
+| `confirm()` `alert()` `prompt()` | Questions, from `src/lib/ask.svelte.ts`: `await confirm('Sell it?', { yes: 'Sell', danger: true })`. `danger` = something is lost for good, so Enter says No. |
+| `OneLine` `tone?` `title?` `sub?` `role?` `onclose?` {`act`} | Something that goes on or waits, in one line with its button: the next step, a job that is done, what lies on the ground. `tone` is the edge: `accent` do this next, `good` done, `bad` something is wrong, `line` only to know. Several of them under each other instead of several cards. |
+| `Fold` `id` `title` `note?` `start?` `plain?` {`info`} | A part of a screen that most visits do not need: one line with its main fact (`note`), opened by a tap and remembered. |
+| `TradeRow` `price?` `why?` `mine?` `two?` {`pic` `name` `sub` `left` `act`} | A row of a shop: picture, name, facts, then the amount (`left`) or the price and the buttons. On a phone they are a foot of its own. Requirements stand once, as chips; why nothing can be bought goes into `why`. How many: `QtyInput` `value` `max?` `onchange`. |
+| `Price` `n` `short?` | Gold in a row, on a card, beside a button: `<Price n={30659} short={gold < 30659} />`. The button beside it is only the verb. In a sentence write "30,659 gold". |
+| `Why` `text` `end?` {`children(by)`} | A button that is off says why, under it: `<Why text={full ? 'All 3 places are taken: send one back first.' : null}>{#snippet children(by)}<button disabled={full} aria-describedby={by}>…`. Say what is missing and what helps. |
+| `Invitation` `icon` `art?` `secs?` `yes?` `no?` `busy?` `onyes` `onno` `ongone` | Another hero asks for something (a trade; a party, a duel). One card at the upper right, all of them in one stack; after a minute it goes (`ongone`) and `ownLine()` leaves a line in the chat that says how to answer later. |
+| `Story` `small?` | Words that only tell a story: two lines and "more". Never for a rule, a goal or a price; those are read whole. (The class `story` and its click handler in `App.svelte` are the old way: two places in `City.svelte` and one in `BoardList.svelte` take `Story`, the task in `RoyalCourt.svelte` shows its whole text; then both go.) |
+| `Info` `label?` | An explanation behind a small ⓘ, at the end of a title or a line |
+| `LoadLine` `of` `again` | Where a list will be while it loads, and "Try again" when it did not come |
+| `RunBar` `from` `to` `high?` `tone?` | A bar that runs with the clock: a walk, a rest, a building. Never a `width` that grows with a timer. |
+| `ItemIcon` `e` or `of` `size?` | A piece of gear as it looks |
+| `NavIcon` `name` `size?` | The line icons. On a button they stand instead of an emoji: an emoji looks different on every system, keeps its colour when the button is off, and is read aloud. |
+
+**Titles in a panel** are `h4`/`h5` as they are; `class="sub"` makes the quiet line of capitals over a list. Links, checkboxes and sliders are gold by themselves. `class="sr"` = words only for a screen reader.
+
+**Words.** Short sentences in plain English, no jargon. What stands in the markup is translated by itself, with its `title`, `label`, `placeholder` and `aria-label`. In a script a sentence is too, but a lone word needs `__t('…')` and a table of labels `trObj({ … })`; `__t(cond ? 'a' : 'b')` asks for both. An id is never shown as it is. `num(n)` from `src/lib/num.ts` prints gold and whatever can pass a thousand, `plural(n, 'quest', 'quests')` the number with its word. New texts bring their Ukrainian along, in the words the game already uses: the list stands under "Translations" above.
+
+**Rules**
+- On a PC the first thing a screen is for starts above y = 330 at 1280x800.
+- No `opacity` on a box with words: they get too faint to read, and those are the words that say why something is not possible. A row that is off has a dashed border, its picture `opacity: .5; filter: grayscale(.65)`, its name in `--muted` and the reason in full colour.
+- Svelte drops a space at the edge of an element or a block: `gold{#if n} (…){/if}` prints "gold(…)". Write `{' '}`; `node scripts/spaces.mjs --fix` puts the lost ones in.
+- Long lists on a phone show the first ones and "Show all"; no box that scrolls inside the panel that scrolls.
+- Everything works with the keyboard: a real `<button>`, never a `<div onclick>`; the ring of the focus stays visible. A button with only a sign on it, and a field without a label, have an `aria-label`; a placeholder is none.
+- A letter or a digit as a shortcut asks `shortcut(e)` from `src/lib/shortcuts.ts` first: Settings can switch them off, and nobody may lose a turn while typing.
+- What a finger presses is 36 px high or more; `class="tiny"` in a row looks smaller and gets 6 px above and below.
+- Look at it at 1366x768 and 390 wide, in English and in Ukrainian (the words are longer).
+
+**What the checks forbid.** `npm run check` finds wrong types and lost spaces; `npm test` finds:
+
+| Test | What it does not let through |
+|---|---|
+| `looks` | `color: var(--bad)`; a colour of words that is under 4.5:1 on one of the grounds |
+| `keys` | a `role="tablist"` without `use:tabKeys` or without a name; a letter from the keyboard without `shortcut(e)` |
+| `windows` | a `role="dialog"` without `{@attach holdFocus}` (`Window` and `PhoneSheet` have it); Escape heard on the whole page |
+| `no-native-dialogs` | the browser's own `confirm`, `alert`, `prompt` |
+| `one-word-labels` | a lone word or an id that is shown and never asked for in the dictionary |
+| `list-keys` | `{#each … (x.name)}`: a text as a key. Two entries can have the same words in one of the languages, and then the whole screen stays empty. Take the id, or no key. |
+| `plural-once` | a counted word with its number printed twice |
+| `seen` | a timer that asks the server while nobody looks (`whileSeen()`), a bar moved by a timer (`RunBar`) |
+| `store` | `localStorage` (`src/lib/store.ts` works in browsers that forbid it) |
+| `screens` | a big screen imported in the plain way: it has its line in `src/lib/screens.ts` and loads when it is opened ("What a player downloads") |
 
 ## The scene of a fight (v0.39.4)
 
 - `BattleStage.svelte` draws a fight: the painting of the place (`sceneOf()`), the heroes in their gear, the monster, what the last turn did. It has no rules and no state of the server: `Fight.svelte` and `PvpArena.svelte` give it numbers, and blows are the differences between two of them. A new `foeKey` means somebody else stands in front, so nothing flies up.
-- The monsters are the portraits `assets/art/mob-*.webp` cut out of their background: `assets/stage/<family>.webp`, written by `scripts/art/cutouts.py` (how is said at its top). **A new family of monsters needs a cutout too**, and a line in `TALL` of `lib/stage.ts`; without a cutout the monster is not drawn. The same goes for one monster with a portrait of its own (`mob-<name>.webp`, like `mob-thorn-rabbit`): cutout and `TALL` under its name. `TURN` holds the pictures that look to the right.
+- The monsters are the portraits `assets/art/mob-*.webp` cut out of their background: `assets/stage/<family>.webp`, written by `scripts/art/cutouts.py` (how is said at its top). **A new family of monsters needs a cutout too**, and a line in `TALL` of `lib/stage.ts`; until there is one, the fight shows the next best picture that has a cutout. The same goes for one monster with a portrait of its own (`mob-<name>.webp`, like `mob-thorn-rabbit`): cutout and `TALL` under its name. `TURN` holds the pictures that look to the right.
+- Which portrait a monster has says `lib/mobfamily.ts`, by its English name: its own, its family's (the first rule that fits, on the name without its dungeon prefix), else a `STAND_IN` for a picture that is not painted yet. A new kind of creature is a line in `RULES`, a line in `STAND_IN` and a name in `tests/unit/mobfamily.test.ts`; its picture may come later, as a file alone.
+- New pictures: the lists are `scripts/art/order-*.json`, and `scripts/art/art.py` paints them on a PC with ComfyUI (two versions each), makes contact sheets and saves the chosen ones; `scripts/art/cutouts.py --from <folder>` cuts the figures out of the big pictures.
 - Other heroes: `lib/figures.svelte.ts` asks `hero_look()` once in ten minutes for a name, three heroes of a party at most.
 - The row of skills is `SkillBar.svelte`. Its tiles and the list under "Skills ▾" must agree on when a skill can be used: a new reason goes into both.
 - On phones the clock, the skills and the buttons (`.dock`) stay at the bottom of the screen. Everything above them has to fit into about 500 pixels, so chips are one line that slides, and a class with a card of its own (`.carded`) gets a lower scene.

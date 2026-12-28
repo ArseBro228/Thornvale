@@ -3,21 +3,28 @@
 // being edited, which goes live on "Save rule".
 import { supabase } from './supabase';
 import { errText } from './logtext.svelte';
-import { game, toast } from './game.svelte';
+import { game, patchMe, toast } from './game.svelte';
+import { __t, i18n } from './i18n/index.svelte';
 import { RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from './types';
-import { asSimple, LADDER, rarityWords, ruleSentence as sentence, SIMPLE_BELOW } from './salvagerules';
+import { asSimple, JOIN, LADDER, rarityWords, ruleParts, ruleSentence as sentence, SIMPLE_BELOW } from './salvagerules';
 export { ARMOR, asSimple, fromSimple, LADDER, QUALS, RARS, rarityWords, SIMPLE_BELOW, SLOTS, type SimpleCfg } from './salvagerules';
 
-/** A rule as a sentence, with the game's names for slots. */
+JOIN.or = (a, b) => __t('{0} or {1}', [a, b]);
+JOIN.to = (a, b) => __t('{0} to {1}', [a, b]);
+const slotName = (s: string) => SLOT_LABEL[s as keyof typeof SLOT_LABEL] ?? s;
+/** A rule in words, with the game's names for slots. */
 export const ruleSentence = (r: SalvageRule, wtypeName?: (id: string) => string) =>
-  sentence(r, wtypeName, (s) => SLOT_LABEL[s as keyof typeof SLOT_LABEL] ?? s);
+  i18n.lang === 'en' ? sentence(r, wtypeName, slotName) : __t('Dismantle: {0}.', [ruleParts(r, wtypeName, slotName).join(' · ')]);
+/** A short name for a rule that got none. */
+export const ruleName = (r: SalvageRule, wtypeName?: (id: string) => string) =>
+  (i18n.lang === 'en' ? sentence(r, wtypeName, slotName).replace(/^Dismantle /, '').replace(/\.$/, '') : ruleParts(r, wtypeName, slotName).join(' · ')).slice(0, 30);
 
 export const DEFAULT_SALVAGE: AutoSalvage = { on: false, keep: { enchanted: true, min_rarity: 'epic', better: true }, rules: [] };
 /** What the rules would do to one bag item: dismantled by a rule, or kept and why. */
 export interface Verdict { id: number; rule?: string; keep?: string }
 export const KEEP_WHY: Record<string, string> = {
-  locked: 'locked', worn: 'worn', 'no rules': 'no rules yet', 'no rule matched': 'no rule matches',
-  rarity: 'protected rarity', enchanted: 'enchanted', tempered: 'tempered', hearted: 'has a heart', better: 'possible upgrade', 'empty slot': 'fills an empty slot',
+  locked: __t('locked'), worn: __t('worn'), 'no rules': 'no rules yet', 'no rule matched': 'no rule matches',
+  rarity: 'protected rarity', enchanted: __t('enchanted'), tempered: __t('tempered'), hearted: 'has a heart', better: 'possible upgrade', 'empty slot': 'fills an empty slot',
   'bonus lines': 'many bonus lines', 'bonus kind': 'has a bonus you keep', spikes: 'has Spikes', 'cannot be dismantled': "can't be dismantled",
 };
 
@@ -60,7 +67,7 @@ const goes = (v: Verdict[] | null) => (v ?? []).filter((x) => x.rule).length;
 
 let undoTimer: ReturnType<typeof setTimeout> | undefined;
 /** Saves new settings at once. Returns false (and keeps the old ones) when the server refuses. */
-export async function saveSalvage(next: AutoSalvage, what = 'Saved'): Promise<boolean> {
+export async function saveSalvage(next: AutoSalvage, what = __t('Saved')): Promise<boolean> {
   const before = clone(salv.cfg);
   const beforeGo = goes(salv.verdicts);
   salv.cfg = clone(next);
@@ -72,7 +79,7 @@ export async function saveSalvage(next: AutoSalvage, what = 'Saved'): Promise<bo
     toast(errText(error), 'error');
     return false;
   }
-  if (game.me) game.me.auto_salvage = clone(next);
+  patchMe({ auto_salvage: clone(next) });
   const v = await explain();
   const d = goes(v) - beforeGo;
   const note = d > 0 ? `${d} more bag item${d === 1 ? '' : 's'} would be dismantled` : d < 0 ? `${-d} fewer bag item${d === -1 ? '' : 's'} would be dismantled` : '';
@@ -85,7 +92,7 @@ export async function undoSalvage() {
   const u = salv.undo;
   if (!u) return;
   salv.undo = null;
-  await saveSalvage(u.cfg, 'Undone');
+  await saveSalvage(u.cfg, __t('Undone'));
   salv.undo = null;
 }
 

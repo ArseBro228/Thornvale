@@ -7,6 +7,7 @@ export interface SalvageRule {
 export interface SalvageCfg { on: boolean; keep: Record<string, unknown>; rules: SalvageRule[] }
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
 const RAR_NAME: Record<string, string> = { trash: 'Junk', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythical: 'Mythical' };
+const QUAL_NAME: Record<string, string> = { crude: 'Crude', normal: 'Normal', fine: 'Fine', superior: 'Superior', masterwork: 'Masterwork' };
 export const RARS = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
 /** The Simple ladder stops at Rare: Epic and up are only dismantled by a rule you write yourself. */
 export const LADDER = ['trash', 'common', 'uncommon', 'rare'];
@@ -46,7 +47,9 @@ export function fromSimple<T extends SalvageCfg>(c: T, s: SimpleCfg): T {
 // ---------------------------------------------------------------------------
 // Words
 // ---------------------------------------------------------------------------
-const list = (xs: string[], word = 'or') => (xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} ${word} ${xs[xs.length - 1]}`);
+/** How two names are joined; autosalv.svelte.ts brings the words of the player's language. */
+export const JOIN = { or: (a: string, b: string) => `${a} or ${b}`, to: (a: string, b: string) => `${a} to ${b}` };
+const list = (xs: string[]) => (xs.length <= 1 ? xs.join('') : JOIN.or(xs.slice(0, -1).join(', '), xs[xs.length - 1]));
 /** "Junk", "Common or worse", "Junk to Rare", "Junk, Rare or Epic", "any rarity". */
 export function rarityWords(rs: string[] | undefined): string {
   if (!rs?.length) return 'any rarity';
@@ -54,28 +57,40 @@ export function rarityWords(rs: string[] | undefined): string {
   const contiguous = ix.every((v, i) => i === 0 || v === ix[i - 1] + 1);
   if (ix.length === 1) return RAR_NAME[RARS[ix[0]]];
   if (contiguous && ix[0] === 0) return `${RAR_NAME[RARS[ix[ix.length - 1]]]} or worse`;
-  if (contiguous) return `${RAR_NAME[RARS[ix[0]]]} to ${RAR_NAME[RARS[ix[ix.length - 1]]]}`;
+  if (contiguous) return JOIN.to(RAR_NAME[RARS[ix[0]]], RAR_NAME[RARS[ix[ix.length - 1]]]);
   return list(ix.map((i) => RAR_NAME[RARS[i]]));
 }
-/** One rule as a sentence: "Dismantle Uncommon or worse that is 5+ levels below me." */
-export function ruleSentence(r: SalvageRule, wtypeName: (id: string) => string = (x) => x, slotName: (id: string) => string = (x) => x): string {
-  const what: string[] = [];
+/** What else a piece must be, for a rule to take it. */
+function conditions(r: SalvageRule): string[] {
   const that: string[] = [];
-  if (r.qualities?.length) what.push(list(r.qualities.map((q) => q[0].toUpperCase() + q.slice(1))));
-  what.push(rarityWords(r.rarities));
-  const pl = (w: string) => (/(s|feet|armor|gear)$/i.test(w) ? w : /(ch|sh|x)$/i.test(w) ? `${w}es` : /[^aeiou]y$/i.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
-  let noun = 'items';
-  if (r.slots?.length) noun = list(r.slots.map((s) => pl(slotName(s).toLowerCase())));
-  if (r.wtypes?.length) noun = list(r.wtypes.map((w) => pl(wtypeName(w).toLowerCase())));
-  if (r.armor?.length) noun = `${list(r.armor.map((a) => (a === '-' ? 'no-armor-type' : ARMOR[a].toLowerCase())))} ${noun === 'items' ? 'armor' : noun}`;
   if (r.below != null) that.push(`that are ${r.below}+ levels below me`);
   if (r.lvl_min != null || r.lvl_max != null) that.push(`of item level ${r.lvl_min ?? 1} to ${r.lvl_max ?? 40}`);
   if (r.max_bonuses === 0) that.push('with no bonus lines');
   else if (r.max_bonuses != null) that.push(`with at most ${r.max_bonuses} bonus line${r.max_bonuses === 1 ? '' : 's'}`);
   if (r.unusable) that.push("that I can't wear yet");
   if (r.name_has?.trim()) that.push(`named "${r.name_has.trim()}"`);
-  const rarity = what.join(' ');
-  const q = r.qualities?.length ? `${what[0]} ` : '';
+  return that;
+}
+type Name = (id: string) => string;
+const same: Name = (x) => x;
+/** One rule as an English sentence: "Dismantle Uncommon or worse that is 5+ levels below me." */
+export function ruleSentence(r: SalvageRule, wtypeName = same, slotName = same): string {
+  const that = conditions(r), q = r.qualities?.length ? `${list(r.qualities.map((x) => QUAL_NAME[x] ?? x))} ` : '', rarity = q + rarityWords(r.rarities);
+  const pl = (w: string) => (/(s|feet|armor|gear)$/i.test(w) ? w : /(ch|sh|x)$/i.test(w) ? `${w}es` : /[^aeiou]y$/i.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
+  let noun = 'items';
+  if (r.slots?.length) noun = list(r.slots.map((s) => pl(slotName(s).toLowerCase())));
+  if (r.wtypes?.length) noun = list(r.wtypes.map((w) => pl(wtypeName(w).toLowerCase())));
+  if (r.armor?.length) noun = `${list(r.armor.map((a) => (a === '-' ? 'no-armor-type' : ARMOR[a].toLowerCase())))} ${noun === 'items' ? 'armor' : noun}`;
   const head = r.rarities?.length ? `Dismantle ${rarity}${noun === 'items' ? '' : ` ${noun}`}` : `Dismantle ${q}${noun} of any rarity`;
-  return `${head}${that.length ? ` ${list(that, 'and')}` : ''}.`;
+  const more = that.length <= 1 ? that.join('') : `${that.slice(0, -1).join(', ')} and ${that[that.length - 1]}`;
+  return `${head}${more && ` ${more}`}.`;
+}
+/** The same in parts that stand side by side, for the other languages: there the words of one sentence ("rare rings") would have to agree with each other. */
+export function ruleParts(r: SalvageRule, wtypeName = same, slotName = same): string[] {
+  const out = [rarityWords(r.rarities)];
+  if (r.qualities?.length) out.push(`Quality: ${list(r.qualities.map((x) => QUAL_NAME[x] ?? x))}`);
+  if (r.slots?.length) out.push(list(r.slots.map(slotName)));
+  if (r.wtypes?.length) out.push(list(r.wtypes.map(wtypeName)));
+  if (r.armor?.length) out.push(`Armor type: ${list(r.armor.map((a) => ARMOR[a] ?? a))}`);
+  return [...out, ...conditions(r)];
 }

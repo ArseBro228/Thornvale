@@ -6,7 +6,8 @@
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { line } from '../lib/line.svelte';
   import { game, heroHp, liveMana } from '../lib/game.svelte';
-  import { className, isleMul, mountRoadMul } from '../lib/types';
+  import { className } from '../lib/types';
+  import { legSeconds } from '../lib/nextstep.svelte';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
   import ActivityWindow from './ActivityWindow.svelte';
@@ -14,7 +15,7 @@
   import HeroPortrait from './HeroPortrait.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
   import { dishName } from '../lib/cooking.svelte';
-  import { sideName } from '../lib/sides.svelte';
+  import { sideName, sides } from '../lib/sides.svelte';
   import { wars } from '../lib/guildwar.svelte';
   import { guildView } from '../lib/guild.svelte';
   import { myShip, waterName } from '../lib/ships.svelte';
@@ -57,10 +58,9 @@
   // from the road lengths like the map does; the ones behind are remembered in this browser.
   const regionOf = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.region ?? null;
   const regionName = (id: string | null) => game.regions.find((r) => r.id === id)?.name ?? '';
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
   const roadSecs = (a: string | null, b: string) => {
     const r = game.roads.find((x) => (x.a === a && x.b === b) || (x.b === a && x.a === b));
-    return Math.max(60, Math.round((r?.seconds ?? 0) * travelMul * isleMul(c.side, b)));
+    return Math.round(legSeconds(r?.seconds ?? 0, a ?? '', b));
   };
   type Leg = { to: string; secs: number };
   type Trip = { final: string; done: Leg[]; cur: string; curSecs: number };
@@ -303,6 +303,7 @@
   const repN = $derived(c.side ? (me.reps?.[c.side] ?? 0) : 0);
   const repText = $derived(repN < 100_000 ? repN.toLocaleString() : `${Math.floor(repN / 1000)}k`);
   const repTitle = $derived.by(() => {
+    if (!sides.loaded) return undefined;   // the kingdoms have no names yet
     const all = Object.entries(me.reps ?? {}).filter(([, n]) => n > 0);
     const head = c.side ? __t('Royal Reputation with {0}: {1}', [sideName(c.side), repN.toLocaleString()]) : __t('Royal Reputation: earned at the Royal Court in a kingdom capital');
     const rest = all.filter(([s]) => s !== c.side).map(([s, n]) => `${sideName(s)}: ${n.toLocaleString()}`);
@@ -328,7 +329,7 @@
       <span class="tools">
         {#if line.off}<span class="pwarn off" role="status" title="No connection to the server. The game goes on by itself when it is back." aria-label="Offline">⚡</span>{/if}
         {#if warBadge}<button class="pwarn pwar" title={`${warBadge.text}. ${warBadge.title}`} aria-label={warBadge.text} onclick={openWar}>{warBadge.icon}<i></i></button>{/if}
-        {#each signs as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => openWarn(w.view)}>{w.icon}<i></i></button>{/each}
+        {#each signs as w (w.icon)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => openWarn(w.view)}>{w.icon}<i></i></button>{/each}
         {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcon}</button>{/if}
         <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={19} /></button>
       </span>
@@ -341,12 +342,12 @@
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
       {#if line.off}<span class="offl small" role="status" title="No connection to the server. The game goes on by itself when it is back.">⚡ Offline</span>{/if}
       {#if warBadge}<button class="warn small" title={warBadge.title} onclick={openWar}>{warBadge.icon} {warBadge.text}</button>{/if}
-      {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => openWarn(w.view)}>{w.icon} {w.text}</button>{/each}
+      {#each warns as w (w.icon)}<button class="warn small" title={w.title} onclick={() => openWarn(w.view)}>{w.icon} {w.text}</button>{/each}
       {#if cl}<button class="sky small" class:night={cl.night} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark">{skyIcons} <span class="skyt">{skyTitle}</span></button>{/if}
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
-      <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl"> {__t('reputation')}</span></span>
+      <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl">{' '}{__t('reputation')}</span></span>
     </span>
   </div>
   {/if}
@@ -372,7 +373,7 @@
         {#if me.bank}<span class="small">🏦 In the bank: {me.bank.gold.toLocaleString()} gold</span>{#if me.bank.owed}<span class="small" class:bad={me.bank.late}>{me.bank.late ? __t('Overdue debt at the bank: {0} gold', [me.bank.owed.toLocaleString()]) : __t('Loan to pay back: {0} gold, {1} left', [me.bank.owed.toLocaleString(), longTime(loanLeft ?? 0)])}</span>{/if}{/if}
         <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repN.toLocaleString()} {__t('Royal Reputation')}</span>
         {#if rest.secs > 0}<span class="good small" title="From sleeping in your own bed: more XP from fights, gathering and crafting">🛏 Rested: {restText(rest)}, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{/if}
-        {#each warns as w (w.text)}<span class="warn small">{w.icon} {w.text}</span>{/each}
+        {#each warns as w (w.icon)}<span class="warn small">{w.icon} {w.text}</span>{/each}
       </div>
       <div class="go">
         <button onclick={() => go('hero')}><NavIcon name="hero" size={22} /><span>Hero</span></button>
@@ -384,7 +385,7 @@
   <div class="lines" class:both={!!status && !!game.catchup}>
   {#if status}
     <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
-      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted"> · {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
+      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted">{' '}· {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
     </button>
   {/if}
   {#if segs && status}
@@ -401,7 +402,7 @@
   {#if dark}
     <div class="darkrow">
       <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
-        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted"> · {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
+        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted">{' '}· {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
       </button>
       {#if bite > 0}<button class="tend small" onclick={() => (game.pouchOpen = true)} title="Use medicine, potions and healing skills outside a fight">🩹 Tend</button>{/if}
     </div>
@@ -448,7 +449,7 @@
   .status:hover { border-color: var(--accent); }
   button.warn { min-height: 0; background: transparent; font: inherit; cursor: pointer; }
   button.warn:hover { background: color-mix(in srgb, var(--bad) 15%, transparent); }
-  .warn { color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 55%, var(--line)); border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; }
+  .warn { color: var(--bad-text); border: 1px solid color-mix(in srgb, var(--bad) 55%, var(--line)); border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; }
   @media (max-width: 480px) { .who { gap: 0.1rem 0.4rem; } }
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .lbl { margin-left: 0.3em; }
@@ -528,7 +529,7 @@
   .psky.night { background: color-mix(in srgb, #7f93e6 18%, transparent); }
   .pwarn { background: color-mix(in srgb, var(--bad) 18%, transparent); }
   .pwarn.off { display: inline-grid; place-items: center; }
-  .offl { color: var(--bad); white-space: nowrap; }
+  .offl { color: var(--bad-text); white-space: nowrap; }
   .pwarn i { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
   /* the hero card */
   .dname { all: unset; cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 60%, transparent); }

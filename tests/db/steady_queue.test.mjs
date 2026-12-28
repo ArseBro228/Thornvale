@@ -3,6 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import './clock.mjs';
 
 const open = new Set();
 const conn = async () => {
@@ -196,12 +197,15 @@ test('time away is paid once', async () => {
     return { ...a, k0: await one('select kills from public.characters where id = $1', [a.id]) };
   };
   const wins = async (a) => (await one('select kills from public.characters where id = $1', [a.id])) - a.k0;
+  // one request works for a second or two; on a busy machine the rest comes with the next ones
+  const home = async (a) => { for (let i = 0; i < 40 && (await call(a, 'sync')).value?.catching_up; i++); };
   const once = await away('Cid');
-  await call(once, 'sync');
+  await home(once);
   const n = await wins(once);
   assert.ok(n > 10, `ten minutes of fights: ${n}`);
   const a = await away('Ana');
   await together([a, 'sync', {}], [a, 'sync', {}]);
+  await home(a);
   assert.ok((await wins(a)) < n * 1.5, `${await wins(a)} wins, ${n} for a hero who came back once`);
 });
 

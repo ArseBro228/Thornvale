@@ -4,6 +4,7 @@
   // v0.26.8: the Merchant Embassy: register as a merchant, rank by trade volume, pack beasts, delivery contracts.
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
+  import ArtIcon from './ArtIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import TradeRow from './TradeRow.svelte';
   import { METAL_COLOR, levelTier } from '../lib/types';
@@ -139,7 +140,7 @@
     {#each st.mounts as m (m.id)}
       {@const locked = !st.merchant || st.rank < m.rank}
       <TradeRow price={m.owned ? 0 : m.price} why={m.owned ? '' : locked ? __t('{0} only', [rankName(m.rank)]) : level < m.min_level ? __t('Needs level {0}', [m.min_level]) : gold < m.price ? __t('Not enough gold.') : ''}>
-        {#snippet pic()}<ItemIcon kind="mount" tint={METAL_COLOR[levelTier(m.min_level) - 1]} size={40} />{/snippet}
+        {#snippet pic()}<ArtIcon art={`mount-${m.id}`}><ItemIcon kind="mount" tint={METAL_COLOR[levelTier(m.min_level) - 1]} size={40} /></ArtIcon>{/snippet}
         {#snippet name()}{trData(m.name)}{/snippet}
         {#snippet sub()}level {m.min_level} · {rankName(m.rank)}{/snippet}
         <div>Resource Bag +{m.units.toLocaleString()} · roads {Math.round((m.drag - 1) * 100)}% slower</div>

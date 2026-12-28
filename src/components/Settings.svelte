@@ -31,6 +31,7 @@
     void prefs.confirmGood;
     void prefs.confirmDismantle;
     void prefs.chatHidden;
+    void prefs.keys;
     void prefs.textSize;
     savePrefs();
   });
@@ -68,6 +69,7 @@
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmDismantle} /> <span>Ask before dismantling a single item</span></label>
       <label class="opt"><input type="checkbox" checked={friends.notices} onchange={(e) => setFriendNotices(e.currentTarget.checked)} /> <span>Tell me when a friend comes online</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.chatHidden} /> <span>Hide the chat panel on wide screens (the game uses the whole width; the 💬 button brings it back)</span></label>
+      <label class="opt"><input type="checkbox" bind:checked={prefs.keys} /> <span>Single keys as shortcuts (P opens the pouch, A attacks). Switch them off if you talk to your device.</span></label>
     </section>
 
     {:else if view === 'account'}
@@ -151,15 +153,16 @@
 
 <style>
   .last { padding-top: 0.8rem; border-top: 1px solid var(--line); }
+  @media (pointer: coarse) { .last a { display: inline-flex; align-items: center; min-height: var(--h-2); } }
   h3 { margin: 0; }
   form.stack input { width: 100%; }
-  .bad { color: var(--bad); margin: 0; }
+  .bad { color: var(--bad-text); margin: 0; }
   .opt { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; padding: 0.2rem 0; }
   .opt input { margin: 0.12rem 0 0; width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; }
   .tsize { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; }
   .seg { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1 1 14rem; }
   .seg button { flex: 1 1 auto; padding: 0.35rem 0.3rem; }
   .steps { margin: 0; padding-left: 1.3rem; }
-  .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
+  .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad-text); }
   section + section, section + button, button + section { border-top: 1px solid var(--line); padding-top: 0.75rem; }
 </style>

@@ -106,7 +106,7 @@
   /* A lead weight, narrower at the top. */
   .lead i { flex: 0 1 17px; height: 13px; background: color-mix(in srgb, var(--muted) 26%, transparent); clip-path: polygon(24% 0, 76% 0, 100% 100%, 0 100%); }
   .lead i.full { background: linear-gradient(180deg, color-mix(in srgb, var(--w) 65%, #fff), var(--w) 45%, color-mix(in srgb, var(--w) 60%, #000)); }
-  .late { color: var(--bad); font-weight: 600; }
+  .late { color: var(--bad-text); font-weight: 600; }
   .do { flex: 0 1 auto; display: grid; gap: 0.1rem; justify-items: center; text-align: center; min-width: 0; border-color: color-mix(in srgb, var(--w) 60%, var(--line)); }
   .do.hot { background: color-mix(in srgb, var(--w) 24%, var(--panel-2)); border-color: var(--w); }
   .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }

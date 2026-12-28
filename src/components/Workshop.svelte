@@ -12,7 +12,7 @@
   // v0.15.3: jewelry has a workshop of its own, and alchemy is done at the Herb Garden.
   import { act, game, serverNow } from '../lib/game.svelte';
   import ProfProgress from './ProfProgress.svelte';
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, trObj } from '../lib/i18n/index.svelte';
   import { above, bench, canMake, dur, goldOf, have, lacks, loadQuality, needs } from '../lib/bench.svelte';
   import BrewBench from './BrewBench.svelte';
   import CraftActs from './CraftActs.svelte';
@@ -28,7 +28,7 @@
   import TownOrders from './TownOrders.svelte';
   import { ownAt } from '../lib/homes.svelte';
   import { temperOf } from '../lib/temper';
-  import { rarityName, PROF_LABEL, profLevel, TIER_LEVELS, type ItemTemplate, type Recipe, type Station, tierName } from '../lib/types';
+  import { rarityName, PROF_LABEL, RESOURCE_KIND, profLevel, TIER_LEVELS, type ItemTemplate, type Recipe, type Station, tierName } from '../lib/types';
 
   let { npc = 'tilda', station: at = null, head = false }: { npc?: string | null; station?: Station | null; /** its own heading: it stands under something else */ head?: boolean } = $props();
 
@@ -36,7 +36,7 @@
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
   type Kind = Recipe['kind'];
-  const KIND_LABEL: Record<Kind, string> = { material: 'Materials', tool: 'Tools', medicine: '⚗ Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows', gear: 'Belts and backpacks', jewelry: 'Jewelry' };
+  const KIND_LABEL: Record<Kind, string> = trObj({ material: 'Materials', tool: 'Tools', medicine: '⚗ Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows', gear: 'Belts and backpacks', jewelry: 'Jewelry' });
   const KIND_BLURB: Record<string, string> = {
     'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
     'alchemy:material': 'Transmute three herbs of a tier into one of the next.',
@@ -98,13 +98,13 @@
   function putAway() { put = me.character.craft_last?.at ?? null; store.set('tv-craft-seen', put ?? ''); }
   const last = $derived(screen.phone && me.character.craft_last?.at === put ? null : (me.character.craft_last ?? null));
   $effect(loadQuality);
+  /** The groups of the materials, in the order they stand in. */
+  const MADE: Record<string, string> = trObj({ ingot: 'Ingots', plank: 'Planks', leather: 'Leather', cutgem: 'Cut gems', cloth: 'Cloth', up: 'Fuse essence', down: 'Split essence' });
   /** Group of a recipe inside its tab: the kind of material, or its tier. */
   function groupOf(r: Recipe): { key: string; label: string; order: number } {
     if (r.out_kind === 'resource') {
-      const res = game.resources[r.out_id];
-      const k = res?.kind ?? 'other';
-      const label = r.id.includes('_down_') ? 'Split essence' : r.id.includes('_up_') ? 'Fuse essence' : (({ ingot: 'Ingots', plank: 'Planks', leather: 'Leather', cloth: 'Cloth', cutgem: 'Cut gems' } as Record<string, string>)[k] ?? k);
-      return { key: label, label, order: ['Ingots', 'Planks', 'Leather', 'Cut gems', 'Cloth', 'Fuse essence', 'Split essence'].indexOf(label) };
+      const k = r.id.includes('_down_') ? 'down' : r.id.includes('_up_') ? 'up' : (game.resources[r.out_id]?.kind ?? 'other');
+      return { key: k, label: MADE[k] ?? RESOURCE_KIND[k as keyof typeof RESOURCE_KIND] ?? k, order: Object.keys(MADE).indexOf(k) };
     }
     return { key: `t${r.tier}`, label: `${tierName(r.tier)} (lv ${TIER_LEVELS[r.tier - 1] ?? 1})`, order: r.tier };
   }
@@ -155,7 +155,7 @@
 
 {#snippet jobBox()}{#if job}
     <div class="job stack">
-      <div class="spread"><strong>⚒ Making {job.name}{#if job.aim} <span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart} <span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [dur(jobLeft)]) : 'finishing…'}</span></div>
+      <div class="spread"><strong>⚒ Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [dur(jobLeft)]) : 'finishing…'}</span></div>
       <div class="jbar"><i style:transform="scaleX({jobEnd > jobStart ? Math.max(0, Math.min(1, (now - jobStart) / (jobEnd - jobStart))) : 1})"></i></div>
       <div class="spread small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {dur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
         <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>
@@ -168,7 +168,7 @@
       {#if last.error}
         <div><strong>{last.name}</strong>: the work came to nothing. <span class="muted">{last.error}</span></div>
       {:else}
-        <div><strong>{last.name}</strong>{#if last.aim} <span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart} <span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk} <span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
+        <div><strong>{last.name}</strong>{#if last.aim}{' '}<span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart}{' '}<span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk}{' '}<span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
         {#if last.made?.length}<MadePieces made={last.made} count={(last.units ?? 0) + (last.junk ?? 0)} />{/if}
       {/if}
       {#if last.prof}<ProfProgress prof={last.prof} />{/if}

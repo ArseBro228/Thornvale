@@ -19,7 +19,7 @@
 </script>
 
 <dl class="stats small">
-  {#each rows as r (r.t)}
+  {#each rows as r}
     <dt>{r.t}</dt>
     <dd>{r.v}{#if r.d}{' '}<span class={r.d > 0 ? 'good' : 'bad'}>{(r.less ? r.d < 0 : r.d > 0) ? '+' : '−'}{Math.abs(r.d).toLocaleString()}</span>{/if}</dd>
   {/each}

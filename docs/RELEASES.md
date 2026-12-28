@@ -60,6 +60,11 @@ therefore not break the calls the released client makes.
 - `--to 0306` stops early.
 - One transaction keeps its locks until the end, and players wait that long. It gives up after 5 seconds if it cannot get
   a lock, and has then changed nothing: try again. With many or slow migrations choose a quiet hour.
+- A file that changes tables players write to (`alter table`, an index, a trigger, a foreign key) takes all of them at once, the heroes first, before its first such line,
+  and lets go and tries again when somebody uses one: copy the block "From here on tables are locked" of 0323. Taken one after the other they end in a deadlock with a player
+  who holds the second and waits for the first. Slow lines that lock nothing (a dictionary, functions) stand before it.
+- What takes long while the locks are held shows with `\timing on` before the trial in `psql`. New items are the slowest part: `named_item_fit()` took 36 ms for each. Since 0325
+  the plain items have an index and the text plans every question once: 5 ms. A whole table is tidied by hand ("Storage"), not in the release.
 - The SQL editor has limits for the length of a text and for time that have not been tried with these files. If it refuses,
   run the file with `psql "$DB" -v ON_ERROR_STOP=1 -f release.sql` and the connection string from **Connect**, or make
   smaller steps with `--to`.
@@ -125,19 +130,22 @@ The admin Test lab (docs/DEVELOPMENT.md, "The test lab") is switched on by hand,
 (`update public.lab_switch set enabled = true;`, off again with `false`). Its migrations (0222, 0224) reach the
 live database at a release like any other and the switch starts off there. Since v0.31.5 it may be switched on on
 live too (Arsen's call, 2026-12-21): the same lab, and real players see and meet its test heroes there.
-Migration 0225 (v0.31.6) adds a cron job, `tv-lab-life` (`call public.lab_live_run()` every minute, every third minute since 0320), for test
-heroes that live on the server; it does nothing while the lab is off or no hero has been told to live. After
-running 0225 check `select jobname, command from cron.job` and, a minute later,
-`select status, return_message from cron.job_run_details order by start_time desc limit 3`.
+Test heroes that live on the server move with the heartbeats of the players since 0323 (v0.42.0): nobody online, no turn. The cron job `tv-lab-life` of
+0225 is gone; `select jobname from cron.job` names `tv-minute`, `tv-trade-tick` and `tv-war-tick`.
 
 ## Memory
 
-The database of the free plan has about 400 MB of memory, of which its own cache takes 224 MB. A connection that plays
-keeps 25 to 30 MB of prepared work, a round of test heroes 46 MB. When they do not fit, the server moves memory to the
-disk and back and every request waits, while the processor has nothing to do (2026-12-26, with two players online). So:
+The database of the free plan has about 400 MB of memory, of which its own cache takes 224 MB. A connection of the Data API starts with 1 MB
+and keeps the prepared work of every function it has ever run: 34 MB after the first hero's state, 54 MB after a blow, **75 to 83 MB** once its
+players have done a bit of everything. Two of them and the cache fill 380 of the 400 MB; a third does not fit. When memory is short, the server
+moves it to the disk and back and every request waits, while the processor has nothing to do (2026-12-26, with two players online). So:
 
-- **Pool size of the Data API: 2** on the live database (dashboard, Integrations, Data API, Settings). Empty means ten. Measured with 60
-  players on a copy of the same size: with ten connections 9 of 10 requests failed, with four 3 of 4, with two none.
+- **Pool size of the Data API: 2** on the live database (dashboard, Integrations, Data API, Settings). Never more on this plan. Empty means ten. Measured
+  with 60 players on a copy of the same size: with ten connections 9 of 10 requests failed, with four 3 of 4, with two none.
+- A connection renews itself after half an hour and begins small again. `select usename, count(*), min(backend_start) from pg_stat_activity group by 1;`
+  shows how many there are; two of `authenticator` are right.
+- Background work has connections of its own on top: the minute takes 17 MB for a moment, with a group in Auto-Battle 110 to 120 MB. The test heroes have
+  none since 0323: they move over the players' connections.
 - The client has at most four requests on their way beside a batch (`lanes` in `src/lib/net.ts`).
 - Keep the dashboard of the live database open only as long as you need it: its pages run heavy questions of their own.
 - Signs of it: the memory and swap charts under Observability, "canceling statement due to statement timeout" in the
@@ -156,6 +164,9 @@ players who stand about, run Auto-Battle, fight by hand and click:
 | 60 who all reload at the same moment | 1 of 100 (the game asks again) | 2.2 s, all in after 20 s | |
 | 30 who come back together after 8 hours of Auto-Battle, 30 who play | none | 0.6 s; the replays take turns | 67% of a core |
 
+v0.42.0 needs a fifth less processor for the same 60 players (20 -> 16% of a core on a copy with 600 MB), a third less for ten players with twenty test heroes, and 2 instead of
+15 seconds for an hour in which nobody plays. The more a hero owns, the more it is.
+
 The hosted server is slower than that machine, and its core is shared. What a month of the free plan allows, for all databases of the
 organization together:
 
@@ -163,7 +174,23 @@ organization together:
 - **Logs, 1 GB:** every request to the Data API writes 1.6 to 1.8 KB of logs, so this limit comes first. "Errors only" under Project Settings,
   Logs ("Log volume control", a feature preview) stops counting requests that went well; they are not shown either then.
 - **Realtime, 200 connections:** one per open game.
-- **Database, 500 MB.**
+- **Database, 500 MB**, see the next chapter.
+
+## Storage
+
+At 500 MB the database of the free plan only answers questions and takes nothing new. `select pg_size_pretty(pg_database_size(current_database()));` says where it stands, and
+`select relname, pg_size_pretty(pg_total_relation_size(relid)) from pg_statio_user_tables order by pg_total_relation_size(relid) desc limit 15;` where it goes.
+
+- A changed or deleted row keeps its room on the disk until a new one takes it; the file never gets smaller by itself. That holds for a **trial** as well: it undoes what it wrote, and
+  the room it took stays. So a migration does not change a whole big table. Such tidying is run by hand after the release, once, at a quiet hour.
+- **After 0323 (v0.42.0)**, a day later, when the hourly sweep has emptied the old reports of fights: each line on its own in the SQL editor. The table is locked for up to two
+  seconds each time. A world of 1,091 heroes had 163 MB before the release, 159 after it, and 138 after these lines when all its fights were more than three days old (156 when all
+  of them were newer):
+  ```sql
+  update public.translations set source = null where source = key;   -- the English a second time, 63,000 rows; nobody loads the dictionary anew
+  vacuum (full, analyze) public.translations;
+  vacuum (full, analyze) public.battles;
+  ```
 
 ## The shelf
 
@@ -173,6 +200,9 @@ beside the game: `/shelf.json` names every file and its revision, `/shelf/*` are
 (`content_revs()`) names the same revision, and asks the server for everything else, so a missing or old shelf costs traffic and nothing more.
 
 - What the site has already is taken from the site: a build costs the database only what is new.
+- Since v0.42.0 the dictionaries lie there twice: whole (`words`) for pages of an older release, and in three pieces (`pieces`) that come one after another; `/shelf.json` itself carries
+  the texts of the start page. Without `pieces` a player with a translation waits for the whole dictionary, as before.
+- Also since v0.42.0 a visitor of the start page loads the world's tables from here while reading (0.9 MB, not on a device that saves data).
 - Every other branch builds without it. `SHELF=1 npm run build` lays it out from the database in `.env`.
 - On `test` the build at the merge comes before the migration of the test database. The next build catches up.
 
@@ -188,11 +218,12 @@ newest 14 stay. It says how many heroes it saw: compare that with the admin pane
 
 - When: before every migration on the live database, and at least once a week.
 - The files hold e-mail addresses and password hashes. Never into the repository, an artifact of a build, a chat or a shared folder.
-- What is in it: the schemas `public` (the game) and `auth` (accounts). Not in it: the cron jobs (they come back with migrations
-  0305 and 0225: run the last block of 0305 again), settings of the Supabase dashboard, files in Storage. Three more things live
+- What is in it: the schemas `public` (the game) and `auth` (accounts). Not in it: the cron jobs (they come back with migration
+  0305: run its last block again), settings of the Supabase dashboard, files in Storage. Four more things live
   outside those schemas and are missing in a new project: the policy "tv listen" on `realtime.messages` (0138: without it nobody
-  hears live news), the tables of the publication `supabase_realtime` (0307 names those that are left), and the request hook
-  (0304: `alter role authenticator set pgrst.db_pre_request = 'public.before_request'; notify pgrst, 'reload config';`).
+  hears live news), the tables of the publication `supabase_realtime` (0307 names those that are left), the request hook
+  (0304: `alter role authenticator set pgrst.db_pre_request = 'public.before_request'; notify pgrst, 'reload config';`), and how the Data API plans
+  (0322: `alter role authenticator set plan_cache_mode = 'force_generic_plan'; alter role authenticator set random_page_cost = 1.1;`).
 
 **Putting one back.** Into a new or a spare project, never straight over the live one:
 

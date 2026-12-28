@@ -51,5 +51,5 @@
   input { width: 100%; box-sizing: border-box; }
   .row { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
   .row button { min-width: 5.5rem; }
-  .danger { border-color: var(--bad); color: var(--bad); }
+  .danger { border-color: var(--bad); color: var(--bad-text); }
 </style>

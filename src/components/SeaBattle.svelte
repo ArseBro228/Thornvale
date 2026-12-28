@@ -5,6 +5,7 @@
   import Info from './Info.svelte';
   import SeaScene, { type SeaFx } from './SeaScene.svelte';
   import { game, serverNow } from '../lib/game.svelte';
+  import { whileSeen } from '../lib/seen';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { screen } from '../lib/screen.svelte';
   import { logLine } from '../lib/logtext.svelte';
@@ -39,11 +40,11 @@
   $effect(() => { if (b?.status !== 'active') return; now = serverNow(); const t = setInterval(() => (now = serverNow()), 500); return () => clearInterval(t); });
   const left = $derived(b ? secsLeft(b, now) : 0);
   let late = 0;
-  $effect(() => { if (b?.status === 'active' && b.turn_ends_at && left <= 0 && now - late > 2500) { late = now; void loadSea(); } });
+  $effect(() => { if (b?.status === 'active' && b.turn_ends_at && left <= 0 && now - late > 2500 && !document.hidden) { late = now; void loadSea(); } });
 
   // Two crews wait for each other: whoever has spoken looks often whether the others have, too. (The nudge from the server is quicker, but it can get lost.)
   const waits = $derived(!duel || b?.status !== 'active' ? 0 : b.ready ? 3000 : 8000);
-  $effect(() => { if (!waits) return; const t = setInterval(() => void loadSea(), waits); return () => clearInterval(t); });
+  $effect(() => { if (waits) return whileSeen(loadSea, waits); });
 
   // ---- the fight on their deck has its own window ----
   const deckFight = $derived(game.lastBattle?.mode === 'manual' && game.monsters.find((m) => m.id === game.lastBattle?.monster_id)?.zone_id === 'corsair_deck');
@@ -53,7 +54,7 @@
   const fightOn = $derived(!!game.me?.battle || c.action === 'pvp');
   // Whoever only watches looks every few seconds how it goes. (Two plain yes-or-no values: asking on every new answer would never stop asking.)
   const boarding = $derived(b?.status === 'boarding');
-  $effect(() => { if (!boarding || fightOn) return; void loadSea(); const t = setInterval(() => void loadSea(), 4000); return () => clearInterval(t); });
+  $effect(() => { if (!boarding || fightOn) return; void loadSea(); return whileSeen(loadSea, 4000); });
 
   // ---- what the last turn took ----
   let was: { id: number; turn: number; end: unknown; mh: number; ms: number; mc: number; fh: number; fs: number; fc: number } | null = null;
@@ -162,7 +163,7 @@
         {#each bars as x, i (i)}
           <div class="who">
             <strong class="small wn">{x.who}</strong>
-            {#each x.rows as [t, v, max] (t)}
+            {#each x.rows as [t, v, max]}
               <div class="m small"><span class="muted">{t}</span><span class="track" class:low={v / max < 0.3}><span style="width:{Math.max(0, Math.min(100, (100 * v) / max))}%"></span></span><span class="n">{Math.round(v)}</span></div>
             {/each}
           </div>
@@ -286,19 +287,19 @@
   .time .track { flex: 1; }
   .time .track > span { transform-origin: left; transition: transform 0.6s ease-out; will-change: transform; }
   .time.low .track > span { background: var(--bad); }
-  .time.low .n { color: var(--bad); }
+  .time.low .n { color: var(--bad-text); }
   .log { list-style: none; margin: 0; padding: 0.4rem 0.6rem; max-height: 11rem; overflow: auto; background: var(--bg); border-radius: 8px; }
   .log .t { color: var(--muted); font-size: max(0.72rem, var(--fs-min)); margin-top: 0.3rem; }
-  .log .foe { color: #e0a090; } .log .loss { color: var(--bad); } .log .win { color: var(--accent); } .log .heal { color: var(--good); } .log .info { color: var(--muted); }
+  .log .foe { color: #e0a090; } .log .loss { color: var(--bad-text); } .log .win { color: var(--accent); } .log .heal { color: var(--good); } .log .info { color: var(--muted); }
   .end { display: grid; gap: 0.4rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
   .end.win { background: rgba(201, 161, 74, 0.16); } .end.win h3 { color: var(--accent); }
-  .end.loss { background: rgba(208, 100, 79, 0.12); } .end.loss h3 { color: var(--bad); }
+  .end.loss { background: rgba(208, 100, 79, 0.12); } .end.loss h3 { color: var(--bad-text); }
   .loot { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .loot li { padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); }
   .sea-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 39; border-color: var(--accent); color: var(--accent); background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }
   @media (max-width: 860px) {
     .sea-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
-    .seawin { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; gap: 0.4rem; padding: calc(0.45rem + env(safe-area-inset-top)) 0.7rem calc(0.4rem + env(safe-area-inset-bottom)); align-content: start; }
+    .seawin { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; gap: 0.4rem; padding: calc(0.45rem + env(safe-area-inset-top)) calc(0.7rem + var(--notch-r)) calc(0.4rem + env(safe-area-inset-bottom)) calc(0.7rem + var(--notch-l)); align-content: start; }
     .scene { height: clamp(96px, 17dvh, 170px); }
     .vs { gap: 0.3rem 0.8rem; }
     .ttl { display: block; }

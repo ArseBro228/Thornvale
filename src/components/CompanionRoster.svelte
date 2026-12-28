@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtIcon from './ArtIcon.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import { confirm } from '../lib/ask.svelte';
   // v0.8.1: your hired companions. Call to your side / send back anywhere; train only at a tavern.
@@ -42,13 +43,13 @@
 {#if st}
   {#if !atTavern}<ArtSlot slot="scene-companions" />{/if}
   {#if st.mine.length === 0}
-    <p class="muted small">{atTavern ? 'No one follows you yet.' : 'No companions. Hire one at a tavern: The Thorn & Tankard in Hearthmoor, or a guild city with a tavern.'}</p>
+    <p class="muted small">{atTavern ? 'No one follows you yet.' : 'No companions. Hire one in the tavern of any city.'}</p>
   {:else}
     <div class="roster">
       {#each st.mine as m (m.id)}
         <div class="comp" class:on={m.active}>
           <div class="spread">
-            <strong><span aria-hidden="true">{m.icon}</span> {m.name}</strong>
+            <strong class="who"><ArtIcon art={`companion-${m.merc_id}`} size={44} round><span aria-hidden="true">{m.icon}</span></ArtIcon> {m.name}</strong>
             <span class="small"><span class={m.rarity}>{rarityName(m.rarity)}</span> <span class="muted">{clsName(m.cls)} · {ROLE_NAMES[m.role]}</span></span>
           </div>
           <div class="xp small">
@@ -83,7 +84,7 @@
                 Ascend to <span class={a.nx.id}>{rarityName(a.nx.id)}</span>
               </button>
             {/if}
-            <button class="link small" disabled={game.busy || inFight} onclick={() => doDismiss(m)}>Dismiss</button>
+            <button class="link small" disabled={game.busy || inFight} onclick={() => doDismiss(m)}>Part ways</button>
           </div>
           {#if atTavern && m.level >= m.cap && ascCost(m)}
             {@const a = ascCost(m)!}
@@ -97,6 +98,7 @@
 {/if}
 
 <style>
+  .who { display: flex; align-items: center; gap: 0.4rem; }
   .roster { display: grid; gap: 0.5rem; }
   .comp { border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.7rem; display: grid; gap: 0.3rem; }
   .comp.on { border-color: rgba(122, 176, 98, 0.6); background: rgba(122, 176, 98, 0.06); }

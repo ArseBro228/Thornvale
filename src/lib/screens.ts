@@ -11,7 +11,6 @@ import type { Screen } from './screenlist';
 
 export const SCREENS = {
   // before the game
-  Login: { get: () => import('../components/Login.svelte'), name: 'Log in' },
   NewPassword: { get: () => import('../components/NewPassword.svelte'), name: 'New password' },
   CreateHero: { get: () => import('../components/CreateHero.svelte'), name: 'New hero' },
   RacePicker: { get: () => import('../components/RacePicker.svelte'), name: 'Race choice', window: true },
@@ -66,6 +65,7 @@ export const SCREENS = {
   JunkDealer: { get: () => import('../components/JunkDealer.svelte'), name: 'Junk dealer' },
   Grocer: { get: () => import('../components/Grocer.svelte'), name: 'Grocer' },
   TradePost: { get: () => import('../components/TradePost.svelte'), name: 'Trading post' },
+  BoardList: { get: () => import('../components/BoardList.svelte'), name: 'Bounty board' },
   Kitchen: { get: () => import('../components/Kitchen.svelte'), name: 'Kitchen' },
   RoyalCourt: { get: () => import('../components/RoyalCourt.svelte'), name: 'Royal court' },
   Embassy: { get: () => import('../components/Embassy.svelte'), name: 'Embassy' },

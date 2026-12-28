@@ -1,10 +1,10 @@
-import { trObj } from './i18n/index.svelte';
+import { trObj, trServer } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 // v0.8.1: companions hired at taverns. They fight beside the hero as separate units (battles.pets).
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { keptQuery } from './contentcache';
-import { game, refresh, toast } from './game.svelte';
+import { act, toast } from './game.svelte';
 
 export type MercRole = 'fighter' | 'archer' | 'mage' | 'healer' | 'guardian';
 export type CompRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
@@ -145,7 +145,7 @@ export async function loadCompData() {
 }
 
 export async function loadTavern() {
-  await Promise.all([loadInto<TavernState>('tavern_state', (d) => { tavern.state = d; }), loadCompData()]);
+  await Promise.all([loadInto<TavernState>('tavern_state', (d) => { tavern.state = { ...d, mine: d.mine.map((m) => ({ ...m, name: trServer(m.name) })) }; }), loadCompData()]);
 }
 
 /** Branch title: class branches by class, the rest by name. */
@@ -185,21 +185,8 @@ export const nextRarity = (id: string) => {
   return r ? (tavern.data?.rarities.find((x) => x.sort === r.sort + 1) ?? null) : null;
 };
 
-async function call(fn: string, args: Record<string, unknown>, ok: string) {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    toast(typeof data === 'string' ? ok.replace('{}', data) : ok);
-    await Promise.all([refresh(), loadTavern()]);
-    return data ?? true;
-  } finally {
-    game.busy = false;
-  }
-}
+const call = (fn: string, args: Record<string, unknown>, ok: string) =>
+  act<unknown>(fn, args, true, { ok: (d) => (typeof d === 'string' ? ok.replace('{}', d) : ok), also: [loadTavern, 'tavern_state'] });
 
 export const trainCompanion = (c: Companion) => call('companion_train', { p_id: c.id }, `${c.name} trained.`);
 export const setActive = (c: Companion, on: boolean) =>

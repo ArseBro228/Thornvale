@@ -5,13 +5,15 @@
   import { store } from '../lib/store';
   import { keepCourt } from '../lib/court.svelte';
   import { game, heroHp, serverNow, stopAuto } from '../lib/game.svelte';
-  import { city } from '../lib/city.svelte';
+  import { city, loadMounts } from '../lib/city.svelte';
   import { screen } from '../lib/screen.svelte';
   import { sky } from '../lib/clime.svelte';
-  import { atTarget, bleeding, goTo, hearthTarget, leaveTrail, loadMet, nextStep, noteResult, placeName, secondsTo, stepAfterFight, trail, unspent } from '../lib/nextstep.svelte';
+  import { atTarget, bleeding, goTo, hearthTarget, leaveTrail, loadMet, nextStep, noteResult, placeName, roadNote, secondsTo, stepAfterFight, trail, unspent } from '../lib/nextstep.svelte';
   import { fmtDur, plural } from '../lib/i18n/index.svelte';
+  import { POST_LEVEL } from '../lib/types';
+  import EmberSign from './EmberSign.svelte';
 
-  let { strip = false, after = false, tab = '', brief = false }: { strip?: boolean; after?: boolean; /** the open tab, for the strip */ tab?: string; /** there is something to do here: a step that leads elsewhere takes one line */ brief?: boolean } = $props();
+  let { strip = false, after = false, tab = '', brief = false }: { strip?: boolean; after?: boolean; /** the open tab, for the strip */ tab?: string; /** what is under it matters more (a building, monsters, another tab): on a phone a step that leads elsewhere takes one line */ brief?: boolean } = $props();
 
   const c = $derived(game.me!.character);
   $effect.pre(() => { void c.id; loadMet(); });
@@ -51,8 +53,16 @@
 
   let folded = $state(store.get('tv-next-fold') === '1');
   // v0.41.0: on a phone among monsters a step that leads elsewhere would take the place of their Fight buttons; a tap opens it.
+  // The same in every building and above the other tabs. A hurt hero reads that first where monsters are.
   let opened = $state('');
-  const short = $derived(brief && screen.phone && !there && !care && !trail.to && opened !== s?.key);
+  const beasts = $derived(game.monsters.some((m) => m.zone_id === c.location));
+  // What is done on another page counts too, but not on the isle: a castaway sees every button of the story.
+  const page = $derived(!!s?.act?.tab && s.act.tab !== (tab || 'adventure') && (strip || s.act.tab !== 'city'));
+  const elsewhere = $derived(strip ? !!s?.target || page : (!there || (page && !!c.side)) && !trail.to && (!care || (care.kind === 'rest' && !beasts)));
+  const short = $derived(brief && screen.phone && elsewhere && opened !== s?.key);
+  // On foot over the long roads: the post up to its last level, then the price of a horse.
+  $effect(() => { if (c.side && !game.me?.mount && c.level >= POST_LEVEL - 2) void loadMounts(); });
+  const note = $derived(!there && !trail.to && !strip && !after ? roadNote(s?.target?.zone) : '');
   function fold(v: boolean) {
     opened = v ? '' : (s?.key ?? '');
     folded = v;
@@ -62,16 +72,16 @@
 
 {#if s && (folded || short) && !after}
   <button class="next line" onclick={() => fold(false)} aria-expanded="false">
-    <span aria-hidden="true">{s.icon}</span><span class="lt"><span class="muted">Next step:</span> {s.title}</span><span class="chev" aria-hidden="true">▾</span>
+    <span aria-hidden="true">{s.icon}</span><span class="lt"><span class="muted">Next step:</span> {s.title}</span>{#if !strip}<EmberSign flat />{/if}<span class="chev" aria-hidden="true">▾</span>
   </button>
 {:else if s}
   <section class="next" class:strip aria-label="Next step">
     <div class="what">
       <span class="ic" aria-hidden="true">{s.icon}</span>
-      <div class="tx">
+      <div class="tx">{#if !strip && !after}<EmberSign />{/if}
         <div class="t"><strong>{s.title}</strong>{#if s.progress}{' '}<span class="pr">{s.progress.n}/{s.progress.of}</span>{/if}</div>
         {#if (!strip && !after) || onTab}<div class="small muted">{s.text}</div>
-          {#if s.tips?.length}<ul class="tips small">{#each s.tips as t (t)}<li>{t}</li>{/each}</ul>{/if}{/if}
+          {#if s.tips?.length}<ul class="tips small">{#each s.tips as t}<li>{t}</li>{/each}</ul>{/if}{/if}
       </div>
       {#if !after}<button class="link chev" onclick={() => fold(true)} aria-label="Fold the next step" title="Fold">▴</button>{/if}
     </div>
@@ -107,8 +117,9 @@
         {#each s.alts ?? [] as a, i (i)}<button class="small" disabled={a.disabled} onclick={a.run}>{a.label}</button>{/each}
       {/if}
     </div>
+    {#if note}<div class="small muted">{note}</div>{/if}
     {#if !strip && !after && points.length && s.key !== 'points'}
-      <div class="row pts small"><span class="muted">To spend:</span>{#each points as a (a.label)}<button class="link small" onclick={a.run}>{a.label}</button>{/each}</div>
+      <div class="row pts small"><span class="muted">To spend:</span>{#each points as a}<button class="link small" onclick={a.run}>{a.label}</button>{/each}</div>
     {/if}
   </section>
 {/if}

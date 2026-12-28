@@ -125,3 +125,40 @@ orders, ships, sieges and mail were the same before and after. Two reviewers who
 what they found is fixed or stands open in TASKS.md. The game (v0.40.4) was also played in Firefox and in WebKitGTK.
 
 Not tried: Safari on a Mac or iPhone, a real Android phone, the Ukrainian texts on the screen, a siege with many battles.
+
+# Third pass (27 and 28 December 2026)
+
+The numbers before and after are in [REPORT.md](REPORT.md), "Third pass".
+
+## v0.41.7 "Quick Answers" (0322 to 0325)
+
+A request reads each thing about a hero once: the bag, the bonuses and the quests are found by index or remembered until the
+request ends. The city, the weather map and a fight on Auto-Battle ask less. Test heroes have no job of their own any more; they move
+with the heartbeats of the players, so the server rests when nobody is there. Journal lines beyond the shown ones, reports of fights after
+three days and what is left of sieges, wars and old kings after ninety days go. A Group Auto-Battle whose heroes are all away has one
+real fight now and then, the rest is worked out from the latest real ones. The start page is 166 kB, everything until a hero is on the
+screen 521 kB; `npm run size` holds both. Tests: `quick_answers`, `quiet_hours`, `lighter_answers`, `groups_away`, `groups_away_queue`.
+
+## v0.41.8 "Work Close By" (0326, 0330)
+
+The Royal Court counted only some of the ways to fight; now every way counts, and it offers only what the hero can do. Envoys' halls in nine
+cities, boards in every village, the crown's post until level 15, 61 places to gather, a second hunting place at the seven capitals.
+The map and the journey ask the same function for the time. Tests: `work_close_by`, `second_door`.
+
+## v0.41.9 "Embers" (0327)
+
+The Day's Embers (three deeds of ten a day, five days a week), the King's Night on Saturdays, a Boss tab that says what a strike brings.
+Tests: `embers`, `king_night`.
+
+## v0.42.0 "Plain Words" (0328, 0329)
+
+One way to build a screen, tried on 356 screens in two sizes and two languages. 688 Ukrainian texts put right, one name for one
+thing (`ukrainian-names.test.ts`). `npm run test:golden` compares two versions of the server call by call.
+
+## Checks (with v0.42.0)
+
+182 server test files with 1,483 tests: three failed at first, all three were tests that did not know something new; repaired and passed.
+298 unit tests, `svelte-check` 0 errors. The golden comparison with 0321 found nothing that is not meant. The migrations ran in one
+transaction beside 24 playing heroes on a copy: nobody waited longer than 1.8 s, no request failed.
+
+Not tried: the hosted server under load, Safari, real phones, a King's Night with many real heroes.

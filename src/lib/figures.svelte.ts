@@ -1,5 +1,6 @@
 // v0.39.4: how the other heroes in a fight look. hero_look() answers for one name at a time, so an answer is kept.
 import { SvelteMap } from 'svelte/reactivity';
+import { loadArt } from './gearart.svelte';
 import { outfit } from './gearslots';
 import { wornBy, type HeroSeen } from './herolook.svelte';
 import { heroUrl } from './stage';
@@ -20,6 +21,7 @@ export async function loadFigures(names: string[]): Promise<void> {
     const { data } = await supabase.rpc('hero_look', { p_name: name });
     if (!data) continue;
     const h = data as HeroSeen;
+    await loadArt();
     urls.set(name, heroUrl({ race: h.race, look: h.portrait }, outfit(wornBy(h))));
   }
 }

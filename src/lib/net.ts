@@ -58,11 +58,9 @@ export type NetOptions = {
   hidden?: () => boolean;
 };
 
-// Polled reads whose answer is often the same as last time: the client says which answer it holds and the
-// server sends "unchanged" instead of the whole thing again.
-const CONDITIONAL = new Set(['get_city_state', 'get_town', 'nearby', 'ground_here', 'get_skill_points', 'auto_sessions_mine',
-  'battles_recent', 'junk_state', 'friends_state', 'my_chat_status', 'trade_state', 'pvp_poll', 'party_state', 'my_guild',
-  'siege_state', 'settlement_state']);
+// A read is asked with the hash of the answer the client holds, and the server sends "unchanged" instead of the same thing again.
+// Not so where that saves nothing: answers of a few bytes, and the hero's state, which carries the time (it comes in parts).
+const ALWAYS_WHOLE = new Set(['sync', 'get_my_state', 'pulse', 'hero_stamp', 'is_admin', 'mail_count', 'rng_seeds', 'online_now', 'while_away']);
 // Answers that are the hero's whole state: they get the batch's revision written into them (_rev).
 const STATE = new Set(['sync', 'get_my_state']);
 /** So many answers are kept at most (an account that looks at many things). */
@@ -275,13 +273,14 @@ export function makeNet(opts: NetOptions = {}) {
     if (!args || typeof args !== 'object' || Array.isArray(args)) return reach(input, init);
     const dot = mark ? mark.lastIndexOf('.') : -1;
     return new Promise<Response>((resolve, reject) => {
-      // The same question already waits (two parts of the screen asking at once): one answer serves both.
-      const twin = kind === 'read' && !mark ? queue.find((c) => c.fn === fn && !c.chain && c.body === init!.body) : undefined;
+      // The same question already waits (two parts of the screen asking at once): one answer serves both. Not across an action:
+      // whoever asks after it wants to know how things stand then.
+      const twin = kind === 'read' && !mark ? queue.slice(queue.map((c) => c.kind).lastIndexOf('act') + 1).find((c) => c.fn === fn && !c.chain && c.body === init!.body) : undefined;
       if (twin) { stats.shared++; twin.more.push({ resolve, reject }); return; }
       queue.push({
         fn, kind, args, url, headers, body: init!.body as string,
         chain: mark ? (dot > 0 ? mark.slice(0, dot) : mark) : null, pos: mark && dot > 0 ? Number(mark.slice(dot + 1)) || 0 : 0,
-        cond: CONDITIONAL.has(fn), resolve, reject, more: [],
+        cond: kind === 'read' && !ALWAYS_WHOLE.has(fn), resolve, reject, more: [],
       });
       schedule(kind === 'act');
     });

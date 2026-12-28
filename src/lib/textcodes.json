@@ -617,6 +617,10 @@
    "kind": "err",
    "text": "Changing your subclass costs {0} gold"
   },
+  "e_charter_at_home": {
+   "kind": "err",
+   "text": "The envoys keep no seal. A charter is unlocked at the Court of your own capital"
+  },
   "e_charter_cap_have": {
    "kind": "err",
    "text": "That capstone is already yours"
@@ -1100,6 +1104,10 @@
   "e_echo_slots_full": {
    "kind": "err",
    "text": "You already wear {0} Echoes. Take one off first"
+  },
+  "e_ember_chest": {
+   "kind": "err",
+   "text": "The hearth chest opens when {0} embers burn in one week"
   },
   "e_engine_attack_only": {
    "kind": "err",
@@ -1641,10 +1649,6 @@
    "kind": "err",
    "text": "In a group fight the lines hold"
   },
-  "e_in_party": {
-   "kind": "err",
-   "text": "{0} is in your party"
-  },
   "e_ink_equip": {
    "kind": "err",
    "text": "An ink goes into a skill that you write, not into a slot"
@@ -1964,6 +1968,10 @@
   "e_need_be_in_city": {
    "kind": "err",
    "text": "You need to be in a city for that. Travel to one first"
+  },
+  "e_need_board": {
+   "kind": "err",
+   "text": "You need to be in a city or a village for that"
   },
   "e_need_gold_for_that_stake": {
    "kind": "err",

@@ -6,6 +6,7 @@
 // player's id in request.jwt.claim.sub (what auth.uid() reads).
 import { after, before, beforeEach, afterEach } from 'node:test';
 import pg from 'pg';
+import './clock.mjs';
 
 /** The database connection for this test file. */
 export const db = new pg.Client({ connectionString: process.env.TEST_DB_URL });
@@ -39,6 +40,10 @@ export function useDb(seed = 0.42) {
     // v0.33.0: no battle for a land starts in the quiet hours (Kyiv night). Tests run at any hour, so the quiet hours
     // are off unless a test sets them.
     await db.query(`update public.combat_tune set val = 0 where key in ('quiet_from', 'quiet_to')`);
+    // The King's Night follows the clock too (Saturday evening): off unless a test sets one (king_night.test.mjs).
+    // A database made on such an evening has one going on already: it is put away as well.
+    await db.query(`update public.combat_tune set val = 0 where key = 'king_mins'`);
+    await db.query('delete from public.king_nights where true');
   });
   afterEach(() => db.query('rollback'));
 }
@@ -81,6 +86,19 @@ export function variant(v) {
 export async function sql(text, params = []) {
   await db.query('set local role postgres');
   return (await db.query(text, params)).rows;
+}
+
+/**
+ * How often a plpgsql function runs from here on in this test, whoever calls it: `const sheets = await counted('char_stats_calc')`,
+ * then `await sheets()`. Work is counted, not timed: a slow machine does the same work.
+ */
+export async function counted(fn) {
+  const key = `tv.count_${fn}`, value = `coalesce(nullif(current_setting('${key}', true), ''), '0')::int`;
+  const [{ def }] = await sql(`select pg_get_functiondef(oid) def from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [fn]);
+  const more = def.replace(/^\s*begin\b/im, (begin) => `${begin} perform set_config('${key}', (${value} + 1)::text, true);`);
+  if (more === def) throw new Error(`${fn} has no line that starts with "begin"`);
+  await sql(more);
+  return async () => (await sql(`select ${value} n`))[0].n;
 }
 
 /** An error raised by a game function: `message` and `details` as PostgREST would send them. */

@@ -2,7 +2,10 @@
   // v0.37.2: the shipyard of a port. First the licence, then a ship of any materials: its picture and its numbers change with every choice. Below: the ships that lie here
   // (materials to bring, repairs, new parts, breaking up).
   import { onMount } from 'svelte';
+  import RunBar from './RunBar.svelte';
   import Info from './Info.svelte';
+  import Story from './Story.svelte';
+  import Why from './Why.svelte';
   import Fold from './Fold.svelte';
   import ShipArt from './ShipArt.svelte';
   import GalleonActs from './GalleonActs.svelte';
@@ -126,8 +129,8 @@
   {#if !st.licence}
     <div class="panel stack">
       <h3>The shipwright's licence<Info><p>No shipyard works for somebody without the licence. You buy it once, and it is good in every port of the world, for as many ships as you like (you can own {max} at a time).</p></Info></h3>
-      <p class="story">“Anybody can drown. To do it in a ship of your own, you need a paper.”</p>
-      <div class="row"><button class="primary" disabled={game.busy || gold < price} onclick={licence}>Buy the licence for {price.toLocaleString()} gold</button>{#if gold < price}<span class="small bad">You have {gold.toLocaleString()}.</span>{/if}</div>
+      <Story>“Anybody can drown. To do it in a ship of your own, you need a paper.”</Story>
+      <Why text={gold < price ? __t('You have {0}.', [gold.toLocaleString()]) : null}>{#snippet children(by)}<button class="primary" disabled={game.busy || gold < price} aria-describedby={by} onclick={licence}>Buy the licence for {price.toLocaleString()} gold</button>{/snippet}</Why>
     </div>
   {/if}
 
@@ -140,7 +143,8 @@
         {@render materials(s)}
         <div class="row small"><span class="muted">Your house in this city counts too, and friends can bring some.</span><button class="link small" disabled={game.busy} onclick={() => void scrap(s)}>Give it up</button></div>
       {:else if s.state === 'building' && s.ready_at}
-        <div class="bar thin"><div style="width:{Math.max(1, Math.min(100, 100 - ((new Date(s.ready_at).getTime() - now) / 10 / hullOf(s).secs)))}%;background:var(--good)"></div></div>
+        {@const end = Date.parse(s.ready_at)}
+        <RunBar from={end - hullOf(s).secs * 1000} to={end} tone="good" />
       {:else}
         <div class="row small">
           {#if s.repair}
@@ -188,7 +192,7 @@
         {/each}
       </div>
       {#if cat.hulls.some((h) => !h.open)}<p class="small muted">Still on the drawing board: {cat.hulls.filter((h) => !h.open).map((h) => h.name).join(', ')}.</p>{/if}
-      <p class="small story">{hull.blurb}</p>
+      <Story small>{hull.blurb}</Story>
       {#if forGuild}<p class="small">{__t('A guild has one galleon. An officer or the leader pays from the treasury, everybody brings materials, and she belongs to the guild. Whoever has the helm chooses the way, up to eight heroes sail along, and what is in the hold can go into the store of the guild in any port.')}</p>{/if}
       <div class="picks builds" role="group" aria-label="Build">
         {#each cat.builds as b (b.id)}<button class:on={buildId === b.id} aria-pressed={buildId === b.id} onclick={() => (buildId = b.id)}><strong>{b.name}</strong></button>{/each}
@@ -227,7 +231,7 @@
   .builds button { flex-basis: 3.7rem; padding-inline: 0.2rem; }
   .picks button.on { border-color: var(--accent); background: var(--chosen); }
   .picks .dim { opacity: 0.6; }
-  .yard p { margin: 0; }
+  .yard p, .yard :global(.tale) { margin: 0; }
   h4 { margin: 0.3rem 0 0; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: center; }
   .mats { display: grid; gap: 0.3rem; }

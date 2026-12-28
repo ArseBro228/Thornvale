@@ -45,7 +45,7 @@
   div:not(.row) { padding-top: 0.5rem; }
   form input { width: 100%; }
   button { min-height: 2.75rem; }
-  .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
+  .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad-text); }
   .links { padding-top: 0.2rem; }
   .links a { padding: 0.5rem 0.2rem; }
 </style>

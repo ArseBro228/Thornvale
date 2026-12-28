@@ -5,13 +5,14 @@
   import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
+  import Invitation from './Invitation.svelte';
   import { serverNow, game } from '../lib/game.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
-  import { acceptTrade, answerTrade, cancelTrade, setGoods, setOffer, trade, type Trade, type TradeGood } from '../lib/trade.svelte';
+  import { acceptTrade, answerTrade, cancelTrade, passTrade, setGoods, setOffer, trade, type Trade, type TradeGood } from '../lib/trade.svelte';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
-  import { rarityName, type InventoryEntry } from '../lib/types';
+  import { rarityName, SLOT_LABEL, type InventoryEntry } from '../lib/types';
   import ItemCompare from './ItemCompare.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
@@ -21,7 +22,7 @@
   const t = $derived(trade.current);
   const me = $derived(game.me);
   const bag = $derived((me?.inventory ?? []).filter((e) => !e.equipped && !e.locked));
-  const view = new ItemView<InventoryEntry>('trade', fromEntry, (e) => e.item.slot, 'value');
+  const view = new ItemView<InventoryEntry>('trade', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'value');
   const shown = $derived(view.apply(bag, game.weaponTypes).flatMap((g) => g.items));
 
   // My draft offer: starts from what the server has, edited locally, sent with "Update offer".
@@ -107,21 +108,16 @@
     if (dirty) { await setOffer([...draft], gold); if (trade.error) return; }
     if (goodsDirty) await sendGoods();
   }
+  const offers = $derived(trade.offers.filter((o) => !trade.passed.includes(o.id)));
   const left = $derived(t ? Math.max(0, Math.round((new Date(t.expires_at).getTime() - now) / 1000)) : 0);
 </script>
 
-{#if trade.offers.length && !(t && trade.open)}
-  <div class="offers">
-    {#each trade.offers as o (o.id)}
-      <div class="panel offer">
-        <span>🤝 <strong>{o.from}</strong> (lv {o.level}) wants to trade with you.</span>
-        <div class="row">
-          <button class="primary small" disabled={game.busy} onclick={() => answerTrade(o.id, true)}>Open trade</button>
-          <button class="small" disabled={game.busy} onclick={() => answerTrade(o.id, false)}>No thanks</button>
-        </div>
-      </div>
-    {/each}
-  </div>
+{#if !(t && trade.open)}
+  {#each offers as o (o.id)}
+    <Invitation icon="trade" yes={__t('Open trade')} busy={game.busy} onyes={() => answerTrade(o.id, true)} onno={() => answerTrade(o.id, false)} ongone={() => passTrade(o)}>
+      <strong>{o.from}</strong> (level {o.level}) wants to trade with you.
+    </Invitation>
+  {/each}
 {/if}
 
 <!-- v0.40.3: on a phone the two offers come first and Accept stays in sight with what changes hands; your bag is folded below them. -->
@@ -152,7 +148,7 @@
               oninput={(ev) => setQty(r.key, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
         {/each}
         {#each larder as d (d.id)}
-          <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} · {/if}{d.qty} · Larder</span></span>
+          <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} ·{' '}{/if}{d.qty} · Larder</span></span>
             <input type="number" min="0" max={d.qty} value={goods['dish:' + d.id] ?? 0} aria-label="How many {dishName(d)}"
               oninput={(ev) => setQty('dish:' + d.id, Number((ev.currentTarget as HTMLInputElement).value), d.qty ?? 0)} /></li>
         {/each}
@@ -279,8 +275,6 @@
 {/if}
 
 <style>
-  .offers { position: fixed; right: 1rem; bottom: 1rem; z-index: 70; display: flex; flex-direction: column; gap: 0.5rem; max-width: min(360px, calc(100vw - 2rem)); }
-  .offer { margin: 0; display: flex; flex-direction: column; gap: 0.4rem; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
   .pill { position: fixed; right: 1rem; bottom: 1rem; z-index: 70; border-radius: 999px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
   .alert { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.8rem; border-radius: 10px; border: 2px solid var(--accent); background: rgba(201, 161, 74, 0.12); animation: alert-in 0.25s ease-out; }
   .alert.bad { border-color: var(--bad); background: rgba(200, 80, 60, 0.14); color: #f3d6cf; }
@@ -294,7 +288,7 @@
   .sum { margin: 0; text-align: center; }
   .two > button { flex: 1; }
   @media (max-width: 860px) {
-    .offers, .pill { bottom: calc(4.9rem + env(safe-area-inset-bottom)); }   /* above the tab bar */
+    .pill { bottom: calc(4.9rem + env(safe-area-inset-bottom)); }   /* above the tab bar */
     .backdrop { padding: 0; align-items: flex-end; }
     .win { padding: 0.9rem 0.9rem 0; border-radius: 14px 14px 0 0; }
     .sides { grid-template-columns: minmax(0, 1fr); }

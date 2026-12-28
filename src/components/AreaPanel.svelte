@@ -1,8 +1,11 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { tabKeys } from '../lib/tabkeys';
   import { lazy } from '../lib/lazy';
   import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
   const TradePost = lazy('TradePost');
+  const BoardList = lazy('BoardList');
   import { TRADE_SIZE } from '../lib/trade';
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
@@ -13,7 +16,7 @@
   import Info from './Info.svelte';
   import Journal from './Journal.svelte';
   import Tabs from './Tabs.svelte';
-  import { artSlug, artUrl } from '../lib/art';
+  import { artSlug, artUrl, dungeonArt } from '../lib/art';
   import { isGiant } from '../lib/giants';
   import { beatOpen } from '../lib/beat';
   import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
@@ -23,7 +26,7 @@
   } from '../lib/types';
   import { lampOf, sky, wardLeft, weatherIn } from '../lib/clime.svelte';
   import { HEART_WEATHER, heartName, heartOfLand } from '../lib/hearts';
-  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt } from '../lib/city.svelte';
+  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt, standsAt } from '../lib/city.svelte';
   import SellTag from './SellTag.svelte';
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
@@ -34,6 +37,7 @@
   const MonsterInfo = lazy('MonsterInfo');
   import HeroesHere from './HeroesHere.svelte';
   import NextStep from './NextStep.svelte';
+  import { firstVillageTab, hasVillageBoard } from '../lib/nextstep.svelte';
   import Ground from './Ground.svelte';
   import { ground, loadGround } from '../lib/ground.svelte';
   import { onPulse } from '../lib/pulse';
@@ -116,7 +120,7 @@
     const waits = [60, 400, 1000].map((ms) => setTimeout(show, ms));   // the picture, the sheet that grows and the shop itself come one after the other
     return () => waits.forEach(clearTimeout);
   });
-  const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === (city.town?.spot ?? c.city_spot)) : undefined);
+  const mySpot = $derived(here && area.district ? city.spots.find((sp) => sp.id === standsAt()) : undefined);
   const inDistrict = $derived(here && (!area.district || (!!mySpot && districtOf(mySpot) === area.district)));
   const land = $derived(game.regions.find((r) => r.id === area.land));
   // v0.28.1: the most specific painting there is: this place's own, else its land's, else its terrain's.
@@ -124,7 +128,7 @@
   const landArt = $derived.by(() => {
     const sid = area.type === 'settlement' ? area.settlement : works?.id;
     const st = sid != null ? settle.data?.settlements.find((x) => x.id === sid)?.type : undefined;
-    return [st ? `settlement-${st}` : '', `place-${artSlug(z.name)}`, floors.length ? 'scene-dungeon' : '', land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`;
+    return [st ? `settlement-${st}` : '', `place-${artSlug(z.name)}`, ...(floors.length ? dungeonArt(dungeon?.kind) : []), land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`;
   });
   // v0.34.0: inside a city the head names the building you stand in.
   const building = $derived(inDistrict && mySpot && mySpot.kind !== 'gate' && c.action !== 'walk' ? mySpot : null);
@@ -133,14 +137,15 @@
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount) * isleMul(c.side, area.land));
   // v0.17.0: the whole shortest walk, followed stop after stop without clicking each one.
+  const inLand = $derived(new Set(game.zones.filter((x) => x.region === area.land).map((x) => x.id)));
   const path = $derived(
-    here || myLand !== area.land ? null : shortestPath(c.location, z.id, game.paths, (id) => game.zones.find((x) => x.id === id)?.region === area.land),
+    here || myLand !== area.land ? null : shortestPath(c.location, z.id, game.paths, (id) => inLand.has(id)),
   );
   const pathSecs = $derived(path ? Math.max(10 * path.zones.length, Math.round(path.total * travelMul)) : 0);
   const viaNames = $derived(path ? path.zones.slice(0, -1).map((id) => game.zones.find((x) => x.id === id)?.name ?? id) : []);
   const walkingHere = $derived(c.action === 'travel' && (c.action_zone === z.id || (c.walk_route ?? []).at(-1) === z.id));
 
-  type Tab = 'main' | 'fish' | 'people' | 'here' | 'ground' | 'journal';
+  type Tab = 'main' | 'board' | 'fish' | 'people' | 'here' | 'ground' | 'journal';
   // Quest givers out on the isle need the quest list even far from a town.
   let askedCity = false;
   $effect(() => {
@@ -153,10 +158,18 @@
     return peopleIn(z.id, ids);
   });
   const peopleWork = $derived(people.some((p) => (city.state?.quests ?? []).some((q) => (p.gives ?? []).includes(q.npc) && (q.status === 'ready' || (!q.status && q.min_level <= c.level)))));
+  // Every village has the board of a city. It comes first while there is something to take or to hand in there.
+  const village = $derived(area.type === 'village');
+  const board = $derived(here && hasVillageBoard(z));
+  const known = $derived(!!city.state);
+  const boardReady = $derived(board && (city.state?.quests ?? []).some((q) => q.npc === 'board' && q.status === 'ready'));
   let tab = $state<Tab>('main');
+  let atPlace = '';
   $effect(() => {
-    void placeKey;
-    tab = 'main';
+    const came = !!atPlace && atPlace === placeKey;   // the hero walked in while this place was open: whoever reads another tab stays on it
+    const first = village && board && known;
+    atPlace = placeKey;
+    untrack(() => { if (!came || (first && tab === 'main')) tab = first ? firstVillageTab() : 'main'; });
   });
 
   let now = $state(serverNow());
@@ -265,7 +278,7 @@
     if (hadBattle && !fighting && area.type === 'gather') void loadSettlements();
     hadBattle = fighting;
   });
-  const mainLabel = $derived(area.type === 'sea' ? 'Ship' : area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : area.type === 'village' ? 'Trade' : 'Monsters');
+  const mainLabel = $derived(area.type === 'sea' ? 'Ship' : area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : village ? 'Trade' : 'Monsters');
 </script>
 
 {#snippet monsterList(list: Monster[])}
@@ -323,8 +336,8 @@
               <ul class="gfacts small">
                 <li><span class="muted">Speed</span> {g.base_secs} s ÷ {(1 + (g.speed_prof ?? 0) + (g.speed_tool ?? 0)).toFixed(2)}
                   <span class="muted">(skill +{Math.round((g.speed_prof ?? 0) * 100)}%, tool +{Math.round((g.speed_tool ?? 0) * 100)}%)</span></li>
-                <li><span class="muted">Haul</span> about {g.yield_avg} a find{#if g.extra_chance}&nbsp;<span class="muted">(tool: {Math.round(g.extra_chance * 100)}% for one more)</span>{/if}{#if g.gem_chance} <span class="muted">· gem {Math.round(g.gem_chance * 100)}%</span>{/if}</li>
-                {#if g.xp_find != null}<li><span class="muted">Skill</span> {g.xp_find} XP a find{#if g.xp_find <= 1 && (g.xp_cap ?? 100) < 100} <span class="muted">(this place teaches in full only up to {PROF_LABEL[GATHER_PROF[kind]]} {g.xp_cap}: move on to a higher tier)</span>{/if}</li>{/if}
+                <li><span class="muted">Haul</span> about {g.yield_avg} a find{#if g.extra_chance}&nbsp;<span class="muted">(tool: {Math.round(g.extra_chance * 100)}% for one more)</span>{/if}{#if g.gem_chance}{' '}<span class="muted">· gem {Math.round(g.gem_chance * 100)}%</span>{/if}</li>
+                {#if g.xp_find != null}<li><span class="muted">Skill</span> {g.xp_find} XP a find{#if g.xp_find <= 1 && (g.xp_cap ?? 100) < 100}{' '}<span class="muted">(this place teaches in full only up to {PROF_LABEL[GATHER_PROF[kind]]} {g.xp_cap}: move on to a higher tier)</span>{/if}</li>{/if}
               </ul>
               </Fold>
             {/if}
@@ -393,10 +406,12 @@
     </div>
     {/if}
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
-    {#if area.type !== 'sea'}<NextStep brief={huntHere && here} />{/if}
+    {#if area.type !== 'sea'}<NextStep brief={here} />{/if}
     <!-- Tabs with nothing behind them are not shown: People when nobody here talks, Ground when nothing lies there. -->
     <Tabs label="This place" value={tab} onpick={(v) => (tab = v as Tab)} tabs={[
+      ...(board && village ? [{ id: 'board', label: 'Board', dot: boardReady }] : []),
       { id: 'main', label: mainLabel, count: roaming.length || undefined },
+      ...(board && !village ? [{ id: 'board', label: 'Board', dot: boardReady }] : []),
       ...(area.type === 'sea' && here && c.action !== 'sail' ? [{ id: 'fish', label: 'Fishing', dot: c.action === 'gather' }] : []),
       ...(people.length || tab === 'people' ? [{ id: 'people', label: 'People', count: people.length, dot: peopleWork, title: peopleWork ? 'Someone here has a quest for you' : 'People you can talk to here' }] : []),
       ...(here ? [{ id: 'here', label: helpOpen ? '🆘 Here now' : 'Here now', count: hereCount || undefined, title: helpOpen ? 'Someone here calls for help' : 'Heroes who stand here' }] : []),
@@ -438,11 +453,11 @@
         {/if}
       {:else if area.type === 'village'}
         {#if here}<TradePost />
-        {:else}<p class="small muted"><SellTag what="goods" /> {TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post. Walk here to see its prices and trade.</p>{/if}
+        {:else}<p class="small muted"><SellTag what="goods" /> {TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post and a Bounty board. Walk here to trade, and to take or hand in bounties.</p>{/if}
       {:else if area.type === 'gather' && z.gather}
         {#if site}
           <div class="row-card stack site {site}">
-            <div class="spread"><strong>{SITE_LABEL[site].icon} {site === 'enterprise' && works ? `${works.name} · [${works.guild_tag}]` : SITE_LABEL[site].name}<Info>{#if site === 'wild'}Nobody holds this place. Something attacks about every {Math.round(rules.ambush_secs / 60)} minutes of work here: by hand you fight it yourself, on Auto-Gather your hero fights on instinct and a defeat ends the run. Untouched ground pays: {Math.round(rules.rich * 100)}% chance of one more unit a find.{#if !holdsLand} The guild that holds {land?.name ?? 'this land'} can clear the lair and found a {fits?.name.toLowerCase() ?? 'works'} here.{/if}{:else if site === 'safe'}Worked by the townsfolk and watched by the guard: no monsters, no ambushes, and no bonus for untouched ground.{:else if site === 'cleared'}{cleared?.by ?? 'Someone'} beat the brood: no monsters and no ambushes for now. If no works are founded here, they come back.{:else if works}{worksMine ? `Your guild's works: safe ground, and members keep the ${Math.round(rules.rich * 100)}% chance of one more unit a find.` : `Safe ground under the guard of ${works.guild_name}. You may gather here, but ${Math.round(rules.tithe * 100)}% of the ore, logs or herbs you find goes to their works.`}{/if}</Info></strong>
+            <div class="spread"><strong>{SITE_LABEL[site].icon} {site === 'enterprise' && works ? `${works.name} · [${works.guild_tag}]` : SITE_LABEL[site].name}<Info>{#if site === 'wild'}Nobody holds this place. Something attacks about every {Math.round(rules.ambush_secs / 60)} minutes of work here: by hand you fight it yourself, on Auto-Gather your hero fights on instinct and a defeat ends the run. Untouched ground pays: {Math.round(rules.rich * 100)}% chance of one more unit a find.{#if !holdsLand}{' '}The guild that holds {land?.name ?? 'this land'} can clear the lair and found a {fits?.name.toLowerCase() ?? 'works'} here.{/if}{:else if site === 'safe'}Worked by the townsfolk and watched by the guard: no monsters, no ambushes, and no bonus for untouched ground.{:else if site === 'cleared'}{cleared?.by ?? 'Someone'} beat the brood: no monsters and no ambushes for now. If no works are founded here, they come back.{:else if works}{worksMine ? `Your guild's works: safe ground, and members keep the ${Math.round(rules.rich * 100)}% chance of one more unit a find.` : `Safe ground under the guard of ${works.guild_name}. You may gather here, but ${Math.round(rules.tithe * 100)}% of the ore, logs or herbs you find goes to their works.`}{/if}</Info></strong>
               {#if site === 'cleared' && cleared}<span class="small muted">monsters back in {U(hoursLeft(cleared.until), 'h')}</span>{/if}</div>
             {#if site === 'wild'}
               {#if holdsLand}
@@ -480,7 +495,7 @@
         {/if}
       {:else}
         {#if dungeon}
-          <div class="floors" role="tablist" aria-label="Floors">
+          <div class="floors" role="tablist" aria-label="Floors" use:tabKeys>
             {#each floors as f, i (f.id)}
               {@const open = floorOpen(i + 1)}
               {@const g = guardianOf(f.id)}
@@ -496,6 +511,7 @@
         {#if !mons.length}<p class="small muted">Nothing to hunt here.</p>{/if}
         {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
       {/if}
+    {:else if tab === 'board'}<BoardList village />
     {:else if tab === 'fish' && z.gather}{@render gatherCard(z.gather)}
     {:else if tab === 'people'}
       <PeopleHere {people} />
@@ -532,7 +548,7 @@
             vs {b.monster_name} · {b.turn} turns{b.mode === 'auto' ? ' · auto' : ''}{b.ambush ? ' · ambush' : ''}
             <span class="muted small">· {b.ended_at ? ago(b.ended_at) : ''}</span>
           </button>
-          {#if openId === b.id}<BattleLog lines={b.log} />{/if}
+          {#if openId === b.id}{#if b.log?.length}<BattleLog lines={b.log} />{:else}<p class="small muted">The report of this fight is no longer kept.</p>{/if}{/if}
         </div>
       {/each}
     {/if}
@@ -577,6 +593,8 @@
   .mon.boss { border-color: #6b4a20; }
   .mon.quest { box-shadow: inset 3px 0 0 var(--accent); }
   .av.pic { overflow: hidden; }
+  /* the thorn frame of the painting takes a quarter of a square this small */
+  .av.pic img { transform: scale(1.3); filter: brightness(1.18); }
   .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .av { width: 36px; height: 36px; border-radius: 9px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 19px; flex: none; }
   .grow { flex: 1; min-width: 0; }

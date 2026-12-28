@@ -1,11 +1,16 @@
 <script lang="ts">
+  import ArtIcon from './ArtIcon.svelte';
   import LoadLine from './LoadLine.svelte';
   // v0.25.2: the Royal Court (in Ashcross the Free Council): tasks for the crown, Royal Reputation, charter relics.
   import Info from './Info.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur, trData, U } from '../lib/i18n/index.svelte';
   import { sideOf } from '../lib/sides.svelte';
-  import { claimTask, court, dropTask, loadCourt, PERIOD_LABEL, takeTask, type CourtPeriod, type CourtTask } from '../lib/court.svelte';
+  import { claimTask, court, COURT_FREE_FROM, dropTask, loadCourt, PERIOD_LABEL, takeTask, type CourtPeriod, type CourtTask } from '../lib/court.svelte';
+
+  let { hall = false }: { /** the page of the building itself, not the one in the quest log */ hall?: boolean } = $props();
+  let list = $state<HTMLElement>();
+  $effect(() => { if (hall && court.look && list) { court.look = false; list.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
 
   // Progress made elsewhere shows when you come back: reload when the hero's state changes.
   $effect(() => {
@@ -43,8 +48,8 @@
   {:else}
     <div class="head">
       <div class="rep">
-        <span class="crown" aria-hidden="true">👑</span>
-        <span><strong>{s.rep.toLocaleString()}</strong> Royal Reputation<Info>The Herald keeps the ledger of who has served the realm. Take a task here, do it anywhere, and hand it in here. Kills count in your kingdom's lands against monsters no more than 5 levels below you. Royal Reputation is earned with the side you serve, and will open the profession Specialist Charters.</Info></span>
+        <ArtIcon art={`crest-${s.side}`} size={48} round><span class="crown" aria-hidden="true">👑</span></ArtIcon>
+        <span><strong>{s.rep.toLocaleString()}</strong> Royal Reputation<Info>The Herald keeps the ledger of who has served the realm. Take a task here, do it anywhere, and hand it in here, or over the sea in any Envoys' hall. Kills count against monsters no more than 5 levels below you, in your kingdom's lands and from level {COURT_FREE_FROM} on in lands without a crown too. Royal Reputation is earned with the side you serve, and a Specialist Charter asks for it.</Info></span>
         <span class="muted small">with {side?.crest ?? ''} {trData(side?.name ?? s.side)}</span>
       </div>
       <div class="relics small">
@@ -52,8 +57,9 @@
       </div>
     </div>
     {#if !s.here}
-      <p class="note small">{s.city_name ? `Your Court is in ${s.city_name}. You can see your tasks from anywhere, but take and hand them in there.` : 'Your side has no Court yet.'}</p>
+      <p class="note small">{s.city_name ? `Your Court is in ${s.city_name}, and over the sea every Envoys' hall serves you as well. You can see your tasks from anywhere, but take and hand them in there.` : "Your crown has no Court of its own, but every Envoys' hall over the sea serves you."}</p>
     {/if}
+    <div class="stack list" bind:this={list}>
     {#each groups as g (g.p)}
       <section class="group">
         <div class="spread">
@@ -62,13 +68,14 @@
         </div>
         {#if !g.list.length}<p class="muted small">Nothing for your level yet.</p>{/if}
         {#each g.list as t (t.id)}
+          {@const cut = t.intro.indexOf('. ') + 1}
           <div class="task" class:hard={t.period !== 'daily'} class:done={t.status === 'claimed'}>
             <div class="spread">
               <strong>{t.title}</strong>
               {#if t.status === 'claimed'}<span class="good small">Done ✓</span>
               {:else if t.status}<span class="small {t.status === 'ready' ? 'good' : 'muted'}">{t.progress}/{t.need}</span>{/if}
             </div>
-            <p class="small intro story">{t.intro}</p>
+            <p class="small intro"><em class="muted">{t.intro.slice(0, cut)}</em>{t.intro.slice(cut)}</p>
             {#if t.status === 'active' || t.status === 'ready'}
               <div class="bar" aria-hidden="true"><span style:width="{Math.min(100, (t.progress / t.need) * 100)}%"></span></div>
             {/if}
@@ -88,13 +95,15 @@
         {/each}
       </section>
     {/each}
+    </div>
   {/if}
 </div>
 
 <style>
-  .court { gap: 0.6rem; }
+  .court, .list { gap: 0.6rem; }
+  .list { scroll-margin-top: 0.5rem; }
   .head { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(240, 201, 106, 0.08); border: 1px solid rgba(240, 201, 106, 0.3); }
-  .rep { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; }
+  .rep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
   .crown { font-size: 1.3rem; }
   .relics { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .relic { padding: 0.1rem 0.45rem; border-radius: 6px; background: rgba(255, 255, 255, 0.05); }

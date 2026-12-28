@@ -237,6 +237,15 @@ test('an unchanged answer is not downloaded again', async () => {
   assert.deepEqual(c.data, a.data);
 });
 
+test('every read says what the client holds, but for those whose answers are tiny or always new; an action never does', async () => {
+  const srv = server({ ...game(), a_new_book: () => ({ pages: 9 }), pulse: () => ({ mail: 0 }) });
+  const { net, rpc } = client(srv, { read: ['a_new_book', 'pulse'], act: ['do_spend'] });
+  for (let i = 0; i < 2; i++) { assert.deepEqual((await rpc('a_new_book')).data, { pages: 9 }); await rpc('pulse'); await rpc('do_spend', { n: 1 }); }
+  const said = srv.plays().map((p) => [p.body.p.c[0].f, 'h' in p.body.p.c[0]]);
+  assert.deepEqual(said.slice(0, 3), [['a_new_book', true], ['pulse', false], ['do_spend', false]]);
+  assert.equal(net.stats.unchanged, 1);
+});
+
 test('the same question asked twice at once is sent once', async () => {
   const srv = server(game());
   const { net, rpc } = client(srv);
@@ -247,6 +256,14 @@ test('the same question asked twice at once is sent once', async () => {
   // actions are never merged, however alike they look
   await Promise.all([rpc('do_spend', { n: 1 }), rpc('do_spend', { n: 1 })]);
   assert.equal(srv.plays()[1].body.p.c.length, 2);
+});
+
+test('a question asked after an action is answered as things stand after it, also when the same one waits already', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv);
+  await Promise.all([rpc('peek', { x: 1 }), rpc('do_spend', { n: 1 }), rpc('peek', { x: 1 }), rpc('peek', { x: 1 })]);
+  assert.deepEqual(srv.plays()[0].body.p.c.map((x: any) => x.f), ['peek', 'do_spend', 'peek']);
+  assert.equal(net.stats.shared, 1, 'the two that ask after the action still share one place');
 });
 
 test('one batch at a time: what is asked meanwhile waits and leaves together, in order', async () => {

@@ -6,7 +6,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { errText } from './logtext.svelte';
 import { __t } from './i18n/index.svelte';
 import { supabase } from './supabase';
-import { loadChatStatus, toast, serverNow } from './game.svelte';
+import { game, loadChatStatus, toast, serverNow } from './game.svelte';
 import { listen, unlisten } from './realtime';
 import { supportNews } from './support.svelte';
 import { errorCode } from './textcodes';
@@ -47,6 +47,12 @@ const SEL = 'id, author, kind, body, created_at, character_id';
 /** Adds a broadcast line to a list unless it is there already (a reload can race the broadcast). */
 export function pushLine(list: ChatMessage[], m: ChatMessage, keep = 150): ChatMessage[] {
   return list.some((x) => x.id === m.id) ? list : [...list.slice(-(keep - 1)), m];
+}
+/** v0.42.0: a line in the System channel that only this hero sees, until the page is loaded anew: what went by without an answer
+    (an invitation). `body` is in the player's language already. */
+let ownId = 0;
+export function ownLine(body: string) {
+  game.chat = pushLine(game.chat, { id: --ownId, author: '', kind: 'system', body, created_at: new Date(serverNow()).toISOString(), character_id: null });
 }
 const dropIds = (list: ChatMessage[], p: Record<string, unknown>) => {
   const ids = new Set((p.ids as number[]) ?? []);

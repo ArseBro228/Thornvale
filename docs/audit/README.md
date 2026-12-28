@@ -28,9 +28,32 @@ The full reports are kept outside this public repository, with the owner.
 3. **Account and data**: done, v0.40.2 (0309). The owner still names the operator, a contact and a minimum age.
 4. **Screens and accessibility**: done, v0.40.3 (0310): fights and trades on phones, windows and keyboard, screen readers.
 5. **Second audit**: done, v0.40.5 to v0.41.0 (0312 to 0317): travel, guilds, items, party fights, first hours, one look.
-6. **Later, when somebody is near**: the rows marked "open" in TASKS.md.
+6. **Third pass, part one**: done, v0.41.7 to v0.42.0 (0322 to 0330): half the work for the server, a first visit in half the
+   time, work close to the hero, goals for every evening, shared parts for the screens, the golden comparison.
+7. **Third pass, part two**: in work. The screens rebuilt from the shared parts, fights on small phones, goals for levels 31 to 70,
+   better pictures, the open rows of the code.
+8. **Later, when somebody is near**: the rows marked "open" in TASKS.md.
 
 A version that is done here is on the players' site only after a release: [../RELEASES.md](../RELEASES.md).
+
+## Third pass (27 and 28 December 2026): who did what
+
+Arsen asked for the whole game to be made better in one long run, mostly on its own: server, storage, gameplay, screens, pictures.
+First nine investigations on running copies, then nine builders, each with files nobody else touched, then one joined version.
+
+| Piece | Files of its own | Result |
+| --- | --- | --- |
+| Server | 0322, 0323, 0325 | a request reads each thing once, minute jobs look only where something is due, old reports go |
+| Groups | 0324 | a Group Auto-Battle whose heroes are all away: most fights are worked out, with the same pay |
+| Court | 0326, 0330 | court, boards, the crown's post, places to gather, second hunting places |
+| Embers | 0327 | the Day's Embers, the King's Night, the Boss tab |
+| Shared parts | 0328, `src/app.css`, `ScreenHead`, `Window` and others | one way to build a screen; Ukrainian names; contrast, keyboard |
+| Client | start page, `src/lib`, build | the first visit, taps, less work for phones |
+| Tests | `tests/`, `scripts/test-db.mjs` | the golden comparison, tests at another moment, journeys in the browser |
+| Pictures | `scripts/art/order-*.json`, `art.py` | 266 pictures painted with ComfyUI on the owner's PC, chosen by eye; they come with part two |
+
+The builders worked on their own branches in the same repository, because each needs its own database; the lead read their changes,
+joined them and tested the whole.
 
 ## Picking the work up again
 

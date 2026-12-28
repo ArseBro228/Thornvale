@@ -1,7 +1,8 @@
 <script lang="ts">
   import Info from './Info.svelte';
+  import { inkOn } from '../lib/ink';
   import { confirm } from '../lib/ask.svelte';
-  import { U, __t, trData } from '../lib/i18n/index.svelte';
+  import { U, __t, fmtDur, trData } from '../lib/i18n/index.svelte';
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
   // and on the Adventure tab for the land you stand in.
   import { onDestroy, untrack } from 'svelte';
@@ -111,8 +112,7 @@
   const left = (iso: string | null) => {
     if (!iso) return '';
     const ms = new Date(iso).getTime() - serverNow();
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
+    return fmtDur(Math.ceil(ms / 60000) * 60);
   };
   async function soldiers(s: Settlement, n: number) {
     const k = Math.max(0, Math.min(maxSoldiers(s), n));
@@ -155,7 +155,7 @@
       {@const t = typeOf(s.type)}
       {@const ours = s.guild_id === myGuild}
       {@const rest = resting(s)}
-      <div class="item" class:here={atPlace(s)} style="--g:{s.color}">
+      <div class="item" class:here={atPlace(s)} style="--g:{s.color};--gi:{inkOn(s.color)}">
         <span class="icon" title={t?.name}>{t?.icon}</span>
         <div class="grow">
           <div><strong>{s.name}</strong> <span class="tag">{s.guild_tag}</span> <span class="muted small">{t?.name} · level {s.level ?? 1}{t?.kind === 'strategic' ? ' · strategic point' : ''}</span>{#if atPlace(s)}<span class="small good">&nbsp;· you are here</span>{/if}</div>
@@ -222,12 +222,12 @@
           {#if ours && officer && !compact}
             <div class="row small garrison">
               <span class="muted">Soldiers</span>
-              <button class="tiny" disabled={game.busy || s.soldiers <= 0} onclick={() => soldiers(s, s.soldiers - 1)}>−</button>
+              <button class="tiny" disabled={game.busy || s.soldiers <= 0} onclick={() => soldiers(s, s.soldiers - 1)} aria-label="One soldier less">−</button>
               <!-- v0.30.0: type how many soldiers the garrison should have, or fill it up at once. -->
               <input class="num" type="number" min="0" max={maxSoldiers(s)} value={s.soldiers} disabled={game.busy}
                 aria-label="Soldiers in the garrison" title="Type how many soldiers you want, then press Enter"
                 onchange={async (e) => { const el = e.currentTarget; await soldiers(s, Math.floor(Number(el.value) || 0)); el.value = String(s.soldiers); }} />
-              <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 1)}>+</button>
+              <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 1)} aria-label="One soldier more">+</button>
               <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 5)}>+5</button>
               <button class="tiny" disabled={game.busy || fillTo(s) <= s.soldiers} title="As many as the garrison holds and the treasury can pay for" onclick={() => soldiers(s, fillTo(s))}>Fill ({fillTo(s)})</button>
               <span class="muted">{(d.upkeep).toLocaleString()} gold/day each · guards ×{guardMult(s).toFixed(2)}</span>
@@ -277,7 +277,7 @@
             <p class="small">{t.blurb}</p>
             <p class="small muted">
               {#if t.gold_hour}Fills {t.gold_hour} gold an hour, up to {t.stash_cap.toLocaleString()}, times its people (×1, +1 per 6 residents). {/if}
-              {#if t.housing}Houses {t.housing}. {/if}{#if t.workers}Needs {t.workers} workers. {/if}{#if t.food_hour}{t.food_hour} food an hour. {/if}{#if t.res_hour}{t.res_hour} {t.res_kind} an hour for the storehouse. {/if}
+              {#if t.housing}Houses {t.housing}.{' '}{/if}{#if t.workers}Needs {t.workers} workers.{' '}{/if}{#if t.food_hour}{t.food_hour} food an hour.{' '}{/if}{#if t.res_hour}{t.res_hour} {t.res_kind} an hour for the storehouse. {/if}
               Up to {t.max_soldiers} soldiers. Unguarded, only settlers defend it. No level limit.
             </p>
             <input bind:value={bname} maxlength="32" placeholder="Name (optional)" />
@@ -309,7 +309,7 @@
   .settle { border-left: 3px solid var(--line); padding: 0.4rem 0 0.4rem 0.6rem; margin: 0.5rem 0; }
   .settle > * + * { margin-top: 0.4rem; }
   .eco { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; padding: 0.35rem 0.5rem; background: var(--panel-2); border-radius: 8px; }
-  .eco .bad, .bad { color: var(--bad); }
+  .eco .bad, .bad { color: var(--bad-text); }
   .goods { color: #cdbf9c; }
   .law { color: var(--accent); }
   .tracks { display: grid; gap: 0.25rem; margin-top: 0.25rem; }
@@ -326,10 +326,10 @@
           background: #f3e6c4; border: 2px solid var(--g); flex: none; }
   .grow { flex: 1; min-width: 12rem; }
   .acts { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-  .tag { display: inline-block; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; padding: 0 0.3rem; border-radius: 4px; background: var(--g); color: #14110a; }
+  .tag { display: inline-block; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; padding: 0 0.3rem; border-radius: 4px; background: var(--g); color: var(--gi); }
   button.tiny { min-height: 30px; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
   button.ghost { opacity: 0.8; }
-  button.raid { border-color: var(--bad); color: var(--bad); }
+  button.raid { border-color: var(--bad); color: var(--bad-text); }
   .garrison { gap: 0.4rem; margin-top: 0.25rem; flex-wrap: wrap; align-items: center; }
   .garrison .num { width: 4.2rem; padding: 0.15rem 0.3rem; text-align: center; }
   .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem; }

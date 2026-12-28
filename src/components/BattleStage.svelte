@@ -130,7 +130,8 @@
 {#if caption}<p class="cap">{caption}</p>{/if}
 
 <style>
-  .stage { --h: clamp(150px, 26vh, 240px); position: relative; height: var(--h); overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #15130f; isolation: isolate; }
+  .stage { --h: clamp(150px, 26vh, 240px); position: relative; height: var(--h); overflow: hidden; border-radius: 10px; border: 1px solid var(--line); background: #15130f; isolation: isolate; --dusk: brightness(0.8) saturate(0.62) sepia(0.18) contrast(1.08); }
+  .night { --dusk: brightness(0.64) saturate(0.5) sepia(0.2) contrast(1.1); }
   .land { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
   /* The whole painting, with a foe in it who is far bigger than you. */
   .painted { --h: clamp(260px, 46vh, 430px); }
@@ -152,8 +153,8 @@
   .body img { display: block; height: calc(var(--h) * var(--tall, 0.9) * 0.82); width: auto; max-width: none; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55)); transition: filter 0.6s, opacity 0.6s, transform 0.6s; }
   .night .body img { filter: brightness(0.74) saturate(0.7) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6)); }
   .hero { --tall: 0.98; z-index: 4; }
-  /* The drawings are cleaner and brighter than the paintings: they take on a little of the scene's dusk. */
-  .hero .body img, .mate .body img, .rival .body img { filter: brightness(0.86) saturate(0.78) sepia(0.12) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6)); }
+  /* The drawings are cleaner and brighter than the paintings: they take on the scene's dusk, and more of it by night (this rule wins over the one for the night above). */
+  .hero .body img, .mate .body img, .rival .body img { filter: var(--dusk) drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6)); }
   .hero .body img, .mate .body img { margin: 0 -8%; }
   .mate { --tall: 0.8; z-index: 2; bottom: 18%; opacity: 0.92; }
   .turn { transform: scaleX(-1); }

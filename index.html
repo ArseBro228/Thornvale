@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta name="theme-color" content="#14120f" />
     <meta name="description" content="Thornvale: a free online text fantasy RPG. Build a hero, hunt, loot and fight the world boss with everyone else." />
     <!-- v0.40.0: how a link to the game looks in a chat (public/og.jpg is made by scripts/og-image.py). -->
@@ -28,9 +28,42 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="format-detection" content="telephone=no" />
     <title>Thornvale</title>
+    <!-- v0.42.0: the name of the game stands there until the first files are here. -->
+    <style>
+      #hall { position: fixed; inset: 22vh 0 auto; margin: 0; text-align: center; color: #c9a14a; font: 600 1.6rem/1.45 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; letter-spacing: 0.02em; }
+      #app:not(:empty) ~ #hall { display: none; }
+      #app:has(> .lanterns) ~ #hall { display: block; }
+      #hall[data-note]::after { content: attr(data-note); display: block; font-size: 1rem; }   /* how much of a language is here (lib/i18n) */
+    </style>
+    <!-- v0.42.0: the files of the game itself (the build writes their names here, vite.config.ts). A device with a login fetches them at once;
+         everybody else sees the start page first, and they come behind it (tvFiles(true), main.ts). -->
+    <script>
+      (function () {
+        var files = ['__GAME__'], soon = ['__SOON__'], known = false;
+        window.tvFiles = function (later) {   // (a promise: when all of them are here)
+          return Promise.all((later ? files.concat(soon) : files).map(function (f) {
+            return new Promise(function (go) {
+              if (f.charAt(0) !== '/') return go();
+              var l = document.createElement('link'), css = /\.css$/.test(f);
+              l.rel = css ? 'preload' : 'modulepreload';
+              if (css) l.as = 'style';
+              if (later) l.setAttribute('fetchpriority', 'low');
+              l.onload = l.onerror = go;
+              l.crossOrigin = '';
+              l.href = f;
+              document.head.appendChild(l);
+            });
+          }));
+        };
+        try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i))) known = true; } catch (e) {}
+        if (known || /[#&?](type|error|error_code|access_token)=/.test(location.href)) window.tvFiles();
+        else window.tvShelf = fetch('/shelf.json', { cache: 'no-cache' }).catch(function () { return null; });   // lib/shelf.ts: the languages of the start page
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>
+    <p id="hall" aria-hidden="true">Thornvale</p>
     <!-- v0.39.1: repairs a start that got stuck. In the seconds in which a new release spreads over Cloudflare's
          servers, a file of it can be missing on one of them, and then the start page comes back under the file's name.
          The browser keeps that wrong answer for a year (see public/_headers) and the game stays black. So when the
@@ -100,6 +133,7 @@
         // v0.39.8: once the game stands, a file that is missing is told where it is missing (LazyHost.svelte).
         function early() { if (!app.dataset.up) stuck(); }
         window.tvSorry = function () { if (!busy) sorry(); };
+        window.tvMend = stuck;
         addEventListener('vite:preloadError', early);
         addEventListener('load', function () { setTimeout(function () { if (bare()) stuck(); }, 4000); });
         addEventListener('error', function (e) {

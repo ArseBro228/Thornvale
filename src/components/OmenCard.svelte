@@ -16,6 +16,7 @@
   import SkillFacts from './SkillFacts.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import SuitMark from './SuitMark.svelte';
+  import { shortcut, typing } from '../lib/shortcuts';
 
   let { cm, turn, level, mana, foe, meant = null, ring = false, hand, all, kit, cd, why, notes, busy = false, live = true, onplay, onact }: {
     cm: ClassMech; /** the turn (the round in the ring) */ turn: number; level: number; mana: number; /** who the omens are about */ foe: string;
@@ -68,10 +69,10 @@
   const readOut = $derived(waiting.reduce((a, o) => a + omenPays(o, true).dmg, 0));
 
   function onKey(e: KeyboardEvent) {
-    const t = e.target as HTMLElement | null;
-    if (!live || busy || e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) return;
+    if (!live || busy) return;
+    if (e.key === 'Escape') { if (!typing(e.target)) laying = null; return; }
+    if (!shortcut(e)) return;
     const k = e.key.toUpperCase(), i = KEYS.indexOf(k), s = hand[i];
-    if (k === 'ESCAPE') { laying = null; return; }
     if (i >= 0) { if (s && !because(s)) { e.preventDefault(); laying = laying === s.id ? null : s.id; } return; }
     const go = k === 'V' ? (written && !wait(written) && waiting.length ? written : toss && !wait(toss) ? toss : null) : k === 'G' && redeal && !wait(redeal) ? redeal : null;
     if (go) { e.preventDefault(); onact(`skill:${go.id}`); }
@@ -243,7 +244,7 @@
   .do.hot { border-color: var(--a); background: color-mix(in srgb, var(--a) 22%, var(--panel-2)); }
   .do.coin.hot { border-color: var(--g); background: color-mix(in srgb, var(--g) 20%, var(--panel-2)); }
   .fell { flex: 1 1 100%; color: var(--g); font-weight: 600; }
-  .fell.lost { color: var(--bad); }
+  .fell.lost { color: var(--bad-text); }
   @media (max-width: 620px) {
     .hand { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
     .card { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) 4.9rem; }

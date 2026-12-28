@@ -22,7 +22,7 @@ export type EquipSlot =
 /** v0.12.2: one slot per tool kind (0080). */
 export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod', 'fishrod', 'cookpot'] as const;
 export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
-  pick: { name: 'Pickaxe', prof: 'Mining', does: 'mining' },
+  pick: { name: 'Pickaxe', prof: 'Mining', does: __t('mining') },
   axe: { name: 'Woodaxe', prof: 'Woodcutting', does: 'cutting logs' },
   sickle: { name: 'Sickle', prof: 'Herbalism', does: 'picking herbs' },
   skinknife: { name: 'Skinning knife', prof: 'Skinning', does: '+2% hide chance per tier' },
@@ -33,8 +33,8 @@ export const TOOL_INFO: Record<string, { name: string; prof: string; does: strin
   mortar: { name: 'Mortar and pestle', prof: 'Alchemy', does: 'Alchemy brews' },
   chisel: { name: 'Gem chisel', prof: 'Gemcutting', does: 'Gemcutting patterns' },
   rod: { name: 'Enchanter\'s rod', prof: 'Enchanting', does: 'Enchanting patterns' },
-  fishrod: { name: 'Fishing rod', prof: 'Fishing', does: 'fishing' },
-  cookpot: { name: 'Chef\'s pot', prof: 'Cooking', does: 'cooking' },
+  fishrod: { name: 'Fishing rod', prof: 'Fishing', does: __t('fishing') },
+  cookpot: { name: 'Chef\'s pot', prof: 'Cooking', does: __t('cooking') },
 };
 const r1 = (v: number) => Math.round(v * 10) / 10;
 /** v0.32.6: camp gear, packed in the Camp kit (equip slot camp_<kind>); tier = tool_tier. Mirrors 0234. */
@@ -525,6 +525,8 @@ export interface MyState {
   pouch?: Record<string, number>;
   /** v0.41.6: what the running Auto-Battle brought so far (auto.svelte.ts). */
   tally?: import('./auto.svelte').AutoSession | null;
+  /** The Day's Embers (embers.ts); null without a banner. */
+  embers?: import('./embers').Embers | null;
   stats: Stats;
   hp: number;
   xp_to_next: number;
@@ -1374,8 +1376,8 @@ export function treeBonusFor(s: Skill, fx: Partial<Record<string, number>>): { p
   const add = (k: string, label: string) => { const v = fx[k] ?? 0; if (v) { pct += v; parts.push(`${label} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`); } };
   if ((s.mult ?? 0) <= 0 && !s.summon) return { pct, parts };
   const t = s.tags ?? [];
-  if (t.includes('Melee')) add('melee_pct', 'Melee');
-  if (t.includes('Ranged')) add('ranged_pct', 'Ranged');
+  if (t.includes('Melee')) add('melee_pct', __t('Melee'));
+  if (t.includes('Ranged')) add('ranged_pct', __t('Ranged'));
   add(`dmg_${s.dmg_type ?? 'physical'}`, DMG_INFO[s.dmg_type ?? 'physical'].name);
   add(s.kind === 'magic' ? 'spell_pct' : 'skill_pct', s.kind === 'magic' ? 'Spell damage' : 'Skill damage');
   return { pct, parts };
@@ -1396,22 +1398,6 @@ export interface ChatStatus {
   muted_until: string | null;
   mute_reason: string | null;
   notices: { id: number; kind: 'warn' | 'mute'; reason: string; until: string | null; at: string }[];
-}
-
-export interface WorldBoss {
-  name: string;
-  level: number;
-  hp: number;
-  max_hp: number;
-  generation: number;
-}
-
-export interface BossDamage {
-  generation: number;
-  character_id: string;
-  name: string;
-  damage: number;
-  hits: number;
 }
 
 export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: StatId }> = trObj({
@@ -1437,7 +1423,7 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   },
   monk: {
     name: 'Monk',
-    blurb: 'Martial artist of the empty hand. Agility for fists and staves, the most dodge, and chi that strengthens the party.',
+    blurb: 'Martial artist of the empty hand. Dexterity for fists and staves, the most dodge, and chi that strengthens the party.',
     primary: 'dex',
   },
   necromancer: {
@@ -1962,7 +1948,7 @@ export interface GroupRun {
   members: GroupRunMember[]; last_log: BattleLine[] | null; last_status: string | null;
 }
 export const GROUP_END: Record<string, string> = {
-  defeat: 'the group was beaten', stopped: 'stopped by the leader', left: 'left', alone: 'too few members left', offline: 'nobody came back for 12 hours',
+  defeat: 'the group was beaten', stopped: 'stopped by the leader', left: 'left the group', alone: 'too few members left', offline: 'nobody came back for 12 hours',
   dark: 'the dark was faster than the camp fires',
 };
 
@@ -1983,11 +1969,23 @@ export interface Mount {
 
 /** Multiplier on travel times from the hero's horse (1 on foot). */
 /** Travel time multiplier from a horse. Since v0.6.7 speed is a speed bonus: +4 (400%) = 1/5 of the time. */
-export const mountMul = (m: { speed: number } | null | undefined) => 1 / (1 + Math.max(0, Number(m?.speed ?? 0)));
+export const mountMul = (m: { id?: string; speed: number } | null | undefined) => PACK_DRAG[m?.id ?? ''] ?? 1 / (1 + Math.max(0, Number(m?.speed ?? 0)));
+/** A pack animal goes at the pace of its load, on paths and on roads (server: pack_mounts). */
+export const PACK_DRAG: Record<string, number> = { pack_mule: 1.15, ox_cart: 1.25, cov_wagon: 1.4, caravan: 1.6 };
 /** v0.8.0: on long roads between lands a horse counts 5x its speed bonus (server: mount_road_mult). */
 export const MOUNT_ROAD_MULT = 5;
-export const mountRoadMul = (m: { speed: number } | null | undefined) =>
-  1 / (1 + MOUNT_ROAD_MULT * Math.max(0, Number(m?.speed ?? 0)));
+export const mountRoadMul = (m: { id?: string; speed: number } | null | undefined) =>
+  PACK_DRAG[m?.id ?? ''] ?? 1 / (1 + MOUNT_ROAD_MULT * Math.max(0, Number(m?.speed ?? 0)));
+/** The crown's post: up to this level a sworn hero without an animal of their own rides the long roads as on a Hill Pony, unless they haul trade goods. Mirrors post_ride(). */
+export const POST_LEVEL = 15;
+export const POST_SPEED = 0.75;
+/** More trade goods than this and you are a caravan (server: trade_load_limit). */
+export const TRADE_LOAD = 200;
+export interface Rider { character: { side?: string | null; level: number }; mount?: { id?: string; speed: number } | null; resources?: Record<string, number> }
+export const tradeGoods = (res: Record<string, number> | undefined) => Object.entries(res ?? {}).reduce((n, [id, q]) => n + (id.startsWith('cargo_') ? q : 0), 0);
+export const postRide = (me: Rider) => !!me.character.side && me.character.level <= POST_LEVEL && !me.mount && tradeGoods(me.resources) <= TRADE_LOAD;
+/** Multiplier on the times of long roads: your horse, else the post, else on foot (server: mount_road_speed). */
+export const roadMul = (me: Rider) => mountRoadMul(postRide(me) ? { speed: POST_SPEED } : me.mount);
 
 // ---------------------------------------------------------------------------
 // v0.5.7: weapon and armor categories

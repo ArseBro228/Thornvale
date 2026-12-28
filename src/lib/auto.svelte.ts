@@ -12,8 +12,10 @@ export interface AutoSession {
   /** v0.36.1: 'dark' = the camp fire could not keep up; a group's run also ends with 'left', 'alone' or 'offline' */
   end_reason: 'stopped' | 'defeat' | 'switched' | 'dark' | 'left' | 'alone' | 'offline' | null;
   fights: number;
-  /** v0.22.19: how many of the fights were worked out from the hero's latest real fights (long absences). */
+  /** v0.22.19: how many of the fights were worked out from the hero's latest real fights (long absences). v0.42.0: a group's too. */
   est?: number;
+  /** The Group Auto-Battle it was a part of. */
+  group_run?: number | null;
   won: number;
   lost: number;
   fled: number;

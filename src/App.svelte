@@ -1,12 +1,15 @@
 <script lang="ts">
   import { DISCORD } from './lib/contact';
+  import { screen } from './lib/screen.svelte';
   import { store, visit } from './lib/store';
   import { holdFocus, revealed } from './lib/modal';
   import Safe from './components/Safe.svelte';
   import { ahead, lazy } from './lib/lazy';
+  import { loadArt } from './lib/gearart.svelte';
   import { onMount, tick, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
+  import { hasNews } from './lib/versions';
   const TradeWindow = lazy('TradeWindow');
   const HeroLook = lazy('HeroLook');
   import { seen } from './lib/herolook.svelte';
@@ -32,7 +35,7 @@
   import { onPulse } from './lib/pulse';
   import { myShip, resetShips, ships, startShips } from './lib/ships.svelte';
   import { resetSea, seaFight } from './lib/seabattle.svelte';
-  import { configured, kept } from './lib/supabase';
+  import { configured } from './lib/supabase';
   import { line } from './lib/line.svelte';
   import { game, initAuth, onIsle, refresh, retryLogin, leave, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
@@ -47,7 +50,8 @@
   // v0.31.4: where the lab is switched on an admin also gets the Test lab's script interface (window.tvlab) at login.
   // Players never load it, and on the players' server it does not even ask.
   $effect(() => { if (game.isAdmin) void import('./lib/lab.svelte').then((m) => m.labInit()).catch(() => {}); });
-  const Login = lazy('Login');
+  import Login from './components/Login.svelte';
+  import Toasts from './components/Toasts.svelte';
   const CreateHero = lazy('CreateHero');
   const RacePicker = lazy('RacePicker');
   const SidePicker = lazy('SidePicker');
@@ -73,6 +77,7 @@
   const ClassChooser = lazy('ClassChooser');
   import NextStep from './components/NextStep.svelte';
   import { followTrail, trail } from './lib/nextstep.svelte';
+  import { kingsHour, kingWaits } from './lib/king.svelte';
   const Pouch = lazy('Pouch');
   const Support = lazy('Support');
   import { loadSupport, support } from './lib/support.svelte';
@@ -86,12 +91,14 @@
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
   import { city, dialogue, loadCity, myQuests, refreshQuests, story, PROLOGUE } from './lib/city.svelte';
   import { cityKey, followHero } from './lib/citykey';
+  import { shortcut } from './lib/shortcuts';
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'friends' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
   /** v0.26.4: true once the Adventure tab was opened; from then on the map stays mounted (hidden on other tabs). */
   let advSeen = $state(true);
   $effect(() => { if (tab === 'adventure' || tab === 'chat') advSeen = true; });
+  $effect.pre(() => { screen.map = tab === 'adventure' || (tab === 'chat' && !narrow); });
   let notesOpen = $state(false);
   let guideOldRu = $state(false);
   // v0.14.3: the skill tree is a workspace, so like the map it takes the whole window.
@@ -135,7 +142,7 @@
     // v0.34.2: someone who opens the game for the first time sees the game, not notes about changes to it.
     const seen = store.get('tv-seen-version');
     if (!seen) store.set('tv-seen-version', __APP_VERSION__);
-    else if (seen !== __APP_VERSION__) notesOpen = true;
+    else if (hasNews(seen, __APP_VERSION__)) notesOpen = true;
   });
 
   // v0.21.5: a brand-new hero hears the prologue once, after choosing a race (and after the patch notes).
@@ -163,13 +170,13 @@
   // v0.41.6: a fight only moves the quests on and empties the pouch; the hero's state says both (citykey.ts).
   let questsLoaded = false;
   const questKey = $derived(game.me ? cityKey(game.me) : null);
-  $effect(() => { const me = game.me; if (me) untrack(() => followHero(me, city.state, city.town)); });
+  $effect(() => { if (game.fetchedAt && game.me) untrack(() => followHero(game.me!, city.state, city.town)); });   // with every new state
   $effect(() => {
     if (questKey === null) return;
     if (!questsLoaded) {
       questsLoaded = true;
       void loadCity();
-    } else refreshQuests();
+    } else refreshQuests(true);
   });
   // v0.34.2: a quest that asks for a deed (put on a piece, sell, buy, craft, a letter...) is looked at again after every
   // thing the hero does. It used to say "not done" until the next fight or walk. refreshQuests() keeps it to one every 3 s.
@@ -199,11 +206,10 @@
   // v0.39.8: only now is there room on the line for the worker that brings the rest of the game onto the device.
   $effect(() => { if (heroId && game.ready) startServiceWorker(); });
   // v0.40.1: the screens somebody is about to open, fetched while nothing else is going on.
-  if (!kept()) void Login.load();
   const next = $derived(!game.ready ? '' : heroId ? 'game' : game.session ? '' : 'start');
   $effect(() => {
     if (next === 'start') ahead(['CreateHero', 'RacePicker', 'StoryScene']);
-    else if (next === 'game') ahead(['Fight', 'Hero', 'Skills', 'QuestLog']);
+    else if (next === 'game') ahead(['Fight', 'Hero', 'Skills', 'QuestLog'], loadArt);
   });
   /** SeaBattle finds out by itself whether there is a battle, for everybody who has a ship, is on one or sails. */
   const atSea = $derived(!!(seaFight.now || ships.state?.aboard || ships.state?.ships.length || (game.me?.character.action === 'sail' && !game.me.character.action_ends_at)));
@@ -274,11 +280,15 @@
   let moreOpen = $state(false);
   let navH = $state(56);
   let headH = $state(0);
+  $effect(() => document.documentElement.style.setProperty('--head', `${headH}px`));   // v0.42.0: for what hangs under the hero bar (Invitation)
   const tabDot = (id: Tab) =>
-    (id === 'quests' && questsReady) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
+    (id === 'quests' && (questsReady || !!game.me?.embers?.waits)) || (id === 'boss' && kingWaits()) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
     (id === 'admin' && support.waiting > 0) || (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
   function openTab(id: Tab) { tab = id; moreOpen = false; }
+  /** v0.42.0: the menu on the left is as wide as its longest word; the chat that floats over the map stands beside it. */
+  let railW = $state(0);
   $effect(() => { if (!narrow) moreOpen = false; });
+  $effect(kingsHour);
 
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
@@ -312,7 +322,7 @@
       else if (game.cookOpen) game.cookOpen = false;
       return;
     }
-    if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
+    if (!shortcut(e)) return;
     if (e.key.toLowerCase() === 'p') { e.preventDefault(); game.pouchOpen = !game.pouchOpen; }
     if (e.key.toLowerCase() === 'k') { e.preventDefault(); game.cookOpen = !game.cookOpen; }  // v0.33.9 Cooking & camp
   }
@@ -355,7 +365,7 @@
 {#if !configured}
   <SetupNeeded />
 {:else if !game.ready}
-  <p class="muted" style="text-align:center;margin-top:30vh">Lighting the lanterns…{#if game.world.of && game.world.have < game.world.of}<br /><span class="small">{game.world.have} / {game.world.of}</span>{/if}</p>
+  <p class="lanterns muted">Lighting the lanterns…{#if game.world.of && game.world.have < game.world.of}<br /><span class="small">{game.world.have} / {game.world.of}</span>{/if}</p>
 {:else if game.loadFailed && !game.me}
   <!-- v0.39.8: before the log-in form: a hero that is only out of reach must never look like a hero that is gone. -->
   <div class="panel stack banned">
@@ -380,7 +390,7 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
-  <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
+  <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
     <header bind:offsetHeight={headH}>
       <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)} /></Safe>
     </header>
@@ -401,7 +411,7 @@
     {:else}
     <!-- v0.34.0: the menu is a column on the left with the same names and icons as on phones. Screens on top; the
          windows that open over any screen (Pouch, Cooking, Guide, Settings) below the line. It never moves. -->
-    <nav class="rail">
+    <nav class="rail" bind:offsetWidth={railW}>
       <div class="rg">
         {#each tabs as t (t.id)}
           {#if !t.mobileOnly}
@@ -429,7 +439,7 @@
            instead of rebuilding the whole map (it took 1-2 s). -->
       {#if advSeen}<div class="advhost" class:off={tab !== 'adventure' && tab !== 'chat'}><Adventure /></div>{/if}
       <!-- v0.34.2: the next step of a new hero's story, on the tabs it may send you to. -->
-      {#if tab === 'quests' || tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} />{/if}
+      {#if tab === 'quests' || tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} brief={tab !== 'quests'} />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
@@ -557,12 +567,7 @@
   </div>
 {/if}
 
-<!-- v0.40.3: the two places that are read out stand here from the start; one that comes together with its text is often not read. -->
-{#snippet toastOf(kind: 'error' | 'ok')}
-  {#if game.toast?.kind === kind}<button class="toast {kind}" style:--header="{headH}px" onclick={() => (game.toast = null)} title="Dismiss">{kind === 'error' ? '⚠ ' : ''}{game.toast.text}</button>{/if}
-{/snippet}
-<div role="status" aria-live="polite">{@render toastOf('ok')}</div>
-<div role="alert">{@render toastOf('error')}</div>
+<Toasts top={headH} />
 
 <style>
   /* v0.34.0: menu | screen | chat, the same frame on every screen, so nothing jumps when you change tabs. */
@@ -572,15 +577,16 @@
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas: 'header header header' 'nav main aside';
     height: 100dvh;
+    padding-inline: var(--notch-l) var(--notch-r);
   }
   .layout.wide, .layout.mapmode { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'header header' 'nav main'; }
   aside.folded { display: none; }
   .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
   .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
-  .chat-open.left { right: auto; left: 6.4rem; bottom: 1.6rem; }
+  .chat-open.left { right: auto; left: calc(var(--rail, 5.4rem) + 1rem); bottom: 1.6rem; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
-  .layout.mapmode aside:not(.folded) { position: fixed; left: 6rem; bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
+  .layout.mapmode aside:not(.folded) { position: fixed; left: calc(var(--rail, 5.4rem) + 0.6rem); bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }
   main.mapmain > :global(*) { flex: 1; min-height: 0; }
   main > .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -591,7 +597,7 @@
   main.treemain > :global(.tree-root) { flex: 1 0 auto; min-height: 0; }
   header { grid-area: header; }
   nav { grid-area: nav; }
-  nav.rail { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; width: 5.4rem; padding: 0.5rem 0.35rem; overflow-y: auto; scrollbar-width: none;
+  nav.rail { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; width: max-content; min-width: 5.4rem; max-width: 7.4rem; padding: 0.5rem 0.35rem; overflow-y: auto; scrollbar-width: none;
     background: var(--panel); border-right: 1px solid var(--line); }
   .rg { display: flex; flex-direction: column; gap: 0.15rem; }
   .rg.low { padding-top: 0.5rem; border-top: 1px solid var(--line); }
@@ -638,7 +644,7 @@
     .cnt { position: absolute; top: -0.2rem; right: 0.25rem; min-width: 1.1rem; padding: 0 0.25rem; border-radius: 999px; background: var(--accent); color: #1a1408;
       font-size: 0.68rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
     .more-back { position: fixed; left: 0; right: 0; top: 0; z-index: 21; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; animation: more-fade 0.15s ease-out; }
-    .more { width: 100%; background: var(--panel); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 0.9rem 0.7rem 0.5rem; box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
+    .more { width: 100%; background: var(--panel); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 0.9rem calc(0.7rem + var(--notch-r)) 0.5rem calc(0.7rem + var(--notch-l)); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
       max-height: 80%; overflow-y: auto; animation: more-up 0.18s ease-out; }
     .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
     .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.3rem; min-width: 0; min-height: 4.6rem; padding: 0.6rem 0.15rem 0.45rem;
@@ -663,25 +669,7 @@
   .notice.bad { border-color: var(--bad); }
   .notice .ni { flex: none; }
   @keyframes notice-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-  .toast {
-    position: fixed;
-    left: 50%;
-    bottom: 5rem;
-    transform: translateX(-50%);
-    background: var(--panel-2);
-    border: 1px solid var(--accent);
-    padding: 0.6rem 1rem;
-    border-radius: 10px;
-    /* v0.18.0: above every popup (trade, ring, setups, the full tree), so a refusal is never hidden. */
-    z-index: 200;
-    max-width: 90vw;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-    min-height: 0; text-align: center; color: inherit; font-size: 0.95rem;
-  }
-  .toast.error { border: 2px solid var(--bad); color: #f3c2b8; font-weight: 600; }
-  /* v0.22.17: on phones the toast sits at the top, clear of the tab bar and of the fight buttons. v0.40.3: under the hero bar, which it covered. */
   @media (max-width: 860px) {
-    .toast { bottom: auto; top: calc(var(--header, 0px) + 0.4rem); width: max-content; max-width: 94vw; }
     :global(body:has(input:focus:not([type='checkbox']):not([type='radio']):not([type='range']), textarea:focus)) .cards { display: none; }
   }
   .banned { max-width: 32rem; margin: 20vh auto 0; text-align: center; }

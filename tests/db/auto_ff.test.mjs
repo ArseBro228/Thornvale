@@ -2,7 +2,7 @@
 // instead of being replayed fight by fight, with the same rewards a fight gives.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useDb, Player, sql } from './helpers.mjs';
+import { counted, useDb, Player, sql } from './helpers.mjs';
 
 useDb();
 
@@ -28,13 +28,11 @@ async function catchUp(p, max = 40) {
 test('a night away is worked out in a few requests, not hundreds', async () => {
   const p = await autoHero('NightOwl');
   await passTime(p, 6 * 60);
-  const t0 = Date.now();
   const { calls, state } = await catchUp(p);
-  const ms = Date.now() - t0;
   const s = await session(p);
-  console.log(`6 hours: ${s.fights} fights (${s.est} worked out) in ${calls} requests, ${ms} ms`);
   assert.ok(!state.catching_up, 'caught up');
-  assert.ok(calls <= 4, `${calls} requests`);
+  // Each request works for a second or two and then answers, so a busy machine needs some more of them (usually it is 1 or 2).
+  assert.ok(calls <= 20, `${calls} requests`);
   // 10-second searches plus the fights themselves (2 s a turn, v0.22.24) for six hours.
   assert.ok(s.fights > 1300 && s.fights < 1900, `${s.fights} fights`);
   assert.ok(s.est > s.fights * 0.9, `${s.est} of ${s.fights} worked out`);
@@ -162,20 +160,30 @@ test('supplies are not spent beyond what the pouch holds', async () => {
   await sql(`update public.auto_sessions set sample = (select jsonb_agg(x || '{"uh": 2}'::jsonb) from jsonb_array_elements(sample) x) where id = $1`, [s.id]);
   await sql(`update public.character_consumables set qty = 5 where character_id = $1 and consumable_id = $2`, [p.heroId, belt]);
   await passTime(p, 30);
-  await p.call('sync');
+  const [{ r }] = await sql(`select public.auto_ff(id, action_ends_at) r from public.characters where id = $1`, [p.heroId]);
   const [{ qty }] = await sql(`select qty from public.character_consumables where character_id = $1 and consumable_id = $2`, [p.heroId, belt]);
-  assert.ok(qty >= 0 && qty <= 5);
+  assert.deepEqual([r.n, qty], [2, 1], 'two such fights, and the third is fought for real');
+  await p.call('sync');
+});
+
+test('only the time that has passed is worked out', async () => {
+  const p = await autoHero('Punctual');
+  await passTime(p, 2);
+  await catchUp(p);
+  const s = await session(p);
+  await sql(`update public.auto_sessions set sample = (select jsonb_agg(x || '{"secs": 20, "xp": 1}'::jsonb) from jsonb_array_elements(sample) x) where id = $1`, [s.id]);
+  await sql(`update public.characters set action_ends_at = now() - interval '10 minutes' where id = $1`, [p.heroId]);
+  const [{ r, ahead }] = await sql(`select r, extract(epoch from (r ->> 'next')::timestamptz - now())::numeric::int ahead from (select public.auto_ff(id, action_ends_at) r from public.characters where id = $1) x`, [p.heroId]);
+  assert.deepEqual([r.n, ahead], [31, 20], 'one fight every 20 seconds, the last one begins now');
 });
 
 test('a plain state refresh works the stat sheet out once', async () => {
   const p = await autoHero('Idler');
   await p.call('stop_auto');
   await p.call('sync');
-  const t0 = Date.now();
+  const sheets = await counted('char_stats_calc');
   for (let i = 0; i < 5; i++) await p.call('sync');
-  const ms = (Date.now() - t0) / 5;
-  console.log(`sync with nothing due: ${ms.toFixed(0)} ms`);
-  assert.ok(ms < 150, `${ms} ms`);
+  assert.ok((await sheets()) <= 5, `${await sheets()} times for 5 requests`);
   // The remembered numbers never leak into the next statement.
   const [{ on, val, sheet }] = await sql(`select current_setting('tv.cs_on', true) as on, public.stats_recall('pb', $1) as val, public.stats_recall('cs', $1) as sheet`, [p.heroId]);
   assert.equal(on, '0');

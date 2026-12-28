@@ -10,8 +10,10 @@ export const configured = Boolean(url && key);
 
 // v0.19.2: a hook that may rewrite every JSON answer of the database API before the game reads it (the
 // chosen language's names and descriptions, see i18n translateData). Null = answers pass through untouched.
-let responseHook: ((data: unknown) => unknown) | null = null;
-export function setResponseHook(h: ((data: unknown) => unknown) | null) {
+// v0.42.0: it may give a promise: on the first visit the words can come later than an answer (`text` is the answer as it was written).
+type Hook = (data: unknown, text: string) => unknown;
+let responseHook: Hook | null = null;
+export function setResponseHook(h: Hook | null) {
   responseHook = h;
 }
 
@@ -37,7 +39,7 @@ async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
   headers.delete('content-encoding');
   let out = text;
   try {
-    if (text) out = JSON.stringify(hook(JSON.parse(text)));
+    if (text) out = JSON.stringify(await hook(JSON.parse(text), text));
   } catch {
     out = text; // never lose an answer over a translation
   }

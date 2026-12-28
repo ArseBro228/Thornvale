@@ -18,7 +18,7 @@
     <figure><ForgeArt {...brewLook(PLAIN[family])!} size={96} anvil={false} /><figcaption><strong>The plain brew</strong><span class="small muted">nothing more, nothing less</span></figcaption></figure>
     {#each FORMS.filter((f) => f.family === family) as f (f.id)}{@const x = formLines(f)}
       <figure><ForgeArt {...brewLook(`${PLAIN[family]}~${f.id}`)!} size={96} anvil={false} />
-        <figcaption><strong>{formName(f)}</strong>{#each x.plus as p (p)}<span class="small good">{p}</span>{/each}{#each x.minus as m (m)}<span class="small bad">{m}</span>{/each}<span class="small muted">{__t('Alchemy {0}', [f.need])}</span></figcaption></figure>
+        <figcaption><strong>{formName(f)}</strong>{#each x.plus as p}<span class="small good">{p}</span>{/each}{#each x.minus as m}<span class="small bad">{m}</span>{/each}<span class="small muted">{__t('Alchemy {0}', [f.need])}</span></figcaption></figure>
     {/each}
   </div>
   <div class="scroll">
@@ -38,6 +38,6 @@
   .all { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr)); gap: 0.5rem; }
   figure { margin: 0; padding: 0.5rem 0.35rem; display: grid; justify-items: center; align-content: start; text-align: center; border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(180deg, #14100e, #0f0c0a); }
   figcaption { display: grid; line-height: 1.3; }
-  .good { color: var(--good); } .bad { color: var(--bad); }
+  .good { color: var(--good); } .bad { color: var(--bad-text); }
   i { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; margin-right: 0.4em; }
 </style>

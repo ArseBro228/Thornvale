@@ -14,4 +14,5 @@
   .qty { display: inline-flex; align-items: center; gap: 0.15rem; }
   .qty input { width: 4.2rem; padding: 0.2rem 0.3rem; }
   .qty button { padding: 0 0.2rem; min-width: 0; }
+  @media (pointer: coarse) { .qty button { min-width: 1.8rem; } }   /* "1" is a narrow thing to hit */
 </style>

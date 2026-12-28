@@ -91,6 +91,27 @@ async function newCity(p, state, more = [], name = 'more') {
 /** NEW client: the ground is looked at when its stamp changed (somebody dropped something here, or a full bag left it). */
 const groundNews = (p, stamps) => { const was = p.ground; p.ground = stamps?.ground ?? was; return was === p.ground ? [] : [{ f: 'ground_here', cond: true }]; };
 
+/** Fights on by hand to the end of the fight: an attack every 2.1 s, each one a request of its own in both clients (fights never travel in a batch). */
+async function fightOn(p, battle) {
+  let lines = battle.log?.length ?? 0, misses = 0;
+  while (!over && battle.status === 'active') {
+    await sleep(2100);
+    const t = performance.now();
+    const a = await (isNew ? turn : (m, q, x) => rpc(m, q, 'fight_action', x))(meter, p, { p_action: 'attack', p_since: lines, p_battle: battle.id });
+    meter.action(performance.now() - t, a.ok);
+    // a refused turn (too early, overloaded server): try again like a player would, give up after five
+    if (!a.ok) { if (++misses > 5) break; continue; }
+    lines += a.data.log?.length ?? 0;
+    battle = { ...a.data, id: battle.id };
+  }
+}
+/** The night watch may set a beast on a hero between two fights. Whatever the hero starts then is refused, and the rest of its batch with it: the state alone
+ *  tells which fight it is in. */
+async function ambush(p) {
+  const b = (isNew ? (await newRefresh(p)).state : (await rpc(meter, p, 'sync')).data)?.battle;
+  return b?.status === 'active' ? b : null;
+}
+
 // ---- what players do -----------------------------------------------------------------------------------------
 
 const work = {
@@ -119,15 +140,19 @@ const work = {
     (async () => {
       await sleep(Math.random() * 3000);
       let state;
-      const t = performance.now();
-      if (isNew) {
-        const r = await newRefresh(p, [{ f: 'start_auto', a: { p_monster: p.monster }, act: true }]);
-        state = r.state; meter.action(performance.now() - t, r.ok && !!state);
-      } else {
-        const a = await rpc(meter, p, 'start_auto', { p_monster: p.monster });
-        const s = a.ok ? await oldRefresh(p) : a;
-        state = s.data; meter.action(performance.now() - t, a.ok && s.ok);
-      }
+      const start = async () => {
+        const t = performance.now();
+        if (isNew) {
+          const r = await newRefresh(p, [{ f: 'start_auto', a: { p_monster: p.monster }, act: true }]);
+          state = r.state; meter.action(performance.now() - t, r.ok && !!state);
+        } else {
+          const a = await rpc(meter, p, 'start_auto', { p_monster: p.monster });
+          const s = a.ok ? await oldRefresh(p) : a;
+          state = s.data; meter.action(performance.now() - t, a.ok && s.ok);
+        }
+      };
+      await start();
+      while (!over && !state) { const b = await ambush(p); if (b) await fightOn(p, b); else await sleep(3000); if (!over) await start(); }
       while (!over) {
         const ends = state?.character?.action_ends_at ? new Date(state.character.action_ends_at).getTime() : Date.now() + 5000;
         await sleep(Math.max(300, ends - Date.now() + 300));
@@ -148,8 +173,7 @@ const work = {
       }
     })();
   },
-  /** Fighting by hand: start a fight, attack every 2.1 s until it ends, start the next one. The attacks are single
-   *  requests in both clients (fights never travel in a batch). */
+  /** Fighting by hand: start a fight, attack every 2.1 s until it ends, start the next one. */
   fight(p) {
     (async () => {
       await sleep(Math.random() * 4000);
@@ -166,19 +190,9 @@ const work = {
           const s = a.ok ? await oldRefresh(p, [() => rpc(meter, p, 'nearby'), ...oldCity(p)]) : a;
           meter.action(performance.now() - t, a.ok && s.ok);
         }
-        if (!battle?.id) { await sleep(3000); continue; }
-        let lines = battle.log?.length ?? 0;
-        let misses = 0;
-        while (!over && battle.status === 'active') {
-          await sleep(2100);
-          const t1 = performance.now();
-          const a = await (isNew ? turn : (m, q, x) => rpc(m, q, 'fight_action', x))(meter, p, { p_action: 'attack', p_since: lines, p_battle: battle.id });
-          meter.action(performance.now() - t1, a.ok);
-          // a refused turn (too early, overloaded server): try again like a player would, give up after five
-          if (!a.ok) { if (++misses > 5) break; continue; }
-          lines += a.data.log?.length ?? 0;
-          battle = { ...a.data, id: battle.id };
-        }
+        battle = battle?.id ? battle : await ambush(p);
+        if (!battle) { await sleep(3000); continue; }
+        await fightOn(p, battle);
         if (over) break;
         // the fight is over: the fresh hero, then quest progress and the ground
         if (isNew) { const r = await newRefresh(p); void newCity(p, r.state, groundNews(p, r.stamps), 'ground'); }

@@ -12,6 +12,7 @@
   import { __t, plural } from '../lib/i18n/index.svelte';
   import type { Skill } from '../lib/types';
   import Info from './Info.svelte';
+  import { shortcut } from '../lib/shortcuts';
 
   let { cm, turn, level, banner = null, mine = false, pets = null, allies = [], focus = null, omen = null, ring = false, kit, cd, busy = false, live = true, onact }: {
     cm: ClassMech; /** the turn (the round in the ring) */ turn: number; level: number;
@@ -80,8 +81,7 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    const t = e.target as HTMLElement | null;
-    if (!live || busy || e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) return;
+    if (!live || busy || !shortcut(e)) return;
     const k = e.key.toUpperCase(), o = orders.find((x) => x.key === k);
     if (o) { if (!no(o.o)) { e.preventDefault(); give(o.o); } return; }
     if (k === 'V') { const s = voids ?? (mine ? charge : plant); if (s && !refuse(s)) { e.preventDefault(); onact(`skill:${s.id}`); } }
@@ -218,7 +218,7 @@
   .cloth { fill: var(--r); stroke: #7c1f2a; stroke-width: 1; }
   .banner:not(.up) .cloth { fill: #7d8aa5; stroke: #465068; }
   .chev { fill: none; stroke: var(--g); stroke-width: 2.600; stroke-linejoin: round; stroke-linecap: round; }
-  .late { color: var(--bad); font-weight: 600; }
+  .late { color: var(--bad-text); font-weight: 600; }
   .btns { flex: 0 1 auto; display: flex; gap: 0.4rem; min-width: 0; }
   .do { display: grid; gap: 0.1rem; justify-items: center; align-content: center; text-align: center; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
   .do.hot { border-color: var(--g); background: color-mix(in srgb, var(--g) 18%, var(--panel-2)); }

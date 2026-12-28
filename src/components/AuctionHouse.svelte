@@ -3,8 +3,9 @@
   import { tick } from 'svelte';
   import { store } from '../lib/store';
   import TemperMark from './TemperMark.svelte';
+  import Price from './Price.svelte';
   import Metal from './Metal.svelte';
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -64,7 +65,7 @@
       .sort((a, b) => b.value - a.value),
   );
   // v0.9.9: the sell picker sorts and groups like the bag; the buy page can group by category too.
-  const sellView = new ItemView<InventoryEntry>('ah-sell', fromEntry, (e) => e.item.slot, 'value');
+  const sellView = new ItemView<InventoryEntry>('ah-sell', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'value');
   const sellGroups = $derived(sellView.apply(sellable, game.weaponTypes));
   let groupLots = $state(store.get('tv-ah-group') === '1');
   $effect(() => store.set('tv-ah-group', groupLots ? '1' : '0'));
@@ -146,8 +147,7 @@
   function left(iso: string): string | null {
     const ms = new Date(iso).getTime() - now;
     if (ms <= 0) return null;
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    return fmtDur(Math.ceil(ms / 60000) * 60);
   }
   /** Share of the 48 h listing time still left, 0..1. */
   const leftShare = (l: Listing) =>
@@ -189,11 +189,11 @@
     </div>
   </div>
   <div class="chips">
-    {#each baseStatList(e) as s (s)}<span class="st">{s}</span>{/each}
+    {#each baseStatList(e) as s}<span class="st">{s}</span>{/each}
     {#if e.temper || e.heart}<span class="st"><TemperMark {e} /></span>{/if}
-    {#each bonusList(e) as b (b)}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
+    {#each bonusList(e) as b}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
   </div>
-  {#each versus(e) as v (v.text)}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}
+  {#each versus(e) as v}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}
   <ItemCompare {e} compare={comparing === e.id} />
   {#if e.item.slot !== 'tome'}
     <button class="link small cmpbtn" onclick={() => (comparing = comparing === e.id ? null : e.id)}>{comparing === e.id ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>
@@ -251,7 +251,7 @@
   {:else if tab === 'buy'}
     <div class="panel stack">
       <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
-        <input type="search" bind:value={search} placeholder="Search by name" style="flex:1;min-width:10rem" />
+        <input type="search" bind:value={search} placeholder="Search by name" aria-label="Search by name" style="flex:1;min-width:10rem" />
         <button type="submit">Search</button>
         <select bind:value={sort} aria-label="Sort" onchange={() => doBrowse(0)}>
           <option value="new">Newest</option>
@@ -261,7 +261,7 @@
           <option value="rarity">Best rarity</option>
         </select>
         <button type="button" class="small fbtn" class:on={fCount > 0} onclick={() => (showF = !showF)}>Filters{fCount ? ` (${fCount})` : ''} {showF ? '▴' : '▾'}</button>
-        <button type="button" class="icon" title="Refresh" disabled={city.browsing} onclick={() => doBrowse(page)}>↻</button>
+        <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={city.browsing} onclick={() => doBrowse(page)}>↻</button>
       </form>
       <div class="slotchips" role="radiogroup" aria-label="Slot">
         {#each CHIPS as s (s)}
@@ -315,7 +315,7 @@
             {@render card(l.entry)}
             <footer>
               <div class="price">
-                <strong class="gold">◉ {l.price.toLocaleString()}</strong>
+                <strong class="gold"><Price n={l.price} /></strong>
                 <span class="small muted">{#if l.scope && l.scope !== 'global'}<span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]} {l.scope === 'guild' ? 'Guild' : 'Kingdom'}</span>{" "}{/if}{mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
               </div>
               <button disabled={game.busy || mine || gold < l.price}
@@ -385,7 +385,7 @@
             {#if st === 'live'}<div class="timebar"><i style="width:{leftShare(l) * 100}%"></i></div>{/if}
             <footer>
               <div class="price">
-                <strong class="gold">◉ {l.price.toLocaleString()}</strong>
+                <strong class="gold"><Price n={l.price} /></strong>
                 <span class="small muted">
                   {st === 'sold' ? `${l.buyer} paid; you got ${(l.price - auctionCut(l.price)).toLocaleString()}g`
                   : st === 'live' ? `ends in ${left(l.expires_at) ?? 'a moment'}`
@@ -447,12 +447,12 @@
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); }
   .price { display: flex; flex-direction: column; min-width: 0; }
   .gold { color: var(--accent); font-size: 1.05rem; }
-  .good { color: var(--good); } .bad { color: var(--bad); }
+  .good { color: var(--good); } .bad { color: var(--bad-text); }
   .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: max(0.68rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.06em;
     padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
   .st-live .ribbon { color: var(--accent); border-color: var(--accent); }
   .st-sold .ribbon { color: var(--good); border-color: var(--good); }
-  .st-expired .ribbon { color: var(--bad); border-color: var(--bad); }
+  .st-expired .ribbon { color: var(--bad-text); border-color: var(--bad); }
   .st-back, .st-sold { opacity: 0.8; }
   article[class*='st-'] .top { padding-right: 4.6rem; }
   .timebar { height: 4px; border-radius: 2px; background: var(--bg); overflow: hidden; }

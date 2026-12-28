@@ -3,6 +3,7 @@ import { errText } from './logtext.svelte';
 // Heroes here, guild invites and PvP (v0.7.2).
 import { supabase } from './supabase';
 import { onBeat, setHot } from './pulse';
+import { screen } from './screen.svelte';
 import { game, refresh, refreshParty, toast, serverNow } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import { acceptLive, attackLive, pvpPollNow } from './pvp.svelte';
@@ -148,13 +149,16 @@ export async function loadNearby() {
     seenDone = new Set(d.recent.map((f) => f.id));
   }
   social.data = d;
+  heat();
 }
 
 let timer: (() => void) | null = null;
 let users = 0;
+const heat = () => setHot('nearby', timer && screen.map && (social.data?.here_n ?? 0) > 0 ? 15 : 0);
 /**
  * Keeps "who is here" fresh while a "Heroes here" panel is on screen. v0.31.1: instead of a timer of its own
- * (a request every 15 s) the question rides in the heartbeat's request, which then comes every 15 s.
+ * (a request every 15 s) the question rides in the heartbeat's request, which then comes every 15 s: while somebody else is
+ * here and the panel in view. Alone, or behind another tab, the calm heartbeat brings it.
  */
 export function watchNearby(): () => void {
   users++;
@@ -162,14 +166,14 @@ export function watchNearby(): () => void {
   if (Date.now() - nearbyAt > 3000) void loadNearby();
   if (!timer) {
     timer = onBeat(() => void loadNearby());
-    setHot('nearby', 15);
+    heat();
   }
   return () => {
     users--;
     if (users <= 0 && timer) {
       timer();
-      setHot('nearby', 0);
       timer = null;
+      heat();
     }
   };
 }

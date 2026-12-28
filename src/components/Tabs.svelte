@@ -45,7 +45,7 @@
   button.on, button.on:hover:not(:disabled) { color: var(--accent); border-bottom-color: var(--accent); }
   .fill button { flex: 1 0 auto; }
   .n { font-size: max(0.8rem, var(--fs-min)); color: var(--muted); font-variant-numeric: tabular-nums; }
-  .n.full { color: var(--bad); font-weight: 600; }
+  .n.full { color: var(--bad-text); font-weight: 600; }
   .pts { min-width: 1.25rem; padding: 0 0.35rem; border-radius: 999px; background: var(--good); color: #10200a; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; line-height: 1.25rem; text-align: center; }
   .d { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .d.alert { background: var(--bad); }

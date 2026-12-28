@@ -5,7 +5,7 @@
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { races, loadRaces, chooseRace } from '../lib/races.svelte';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { __t, trData } from '../lib/i18n/index.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
   let pick = $state<string | null>(null);
@@ -21,7 +21,7 @@
     { name: 'Agility', does: 'Dodge, attack speed and double strikes. A chain blade and a trident also strike with it.', who: 'Mimic, Ranger, Monk' },
     { name: 'Intellect', does: 'Spell attack: magic skills, staves, wands, grimoires, scythes, totems, clock hands and quills. An Hourkeeper is faster with it.', who: 'Arcanist, Priest, Necromancer, Druid, Hourkeeper' },
     { name: 'Spirit', does: 'Max mana, mana back each turn in a fight, and stronger heals and shields. Attack with a twinblade or a deck of cards.', who: 'Priest, Bard, Twinsoul, Augur, casters' },
-    { name: 'Vitality', does: '+10 max HP a point, some armor, a little healing each turn and poison resistance. Attack with a grave spade.', who: 'everyone' },
+    { name: 'Vitality', does: '+10 max HP a point, some armor, a little healing each turn and poison resistance. Attack with a grave spade.', who: __t('everyone') },
     { name: 'Resolve', does: 'Resistance to fire, frost, lightning, shadow and arcane, and shaking off bleeds, burns, seals and dazes. Attack with a vowblade.', who: 'Oathsworn; everyone else a little, more against bosses' },
   ];
   let statsOpen = $state(false);
@@ -44,7 +44,7 @@
         <p class="muted">Every level gives you 5 attribute points to spend on the Hero tab. A race adds a few points and a perk on top, so pick the one whose bonus helps the way you want to fight. Any race can take any class.</p>
         <table>
           <tbody>
-            {#each STATS as st (st.name)}
+            {#each STATS as st}
               <tr><th>{st.name}</th><td>{st.does} <span class="muted">Best for: {st.who}.</span></td></tr>
             {/each}
           </tbody>
@@ -89,7 +89,7 @@
   .race { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
   .race.on { border-color: var(--accent, #c9a14a); box-shadow: 0 0 0 1px var(--accent, #c9a14a) inset; }
   .good { color: var(--good, #7fbf7f); }
-  .bad { color: var(--bad, #d98a7a); }
+  .bad { color: var(--bad-text); }
   .stats { border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.75rem; }
   .stats table { width: 100%; border-collapse: collapse; margin: 0.3rem 0; }
   .stats th { text-align: left; vertical-align: top; padding: 0.2rem 0.6rem 0.2rem 0; white-space: nowrap; }

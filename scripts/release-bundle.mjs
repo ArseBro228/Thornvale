@@ -52,6 +52,9 @@ const out = [
   'begin;',
   // Better to give up and try again than to hold up every player behind a table somebody is using.
   `set local lock_timeout = '5s';`,
+  // New items and monsters ask the same few questions thousands of times. Each is planned once, for data that lies in memory: the locks are held a third as long.
+  `set local plan_cache_mode = 'force_generic_plan';`,
+  'set local random_page_cost = 1.1;',
   'do $guard$',
   'declare l text; gap text;',
   'begin',

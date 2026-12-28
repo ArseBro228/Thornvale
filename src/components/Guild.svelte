@@ -1,5 +1,6 @@
 <script lang="ts">
   import { num } from '../lib/num';
+  import { guildColors } from '../lib/ink';
   import LoadLine from './LoadLine.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
@@ -160,7 +161,7 @@
 </script>
 
 <!-- v0.40.6: a land's name opens it on the map, where it is built up. -->
-{#snippet landList()}<span>Lands held:</span> {#each mine?.lands ?? [] as l, i (l.id)}{#if i}, {/if}<button class="link small" style="padding: 0" onclick={() => { game.mapLand = l.id; game.mapOpen = true; game.wantTab = 'adventure'; }}>{l.name}</button>{/each}.{/snippet}
+{#snippet landList()}<span>Lands held:</span> {#each mine?.lands ?? [] as l, i (l.id)}{#if i}&#8288;,{' '}{/if}<button class="link small" style="padding: 0" onclick={() => { game.mapLand = l.id; game.mapOpen = true; game.wantTab = 'adventure'; }}>{l.name}</button>{/each}&#8288;.{/snippet}
 
 <div class="stack">
   {#if !embedded && !g}<ScreenHead title="Guild" art="scene-guild" />{/if}
@@ -179,7 +180,7 @@
         <div class="panel stack">
           <div class="spread"><h3>Treasury<Info>Pays for settlements and strategic points in lands your guild holds, and for their garrisons. {#if upkeepDay}Garrisons cost <strong>{upkeepDay.toLocaleString()} gold a day</strong>; soldiers leave if it runs dry.{/if}</Info></h3><strong class="gold">{(g.treasury ?? 0).toLocaleString()} gold</strong></div>
           <div class="row">
-            <input type="number" min="1" max={c.gold} bind:value={gift} style="width:7rem" />
+            <input type="number" min="1" max={c.gold} bind:value={gift} style="width:7rem" aria-label="Gold to give" />
             <button disabled={game.busy || gift < 1 || gift > c.gold} onclick={() => donate(Math.floor(gift))}>Give gold</button>
             <span class="small muted">You have {c.gold.toLocaleString()}.</span>
           </div>
@@ -220,7 +221,7 @@
                 <span class="grow">{r?.name ?? id} <strong>{n.toLocaleString()}</strong></span>
                 {#if officer}
                   <button class="tiny" disabled={game.busy} onclick={() => storeGive(id, Math.min(n, 10), giveTo || null)}>Give 10</button>
-                  <button class="tiny" disabled={game.busy} onclick={async () => { const q = Number(await prompt(`How many ${r?.name ?? id}? (up to ${n})`, String(n))); if (q > 0) void storeGive(id, Math.min(n, Math.floor(q)), giveTo || null); }}>…</button>
+                  <button class="tiny" disabled={game.busy} onclick={async () => { const q = Number(await prompt(`How many ${r?.name ?? id}? (up to ${n})`, String(n))); if (q > 0) void storeGive(id, Math.min(n, Math.floor(q)), giveTo || null); }} aria-label="Another amount">…</button>
                 {/if}
               </div>
             {/each}
@@ -240,7 +241,7 @@
                 <option value="" disabled>Pick a material…</option>
                 {#each myRes as [id, n] (id)}<option value={id}>{game.resources[id]?.name ?? id} ({n})</option>{/each}
               </select>
-              <input type="number" min="1" bind:value={donQty} style="width:5rem" />
+              <input type="number" min="1" bind:value={donQty} style="width:5rem" aria-label="How many" />
               <button class="tiny" disabled={game.busy || !donRes || donQty < 1} onclick={() => storeDonate(donRes, Math.floor(donQty))}>Give</button>
             </div>
           {/if}
@@ -268,7 +269,7 @@
       {/if}
       <KingdomPanel />
     {:else}
-      <div class="panel stack banner" style="--gc:{g.color}">
+      <div class="panel stack banner" style={guildColors(g.color)}>
         <p class="small sideinfo">
           {#if g.independent}
             ⚖ <strong>Independent</strong>: answers to no crown and takes heroes of every side.
@@ -292,7 +293,7 @@
               <button disabled={game.busy || rejoinLeft > 0}
                 title={rejoinLeft > 0 ? `Possible again in ${rejoinLeft} days` : 'Every member must belong to your kingdom'}
                 onclick={async () => { if (await confirm(`Swear ${g.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`)) void joinKingdom(); }}>
-                {sides.list.find((x) => x.id === c.side)?.crest ?? '⚑'} Swear to {sideName(c.side)} (5,000 gold){#if rejoinLeft > 0} · in {rejoinLeft} days{/if}</button>
+                {sides.list.find((x) => x.id === c.side)?.crest ?? '⚑'} Swear to {sideName(c.side)} (5,000 gold){#if rejoinLeft > 0}{' '}· in {rejoinLeft} days{/if}</button>
             {/if}
           </div>
         {/if}
@@ -399,7 +400,7 @@
         <h3>You are invited</h3>
         {#each mine.invites as i (i.guild_id)}
           <div class="item">
-            <div class="grow"><span class="tag" style="background:{i.color}">{i.tag}</span> <strong>{i.name}</strong>
+            <div class="grow"><span class="tag" style={guildColors(i.color)}>{i.tag}</span> <strong>{i.name}</strong>
               <div class="small muted">{plural(i.members, 'member', 'members')} · from {i.by}{i.motto ? ` · “${i.motto}”` : ''}</div></div>
             <button class="primary" disabled={game.busy} onclick={() => answerGuild(i, true)}>Join</button>
             <button disabled={game.busy} onclick={() => answerGuild(i, false)}>No thanks</button>
@@ -454,20 +455,20 @@
     <div class="panel stack">
       <div class="spread">
         <h3>Guilds of the valley</h3>
-        <input bind:value={search} oninput={onSearch} placeholder="Search" style="max-width:10rem" />
+        <input bind:value={search} oninput={onSearch} placeholder="Search" aria-label="Search for a guild" style="max-width:10rem" />
       </div>
       {#if guild.listed && guild.list.length === 0}
         <p class="muted small">{search ? 'No guild by that name.' : 'No guilds yet. Be the first to found one.'}</p>
       {/if}
       {#each guild.list as l (l.id)}
-        <div class="item" style="--gc:{l.color}">
+        <div class="item" style={guildColors(l.color)}>
           <div class="grow">
             <div><span class="tag">{l.tag}</span> <strong>{l.name}</strong>
               <span class="muted small">{#if l.independent}⚖ independent{:else if l.side}{sideOf(l.side)?.crest ?? ''} {sideName(l.side)}{/if}</span></div>
             {#if l.motto}<div class="small"><em>“{l.motto}”</em></div>{/if}
             <div class="muted small">
               {l.members}/{l.max_members} members · led by {l.leader ?? '—'} · average level {l.avg_level ?? '—'}
-              {#if l.lands.length} · holds {l.lands.join(', ')}{/if}
+              {#if l.lands.length} · holds {l.lands.map((x) => trData(x)).join(', ')}{/if}
               · {__t(l.open ? 'open' : 'asks first')}
             </div>
           </div>
@@ -491,7 +492,7 @@
   .grow { flex: 1; min-width: 10rem; }
   .tag {
     display: inline-block; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; letter-spacing: 0.05em; padding: 0.05rem 0.35rem;
-    border-radius: 4px; background: var(--gc, var(--accent)); color: #14110a; vertical-align: middle;
+    border-radius: 4px; background: var(--gc, var(--accent)); color: var(--gi, #14110a); vertical-align: middle;
   }
   .banner { border-left: 4px solid var(--gc, var(--accent)); }
   .on { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
@@ -499,11 +500,11 @@
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
   .warn { color: var(--accent); }
   .gold { color: var(--accent); }
-  button.danger { border-color: var(--bad); color: var(--bad); }
+  button.danger { border-color: var(--bad); color: var(--bad-text); }
   label { display: flex; gap: 0.4rem; align-items: center; }
   .store { display: grid; gap: 0.25rem; }
   .sres { display: flex; gap: 0.4rem; align-items: center; }
   .tiny { min-height: 28px; padding: 0.1rem 0.5rem; font-size: 0.8rem; }
-  .sideinfo .bad { color: var(--bad, #d98a7a); }
+  .sideinfo .bad { color: var(--bad-text); }
   .toll { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: space-between; }
 </style>

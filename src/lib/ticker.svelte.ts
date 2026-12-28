@@ -1,7 +1,7 @@
 // v0.13.1: the game keeps moving on every tab. Timers (walks, long roads, routes, gathering, auto-combat
 // rests) are resolved as soon as they run out, whatever tab is open, and auctions you bid on are settled
 // and refreshed without the Junk Dealer open.
-import { catchUp, game, heroHp, refresh, serverNow } from './game.svelte';
+import { catchUp, game, heroHp, minuteTick, refresh, serverNow } from './game.svelte';
 import { junk, loadCity, loadJunk } from './city.svelte';
 import { loadTrade, trade } from './trade.svelte';
 import { onPulse, pulseLive, setHot } from './pulse';
@@ -17,8 +17,10 @@ let lastTrade = 0;
 let lastSky = 0;
 
 async function tick() {
+  if (document.visibilityState !== 'visible') return;
+  minuteTick();
   const me = game.me;
-  if (!me || game.busy || document.visibilityState !== 'visible') return;
+  if (!me || game.busy) return;
   const c = me.character;
   const now = serverNow();
   const ends = c.action && TIMED.has(c.action) && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0;
@@ -35,13 +37,15 @@ async function tick() {
     lastAsked = ends;
     askedAt = now;
     lastPoll = now;
-    const walking = c.action === 'walk';
-    await catchUp();
-    if (walking || game.me?.character.location !== c.location) void loadCity();
+    const from = c.location, walked = c.action === 'walk', state = catchUp();
+    if (walked) void loadCity(true);   // in the same request, behind the state that moves the hero on
+    await state;
+    if (!walked && game.me?.character.location !== from) void loadCity();
     return;
   }
   // 2. Something runs on its own (route, auto-combat, gathering): a light refresh now and then keeps the top bar true.
-  const busyHero = !!c.action || !!c.auto_monster || (c.route?.length ?? 0) > 0;
+  // A fight of your own tells everything with every turn; the state comes when it is over.
+  const busyHero = me.battle?.status !== 'active' && (!!c.action || !!c.auto_monster || (c.route?.length ?? 0) > 0);
   if (busyHero && now - lastPoll > 60_000) {
     lastPoll = now;
     await catchUp();
@@ -85,6 +89,7 @@ async function tick() {
 
 export function startTicker() {
   if (timer) return;
+  lastPoll = serverNow();   // the state has just come
   timer = setInterval(() => void tick(), 1000);
   onPulse('trade', () => { lastTrade = serverNow(); void loadTrade(); });
   document.addEventListener('visibilitychange', () => {

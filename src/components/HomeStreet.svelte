@@ -1,5 +1,7 @@
 <script lang="ts">
+  import RunBar from './RunBar.svelte';
   import LoadLine from './LoadLine.svelte';
+  import Story from './Story.svelte';
   // v0.36.5: Home Street. Without a house: the cottage for sale and how a house grows. With one: the bed, the chest (items, materials), the rooms (v0.37.0), the guests (v0.37.3), the next size, the sale. Beside it: the houses of others.
   import { store } from '../lib/store';
   import { onMount } from 'svelte';
@@ -93,7 +95,7 @@
 {:else if !home}
   <div class="panel stack">
     <h3>A house of your own<Info><p>One house in every city, as many cities as you like. Each further house costs twice as much as the one before.</p><p>A house has no upkeep. If you sell it, half of the gold you put into it comes back.</p></Info></h3>
-    <p class="story">“The roof is tight and the stove draws. Mind the third step.”</p>
+    <Story>“The roof is tight and the stove draws. Mind the third step.”</Story>
     <div class="deed">
       <HouseArt size={1} width={132} near />
       <div class="dtext stack">
@@ -117,7 +119,8 @@
         {#if buildLeft > 0}
           {@const z = st.sizes[home.size]}
           <div class="small">The builders are at work: {z?.name ?? ''} in {fmtDur(buildLeft)}.</div>
-          <div class="bar thin"><div style="width:{z ? Math.min(100, 100 - (buildLeft / Math.max(1, z.secs)) * 100) : 0}%;background:var(--good)"></div></div>
+          {@const end = Date.parse(home.ready_at!)}
+          <RunBar from={end - (z?.secs ?? 1) * 1000} to={end} tone="good" />
         {/if}
         <div class="row bed">
           <button class:primary={rest.secs <= 0} disabled={game.busy || !!me.character.action} onclick={() => void sleepHome()}>🛏 Sleep</button>
@@ -152,7 +155,7 @@
           <HouseArt size={next.size} width={110} near />
           <div class="dtext stack">
             <strong class="big">{next.name}</strong>
-            <span class="small story">{next.blurb}</span>
+            <Story small>{next.blurb}</Story>
             <ul class="gets small">
               <li>Chest: {now_!.items} → {next.items} items, {now_!.goods.toLocaleString()} → {next.goods.toLocaleString()} materials</li>
               <li>Bed: +{pct(now_!.rested)} → +{pct(next.rested)} XP</li>

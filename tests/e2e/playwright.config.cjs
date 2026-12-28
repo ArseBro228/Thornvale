@@ -7,7 +7,8 @@ const url = process.env.E2E_URL ?? 'http://127.0.0.1:4174';
 module.exports = defineConfig({
   testDir: __dirname,
   outputDir: join(root, 'test-results'),
-  timeout: 90_000,
+  timeout: 120_000,
+  expect: { timeout: 15_000 }, // a busy machine answers late
   workers: 1, // the local backend allows few guest logins a minute, and two players share one world
   retries: 0,
   reporter: 'list',

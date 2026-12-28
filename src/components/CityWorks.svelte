@@ -10,7 +10,7 @@
   import { guild } from '../lib/guild.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { loadCity, reloadSpots, DISTRICTS, districtOf, type CitySpot, type District } from '../lib/city.svelte';
-  import { fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { charters, loadCharters } from '../lib/charters.svelte';
 
   let { city, district }: { city: Settlement; district?: District } = $props();
@@ -80,7 +80,7 @@
     }
   }
 
-  const resName = (id: string) => (id === 'gold' ? 'gold' : (game.resources[id]?.name ?? id));
+  const resName = (id: string) => (id === 'gold' ? __t('Gold') : (game.resources[id]?.name ?? id));
   const myHave = (f: CityFacility, what: string) => (what === 'gold' ? gold : (f.mine?.[what] ?? 0));
   const storeHave = (f: CityFacility, what: string) => (what === 'gold' ? (works?.treasury ?? 0) : (f.have?.[what] ?? 0));
   /** Share of the whole bill delivered so far, counting every unit of gold and material alike by value. */

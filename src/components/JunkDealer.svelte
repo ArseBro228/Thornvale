@@ -2,6 +2,7 @@
   import { num } from '../lib/num';
   import { store } from '../lib/store';
   import MatMark from './MatMark.svelte';
+  import Price from './Price.svelte';
   import Metal from './Metal.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { screen } from '../lib/screen.svelte';
@@ -19,11 +20,12 @@
   import { resTint } from '../lib/hearts';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game, sell, sellBulk, sellResource, serverNow } from '../lib/game.svelte';
+  import { whileSeen } from '../lib/seen';
   import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { precious } from '../lib/precious';
   import { prefs } from '../lib/prefs.svelte';
-  import { SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
+  import { RESOURCE_KIND, SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
 
   const me = $derived(game.me!);
@@ -32,8 +34,7 @@
   // v0.12.4: lots are auctioned, so keep the cart fresh while it is open.
   onMount(() => {
     void loadJunk();
-    const t = setInterval(() => { if (!game.busy) void loadJunk(); }, 15000);
-    return () => clearInterval(t);
+    return whileSeen(() => { if (!game.busy) return loadJunk(); }, 15_000);
   });
 
   // v0.31.3: two sides of the stall, each a tab: what he buys from you (first: that is what most come for) and
@@ -213,7 +214,7 @@
             </div>
           </div>
           {#if o.item}
-            <div class="chips">{#each stats(o.item) as s (s)}<span class="st" class:neg={s.startsWith('-') || s.startsWith('−')}>{s}</span>{/each}</div>
+            <div class="chips">{#each stats(o.item) as s}<span class="st" class:neg={s.startsWith('-') || s.startsWith('−')}>{s}</span>{/each}</div>
           {/if}
           {#if o.flavor}<p class="flavor small">{o.flavor}</p>{/if}
           <button class="link small more" aria-expanded={openLot === lotKey(o)} onclick={() => (openLot = openLot === lotKey(o) ? null : lotKey(o))}>{openLot === lotKey(o) ? 'Hide details ▴' : 'All details ▾'}</button>
@@ -225,11 +226,11 @@
           <footer>
             <div class="price">
               {#if o.bid != null}
-                <strong class="gold">◉ {o.bid.toLocaleString()}</strong>
+                <strong class="gold"><Price n={o.bid} /></strong>
                 <span class="small" class:lead={o.mine}>{o.mine ? 'You lead' : `${o.top ?? 'Someone'} leads`} · {plural(o.bids, 'bid', 'bids')}</span>
                 <span class="small muted">{out ? 'sold' : `sold in ${mmss(endsIn(o) ?? 0)} unless outbid`}</span>
               {:else}
-                <strong class="gold">◉ {o.price.toLocaleString()}</strong>
+                <strong class="gold"><Price n={o.price} /></strong>
                 <span class="small muted">starting bid · no bids yet</span>
               {/if}
             </div>
@@ -290,7 +291,7 @@
       </div>
       {#if showMats}
         <div class="row small matf">
-          <select bind:value={matKind} aria-label="Material kind"><option value="all">Every kind</option>{#each matKinds as k (k)}<option value={k}>{k[0].toUpperCase() + k.slice(1)}</option>{/each}</select>
+          <select bind:value={matKind} aria-label="Material kind"><option value="all">Every kind</option>{#each matKinds as k (k)}<option value={k}>{RESOURCE_KIND[k]}</option>{/each}</select>
           <select bind:value={matTier} aria-label="Tier"><option value={0}>Every tier</option>{#each matTiers as t (t)}<option value={t}>{tierName(t)}</option>{/each}</select>
           <input type="search" bind:value={matQ} placeholder="Search materials" aria-label="Search materials" />
           <span class="muted">{matsShown.length} shown, worth {matsShown.reduce((a, x) => a + x.n * x.r.value, 0).toLocaleString()}g</span>
@@ -366,7 +367,7 @@
   .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); text-transform: capitalize; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
-  .st.neg { color: var(--bad); }
+  .st.neg { color: var(--bad-text); }
   .flavor { margin: 0; font-style: italic; color: #cdbf9c; }
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 0.4rem; border-top: 1px dashed var(--line); }
   .price { display: flex; flex-direction: column; }

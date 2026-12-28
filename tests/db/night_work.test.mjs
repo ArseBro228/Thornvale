@@ -246,5 +246,6 @@ test('the summary of a night says when the run ended and that it was the dark', 
 test('the skills of a fight ask once for the Sigils and the rules of the tree', async () => {
   const src = (await one(`select prosrc s from pg_proc where oid = 'public.battle_skills(public.battles)'::regprocedure`)).s;
   assert.equal(src.split('sigils_owned(').length - 1, 1);
-  assert.match(src.slice(0, src.indexOf('begin')), /sigils_owned\(.*hero_rules\(/s, 'before the query, not in it');
+  assert.equal(src.split('hero_rules(').length - 1, 1);
+  assert.match(src.slice(0, src.indexOf('from public.character_skills')), /sigils_owned\(.*hero_rules\(/s, 'before the query, not in it');
 });

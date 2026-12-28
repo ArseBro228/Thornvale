@@ -81,7 +81,7 @@
               <span class="muted small">lv {f.level} {#if f.race}{raceName(f.race)}{" "}{/if}{className(f.class as ClassId)}</span>
             </span>
             <span class="muted small where">
-              {#if f.land}{trData(f.land)}{#if f.zone_name && f.zone_name !== f.land} · {trData(f.zone_name)}{/if}{/if}
+              {#if f.land}{trData(f.land)}{#if f.zone_name && f.zone_name !== f.land}{' '}· {trData(f.zone_name)}{/if}{/if}
               {#if !on && f.seen_at} · seen {lastSeen(f)} ago{/if}
             </span>
           </button>
@@ -94,7 +94,7 @@
                 onclick={() => tradeWith(f.id, f.name)}>🤝 Trade</button>
               {#if confirmRemove === f.id}
                 <button disabled={game.busy} onclick={() => { confirmRemove = null; void removeFriend(f); }}>Yes, remove {f.name}</button>
-                <button onclick={() => (confirmRemove = null)}>Keep</button>
+                <button onclick={() => (confirmRemove = null)}>Keep as a friend</button>
               {:else}
                 <button disabled={game.busy} onclick={() => (confirmRemove = f.id)}>✕ Remove</button>
               {/if}

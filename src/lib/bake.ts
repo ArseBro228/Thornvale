@@ -23,14 +23,13 @@ type Box = { x0: number; y0: number; w: number; h: number };
  * an object URL of it, or null if the browser can't. `key` must change whenever the picture would (put a hash of
  * the markup in it): a picture already kept on this device under the same key is used as it is.
  *
- * The markup can also be given in parts, each with its own box inside `box` (v0.22.4): the parts are drawn one
- * after another with a pause between them, so a big picture is many short jobs and a slow phone never freezes for
- * long. One part is drawn in horizontal strips for the same reason.
+ * Markup that takes long to make can be given as a function: it is only called when the picture is not kept. The picture is drawn in
+ * horizontal strips with a pause between them, so a slow phone never freezes for long.
  */
 export function bakeSvg(
   key: string,
   box: Box,
-  inner: string | (() => { box: Box; inner: string }[]),
+  inner: string | (() => Promise<Blob>),
   scale: number,
   type: 'image/png' | 'image/webp' = 'image/png',
 ): Promise<string | null> {
@@ -47,26 +46,20 @@ export function bakeSvg(
     const g = canvas.getContext('2d');
     if (!g) return null;
     try {
-      for (const part of typeof inner === 'string' ? [{ box, inner }] : inner()) {
-        if (!part.inner) continue;
-        const b = part.box;
-        const x = Math.round((b.x0 - box.x0) * scale), y = Math.round((b.y0 - box.y0) * scale);
-        const w = Math.max(1, Math.round(b.w * scale)), h = Math.max(1, Math.round(b.h * scale));
-        const src = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${b.x0} ${b.y0} ${b.w} ${b.h}" width="${w}" height="${h}" preserveAspectRatio="none">${part.inner}</svg>`;
-        const url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
-        try {
-          const img = new Image();
-          img.src = url;
-          await img.decode();
-          const strip = 256;
-          for (let sy = 0; sy < h; sy += strip) {
-            await idle();
-            const sh = Math.min(strip, h - sy);
-            g.drawImage(img, 0, sy, w, sh, x, y + sy, w, sh);
-          }
-        } finally {
-          URL.revokeObjectURL(url);
+      const head = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="${box.x0} ${box.y0} ${box.w} ${box.h}" width="${W}" height="${H}" preserveAspectRatio="none">`;
+      const url = URL.createObjectURL(new Blob([head, typeof inner === 'string' ? inner : await inner(), '</svg>'], { type: 'image/svg+xml' }));
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const strip = 256;
+        for (let y = 0; y < H; y += strip) {
+          await idle();
+          const h = Math.min(strip, H - y);
+          g.drawImage(img, 0, y, W, h, 0, y, W, h);
         }
+      } finally {
+        URL.revokeObjectURL(url);
       }
       const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, type, 0.85));
       if (!blob) return null;

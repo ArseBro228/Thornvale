@@ -1,8 +1,9 @@
 // v0.39.4: the scene of a fight (BattleStage.svelte). The monsters stand in front of the painted land: their portraits
 // (assets/art/mob-*.webp) cut out of their background, saved as assets/stage/<family>.webp by scripts/art/cutouts.py.
-import { mobArt } from './areas';
-import { artSlug, artUrl } from './art';
+import { mobCut } from './areas';
+import { artSlug, artUrl, dungeonArt } from './art';
 import { figureArt, figureBox, type Figure, type Outfit } from './dollart';
+import { artHere } from './gearart.svelte';
 import type { Region, Zone } from './types';
 
 const files = import.meta.glob('../assets/stage/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -19,23 +20,29 @@ const TALL: Record<string, number> = {
   boar: 0.7, bird: 0.74, plant: 0.72, ooze: 0.7, fungus: 0.76, serpent: 0.84, wolf: 0.8, undead: 0.8, demon: 0.8, beast: 0.8, bandit: 0.84,
   giant: 1, construct: 0.98, ice: 1, bear: 1, stag: 1, crystal: 0.92, storm: 1, elemental: 1, horror: 0.92,
   'thorn-rabbit': 0.56,
+  // the families and bosses painted after v0.41.6. A boss is drawn 1.14 times as tall as its number.
+  wurm: 1, snake: 0.6, eel: 0.78, wyvern: 1, turtle: 0.5, lizard: 0.56, ram: 0.74, seal: 0.6, mammoth: 1.08, mole: 0.5, kobold: 0.62, yeti: 1.02, owlbear: 0.7, bogle: 0.5,
+  gryphon: 0.96, harpy: 0.84, hawk: 0.66, gull: 0.5, hound: 0.66, jackal: 0.62, centipede: 0.5, leech: 0.46, treant: 1.08, thornling: 0.56, thornknight: 0.92, ghoul: 0.72, king: 0.98,
+  wisp: 0.42, djinn: 1, siren: 0.7, sphinx: 0.94, jotun: 1.12, kraken: 1, dwarf: 0.66, reaver: 0.92,
+  'plough-horror': 0.7, 'old-mother-bramble': 0.92, 'the-briarsworn-assassin': 0.82, 'the-root-coil': 0.84, 'quarry-colossus': 1, 'morwen-the-fen-hag': 0.84, 'the-toad-king': 0.78, 'nan-threepence': 0.74,
+  'the-tide-mother': 0.96, 'the-thornwarden': 0.94, 'the-briar-stag': 0.96, 'the-molten-matriarch': 0.92, 'the-charred-khan': 0.92, 'the-white-silence': 0.96, 'the-thornfather': 1,
 };
-const FLIES = new Set(['bat', 'moth', 'swarm', 'ghost', 'fish', 'fae']);
+const FLIES = new Set(['bat', 'moth', 'swarm', 'ghost', 'fish', 'fae', 'wisp', 'banshee', 'gull', 'hawk', 'harpy', 'djinn', 'the-millers-ghast', 'the-white-silence']);
 const TURN = new Set(['bandit', 'bird', 'cat', 'crystal', 'fish', 'ghost', 'giant', 'horror', 'rat', 'stag', 'swarm', 'wolf']);
 const GROWN: Record<string, number> = { small: 0.82, large: 1.1, huge: 1.2 };
 
 export interface Beast { url: string; tall: number; flies: boolean; turn: boolean }
 /** The standing figure of a monster by the name on the screen. */
 export function beast(name: string, size?: string | null, boss = false): Beast | null {
-  const art = mobArt(name)?.slice(4) ?? 'horror';
+  const art = mobCut(name, (k) => k in CUT) ?? 'horror';
   const url = CUT[art];
   if (!url) return null;
   return { url, tall: Math.min(1.12, (TALL[art] ?? 0.88) * (boss ? 1.14 : GROWN[size ?? ''] ?? 1)), flies: FLIES.has(art), turn: TURN.has(art) };
 }
 
 /** The painting behind a fight: of the place, else of its land, else of its kind of land. */
-export function sceneOf(zone: Zone | undefined, land: Region | undefined): string {
-  return [zone ? `place-${artSlug(zone.name)}` : '', zone?.dungeon ? 'scene-dungeon' : '', land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? (zone?.id.startsWith('sea_') ? 'coast' : 'meadow')}`;
+export function sceneOf(zone: Zone | undefined, land: Region | undefined, /** of the dungeon */ kind?: string): string {
+  return [zone ? `place-${artSlug(zone.name)}` : '', ...(zone?.dungeon ? dungeonArt(kind) : []), land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? (zone?.id.startsWith('sea_') ? 'coast' : 'meadow')}`;
 }
 
 const drawn = new Map<string, string>();
@@ -47,7 +54,7 @@ export function heroUrl(who: Figure, worn: Outfit): string {
     const box = figureBox(worn), [, , w, h] = box.split(' ');
     url = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w}" height="${h}">${figureArt(who, worn, 's')}</svg>`)}`;
     if (drawn.size > 40) drawn.clear();
-    drawn.set(id, url);
+    if (artHere()) drawn.set(id, url);   // (without the drawings the hero stands there without gear, for a moment)
   }
   return url;
 }

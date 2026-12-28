@@ -2,7 +2,6 @@
   import LoadLine from './LoadLine.svelte';
   import { loadInto } from '../lib/loading.svelte';
   import { confirm } from '../lib/ask.svelte';
-  import { errText } from '../lib/logtext.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   // Rune crafting at the Workshop (v0.7.6): inscribe, combine, refine and socket runes. v0.34.8: letters, rune words
   // and Sigils bound from two runes.
@@ -11,7 +10,7 @@
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import { ROMAN, magicKind, wordText, type RuneWord } from '../lib/magic';
-  import { game, refresh, toast } from '../lib/game.svelte';
+  import { act, game } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
 
   interface RuneKind { id: string; name: string; stat: string; base: number; glyph: string; blurb: string; sort: number; letter?: string | null; means?: string | null }
@@ -96,17 +95,7 @@
     await run('sigil_bind', { p_sigil: g.id }, __t('You know the {0} now. Put it into a skill on the Skills page.', [g.name]));
   }
 
-  async function run(fn: string, args: Record<string, unknown>, ok: string | ((d: unknown) => string)) {
-    game.busy = true;
-    try {
-      const { data, error } = await supabase.rpc(fn, args);
-      if (error) return toast(errText(error), 'error');
-      toast(typeof ok === 'string' ? ok : ok(data));
-      await Promise.all([load(), refresh()]);
-    } finally {
-      game.busy = false;
-    }
-  }
+  const run = (fn: string, args: Record<string, unknown>, ok: string | ((d: unknown) => string)) => act<unknown>(fn, args, true, { ok, also: [load, 'rune_state'] });
   const canInscribe = $derived(!!st && have('essence_1') >= st.inscribe.essence && have('cutgem_1') >= st.inscribe.cutgem && me.character.gold >= st.inscribe.gold);
 </script>
 
@@ -270,7 +259,7 @@
   .box { padding: 0.6rem; border: 1px solid var(--accent); border-radius: 10px; gap: 0.5rem; }
   .act { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; }
   .items { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .bad { color: var(--bad, #e06c5a); }
+  .bad { color: var(--bad-text); }
   .good { color: var(--good, #7fbf6a); }
   .means { color: #c9b78a; }
   .seq { color: #e0c26a; letter-spacing: 0.08em; }

@@ -32,3 +32,18 @@ test('a player cannot send in a fight of their own making', async () => {
     await db.query('rollback to savepoint s');
   }
 });
+
+test('every function of the admin page refuses whoever is no admin, before it looks at anything else', async () => {
+  const p = await Player.create('Commoner');
+  const doors = await sql(
+    `select p.oid::regprocedure::text as f, format('public.%I(%s)', p.proname, (select string_agg('null::' || format_type(t, null), ', ' order by n) from unnest(p.proargtypes) with ordinality u(t, n))) as knock
+       from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' and p.proname like 'admin\\_%' and ${OPEN} order by 1`);
+  assert.ok(doors.length >= 70, `${doors.length} functions`);
+  for (const { f, knock } of doors) {
+    await db.query('savepoint s');
+    await db.query('set local role authenticated');
+    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [p.userId]);
+    await assert.rejects(db.query(`select ${knock}`), /^error: Admins only$/, f);
+    await db.query('rollback to savepoint s');
+  }
+});

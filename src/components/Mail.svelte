@@ -8,6 +8,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, trData, U } from '../lib/i18n/index.svelte';
   import { friends } from '../lib/friends.svelte';
+  import { onBeat } from '../lib/pulse';
   import { rarityName } from '../lib/types';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -38,8 +39,8 @@
     void loadMail();
     if (!cooking.larder) void loadLarder();
     const h = setInterval(() => (now = serverNow()), 1000);
-    const r = setInterval(() => void loadMail(), 60_000);
-    return () => { clearInterval(h); clearInterval(r); };
+    const off = onBeat(() => void loadMail());
+    return () => { clearInterval(h); off(); };
   });
 
   // Opened from the Friends list with a name.
@@ -140,7 +141,7 @@
                 {#if m.returned}<span class="muted small">(sent back)</span>{/if}
                 <span class="subj">{m.subject || (m.parcel ? 'Parcel' : '(no subject)')}</span></span>
               <span class="muted small when">
-                {#if m.parcel && !m.collected}waits at {trData(m.post_name ?? '')} · {/if}{ago(m.arrives_at)} ago
+                {#if m.parcel && !m.collected}waits at {trData(m.post_name ?? '')} ·{' '}{/if}{ago(m.arrives_at)} ago
               </span>
             </button>
             {#if open === m.id}
@@ -158,7 +159,7 @@
                       {#if String(r.id).startsWith('dish:')}
                         <div class="it">🍲 {r.qty} × {dishName(r)}{#if r.quality}{" "}<span class="muted small">{QUALITY[r.quality]}</span>{/if} <span class="muted small">T{r.tier}</span></div>
                       {:else}
-                        <div class="it">🪨 {r.qty} × {trData(r.name)}{#if !r.id?.startsWith('heart_')} <span class="muted small">T{r.tier}</span>{/if}</div>
+                        <div class="it">🪨 {r.qty} × {trData(r.name)}{#if !r.id?.startsWith('heart_')}{' '}<span class="muted small">T{r.tier}</span>{/if}</div>
                       {/if}
                     {/each}
                   </div>
@@ -235,7 +236,7 @@
             <p class="muted small">From your Larder</p>
             <ul class="mats">
               {#each larderDishes as d (d.id)}
-                <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} · {/if}{d.qty}</span></span>
+                <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} ·{' '}{/if}{d.qty}</span></span>
                   <input type="number" min="0" max={d.qty} value={res['dish:' + d.id] ?? 0} aria-label="How many {dishName(d)}"
                     oninput={(ev) => setRes('dish:' + d.id, Number((ev.currentTarget as HTMLInputElement).value), d.qty ?? 0)} /></li>
               {/each}

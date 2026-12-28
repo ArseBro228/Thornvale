@@ -1,5 +1,6 @@
 <script lang="ts">
   import { blockHero, isBlockedName } from '../lib/friends.svelte';
+  import { tabKeys } from '../lib/tabkeys';
   // v0.9.1: one chat panel with six channels (Global, Guild, Party, System, Admin, Admin System),
   // each with its own colour and unread count. On wide screens it can be folded away.
   import { __t, dateLocale, trData, trServer } from '../lib/i18n/index.svelte';
@@ -180,14 +181,14 @@
   </div>
   <div class="channels">
     <!-- v0.40.3: only the channels are tabs; "News" opens a second row of them. -->
-    <div class="list" role="tablist" aria-label="Chat channels">{#each talk as c (c.id)}{@render chan(c)}{/each}</div>
+    <div class="list" role="tablist" aria-label="Chat channels" use:tabKeys>{#each talk as c (c.id)}{@render chan(c)}{/each}</div>
     <button class="chan more" class:on={restShown} aria-expanded={restShown} title="News channels: System, your guild's news"
       onclick={() => { if (restShown) { restOpen = false; if (!TALK.includes(ch)) openChannel('global'); } else restOpen = true; }}>
       <span class="cl">News</span> <span aria-hidden="true">{restShown ? '▴' : '▾'}</span>{#if !restShown && restUnread > 0}<span class="unread">{restUnread > 99 ? '99+' : restUnread}</span>{/if}
     </button>
   </div>
   {#if restShown}
-    <div class="channels" role="tablist" aria-label="News channels">{#each rest as c (c.id)}{@render chan(c)}{/each}</div>
+    <div class="channels" role="tablist" aria-label="News channels" use:tabKeys>{#each rest as c (c.id)}{@render chan(c)}{/each}</div>
   {/if}
   {#if showOnline}
     <p class="small muted">{game.online.join(', ')}</p>

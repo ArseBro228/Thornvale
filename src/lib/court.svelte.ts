@@ -1,4 +1,4 @@
-// v0.25.2: the Royal Court in every capital: tasks for the crown, Royal Reputation and charter relics.
+// v0.25.2: the Royal Court in every capital, and the Envoys' halls over the sea: tasks for the crown, Royal Reputation and charter relics.
 import { loadInto } from './loading.svelte';
 import { act, serverNow, toast } from './game.svelte';
 
@@ -40,7 +40,10 @@ export interface CourtState {
   relics: Record<string, number>;
 }
 
-export const court = $state<{ state: CourtState | null }>({ state: null });
+export const court = $state<{ state: CourtState | null; /** The card's button leads to the list of tasks: the page of the building scrolls there once. */ look: boolean }>({ state: null, look: false });
+
+/** From this level on kills in lands without a crown count for the court too. Mirrors ct('court_free_from'). */
+export const COURT_FREE_FROM = 41;
 
 export const PERIOD_LABEL: Record<CourtPeriod, string> = { daily: 'Daily tasks', hard: 'Hard task of the day', weekly: 'Weekly tasks' };
 
@@ -62,6 +65,6 @@ async function run(fn: string, task: string, done?: string) {
     if (done) toast(done);
   }
 }
-export const takeTask = (id: string) => run('court_take', id, 'Task taken. Hand it in here at the Court when it is done.');
+export const takeTask = (id: string) => run('court_take', id, 'Task taken. Hand it in here when it is done, or in any other hall that serves you.');
 export const dropTask = (id: string) => run('court_drop', id);
-export const claimTask = (id: string) => run('court_claim', id, 'The Herald enters your service in the ledger. Rewards are in your journal.');
+export const claimTask = (id: string) => run('court_claim', id, 'Your service is written into the ledger. The rewards are in your journal.');

@@ -226,11 +226,11 @@
   .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--good); overflow: hidden; min-width: 4rem; }
   .fill { height: 100%; background: var(--bad); }
   .terms { padding: 0.5rem 0.6rem; border: 1px dashed var(--line); border-radius: 6px; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
   .good { color: var(--good); }
   .warn { color: var(--accent); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
-  button.danger { border-color: var(--bad); color: var(--bad); }
+  button.danger { border-color: var(--bad); color: var(--bad-text); }
   label { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
   input { min-width: 0; }
 </style>

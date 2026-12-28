@@ -12,7 +12,7 @@
   import { onMount } from 'svelte';
   import { buyItem, game } from '../lib/game.svelte';
   import { SHOPKEEPERS, city, loadShops, type ShopNpc } from '../lib/city.svelte';
-  import { modsText, elWord, ARMOR_INFO, STAT_NAMES, categoryText, itemTier, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
+  import { modsText, elWord, ARMOR_INFO, STAT_NAMES, categoryText, itemTier, SLOT_LABEL, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
 
   let { npc }: { npc: ShopNpc } = $props();
   onMount(() => void loadShops());
@@ -76,7 +76,7 @@
       <TradeRow price={s.price} two={false} why={c.gold < s.price ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your quiver', [num(have)]) : __t('goes to your quiver')) : ''}>
         {#snippet pic()}<ItemIcon of={t} size={40} />{/snippet}
         {#snippet name()}<span class={t.rarity}>{t.name}</span>{/snippet}
-        {#snippet sub()}<Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${t.slot}` : ''}{/snippet}
+        {#snippet sub()}<Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{t.slot !== 'weapon' && t.slot !== 'arrows' ? ` · ${SLOT_LABEL[t.slot] ?? t.slot}` : ''}{/snippet}
         <div class="cat">{categoryText(t, game.weaponTypes, false)}</div>
         <div>{stats(t)}</div>
         <ReqTag item={t} />
@@ -95,5 +95,5 @@
   .filters select { max-width: 13rem; }
   .near { margin-left: auto; }
   .cat { color: #cdbf9c; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
 </style>

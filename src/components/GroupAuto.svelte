@@ -104,7 +104,7 @@
         </label>
       {/if}
       <label>
-        <span class="spread small"><span>Use my own bandage when my HP is below</span><strong>{style.bandage_below ? `${style.bandage_below}%` : 'never'}</strong></span>
+        <span class="spread small"><span>Use my own bandage when my HP is below</span><strong>{style.bandage_below ? `${style.bandage_below}%` : __t('never')}</strong></span>
         <input type="range" min="0" max="90" step="5" value={style.bandage_below} onchange={(e) => save({ bandage_below: +e.currentTarget.value })} />
       </label>
       <label class="check small"><input type="checkbox" checked={style.potions} onchange={(e) => save({ potions: e.currentTarget.checked })} /> Drink mana potions from my belt when mana is low</label>

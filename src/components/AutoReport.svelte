@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.40.0: what one Auto-Battle run brought in (the inside of AutoSummary.svelte, which also shows the news of the time away).
-  import { fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { openSalvage } from '../lib/autosalv.svelte';
   import { rarityName, type Slot } from '../lib/types';
@@ -15,7 +15,7 @@
   const fateOf = (it: { fate?: Fate; salvaged: boolean }): Fate => it.fate ?? (it.salvaged ? 'dismantled' : 'kept');
   const WHY: Record<string, string> = {
     'auto-dismantle is off': 'auto-dismantle is off', 'no rules': 'you have no dismantle rules', 'no rule matched': 'no rule matched',
-    rarity: 'kept by rarity', enchanted: 'Thornblessed or enchanted', tempered: 'tempered', hearted: 'has a heart', better: 'may be better than worn', 'empty slot': 'fills an empty slot',
+    rarity: 'kept by rarity', enchanted: 'Thornblessed or enchanted', tempered: __t('tempered'), hearted: 'has a heart', better: 'may be better than worn', 'empty slot': 'fills an empty slot',
     'bonus lines': 'kept by bonus count', 'bonus kind': 'has a bonus you keep', spikes: 'has Spikes', 'cannot be dismantled': "can't be dismantled",
   };
   /** Same item + rarity + fate grouped, best first; kept things first, then left behind, then dismantled. */
@@ -68,11 +68,12 @@
   <div><b class="good">{s.won}</b><span>won ({winPct}%)</span></div>
   <div><b class:bad={s.lost > 0}>{s.lost}</b><span>lost</span></div>
   <div><b>{s.xp.toLocaleString()}</b><span>XP</span></div>
-  <div><b class="gold">+{s.gold.toLocaleString()}</b><span>gold{#if s.gold_lost} (−{s.gold_lost.toLocaleString()} lost){/if}</span></div>
+  <div><b class="gold">+{s.gold.toLocaleString()}</b><span>gold{#if s.gold_lost}{' '}(−{s.gold_lost.toLocaleString()} lost){/if}</span></div>
   {#if s.ambushes}<div><b>{s.ambushes}</b><span>ambushes</span></div>{/if}
 </div>
 {#if s.est}
-  <p class="small muted est">{s.est.toLocaleString()} of these fights happened while you were away and were worked out from your hero's latest real fights, with the same chances for loot and materials.</p>
+  {#if s.group_run}<p class="small muted est">Nobody of your group was there to see {s.est.toLocaleString()} of these fights, so they were worked out from the group's latest real fights, with the same chances for loot and materials.</p>
+  {:else}<p class="small muted est">{s.est.toLocaleString()} of these fights happened while you were away and were worked out from your hero's latest real fights, with the same chances for loot and materials.</p>{/if}
 {/if}
 
 <h3>Materials <span class="muted small">into the Resource Bag</span></h3>
@@ -94,7 +95,7 @@
 {/if}
 {#if items.length}
   <ul class="list">
-    {#each items.filter((x) => show === 'all' || x.fate === show) as it (it.name + it.rarity + it.fate + it.why)}
+    {#each items.filter((x) => show === 'all' || x.fate === show) as it}
       <li class={it.fate}>
         <span class="ic"><ItemIcon of={game.itemBrief[it.id] ?? { id: it.id, slot: it.slot as Slot, name: it.name }} rarity={it.rarity ?? 'trash'} size={26} />{#if it.fate === 'dismantled'}<span class="hm" title="Dismantled">🔨</span>{/if}</span>
         <span class="nm">

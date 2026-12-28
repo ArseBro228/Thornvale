@@ -10,7 +10,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { above, aimP, baseRar, bench, canAim, aimChoices, aimCost, canMake, failP, goldOf, have, lacks, needs, pct, skillOf } from '../lib/bench.svelte';
   import { richOf } from '../lib/gearlook';
-  import { pictureOf } from '../lib/forgeart';
+  import { pictureOf } from '../lib/gearart.svelte';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText, takesHeart } from '../lib/hearts';
@@ -194,7 +194,7 @@
 {#snippet about(b: ItemTemplate)}
       <h4>{name}</h4>
       <div class="small"><Metal t={r.tier} of={b} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo'}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
-      <div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>
+      <div class="stats small">{#each stats as s}<span>{s}</span>{/each}</div>
       <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, b, game.weaponTypes)}{:else if temperFam}<span class="muted">{T.plain}</span>{/if}</p>
       {#if heart}<p class="nature small" style:--t={heart.color}><strong>{heartName(heart)}</strong> {heartText(heart, b, game.weaponTypes)}</p>{/if}
 {/snippet}
@@ -288,7 +288,7 @@
     <StepSheet title={STEP[sheet].name} onclose={() => (sheet = null)} next={next && STEP[next].name} onnext={() => (sheet = next)}>
       {#snippet info()}{#if sheet === 'shape'}{@render shapeInfo()}{:else if sheet === 'temper'}{@render temperInfo()}{:else if sheet === 'heart'}{@render heartInfo()}{/if}{/snippet}
       {#snippet art()}<ForgeArt picture={pictureOf(brief)} body={art0.body} temper={art0.trim} heart={heart?.color} wood={art0.wood} size={58} anvil={false} rich={richOf(r.tier)} />{/snippet}
-      {#snippet now()}<strong>{name}</strong> <span class="small"><Metal t={r.tier} of={brief} /></span><div class="stats small">{#each stats as s (s)}<span>{s}</span>{/each}</div>{/snippet}
+      {#snippet now()}<strong>{name}</strong> <span class="small"><Metal t={r.tier} of={brief} /></span><div class="stats small">{#each stats as s}<span>{s}</span>{/each}</div>{/snippet}
       {#if sheet === 'piece'}{@render pieces()}{@render patterns()}
       {:else if sheet === 'shape'}{@render shapeList()}
       {:else if sheet === 'body'}{@render bodyList()}
@@ -316,10 +316,10 @@
 
     <section class="picks">
       <div>
-        <h5>What do you make?{#if p.key} <button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
+        <h5>What do you make?{#if p.key}{' '}<button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
         {#if choosing || !p.key}
         {@render pieces()}
-        {:else}<p class="now"><ForgeArt picture={pictureOf(plain ?? K.t)} body={art.body} temper={plain && artColors(plain, r.tier).trim} wood={art.wood} size={34} anvil={false} /> {K.label}{#if cats.length > 1} <span class="muted small">{K.catLabel}</span>{/if}</p>{/if}
+        {:else}<p class="now"><ForgeArt picture={pictureOf(plain ?? K.t)} body={art.body} temper={plain && artColors(plain, r.tier).trim} wood={art.wood} size={34} anvil={false} /> {K.label}{#if cats.length > 1}{' '}<span class="muted small">{K.catLabel}</span>{/if}</p>{/if}
         {@render patterns()}
       </div>
 
@@ -397,7 +397,7 @@
   .kinds button.on { background: var(--panel-2); border-color: var(--accent); }
   .now { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.4rem; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
-  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad); }
+  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad-text); }
   .cost i { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; margin-right: 0.35em; }
   .aimed, .cost > span.aimed { color: #b58cff; }
   .make { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }

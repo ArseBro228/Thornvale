@@ -2,11 +2,12 @@
 // Since v0.3.5 a city is a place on the travel map and you walk between its spots before using them.
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { store } from './store';
+import { net } from './net';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { contentRevs, keptQuery } from './contentcache';
 import { errText } from './logtext.svelte';
-import { game, refresh, toast, worldRows } from './game.svelte';
+import { act, game, refresh, toast, worldRows } from './game.svelte';
 import { trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 import { loadLarder } from './cooking.svelte';
@@ -40,7 +41,7 @@ export interface CitySpot {
   city: string;
   name: string;
   kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour' | 'bank';
-  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | 'petra' | 'jory' | 'bera' | 'ivo' | null;
+  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | 'petra' | 'jory' | 'bera' | 'ivo' | 'envoys' | 'ashcross' | null;
   /** v0.15.3: the crafting bench that stands here (null on places that craft nothing, and on older databases). */
   station?: Station | null;
   area: 'town' | 'class_hall' | 'market';
@@ -138,6 +139,8 @@ export interface CityState {
   auction_level: number;
   auction_max_listings: number;
   my_listings: Listing[];
+  /** The King's Night that is on, or the next one (null: there are none). */
+  king?: { starts_at: string; ends_at: string } | null;
 }
 
 export const NPCS: Record<QuestNpc, { name: string; role: string; blurb: string }> = {
@@ -257,13 +260,21 @@ export const city = $state({
   browsing: false,
 });
 
+/** The building the hero stands at. Their own state says it first: the town's answer comes a moment later, and with it alone the end of a walk opened the old building once more. */
+export const standsAt = (): string | null => game.me?.character.city_spot ?? city.town?.spot ?? null;
 
-export async function loadCity() {
-  await Promise.all([loadInto<CityState>('get_city_state', (st) => {
-    // Consumable names and flavor come from the server in English: show them in the player's language.
-    if (st?.shop) st.shop = st.shop.map((k) => ({ ...k, name: trData(k.name, 'Consumable'), flavor: trData(k.flavor) }));
-    city.state = st;
-  }), loadTown()]);
+/** Loads asked for right behind a hero's state, in the same request: what that state changes is in their answer already. */
+let behind = 0;
+export async function loadCity(behindState = false) {
+  const mine = behindState && net.on && net.kindOf('get_city_state') === 'read' ? 1 : 0;
+  behind += mine;
+  try {
+    await Promise.all([loadInto<CityState>('get_city_state', (st) => {
+      // Consumable names and flavor come from the server in English: show them in the player's language.
+      if (st?.shop) st.shop = st.shop.map((k) => ({ ...k, name: trData(k.name, 'Consumable'), flavor: trData(k.flavor) }));
+      city.state = st;
+    }), loadTown()]);
+  } finally { behind -= mine; }
 }
 
 let spotsLoaded = false;
@@ -290,21 +301,7 @@ export async function loadTown() {
   await loadInto<TownState>('get_town', (d) => { city.town = d; });
 }
 
-async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): Promise<T | null> {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    if (ok) toast(ok);
-    await Promise.all([refresh(), loadCity()]);
-    return (data ?? true) as T;
-  } finally {
-    game.busy = false;
-  }
-}
+const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, true, { ok, also: [() => loadCity(true), 'get_city_state', 'get_town'] });
 
 export const buyConsumable = (id: string, qty: number, name: string) =>
   call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
@@ -347,14 +344,8 @@ export async function loadMounts() {
 }
 export const upgradeItem = (id: number) => call<number>('upgrade_item', { p_inventory_id: id });
 export async function walkTo(spot: CitySpot) {
-  game.busy = true;
-  try {
-    const { error } = await supabase.rpc('city_walk', { p_spot: spot.id });
-    if (error) toast(errText(error), 'error');
-    await Promise.all([refresh(), loadTown()]);
-  } finally {
-    game.busy = false;
-  }
+  // Refused: the hero is not where this screen thinks they are.
+  if (!(await act('city_walk', { p_spot: spot.id }, true, { also: [loadTown, 'get_town'] }))) await Promise.all([refresh(), loadTown()]);
 }
 export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats reset. Spend your points on the Hero tab.');
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
@@ -603,9 +594,9 @@ export function questGiver(npc: string): string {
 
 let lastQuestLoad = 0;
 let pendingQuestLoad: ReturnType<typeof setTimeout> | null = null;
-/** Reloads quest progress at most every few seconds (called after fights end). */
-export function refreshQuests() {
-  if (pendingQuestLoad) return;
+/** Reloads quest progress at most every few seconds. `byState`: because the hero's state changed; a load behind that state has it already. */
+export function refreshQuests(byState = false) {
+  if (pendingQuestLoad || (byState && behind)) return;
   const wait = Math.max(0, 3000 - (Date.now() - lastQuestLoad));
   pendingQuestLoad = setTimeout(() => {
     pendingQuestLoad = null;
@@ -684,6 +675,12 @@ export function questPlace(q: Pick<Quest, 'kind' | 'target'> & { id?: string }):
   return land ? `${spot}, ${land}` : spot;
 }
 
+/** The same as a few words behind the goal. A land bounty names its land in the goal itself. */
+export function questAt(q: Pick<Quest, 'kind' | 'target'> & { id?: string }): string {
+  const where = q.kind === 'land' ? null : questPlace(q);
+  return !where ? '' : ' ' + (q.kind === 'kill' ? __t('· at {0}', [where]) : __t('· in {0}', [where]));
+}
+
 /** Is the hero standing where this quest counts? */
 export function questHere(q: Pick<Quest, 'kind' | 'target'> & { id?: string }, zoneId: string | undefined): boolean {
   if (!zoneId || trialLevel(q)) return false;
@@ -704,7 +701,7 @@ export async function loadFallen() {
 }
 
 export function questRewards(q: Quest, cls?: string): string {
-  const r = [`${q.reward_gold.toLocaleString()} gold`, `${q.reward_xp.toLocaleString()} XP`];
+  const r = [__t('{0} gold', [q.reward_gold.toLocaleString()]), __t('{0} XP', [q.reward_xp.toLocaleString()])];
   if (cls) r.unshift(`become ${cls}`);
   if (q.reward_item) r.push(q.reward_item);
   if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);

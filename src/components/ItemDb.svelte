@@ -8,7 +8,12 @@
   import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game } from '../lib/game.svelte';
-  import { itemdb, loadItemDb, type DbEntry, type DbGroup, type DbLine } from '../lib/itemdb.svelte';
+  import { itemdb, loadItemDb, type DbEntry, type DbGroup, type DbLine, type DbPlace } from '../lib/itemdb.svelte';
+  import { untrack } from 'svelte';
+  import { fmtDur, plural } from '../lib/i18n/index.svelte';
+  import { ISLE_REGIONS } from '../lib/types';
+  import { freeLand, goTo, placeSeconds } from '../lib/nextstep.svelte';
+  import { sideName } from '../lib/sides.svelte';
 
   let { query = '' }: { query?: string } = $props();
 
@@ -38,6 +43,36 @@
     void q; void group; void tier; void source;
     limit = 60;
   });
+
+  // A list of places begins with what this hero can reach: own lands and lands without a crown, the nearest first. The isle is out of
+  // reach for good once a hero has sailed. Worked out for the open entry only, and again when the hero stands somewhere else.
+  interface Way extends DbPlace { secs: number | null; free: boolean; owner: string | null }
+  const c = $derived(game.me?.character);
+  const from = $derived(`${c?.location}|${c?.side}|${c?.level}|${game.me?.mount?.id}`);
+  const ways = $derived.by(() => {
+    void from;
+    const out = new Map<DbLine, { ways: Way[]; rest: string[] }>();
+    const e = current;
+    if (e) untrack(() => {
+      const land = new Map(game.zones.map((z) => [z.id, z.region]));
+      for (const l of e.sources) {
+        const places = (l.more ?? []).filter((m): m is DbPlace => typeof m !== 'string');
+        if (!places.length) continue;
+        const list = places.filter((m) => !(c?.side && ISLE_REGIONS.has(land.get(m.zone) ?? ''))).map((m): Way => ({ ...m, secs: placeSeconds(m.zone), free: freeLand(land.get(m.zone)),
+          owner: game.regions.find((r) => r.id === land.get(m.zone))?.side ?? null }));
+        const last = (w: Way) => (w.secs === null ? 2 : w.free ? 0 : 1);
+        list.sort((a, b) => last(a) - last(b) || (a.secs ?? 0) - (b.secs ?? 0));
+        out.set(l, { ways: list, rest: (l.more ?? []).filter((m): m is string => typeof m === 'string') });
+      }
+    });
+    return out;
+  });
+  const stuck = $derived(game.busy || !!c?.action || !!c?.auto_monster || !!game.me?.battle);
+  function lead(zone: string) {
+    game.guideOpen = false;
+    game.wantTab = 'adventure';
+    goTo({ zone });
+  }
 
   const words = $derived(q.toLowerCase().split(/\s+/).filter(Boolean));
   const hasSource = (e: DbEntry, s: string) => (s === 'gather' ? e.sources.some((l) => l.gather) : e.sources.some((l) => l.icon === s));
@@ -71,19 +106,26 @@
   };
 </script>
 
+{#snippet way(w: Way)}{w.text}{#if w.secs !== null}<span class="far">{' '}· 🚶 {fmtDur(w.secs)}</span>{/if}{#if !w.free && w.owner}{' '}· {sideName(w.owner)}{/if}{/snippet}
+
 {#snippet lines(list: DbLine[], id: string)}
   <ul class="lines">
     {#each list as l, i (i)}
+      {@const at = ways.get(l)}
+      {@const near = at?.ways[0]}
       <li>
         <span class="ic" aria-hidden="true">{l.icon}</span>
         <div>
-          <strong>{l.head}.</strong> {l.text}
-          {#if l.more?.length}
+          <strong>{l.head}{#if l.gather && at}{' '}({plural(at.ways.length, 'place', 'places')}){/if}.</strong> {l.text}
+          {#if near && near.secs !== null}
+            <div class="near small">Nearest: {@render way(near)}{#if l.gather && near.zone !== c?.location}{' '}<button class="small" disabled={stuck} onclick={() => lead(near.zone)}>🚶 Take me there</button>{/if}</div>
+          {/if}
+          {#if at ? at.ways.length + at.rest.length > 1 : l.more?.length}
             {#if open[id + i]}
-              <ul class="more">{#each l.more as m, j (j)}<li>{m}</li>{/each}</ul>
+              <ul class="more">{#if at}{#each at.ways as w, j (j)}<li>{@render way(w)}</li>{/each}{#each at.rest as m, j (j)}<li>{m}</li>{/each}{:else}{#each l.more ?? [] as m, j (j)}<li>{m}</li>{/each}{/if}</ul>
               <button class="link small" onclick={() => (open[id + i] = false)}>Hide the list</button>
             {:else}
-              <button class="link small" onclick={() => (open[id + i] = true)}>Show all {l.more.length}</button>
+              <button class="link small" onclick={() => (open[id + i] = true)}>Show all {at ? at.ways.length + at.rest.length : l.more?.length}</button>
             {/if}
           {/if}
           {#if l.refs?.length}
@@ -170,5 +212,7 @@
   .lines > li { display: flex; gap: 0.5rem; align-items: flex-start; }
   .ic { flex: none; width: 1.5rem; text-align: center; }
   .more { margin: 0.25rem 0; padding-left: 1.1rem; font-size: 0.88rem; color: var(--muted, #a89f8c); max-height: 16rem; overflow: auto; }
+  .near { margin: 0.2rem 0; }
+  .far { color: var(--accent); }
   .top { align-items: center; gap: 0.75rem; }
 </style>

@@ -17,7 +17,7 @@
   import { prefs } from '../lib/prefs.svelte';
   import { shapeIn } from '../lib/shapes';
   import {
-    ARMOR_INFO, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
+    ARMOR_INFO, QUALITY_LABEL, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
     elWord, modsText, tierName, plainValue,
   } from '../lib/types';
 
@@ -115,16 +115,16 @@
       {#if wt}<span class="tag">{wt.name}</span>{/if}
       {#if t.armor_type}<span class="tag">{ARMOR_INFO[t.armor_type].name}</span>{/if}
       <span class="tag">Item level {t.min_level}</span>{#if t.min_level > MAX_LEVEL}<span class="tag">worn from level {MAX_LEVEL}</span>{/if}
-      {#if entry && entry.quality && entry.quality !== 'normal'}<span class="tag">{entry.quality} make</span>{/if}
+      {#if entry && entry.quality && entry.quality !== 'normal'}<span class="tag">{QUALITY_LABEL[entry.quality].toLowerCase()} make</span>{/if}
       {#if entry?.maker}<span class="tag maker">{__t('made by {0}', [entry.maker])}</span>{/if}
       {#if entry?.reforged}<span class="tag">{entry.reforged === t.name ? __t('reforged') : __t('reforged from {0}', [entry.reforged])}</span>{/if}
       {#if (entry?.upgrade ?? 0) > 0}<span class="tag">Upgraded +{entry!.upgrade}</span>{/if}
     </div>
     {#if baseStatList(e).length || bonusList(e).length || e.temper || e.heart}
       <div class="chips">
-        {#each baseStatList(e) as s (s)}<span class="st" class:neg={s.startsWith('−') || s.startsWith('-')}>{s}</span>{/each}
+        {#each baseStatList(e) as s}<span class="st" class:neg={s.startsWith('−') || s.startsWith('-')}>{s}</span>{/each}
         {#if e.temper || e.heart}<span class="st"><TemperMark {e} /></span>{/if}
-        {#each bonusList(e) as b (b)}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
+        {#each bonusList(e) as b}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
       </div>
     {/if}
     {#if aimed}
@@ -132,16 +132,16 @@
         ◆ As <strong class={aimed}>{rarityName(aimed)}</strong> ({steps} {steps === 1 ? 'step' : 'steps'} above the pattern's {rarityName(t.rarity)}): base stats <strong>+{steps * 10}%</strong> (shown above, at normal make){#if nb[1] > 0}, plus <strong>{nb[0] === nb[1] ? nb[0] : `${nb[0]} to ${nb[1]}`} random {nb[1] === 1 ? 'bonus' : 'bonuses'}</strong> rolled when it is made{#if aimed === 'legendary'}{' '}(25% stronger than usual){:else if aimed === 'mythical'}{' '}(50% stronger than usual){/if}{/if}.{#if aimed !== 'mythical'}{' '}It can still come out rarer.{/if}
       </div>
     {/if}
-    {#each modsText(t.mods, entry?.quality_mult ?? 1) as m (m)}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
+    {#each modsText(t.mods, entry?.quality_mult ?? 1) as m}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
     {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power))} spell damage</div>{/if}
     {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${elWord(t.atk_type)} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
     {#if wt}
       <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
     {/if}
     {#if t.armor_type}<div class="small"><span class="muted">{ARMOR_INFO[t.armor_type].name}:</span> {ARMOR_INFO[t.armor_type].perk}.</div>{/if}
-    {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({tool.prof}). This one is made for places of the {tierName(t.tool_tier ?? 1)} tier (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
+    {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({__t(tool.prof)}). This one is made for places of the {tierName(t.tool_tier ?? 1)} tier (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
     {#if tool && entry}
-      <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {entry.quality} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
+      <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {QUALITY_LABEL[entry.quality ?? 'normal'].toLowerCase()} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
     {/if}
     {#if campInfo}<div class="small"><span class="muted">{campInfo.icon} {campInfo.name}:</span> {campInfo.does(t.tool_tier ?? 1, shapeIn(t.id)?.k)} {__t('Pack it into your Camp kit (one of each kind): it leaves your bag and works at your camp, for everyone at your fire. Quality does not count.')}</div>{/if}
     {#if t.slot === 'tome'}<div class="small">Spent when you learn one of the strongest skills.</div>{/if}
@@ -149,7 +149,7 @@
       <ItemCompare {e} compare={cmp && canCompare} />
       {#if canCompare}<button class="link small" onclick={() => (cmp = !cmp)}>{cmp ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>{/if}
     {/if}
-    {#if entry?.curse}<div class="small cursed" class:bargain={entry.curse.bargain}>{entry.curse.bargain ? '⚖' : '☠'} {entry.curse.name}: {curseList(entry).join(', ')}.{#if entry.curse_lift} Lift it at the Enhancement Center ({entry.curse_lift.toLocaleString()}g).{/if}</div>{/if}
+    {#if entry?.curse}<div class="small cursed" class:bargain={entry.curse.bargain}>{entry.curse.bargain ? '⚖' : '☠'} {entry.curse.name}: {curseList(entry).join(', ')}.{#if entry.curse_lift}{' '}Lift it at the Enhancement Center ({entry.curse_lift.toLocaleString()}g).{/if}</div>{/if}
     {#if entry?.max_durability && t.slot !== 'arrows'}
       <div class="small" class:bad={(entry.durability ?? 1) <= 0}>Durability {entry.durability}/{entry.max_durability}{(entry.durability ?? 1) <= 0 ? ' · broken, gives nothing until repaired' : ''}</div>
     {/if}
@@ -209,7 +209,7 @@
   .tags, .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .tag { padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--line); text-transform: capitalize; white-space: nowrap; }
   .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
-  .st.neg { color: var(--bad); }
+  .st.neg { color: var(--bad-text); }
   .st.bonus { color: var(--accent); }
   .st.grand { color: #f0c45c; border-color: color-mix(in srgb, #f0c45c 55%, var(--line)); }
   .cursed { color: #e58a77; }

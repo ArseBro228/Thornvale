@@ -5,7 +5,7 @@
   import { bestPlace, canWear, isBetter, outfit, wornOf } from '../lib/gearslots';
   import { __t } from '../lib/i18n/index.svelte';
   import { baseStatList, bonusList, grandLine } from '../lib/itemtext';
-  import { rarityName, type InventoryEntry } from '../lib/types';
+  import { QUALITY_LABEL, rarityName, type InventoryEntry } from '../lib/types';
   import GearCard from './GearCard.svelte';
   import GearTile from './GearTile.svelte';
   import TemperMark from './TemperMark.svelte';
@@ -48,15 +48,15 @@
 {#if list.length}
   <div class="made" class:many={list.length > 4}>
     {#each list as e (e.id)}
-      {#if list.length > 4}<div class="cell">{@render tile(e)}<span class="small muted q">{#if e.quality && e.quality !== 'normal'}{e.quality} make{/if}</span></div>
+      {#if list.length > 4}<div class="cell">{@render tile(e)}<span class="small muted q">{#if e.quality && e.quality !== 'normal'}{QUALITY_LABEL[e.quality].toLowerCase()} make{/if}</span></div>
       {:else}
         <div class="row1">
           <span class="t">{@render tile(e)}</span>
           <button class="w bagrow" aria-haspopup="dialog" onclick={(ev) => show(e, ev.currentTarget)}>
             <strong class={rar(e)}>{nameOf(e)}</strong>
-            <span class="small tags"><span class={rar(e)}>{rarityName(rar(e))}</span>{#if e.quality && e.quality !== 'normal'}<span class="q">{e.quality} make</span>{/if}</span>
+            <span class="small tags"><span class={rar(e)}>{rarityName(rar(e))}</span>{#if e.quality && e.quality !== 'normal'}<span class="q">{QUALITY_LABEL[e.quality].toLowerCase()} make</span>{/if}</span>
             <span class="small muted">{baseStatList(e).join(' · ')}</span>
-            {#each bonusList(e) as b (b)}<span class="small bonus" class:grand={grandLine(b)}>{b}</span>{/each}
+            {#each bonusList(e) as b}<span class="small bonus" class:grand={grandLine(b)}>{b}</span>{/each}
             {#if e.temper || e.heart}<span class="small"><TemperMark {e} /></span>{/if}
           </button>
         </div>

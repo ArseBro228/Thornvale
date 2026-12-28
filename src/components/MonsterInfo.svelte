@@ -118,7 +118,7 @@
   const p2 = $derived(monster.phase2 ?? null);
   const p2Traits = $derived((p2?.traits ?? []).filter((id) => !(monster.traits ?? []).includes(id)).map((id) => game.monsterTraits[id]).filter(Boolean));
   const p2Moves = $derived((p2?.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
-  const nth = (n: number) => (n === 1 ? 'every' : n === 2 ? 'every 2nd' : n === 3 ? 'every 3rd' : `every ${n}th`);
+  const nth = (n: number) => (n === 1 ? __t('every') : n === 2 ? 'every 2nd' : n === 3 ? 'every 3rd' : `every ${n}th`);
   const uniq = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
   // v0.22.20: ordinary monsters and ambushers come in sizes and rarities; bosses and two-bar monsters do not.
   const rolls = $derived((monster.kind === 'normal' || monster.kind === 'aggressive') && !monster.phase2 && !giant);
@@ -147,8 +147,8 @@
   {/snippet}
     {#if monster.flavor}<p class="small muted flav">{monster.flavor}</p>{/if}
     <div class="stats">
-      <div>HP<b>{monster.hp.toLocaleString()}{#if vinfo} <span class="sp" title="Each one you meet has a little more or less">{spread(vinfo.hp_spread)}</span>{/if}{#if p2} <span class="p2hp" title="Second bar">+ {Math.round(monster.hp * (p2.hp ?? 1)).toLocaleString()}</span>{/if}</b></div>
-      <div>Attack<b>{monster.atk.toLocaleString()}{#if vinfo} <span class="sp" title="Each one you meet hits a little harder or softer">{spread(vinfo.dmg_spread)}</span>{/if}</b></div>
+      <div>HP<b>{monster.hp.toLocaleString()}{#if vinfo}{' '}<span class="sp" title="Each one you meet has a little more or less">{spread(vinfo.hp_spread)}</span>{/if}{#if p2}{' '}<span class="p2hp" title="Second bar">+ {Math.round(monster.hp * (p2.hp ?? 1)).toLocaleString()}</span>{/if}</b></div>
+      <div>Attack<b>{monster.atk.toLocaleString()}{#if vinfo}{' '}<span class="sp" title="Each one you meet hits a little harder or softer">{spread(vinfo.dmg_spread)}</span>{/if}</b></div>
       <div>Your record<b>{rec?.kills ?? 0} – {rec?.deaths ?? 0}</b></div>
       <div>Best hit<b>{rec?.best_hit ?? '—'}</b></div>
     </div>
@@ -196,7 +196,7 @@
       </div>
     {/if}
     {#if packs}
-      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'pack'}.</strong><Info>{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call. They are there from the first turn, strike you from the flank every turn at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls. Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</Info></p>
+      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'hunting pack'}.</strong><Info>{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call. They are there from the first turn, strike you from the flank every turn at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls. Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</Info></p>
     {/if}
     {#if giant || traits.length || moves.length || p2}
       <div class="kit">

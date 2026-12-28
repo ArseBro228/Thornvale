@@ -74,5 +74,5 @@
     .gem .s { grid-area: 2 / 2; }
     .gem .k { grid-area: 1 / 3 / 3 / 4; max-width: 7.5rem; text-align: right; }
   }
-  .k.good { color: var(--good); } .k.bad { color: var(--bad); }
+  .k.good { color: var(--good); } .k.bad { color: var(--bad-text); }
 </style>

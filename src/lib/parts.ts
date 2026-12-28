@@ -14,9 +14,10 @@
 //   "#4711 item"   a big field of that row
 // `gone` are the numbers of the pieces that are no longer true, counted as the client named them.
 
-/** The answers that travel this way: big ones that are asked for again and again. */
+/** The answers that travel this way: big ones that are asked for again and again, and those that carry the time beside a lot that stays. */
 export const IN_PARTS: ReadonlySet<string> = new Set(['sync', 'get_my_state', 'get_city_state', 'get_town', 'nearby', 'ground_here', 'auto_sessions_mine',
-  'battles_recent', 'junk_state', 'friends_state', 'trade_state', 'pvp_poll', 'party_state', 'my_guild', 'siege_state', 'settlement_state']);
+  'battles_recent', 'junk_state', 'friends_state', 'trade_state', 'pvp_poll', 'party_state', 'my_guild', 'siege_state', 'settlement_state',
+  'auction_browse', 'auction_browse_resources', 'mail_state', 'clime_map', 'trade_news']);
 /** The same for a call that never travels in a batch: a turn of a fight. The server is told what we hold as p_held. */
 export const ALONE_IN_PARTS: ReadonlySet<string> = new Set(['fight_action']);
 

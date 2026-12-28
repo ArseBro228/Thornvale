@@ -1,6 +1,8 @@
 <script lang="ts">
   import { store } from '../lib/store';
+  import { fmtDur } from '../lib/i18n/index.svelte';
   import MatMark from './MatMark.svelte';
+  import Price from './Price.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -117,8 +119,7 @@
   function left(iso: string): string | null {
     const ms = new Date(iso).getTime() - now;
     if (ms <= 0) return null;
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    return fmtDur(Math.ceil(ms / 60000) * 60);
   }
   const KINDS = Object.entries(RESOURCE_KIND) as [ResourceKind, string][];
 </script>
@@ -128,7 +129,7 @@
     <span class="dicon" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>
     <div class="ttl">
       <span class="nm">{n.toLocaleString()} × {dishName(l)}{#if l.quality}<span class="q q{l.quality}">{QUALITY[l.quality]}</span>{/if}</span>
-      <span class="meta">{l.drink ? 'Drink' : 'Meal'}{#if l.method && METHOD_INFO[l.method as Method]} · {METHOD_INFO[l.method as Method].name}{/if} · <Metal t={l.tier} />{#if l.minutes} · {l.minutes} min{/if}</span>
+      <span class="meta">{l.drink ? 'Drink' : 'Meal'}{#if l.method && METHOD_INFO[l.method as Method]}{' '}· {METHOD_INFO[l.method as Method].name}{/if} · <Metal t={l.tier} />{#if l.minutes}{' '}· {l.minutes} min{/if}</span>
       {#if l.bonus}<span class="meta good">{bonusText(l.bonus)}</span>{/if}
     </div>
   </div>
@@ -167,7 +168,7 @@
         <option value="amount">Biggest stack</option>
       </select>
       <button type="submit">Search</button>
-      <button type="button" class="icon" title="Refresh" disabled={matMarket.browsing} onclick={() => doBrowse(page)}>↻</button>
+      <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={matMarket.browsing} onclick={() => doBrowse(page)}>↻</button>
     </form>
     <p class="small muted">Prices are for one unit, and you can buy any part of a stack. Your Resource Bag has room for {room.toLocaleString()} more. Dishes and drinks go to your Larder.</p>
     {#if matMarket.listings.length === 0}
@@ -180,7 +181,7 @@
         <article class="card">
           {@render matHead(l, l.qty)}
           <div class="small">
-            <strong class="gold">◉ {l.unit_price.toLocaleString()}</strong> each
+            <strong class="gold"><Price n={l.unit_price} /></strong> each
             {#if l.dish_id}<span class="muted">· whole stack {(l.qty * l.unit_price).toLocaleString()}g</span>
             {:else}<span class="muted">· whole stack {(l.qty * l.unit_price).toLocaleString()}g · the Junk Dealer pays {l.value.toLocaleString()}g each</span>{/if}
           </div>
@@ -297,7 +298,7 @@
           <button class="bagitem" class:on={d.id === sellDishId} onclick={() => pickDish(d)} title={dishName(d)}>
             <span class="dicon" aria-hidden="true">{d.drink ? '🍵' : '🍲'}</span>
             <span class="bn">{dishName(d)}</span>
-            <span class="small muted">{#if d.quality}<span class="q q{d.quality}">{QUALITY[d.quality]}</span> {/if}× {(d.qty ?? 0).toLocaleString()}</span>
+            <span class="small muted">{#if d.quality}<span class="q q{d.quality}">{QUALITY[d.quality]}</span>{' '}{/if}× {(d.qty ?? 0).toLocaleString()}</span>
           </button>
         {/each}
       </div>
@@ -333,7 +334,7 @@
         <article class="card st-{st}">
           <span class="ribbon">{st === 'sold' ? 'Sold out' : st === 'back' ? 'Taken back' : st === 'expired' ? 'Expired' : 'On sale'}</span>
           {@render matHead(l, l.qty_start)}
-          <div class="small"><strong class="gold">◉ {l.unit_price.toLocaleString()}</strong> each · sold {sold.toLocaleString()} of {l.qty_start.toLocaleString()}{l.earned ? ` · you got ${l.earned.toLocaleString()}g` : ''}</div>
+          <div class="small"><strong class="gold"><Price n={l.unit_price} /></strong> each · sold {sold.toLocaleString()} of {l.qty_start.toLocaleString()}{l.earned ? ` · you got ${l.earned.toLocaleString()}g` : ''}</div>
           <div class="timebar"><i class="soldbar" style="width:{(sold / l.qty_start) * 100}%"></i></div>
           <footer>
             <div class="price">
@@ -371,14 +372,14 @@
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); flex-wrap: wrap; }
   .price { display: flex; flex-direction: column; min-width: 0; }
   .gold { color: var(--accent); }
-  .good { color: var(--good); } .bad { color: var(--bad); }
+  .good { color: var(--good); } .bad { color: var(--bad-text); }
   .buy { display: flex; gap: 0.3rem; align-items: center; }
   .buy input { width: 5.5rem; min-height: 36px; }
   .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: max(0.68rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.06em;
     padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
   .st-live .ribbon { color: var(--accent); border-color: var(--accent); }
   .st-sold .ribbon { color: var(--good); border-color: var(--good); }
-  .st-expired .ribbon { color: var(--bad); border-color: var(--bad); }
+  .st-expired .ribbon { color: var(--bad-text); border-color: var(--bad); }
   .st-back, .st-sold { opacity: 0.8; }
   article[class*='st-'] .top { padding-right: 4.8rem; }
   .timebar { height: 4px; border-radius: 2px; background: var(--bg); overflow: hidden; }

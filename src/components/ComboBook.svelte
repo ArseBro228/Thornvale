@@ -53,7 +53,7 @@
             {#each TYPES as t (t)}
               {@const key = `${s.id}_${t}`}
               {@const c = found.get(key)}
-              <button class="cell" class:got={!!c} class:sel={picked === key} aria-expanded={picked === key} onclick={() => (picked = picked === key ? null : key)}>
+              <button class="cell" class:got={!!c} class:sel={picked === key} aria-expanded={picked === key} aria-label={c ? undefined : __t('{0}: not found yet', [DMG_INFO[t].name])} onclick={() => (picked = picked === key ? null : key)}>
                 <span style="color:{DMG_INFO[t].color}" aria-hidden="true">{DMG_INFO[t].icon}</span>
                 <span class="nm">{c ? trData(c.name) : '???'}</span>
               </button>

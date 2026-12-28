@@ -257,7 +257,7 @@
         <div class="pick" style="--c:{typeColor(pickedSkill)}">
           <SkillIcon skill={pickedSkill} size={40} />
           <div class="grow">
-            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party} · 👥 whole party{/if}</span> <ComboTag skill={effSkill(pickedSkill)} /></div>
+            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party}{' '}· 👥 whole party{/if}</span> <ComboTag skill={effSkill(pickedSkill)} /></div>
             <div class="small">{__t(pickedSkill.description)}</div>
             {@render tagRow(pickedSkill)}
             <SkillFacts skill={effSkill(pickedSkill)} compact />
@@ -315,7 +315,7 @@
       {#if narrowed && shownCount === 0}<p class="small muted">No skill matches these filters.</p>{/if}
     </div>
 
-    {#each shownGroups as g (g.title)}
+    {#each shownGroups as g, i (g.cat + i)}
       {#if g.chooser}
         {#if !choosing}<SpecChooser />{/if}
       {:else}
@@ -413,7 +413,7 @@
   }
   /* v0.26.2: narrow tiles cut a skill name to "Тяжёл…"; names and the line under them take up to two lines. */
   .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-  @media (max-width: 860px) { .tile .tx strong { -webkit-line-clamp: 3; line-clamp: 3; } }   /* v0.41.0: "Blessing of Courage" at 360 wide */
+  .tile .tx strong { -webkit-line-clamp: 3; line-clamp: 3; }   /* v0.41.0: "Blessing of Courage" at 360 wide; v0.42.0: «Благословення відваги» beside the wider menu of a PC */
   .filt { display: flex; flex-direction: column; gap: 0.4rem; }
   .filt p { margin: 0; }
   .grow { flex: 1; min-width: 12rem; }
@@ -436,7 +436,7 @@
   .shead { display: flex; gap: 0.2rem; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .shead .chev { flex: none; color: var(--muted); padding: 0 0.3rem; }
   .shead:hover .chev, .shead[aria-expanded='true'] .chev { color: var(--accent); }
-  .skill.dim { opacity: 0.55; }
+  .skill.dim > .grow { color: var(--muted); }   /* v0.42.0: the picture is pale, the words stay readable */
   .full { color: var(--accent); }
   .pts { font-weight: 600; }
   .party { color: #8fd1a0; }
