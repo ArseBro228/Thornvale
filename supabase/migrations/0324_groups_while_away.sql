@@ -333,7 +333,7 @@ begin
          array_agg(case when u.c ->> 'arrow' is not null then coalesce((select sum(q.qty) from public.character_arrows q where q.character_id = u.id and q.item_id = u.c ->> 'arrow'), 0)::int end order by u.o),
          array_agg((u.c -> 'core' ->> 'max_mana')::numeric order by u.o), array_agg(public.mana_at(u.id, t)::numeric order by u.o),
          array_agg(case when (public.group_style(u.id) ->> 'potions')::boolean is not false then   -- what one tonic gives; null = he drinks none, or has none
-           (select round(k.mana_pct * (u.c -> 'core' ->> 'max_mana')::numeric) from public.consumables k join public.character_consumables q on q.consumable_id = k.id and q.character_id = u.id and q.qty > 0 where k.id = u.c ->> 'potion' and k.mana_pct > 0) end order by u.o)
+           (select nullif(round(k.mana_pct * (u.c -> 'core' ->> 'max_mana')::numeric), 0) from public.consumables k join public.character_consumables q on q.consumable_id = k.id and q.character_id = u.id and q.qty > 0 where k.id = u.c ->> 'potion' and k.mana_pct > 0) end order by u.o)
     into brews, tonics, quiver, mm, mn, tonic from unnest(hs, ctx) with ordinality u(id, c, o);
   uh := array_fill(0, array[nh]); um := uh; ar := uh; ud := uh; dry := mn; ml := mn; xs := array_fill(0::bigint, array[nh]);
   -- Wear is rolled first (10% per worn piece and fight): with the fight that breaks a piece the block ends.
