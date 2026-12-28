@@ -708,11 +708,14 @@ function dungeonStep(): Step | undefined {
     const boss = last && game.monsters.find((m) => m.zone_id === last.id && m.kind === 'boss');
     return !!boss && !(me.records[boss.id]?.kills > 0);
   }).sort((a, b) => (landSeconds(a.region) ?? 0) - (landSeconds(b.region) ?? 0))[0];
-  return left && {
-    key: `dungeon:${left.id}`, icon: '🗝', title: __t('Clear a dungeon: {0}', [trData(left.name)]), target: { zone: left.entry },
+  if (!left) return undefined;
+  // Down to the first guardian still standing: each one bars the stair behind it until this hero has beaten it once.
+  const guard = game.zones.filter((z) => z.dungeon === left.id).sort((a, b) => (a.floor ?? 1) - (b.floor ?? 1))
+    .map((z) => game.monsters.find((m) => m.zone_id === z.id && m.kind === 'boss')).find((m) => m && !(me.records[m.id]?.kills > 0));
+  return wise({
+    key: `dungeon:${left.id}`, icon: '🗝', title: __t('Clear a dungeon: {0}', [trData(left.name)]), target: { zone: guard?.zone_id ?? left.entry }, act: fightAct(guard),
     text: __t('Level {0}, {1} floors. You have not beaten its last guardian yet. Take medicine, and company if you can.', [left.min_level, left.floors]),
-    act: { tab: 'adventure', label: __t('Look around here'), run: openTab('adventure') },
-  };
+  }, guard);
 }
 /** The court of the hero's side: a finished task to hand in, or one worth taking. */
 function courtStep(): Step | undefined {
