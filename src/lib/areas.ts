@@ -284,10 +284,25 @@ export function areaLinks(cellsOf: AreaCell[], paths: ZonePath[]): { a: AreaCell
   return out;
 }
 
+/** The ways out of every place, once per list of ways (the lists are replaced, never changed in place). */
+const waysKept = new WeakMap<readonly ZonePath[], Map<string, [to: string, seconds: number][]>>();
+function waysOut(paths: readonly ZonePath[]): Map<string, [to: string, seconds: number][]> {
+  let ways = waysKept.get(paths);
+  if (!ways) {
+    ways = new Map();
+    for (const p of paths) for (const [a, b] of [[p.a, p.b], [p.b, p.a]]) {
+      const out = ways.get(a);
+      if (out) out.push([b, p.seconds]); else ways.set(a, [[b, p.seconds]]);
+    }
+    waysKept.set(paths, ways);
+  }
+  return ways;
+}
+
 /** v0.17.0: the whole shortest walk from one place to another inside a land: the places after `from`, and the seconds. */
 export function shortestPath(from: string, to: string, paths: ZonePath[], allowed: (zid: string) => boolean): { zones: string[]; total: number } | null {
   if (from === to) return { zones: [], total: 0 };
-  const dist = new Map<string, number>([[from, 0]]), prev = new Map<string, string>(), done = new Set<string>();
+  const dist = new Map<string, number>([[from, 0]]), prev = new Map<string, string>(), done = new Set<string>(), ways = waysOut(paths);
   while (true) {
     let u: string | null = null, best = Infinity;
     for (const [k, d] of dist) if (!done.has(k) && d < best) [u, best] = [k, d];
@@ -298,11 +313,10 @@ export function shortestPath(from: string, to: string, paths: ZonePath[], allowe
       return { zones, total: best };
     }
     done.add(u);
-    for (const p of paths) {
-      const v = p.a === u ? p.b : p.b === u ? p.a : null;
-      if (!v || done.has(v) || !allowed(v)) continue;
-      if (best + p.seconds < (dist.get(v) ?? Infinity)) {
-        dist.set(v, best + p.seconds);
+    for (const [v, secs] of ways.get(u) ?? []) {
+      if (done.has(v) || !allowed(v)) continue;
+      if (best + secs < (dist.get(v) ?? Infinity)) {
+        dist.set(v, best + secs);
         prev.set(v, u);
       }
     }

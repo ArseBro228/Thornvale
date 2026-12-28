@@ -133,8 +133,9 @@
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountMul(me.mount) * isleMul(c.side, area.land));
   // v0.17.0: the whole shortest walk, followed stop after stop without clicking each one.
+  const inLand = $derived(new Set(game.zones.filter((x) => x.region === area.land).map((x) => x.id)));
   const path = $derived(
-    here || myLand !== area.land ? null : shortestPath(c.location, z.id, game.paths, (id) => game.zones.find((x) => x.id === id)?.region === area.land),
+    here || myLand !== area.land ? null : shortestPath(c.location, z.id, game.paths, (id) => inLand.has(id)),
   );
   const pathSecs = $derived(path ? Math.max(10 * path.zones.length, Math.round(path.total * travelMul)) : 0);
   const viaNames = $derived(path ? path.zones.slice(0, -1).map((id) => game.zones.find((x) => x.id === id)?.name ?? id) : []);
