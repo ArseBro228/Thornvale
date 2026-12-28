@@ -1,5 +1,6 @@
 // A Group Auto-Battle that several ask for at the same moment: the heroes who come back, the job of the minute, somebody who stops or leaves. These tests need
 // several connections at a time, so what they do is really saved; everything they made is taken away at the end (as in embers_queue.test.mjs).
+// They count fights, and at night or in bad weather a fight takes a few times as long: they run under a plain daytime sky, like the tests with useDb().
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
@@ -18,9 +19,15 @@ const q = async (t, p = []) => (await root.query(t, p)).rows;
 const one = async (t, p = []) => Object.values((await q(t, p))[0] ?? {})[0];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-before(async () => { root = await conn(); });
+let sky;
+before(async () => {
+  root = await conn();
+  sky = await one(`select val from public.combat_tune where key = 'clime_on'`);
+  await q(`update public.combat_tune set val = 0 where key = 'clime_on'`);
+});
 after(async () => {
   for (const c of open) if (c !== root) await c.end();
+  await q(`update public.combat_tune set val = $1 where key = 'clime_on'`, [sky]);
   await q('delete from public.party_autos where party_id = any($1)', [parties]);
   await q('delete from public.party_fights where party_id = any($1) or id in (select group_id from public.battles b join public.characters c on c.id = b.character_id where c.user_id = any($2))', [parties, users]);
   await q('delete from public.parties where id = any($1)', [parties]);

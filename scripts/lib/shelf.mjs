@@ -14,6 +14,22 @@ const print = (text) => createHash('sha256').update(text).digest('hex').slice(0,
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** A dictionary is topped up for this long, then read anew: should a copy ever lose a word, it does not stay lost. */
 const WEEK = 7 * 86_400_000;
+/** The server asks for patience (e_play_rate): the same again a little later. */
+const LATER = Symbol('later');
+const answer = ({ data, error }) => { if (/e_play_rate/.test(error?.details ?? '')) throw LATER; return error ? null : data; };
+
+/** v0.42.6: a whole table, a page of 1,000 rows at a time, as visitors read it: with world_page(). A server that does not have it yet gives the table itself. */
+async function worldRows(db, w) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const got = await db.rpc('world_page', { p_table: w.table, p_columns: w.columns?.split(', ') ?? null, p_order: w.order ?? ['sort', 'id'], p_eq: w.eq ?? null, p_from: from });
+    if (got.error?.code === 'PGRST202') return allRows(db, w);
+    const rows = answer(got);
+    if (!Array.isArray(rows)) return null;
+    out.push(...rows);
+    if (rows.length < 1000) return out;
+  }
+}
 
 /**
  * @param {{ db: any, server: string, from?: string, log?: (s: string) => void, until?: number, pause?: number, pieceOf?: (key: string) => any }} o `db` is a
@@ -27,12 +43,13 @@ export async function fillShelf({ db, server, from, log = () => {}, until = Date
   const tried = async (job, till = until) => {
     for (let i = 0; i < 3 && Date.now() < till; i++) {
       if (i) await sleep(pause * i);
-      const got = await Promise.resolve().then(job).catch(() => null);
+      const got = await Promise.resolve().then(job).catch((e) => (e === LATER ? LATER : null));
+      if (got === LATER) { log('the server asks for a little patience'); await sleep(pause * 20); i = -1; continue; }
       if (got !== null && got !== undefined) return got;
     }
     return null;
   };
-  const rpc = (fn, args, till) => tried(async () => { const { data, error } = await db.rpc(fn, args); return error ? null : data; }, till);
+  const rpc = (fn, args, till) => tried(async () => answer(await db.rpc(fn, args)), till);
   const revs = await rpc('content_revs');
   if (!revs) { log('the server does not answer: nothing laid out'); return null; }
   const now = from ? await readFile(`${from}/shelf.json`) : null, old = now?.site === siteOf(server) ? now : null;
@@ -50,7 +67,7 @@ export async function fillShelf({ db, server, from, log = () => {}, until = Date
     const rev = revOf(revs, w.table);
     const at = old?.tables?.[name], mine = rev !== null && at?.[1] === rev ? await there(at) : null;
     if (mine) taken++;
-    const rows = mine ?? (rev === null ? null : await tried(() => allRows(db, w)));
+    const rows = mine ?? (rev === null ? null : await tried(() => worldRows(db, w)));
     if (rows) index.tables[name] = [lay(name, rows), rev]; else log(`${name} left out`);
   }
   // Somebody changed the world meanwhile: a copy of that table could be older than its number says.
@@ -61,10 +78,7 @@ export async function fillShelf({ db, server, from, log = () => {}, until = Date
   for (const l of (await rpc('tr_languages')) ?? []) {
     if (!l.published) continue;
     const had = await there(old?.words?.[l.code]), kept = had?.at && Date.parse(had.at) > Date.now() - WEEK ? had : null;
-    const got = await tried(() => newestWords(kept, async (p_rev, p_since, p_after) => {
-      const { data, error } = await db.rpc('tr_news', { p_lang: l.code, p_rev, p_since, p_after });
-      return error ? null : data;
-    }, async () => null));
+    const got = await tried(() => newestWords(kept, async (p_rev, p_since, p_after) => answer(await db.rpc('tr_news', { p_lang: l.code, p_rev, p_since, p_after })), async () => null));
     if (kept && got) taken++;
     const words = got === 'same' ? kept : got;
     if (!words?.at) { log(`the words of ${l.code} left out`); continue; }

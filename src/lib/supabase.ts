@@ -1,7 +1,9 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { net, rulesFromLastVisit } from './net';
-import { keptUser, linkIsOurs, loginAnswer } from './authlink';
+import { bringLogin, keptUser, linkIsOurs, loginAnswer } from './authlink';
+import { report } from './report';
 import { store } from './store';
+import { innerTrouble } from './textcodes';
 
 export const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
@@ -33,6 +35,8 @@ async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
   const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   if (leaving.yes && u.includes('/rest/v1/')) return new Promise(() => {});
   const res = await loginAnswer(u, await net.fetch(input, init));
+  const fn = res.status >= 400 && /\/rest\/v1\/rpc\/(\w+)$/.exec(u)?.[1];
+  if (fn) void res.clone().json().then((e) => { const message = innerTrouble(e); if (message) report('server', { message }, fn); }, () => {});
   const hook = responseHook;
   if (asItIs || !hook || !res.ok || res.status === 204) return res;
   // Dictionaries and the admin Localization tab must see the English as it is.
@@ -63,6 +67,7 @@ export const emailLink = { type: lp.get('type'), errorCode: lp.get('error_code')
 
 /** Where the client keeps the login (the name it would choose by itself). */
 const AUTH_KEY = `sb-${new URL(url || 'http://localhost').hostname.split('.')[0]}-auth-token`;
+bringLogin(store, import.meta.env.VITE_SUPABASE_MOVED_FROM as string | undefined, AUTH_KEY);
 /** v0.39.8: the account this device is logged in as, also while its login cannot be renewed (no connection). */
 export const kept = () => keptUser(store.get(AUTH_KEY));
 /** Takes the login off this device. */

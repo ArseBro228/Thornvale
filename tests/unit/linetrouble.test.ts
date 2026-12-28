@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { lineTrouble, noFunction } from '../../src/lib/textcodes.ts';
+import { innerTrouble, lineTrouble, noFunction } from '../../src/lib/textcodes.ts';
 import { older } from '../../src/lib/versions.ts';
 
 test('the four kinds of trouble, and none', () => {
@@ -42,4 +42,13 @@ test('a time of the server is never compared with the clock of the device', () =
     readFileSync(dir + f, 'utf8').split('\n').forEach((l, i) => { if (/Date\.now\(\)/.test(l) && /new Date\([^)]|Date\.parse\(/.test(l)) bad.push(`${f}:${i + 1}`); });
   }
   assert.deepEqual(bad, [], 'use serverNow() (src/lib/game.svelte.ts)');
+});
+
+test('v0.42.6: an error from inside the database is told with its number, without the values in it', () => {
+  assert.equal(innerTrouble({ code: '22P02', message: 'invalid input syntax for type integer: "my secret"', details: null }), '22P02 invalid input syntax for type integer: …');
+  assert.equal(innerTrouble({ code: '22003', message: 'value "99999999999" is out of range for type integer' }), '22003 value … is out of range for type integer');
+  assert.equal(innerTrouble({ code: '23505', message: 'duplicate key value violates unique constraint "x_pkey"', details: 'Key (id)=(5) already exists.' }), '23505 duplicate key value violates unique constraint "x_pkey"');
+  assert.equal(innerTrouble({ code: '42703', message: 'column a.b does not exist' }), '42703 column a.b does not exist');
+  for (const e of [{ code: 'P0001', message: 'You are not in a fight' }, { code: 'P0001', message: 'x', details: '{"k":"e_play_rate"}' }, { code: '57014', message: 'canceling statement due to statement timeout' },
+    { code: '42501', message: 'permission denied' }, { code: 'PGRST202', message: 'Could not find the function' }, { code: '55P03' }, { message: 'TypeError: Failed to fetch' }, null, 'text']) assert.equal(innerTrouble(e), null, JSON.stringify(e));
 });

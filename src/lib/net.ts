@@ -18,6 +18,10 @@
 //
 // v0.39.6: the server does what one account asks for one thing at a time. A request that found the queue full or
 // waited too long did nothing at all, so it is asked again quietly, whether it is a batch or a single call.
+//
+// v0.42.6: a call on its own carries a key, too, in a header that every request of the Supabase client has (x-client-info). When its answer is
+// lost the same call goes out again with the same key, and so does the player's own next try: what went through the first time is not
+// done twice, the server says so (e_call_done) and the game looks at how things stand.
 import { store } from './store.ts';
 import { ALONE_IN_PARTS, heldHashes, IN_PARTS, mergeParts, whole as fromParts, type Held, type PartAnswer } from './parts.ts';
 
@@ -25,7 +29,7 @@ export const CHAIN_HEADER = 'x-tv-chain';
 /** Header value that puts a call into chain `id` at position `pos` (0 first). */
 export const chainHeader = (id: string, pos: number) => `${id}.${pos}`;
 
-export type Rules = { read: string[]; act: string[]; max?: number };
+export type Rules = { read: string[]; act: string[]; max?: number; /** The server remembers the keys of single calls. */ once?: boolean };
 export type BatchInfo = { rev: number; hs: string | null; hadState: boolean; serverTime: number; calls: number };
 type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -98,7 +102,17 @@ export async function notBegun(r: Response): Promise<boolean> {
   } catch { return false; }
 }
 
+/** The code of an error that comes from the database (which then undid everything), or null: a gateway's page, or a body that broke off. */
+async function errorOf(r: Response): Promise<{ code: string; k?: string } | null> {
+  try {
+    const e = await r.clone().json() as { code?: unknown; details?: unknown };
+    return typeof e?.code === 'string' ? { code: e.code, k: detailCode(e.details).k } : null;
+  } catch { return null; }
+}
+
 const SILENT = 'no-answer-in-time';
+/** So long the key of a call without an answer is kept for the player's next try, ms. */
+const LOST_FOR = 120_000;
 
 export function makeNet(opts: NetOptions = {}) {
   const once: Fetch = opts.fetch ?? ((i, n) => globalThis.fetch(i, n));
@@ -130,6 +144,9 @@ export function makeNet(opts: NetOptions = {}) {
   let act = new Set<string>();
   let max = 24;
   let on = false;
+  let keyed = false;
+  /** Single calls whose answer never came, by what was asked. */
+  const lost = new Map<string, { key: string; at: number }>();
   const inst = randomId();
   let seq = 0;
   let queue: Call[] = [];
@@ -153,6 +170,7 @@ export function makeNet(opts: NetOptions = {}) {
   let rev = 0;
 
   function setRules(r: Rules | null) {
+    keyed = r?.once === true;
     if (!r || !Array.isArray(r.read) || !Array.isArray(r.act)) { on = false; return; }
     read = new Set(r.read);
     act = new Set(r.act);
@@ -162,11 +180,13 @@ export function makeNet(opts: NetOptions = {}) {
   /** Forget everything that belongs to one player (sign-out). */
   function reset() {
     held.clear();
+    lost.clear();
     rev = 0;
   }
 
   let up = true;
   const lines = new Set<(up: boolean) => void>();
+  const went = new Set<() => void>();
   const line = (now: boolean) => { if (now !== up) { up = now; for (const l of lines) l(up); } };
   let renew: ((sent: string) => Promise<string | null>) | null = null;
 
@@ -245,9 +265,40 @@ export function makeNet(opts: NetOptions = {}) {
     return whole(input, { ...init, headers }, ms);
   }
 
+  /**
+   * v0.42.6: a call on its own, done once however often it is sent. Questions can be asked again anyway, and for the login and the tools of the admins
+   * and of the test lab the server keeps no keys: those go out as they are.
+   */
+  async function onceOnly(fn: string, input: RequestInfo | URL, init: RequestInit): Promise<Response> {
+    if (!keyed || read.has(fn) || /^(admin|lab|login)_/.test(fn)) return reach(input, init);
+    const what = `${fn} ${init.body as string}`, old = lost.get(what), begun = now();
+    const key = old && begun - old.at < LOST_FOR ? old.key : randomId().slice(0, 16);
+    const headers = new Headers(init.headers);
+    headers.set('x-client-info', `${headers.get('x-client-info') ?? 'thornvale'} tv/${key}`);
+    lost.delete(what);
+    for (let attempt = 0; ; attempt++) {
+      let failed: unknown = null, res: Response | null = null;
+      try { res = await reach(input, { ...init, headers }); } catch (e) { failed = e; }
+      if (res) {
+        const e = res.ok ? null : await errorOf(res);
+        if (e?.k === 'e_call_done') for (const f of went) { try { f(); } catch { /* a listener's problem is not the call's */ } }
+        if (res.status < 500 || e) return res;
+      }
+      // Nobody knows whether it was done. After a long silence the player decides whether to try again, and the key is kept for that.
+      if (attempt >= RETRIES.length || now() - begun > 12_000) {
+        lost.set(what, { key, at: now() });
+        if (lost.size > 20) lost.delete(lost.keys().next().value!);
+        if (res) return res;
+        throw failed;
+      }
+      stats.retries++;
+      await sleep(RETRIES[attempt]);
+    }
+  }
+
   const direct = (c: Call) => {
     stats.direct++;
-    reach(c.url, { method: 'POST', headers: c.headers, body: c.body }).then(async (r) => {
+    onceOnly(c.fn, c.url, { method: 'POST', headers: c.headers, body: c.body }).then(async (r) => {
       if (!c.more.length) { c.resolve(r); return; }
       done(c, await r.text(), r.status, true);
     }, (e) => fail(c, e));
@@ -267,7 +318,7 @@ export function makeNet(opts: NetOptions = {}) {
     if (!kind && aloneOk && ALONE_IN_PARTS.has(fn)) return aloneInParts(fn, input, init);
     // Anything asked for in a special shape (one row, a count, CSV) is left to the Data API itself.
     const accept = headers.get('accept') ?? '';
-    if (!kind || headers.get('prefer') || (accept && !/application\/json|\*\/\*/.test(accept)) || /vnd\.pgrst/.test(accept)) return reach(input, init);
+    if (!kind || headers.get('prefer') || (accept && !/application\/json|\*\/\*/.test(accept)) || /vnd\.pgrst/.test(accept)) return onceOnly(fn, input, init);
     let args: unknown;
     try { args = JSON.parse(init.body || '{}'); } catch { return reach(input, init); }
     if (!args || typeof args !== 'object' || Array.isArray(args)) return reach(input, init);
@@ -289,9 +340,9 @@ export function makeNet(opts: NetOptions = {}) {
   /** v0.41.6: a call on its own whose answer comes in parts. */
   async function aloneInParts(fn: string, input: RequestInfo | URL, init: RequestInit): Promise<Response> {
     const prior = held.get(fn)?.parts;
-    const r = await reach(input, { ...init, body: JSON.stringify({ ...JSON.parse(init.body as string), p_held: heldHashes(prior) }) });
+    const r = await onceOnly(fn, input, { ...init, body: JSON.stringify({ ...JSON.parse(init.body as string), p_held: heldHashes(prior) }) });
     // An older server knows no function with p_held: nothing was done, so it is asked again the old way, now and from now on.
-    if (r.status === 404) { aloneOk = false; return reach(input, init); }
+    if (r.status === 404) { aloneOk = false; return onceOnly(fn, input, init); }
     if (!r.ok) return r;
     const e = (await r.json()) as Entry | null;
     if (!e || !(e.u || e.c || e.z)) return text(JSON.stringify(e && 'd' in e ? e.d ?? null : e));
@@ -378,8 +429,8 @@ export function makeNet(opts: NetOptions = {}) {
         failed = e;
       }
       // No answer, or the gateway gave up: the same batch again, with the same key. Whatever the first one
-      // did is on record, so nothing can happen twice.
-      if (failed || (res && res.status >= 500)) {
+      // did is on record, so nothing can happen twice. (v0.42.6: not when the server ran out of time, 57014: it would again.)
+      if (failed || (res && res.status >= 500 && (await errorOf(res))?.code !== '57014')) {
         if (attempt < RETRIES.length) { stats.retries++; await sleep(RETRIES[attempt]); continue; }
         if (failed) throw failed;
       }
@@ -471,6 +522,8 @@ export function makeNet(opts: NetOptions = {}) {
     onBatch(fn: (b: BatchInfo) => void) { listeners.add(fn); return () => { listeners.delete(fn); }; },
     /** Runs when the server stops answering at all (false) and when it answers again (true). Returns the way to stop listening. */
     onLine(fn: (up: boolean) => void) { lines.add(fn); return () => { lines.delete(fn); }; },
+    /** Runs when the server says that a call had gone through whose answer was lost: what is on screen is older than that. Returns the way to stop listening. */
+    onWent(fn: () => void) { went.add(fn); return () => { went.delete(fn); }; },
     /** How to get a new login token when the server calls the sent one expired. */
     setRenew(fn: (sent: string) => Promise<string | null>) { renew = fn; },
     get on() { return on; },
@@ -494,6 +547,6 @@ export function rulesFromLastVisit() {
 }
 export function keepRules(r: Rules | null) {
   net.setRules(r);
-  if (r) store.setJson(RULES_KEY, { read: r.read, act: r.act, max: r.max });
+  if (r) store.setJson(RULES_KEY, { read: r.read, act: r.act, max: r.max, once: r.once });
   else store.del(RULES_KEY);
 }

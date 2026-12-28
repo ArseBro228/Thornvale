@@ -183,7 +183,7 @@ export const ROLE_MECH: Record<string, MechInfo> = {
   siegewright: {
     name: 'Pressure', icon: '⚙', max: 10,
     short: 'Machines that stay until they are broken and grow part by part; Pressure drives them.',
-    long: 'Your machines hit twice as hard as those of other Artificers and never run down: they stand until the foe breaks them. Use the skill of a machine again and it gets another part (up to 3): 50% stronger, 15% tougher, and repaired. Two machines stand at once. Every point of Pressure makes all of them 8% stronger.',
+    long: 'Your machines hit two and a half times as hard as those of other Artificers and never run down: they stand until the foe breaks them. Use the skill of a machine again and it gets another part (up to 3): 50% stronger, 15% tougher, and repaired. Two machines stand at once. Every point of Pressure makes all of them 8% stronger.',
   },
   flaskmaster: {
     name: 'Pressure', icon: '⚗', max: 10,

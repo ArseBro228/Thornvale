@@ -35,6 +35,9 @@ export function skillPower(s: Skill, me: MyState | null | undefined): number | n
   return atk * pw * amp;
 }
 
+/** How much harder a Siegewright's machines hit than those of other Artificers: 1 + `mach_siege` of combat_tune (mach_x of 0353, 0351). */
+export const SIEGE_MACHINES = 2.5;
+
 export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   const out: SkillFact[] = [];
   if (s.fx && 'ink' in s.fx) return out;   // v0.35.9: an ink says in its description what it changes
@@ -54,7 +57,7 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   }
   if (Number(s.dot_turns ?? 0) > 0) {
     const tick = p != null && !s.summon ? ` (≈ ${Math.round(p * Number(s.dot_pct ?? 0)).toLocaleString()} a turn)` : '';
-    if (s.summon && s.fx?.machine) out.push({ k: 'Machine', v: me?.character.role === 'siegewright' ? `${pct(2 * Number(s.dot_pct ?? 0))} of attack each turn until it is broken` : `${pct(Number(s.dot_pct ?? 0))} of attack each turn, for ${s.dot_turns} turns`, tone: 'dot' });
+    if (s.summon && s.fx?.machine) out.push({ k: 'Machine', v: me?.character.role === 'siegewright' ? `${pct(SIEGE_MACHINES * Number(s.dot_pct ?? 0))} of attack each turn until it is broken` : `${pct(Number(s.dot_pct ?? 0))} of attack each turn, for ${s.dot_turns} turns`, tone: 'dot' });
     else if (s.summon) out.push({ k: 'Summon', v: `${s.summon} fight for you for ${s.dot_turns} turns (${pct(Number(s.dot_pct ?? 0))} of attack each turn)`, tone: 'buff' });
     else out.push({ k: 'Over time', v: `${pct(Number(s.dot_pct ?? 0))} of attack as ${dname} every turn for ${s.dot_turns} turns${tick}`, tone: 'dmg' });
   }

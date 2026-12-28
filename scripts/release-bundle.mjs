@@ -68,7 +68,29 @@ if (log) out.push(
   `  if gap is not null then raise exception 'This database never got: %', gap; end if;`,
 );
 else out.push(`  if to_regclass('public.migration_log') is not null then raise exception 'This database has a migration_log: make this text without --no-log'; end if;`);
-out.push('end $guard$;');
+out.push('end $guard$;',
+  // Every table of the game at one moment, or none. A migration that takes them one after the other waits for a request that waits for the migration, and
+  // the database ends one of the two. This step never waits, so nobody stands behind it: it tries again until no request is under way, half a minute long.
+  // A hosted project borrows tables of the login, the storage and the live channels whenever a migration changes a row rule (supautils.policy_grants names
+  // them), and a player who joins a channel holds one of those while asking for a table of the game: they belong to the same moment.
+  'do $all$',
+  'declare t text; n int := 0;',
+  'begin',
+  `  select string_agg(format('only %I.%I', s.nspname, c.relname), ', ' order by c.oid) into t from pg_class c join pg_namespace s on s.oid = c.relnamespace`,
+  `   where c.relkind in ('r', 'p') and case when s.nspname = 'public' then pg_has_role(c.relowner, 'usage')`,
+  `     else s.nspname || '.' || c.relname in (select jsonb_array_elements_text(nullif(g.setting, '')::jsonb -> current_user::text) from pg_settings g where g.name = 'supautils.policy_grants')`,
+  `      and has_schema_privilege(s.oid, 'usage') and has_table_privilege(c.oid, 'update, delete, truncate') end;`,
+  '  loop',
+  '    begin',
+  `      if t is not null then execute 'lock table ' || t || ' in access exclusive mode nowait'; end if;`,
+  '      exit;',
+  '    exception when lock_not_available then',
+  '      n := n + 1;',
+  `      if n > 300 then raise exception 'The game was busy all the time. Nothing was changed: try again in a quieter moment'; end if;`,
+  '      perform pg_sleep(0.1);',
+  '    end;',
+  '  end loop;',
+  'end $all$;');
 for (const { name, text } of texts) out.push(`-- ================ ${name}`, text.trimEnd(),
   // What a file left for later (constraints) is checked now, and its temporary tables and functions do not get in the way of
   // the next one's.

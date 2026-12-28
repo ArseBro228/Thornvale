@@ -79,6 +79,16 @@ export function errorCode(e: unknown): string | null {
 export const noFunction = (e: unknown): boolean => (e as { code?: string } | null)?.code === 'PGRST202';
 
 /**
+ * v0.42.6: an error from inside the database, or null: neither a refusal of the game (those have words of their own) nor trouble on the way (lineTrouble).
+ * The player reads a friendly sentence, and the admins hear of it: its number and its words, without the values in them.
+ */
+export function innerTrouble(e: unknown): string | null {
+  const x = (e ?? {}) as { code?: unknown; message?: unknown }, code = String(x.code ?? '');
+  if (!/^[0-9A-Z]{5}$/.test(code) || /^(P0001|42501|57014|57P0\d|53\d{3}|08\d{3}|40001|40P01|55P03)$/.test(code) || errorCode(e)) return null;
+  return `${code} ${String(x.message ?? '').replace(/(: |\bvalue )".*"/gs, '$1…')}`.trim();
+}
+
+/**
  * v0.39.8: what kind of trouble on the way to the server an error is, or null when it is something else (a refusal of the
  * game: errorText). The words are in logtext.svelte.ts.
  */

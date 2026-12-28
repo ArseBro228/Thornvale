@@ -34,8 +34,19 @@ function gameServer(tables: Record<string, Row[]>, words: Record<string, { rev: 
       };
       return q;
     },
-    async rpc(fn: string, args: any = {}) {
+    /** Set for a server before world_page(): then its tables are read. */
+    before: false, patience: 0,
+    async rpc(fn: string, args: any = {}): Promise<{ data: any; error: any }> {
+      if (fn === 'world_page') {
+        if (s.before) return { data: null, error: { code: 'PGRST202', message: 'no such function' } };
+        let q = s.from(args.p_table).select(args.p_columns?.join(', ') ?? '*');
+        if (args.p_table === 'item_templates') q = q.not('id', 'like', '%~%');
+        if (args.p_eq) q = q.eq(args.p_eq[0], args.p_eq[1]);
+        for (const o of args.p_order) q = q.order(o);
+        return await q.range(args.p_from, args.p_from + 999);
+      }
       s.log.push(fn);
+      if (fn === 'tr_news' && s.patience-- > 0) return { data: null, error: { message: 'Too many requests. Wait a moment.', details: '{"k": "e_play_rate", "p": []}' } };
       if (s.fail?.(fn)) return { data: null, error: { message: 'no' } };
       if (fn === 'content_revs') return { data: { ...revs }, error: null };
       if (fn === 'tr_languages') return { data: Object.entries(words).map(([code, w]) => ({ code, rev: w.rev, published: w.published })), error: null };
@@ -204,6 +215,22 @@ test('a file that comes slowly is waited for; one that stops is not', async (t) 
   await settle();
   t.mock.timers.tick(15_000);
   assert.equal(await never, null);
+});
+
+test('a server before world_page() gives its tables, with the same rows', async () => {
+  const s = gameServer({ ...world(), zones: Array.from({ length: 1001 }, (_, i) => ({ id: String(i).padStart(5, '0'), sort: 0 })), item_templates: [{ id: 'bow', slot: 'weapon', name: 'Bow' }, { id: 'bow~28', slot: 'weapon' }, { id: 'arrow', slot: 'arrows', min_level: 1 }] }, ua());
+  const now = (await fillShelf({ db: s, server: SERVER }))!, asked = s.log;
+  s.log = []; s.before = true;
+  const then = (await fillShelf({ db: s, server: SERVER }))!;
+  assert.deepEqual([then.index, then.files], [now.index, now.files]);
+  assert.deepEqual(s.log, asked, 'page by page, both ways');
+});
+
+test('a server that asks for patience is asked again later', async () => {
+  const s = gameServer(world(), ua()), said: string[] = [];
+  s.patience = 4;
+  const out = (await fillShelf({ db: s, server: SERVER, log: (x: string) => said.push(x), pause: 1 }))!;
+  assert.deepEqual([Object.keys(out.index.words), said.length], [['ua'], 4]);
 });
 
 test('no shelf, a shelf of another server, a broken file: null, and the server is asked', async () => {

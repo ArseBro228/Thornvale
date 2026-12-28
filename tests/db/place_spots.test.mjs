@@ -25,10 +25,10 @@ test('every place has a saved spot in its own land', async () => {
   assert.deepEqual(wrong.map((r) => r.key), []);
 });
 
-test('players can read the spots', async () => {
+test('players can read the spots; a visitor gets them with the world (world_page)', async () => {
   const [r] = await sql(`select has_table_privilege('anon', 'public.place_spots', 'select') a, has_table_privilege('authenticated', 'public.place_spots', 'select') b,
                                 has_table_privilege('authenticated', 'public.place_spots', 'insert') w`);
-  assert.deepEqual(r, { a: true, b: true, w: false });
+  assert.deepEqual(r, { a: false, b: true, w: false });
 });
 
 test('a guild building moves with its land', async () => {

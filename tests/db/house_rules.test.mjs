@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { useDb, db, Player, sql } from './helpers.mjs';
@@ -58,7 +58,7 @@ test("a guild's roster and treasury are for its members; its chat still reaches 
 
 // ---------------------------------------------------------------- what may be called
 
-const VISITORS = ['before_request', 'content_revs', 'hidden_from_me', 'login_email', 'report_error', 'tr_dict', 'tr_languages', 'tr_news', 'wanderer_open'];
+const VISITORS = ['before_request', 'content_revs', 'login_email', 'report_error', 'tr_languages', 'tr_news', 'world_page'];
 
 test('without an account only this list can be called', async () => {
   const open = await sql(`select distinct proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1`);
@@ -356,4 +356,24 @@ test('the text of release-bundle.mjs runs on this database once, and only after 
     assert.equal(await one(`select to_regclass('public.bundle_try') is not null`), true);
     await assert.rejects(sql(text(last.slice(0, 4))), /This database is at 9999/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a release takes all it will lock at one moment, before its first file', async () => {
+  const held = async () => (await sql(`select n.nspname || '.' || c.relname t from pg_locks l join pg_class c on c.oid = l.relation join pg_namespace n on n.oid = c.relnamespace
+    where l.pid = pg_backend_pid() and l.mode = 'AccessExclusiveLock' and c.relkind in ('r', 'p') and n.nspname <> 'pg_catalog' order by 1`)).map((r) => r.t);
+  const files = migrationFiles(), good = files.find((f) => f.name.endsWith('_good_order.sql')).name;
+  const bundle = execFileSync(process.execPath, [join(root, 'scripts', 'release-bundle.mjs'), '--after', files.at(-2).name.slice(0, 4)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 26 });
+  // The release does it once for all its files, and 0352 for itself, if it is run by hand.
+  for (const step of [/^do \$all\$[^]*?^end \$all\$;$/m.exec(bundle)[0], /^-- All of them at one moment[^]*?^end \$\$;$/m.exec(readFileSync(join(migrationsDir, good), 'utf8'))[0]]) {
+    await sql('savepoint s');
+    await sql(step);
+    const first = await held();
+    const ours = (await sql(`select 'public.' || tablename t from pg_tables where schemaname = 'public' and pg_has_role(tableowner, 'usage') order by 1`)).map((r) => r.t);
+    assert.deepEqual(first.filter((t) => t.startsWith('public.')), ours);
+    // A hosted project borrows tables of the login for every change of a row rule: they are among them already.
+    const [r] = await sql(`select tablename t, policyname p from pg_policies where schemaname = 'public' and cmd = 'SELECT' order by 1, 2 limit 1`);
+    await sql(`alter policy "${r.p}" on public."${r.t}" using (true)`);
+    assert.deepEqual(await held(), first);
+    await sql('rollback to savepoint s');
+  }
 });
