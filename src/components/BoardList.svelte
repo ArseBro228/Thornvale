@@ -4,7 +4,7 @@
   import type { Snippet } from 'svelte';
   import { num } from '../lib/num';
   import { said } from '../lib/said';
-  import { __t, fmtDur, U } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, NPCS, questAt, questGoal, type Quest, type QuestNpc } from '../lib/city.svelte';
   import { noticeOrder, noticeSeconds } from '../lib/nextstep.svelte';
@@ -21,11 +21,11 @@
   const c = $derived(game.me!.character);
   const teller = $derived(TOWNSFOLK.find((p) => (p.gives ?? []).includes(npc)));
   const activeCount = $derived(cs ? cs.quests.filter((q) => q.status === 'active' || q.status === 'ready').length : 0);
-  // The board lists what you hold first, then the notices that suit you: near your level, and not too far a road.
+  // The board lists what you hold first, then the notices that suit you: near your level, and not too far a road. What needs its time again comes last.
   const list = $derived.by(() => {
     const all = cs ? cs.quests.filter((q) => q.npc === npc) : [];
     if (!board) return all;
-    const held = (q: Quest) => (q.status === 'ready' ? 0 : q.status === 'active' ? 1 : 2);
+    const held = (q: Quest) => (q.status === 'ready' ? 0 : q.status === 'active' ? 1 : q.available_at && waitText(q.available_at) ? 3 : 2);
     return [...all].sort((x, y) => held(x) - held(y) || noticeOrder(x) - noticeOrder(y) || x.min_level - y.min_level);
   });
   let all = $state(false);
@@ -39,8 +39,7 @@
   const waitText = (iso: string) => {
     const ms = new Date(iso).getTime() - serverNow();
     if (ms <= 0) return null;
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
+    return fmtDur(Math.ceil(ms / 60000) * 60);
   };
 </script>
 

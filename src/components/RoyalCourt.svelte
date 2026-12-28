@@ -68,13 +68,14 @@
         </div>
         {#if !g.list.length}<p class="muted small">Nothing for your level yet.</p>{/if}
         {#each g.list as t (t.id)}
+          {@const cut = t.intro.indexOf('. ') + 1}
           <div class="task" class:hard={t.period !== 'daily'} class:done={t.status === 'claimed'}>
             <div class="spread">
               <strong>{t.title}</strong>
               {#if t.status === 'claimed'}<span class="good small">Done ✓</span>
               {:else if t.status}<span class="small {t.status === 'ready' ? 'good' : 'muted'}">{t.progress}/{t.need}</span>{/if}
             </div>
-            <p class="small intro story">{t.intro}</p>
+            <p class="small intro"><em class="muted">{t.intro.slice(0, cut)}</em>{t.intro.slice(cut)}</p>
             {#if t.status === 'active' || t.status === 'ready'}
               <div class="bar" aria-hidden="true"><span style:width="{Math.min(100, (t.progress / t.need) * 100)}%"></span></div>
             {/if}

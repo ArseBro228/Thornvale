@@ -1,5 +1,6 @@
 <script lang="ts">
   import { store } from '../lib/store';
+  import { fmtDur } from '../lib/i18n/index.svelte';
   import MatMark from './MatMark.svelte';
   import Price from './Price.svelte';
   import Metal from './Metal.svelte';
@@ -118,8 +119,7 @@
   function left(iso: string): string | null {
     const ms = new Date(iso).getTime() - now;
     if (ms <= 0) return null;
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    return fmtDur(Math.ceil(ms / 60000) * 60);
   }
   const KINDS = Object.entries(RESOURCE_KIND) as [ResourceKind, string][];
 </script>

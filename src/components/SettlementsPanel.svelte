@@ -1,7 +1,7 @@
 <script lang="ts">
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
-  import { U, __t, trData } from '../lib/i18n/index.svelte';
+  import { U, __t, fmtDur, trData } from '../lib/i18n/index.svelte';
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
   // and on the Adventure tab for the land you stand in.
   import { onDestroy, untrack } from 'svelte';
@@ -111,8 +111,7 @@
   const left = (iso: string | null) => {
     if (!iso) return '';
     const ms = new Date(iso).getTime() - serverNow();
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
+    return fmtDur(Math.ceil(ms / 60000) * 60);
   };
   async function soldiers(s: Settlement, n: number) {
     const k = Math.max(0, Math.min(maxSoldiers(s), n));

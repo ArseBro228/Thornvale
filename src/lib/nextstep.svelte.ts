@@ -136,7 +136,7 @@ export function landSeconds(land: string | null | undefined): number | null {
   return way ? Math.round(way.secs) : null;
 }
 
-/** How the hero gets along on the long roads, for a way that leads out of this land: on the post, its last levels, and the first horse they can pay. */
+/** How the hero gets along on the long roads, for a way that leads out of this land: on the post, its last levels, and then the best horse they can pay. */
 export function roadNote(zone: string | null | undefined): string {
   const me = game.me!, c = me.character;
   if (me.mount || !c.side || !zone || zoneOf(zone)?.region === zoneOf(c.location)?.region) return '';
@@ -146,7 +146,8 @@ export function roadNote(zone: string | null | undefined): string {
       return c.side === 'ashcross' ? __t("🐎 On the Council's post, free up to level {0}.", [POST_LEVEL]) : __t("🐎 On the crown's post, free up to level {0}.", [POST_LEVEL]);
     return __t('🐎 The post carries you up to level {0}. After that you need a horse: a {1} costs {2} gold at any Stables, and you have {3}.', [POST_LEVEL, trData(horse.name), num(horse.price), num(c.gold)]);
   }
-  return horse && c.gold >= horse.price && c.level >= horse.min_level ? __t('🐎 You go on foot. A {0} costs {1} gold at any Stables, and you have {2}.', [trData(horse.name), num(horse.price), num(c.gold)]) : '';
+  const best = city.mounts.filter((m) => m.price <= c.gold && m.min_level <= c.level).sort((a, b) => b.speed - a.speed)[0];
+  return best ? __t('🐎 You go on foot. A {0} costs {1} gold at any Stables, and you have {2}.', [trData(best.name), num(best.price), num(c.gold)]) : '';
 }
 
 /** Seconds to a place, about, worked out quickly enough for a long list: the road to its land, then the paths inside it. Null when no way is known. */
