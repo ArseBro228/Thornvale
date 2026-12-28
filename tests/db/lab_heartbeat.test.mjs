@@ -105,6 +105,8 @@ test('duels: a challenge waits unless duels are on, then it is accepted and foug
   await boss.call('lab_live_set', { p_bots: [bot], p_mode: { hunt: false, wander: false, duels: true, chat: 'off' } });
   await quiet([bot]); await later(5); await beat(p);
   assert.equal((await duel()).status, 'active', await did(bot));
+  // what comes up while it moves (here perhaps its own first blow) is newer than that turn, however slow the server is
+  assert.equal(await one('select b.live_at <= f.started_at from public.pvp_fights f join public.lab_bots b on b.character_id = f.target where f.challenger = $1 order by f.id desc limit 1', [p.heroId]), true);
   const mine = async () => { const d = await duel(); return d.status === 'active' && d.state.f[d.state.actor].id === p.heroId; };
   let struck = 0;
   for (let i = 0; i < 6 && (await duel()).status === 'active'; i++) {

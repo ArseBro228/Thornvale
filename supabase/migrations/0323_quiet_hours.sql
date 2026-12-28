@@ -7,7 +7,8 @@
 --    Measured, processor seconds an hour on the test machine: 5 heroes 11.1 always -> 0 with nobody online, 0.9 with players far away, 1.7 to 3.3 beside a player.
 --    An invitation used to wait 98 seconds on average, now about 10.
 -- 2. Less is stored: one index instead of two for the journal and for the days heroes played, 30 fights in the journal instead of 50 (the game shows 30), no
---    reports of fights older than three days, no second copy of the English text of every translation. A world with 1,091 heroes: 162.8 -> 141.6 MB.
+--    reports of fights older than three days, no second copy of the English text of every translation. A world with 1,091 heroes: 163 MB before,
+--    159 at once, 138 after the three lines below when all its fights were more than three days old (156 when all of them were newer).
 --    Sieges, wars and the damage done to a fallen world boss go 90 days after they are over.
 -- 3. The minute writes one note for all its parts instead of one for each, looks at the weather only when it changes, and works out lands every 30 minutes
 --    (every five minutes as before while somebody of a guild that builds there is online).
@@ -15,7 +16,10 @@
 -- Taking back the first point: the functions of 0321 for get_my_state(), lab_live_one(), pulse(), play_look() and party_start_fight_v0215(), and
 --   select cron.schedule('tv-lab-life', '*/3 * * * *', 'call public.lab_live_run()');
 -- Room that is freed is used again by new rows at once. To give it back to the disk, by hand at a quiet hour, each line on its own (each locks its table for
--- one or two seconds):  vacuum (full, analyze) public.translations;   and the same for public.battles, public.adventure_log and public.hero_days
+-- one or two seconds):
+--   update public.translations set source = null where source = key;     the second copies that are there already: 63,000 rows. Not in this file, because every
+--   vacuum (full, analyze) public.translations;                           trial of a release would leave 20 MB of old rows behind, and the game would wait a second longer
+--   vacuum (full, analyze) public.battles;                                a day later, when the hourly sweep has emptied the old reports
 --
 -- It runs in one transaction and may be run again. What locks a table comes last.
 drop function if exists pg_temp.patch(regprocedure, text, text);
@@ -237,7 +241,8 @@ begin
   select * into h from public.characters where id = b.character_id;
   nxt := clock_timestamp() + case when h.action = 'travel' then greatest(interval '20 seconds', h.action_ends_at - clock_timestamp() + make_interval(secs => 5 + floor(public.rnd() * 20)))
                                   when h.location = p_zone then make_interval(secs => 25 + floor(public.rnd() * 40)) else make_interval(secs => 600 + floor(public.rnd() * 600)) end;
-  update public.lab_bots set live_next = nxt, live_at = clock_timestamp(), live_did = left(coalesce(did, live_did), 300) where character_id = b.character_id;
+  -- live_at is when this turn began, not when it was over: what came up during it (its own first blow in a duel it has just accepted) is newer, so it is asked again
+  update public.lab_bots set live_next = nxt, live_at = now(), live_did = left(coalesce(did, live_did), 300) where character_id = b.character_id;
 exception when others then
   null;   -- a test hero never spoils a player's heartbeat
 end $function$;
@@ -306,7 +311,11 @@ create or replace function public.translations_touch()
  set search_path to 'public'
 as $function$
 begin
-  if new.source = new.key then new.source := null; end if;
+  -- A row from before says it twice until somebody tidies up (head of this file). A new one that meets it does the same, so that whoever compares the two finds them equal:
+  -- the same words again are nothing new, and a migration leaves an admin's own wording alone.
+  if new.source = new.key and (tg_op = 'UPDATE' or not exists (select 1 from public.translations t where t.lang = new.lang and t.section = new.section and t.key = new.key and t.source = t.key)) then
+    new.source := null;
+  end if;
   if tg_op = 'INSERT' or (new.text, coalesce(new.source, new.key)) is distinct from (old.text, coalesce(old.source, old.key)) then new.updated_at := clock_timestamp(); end if;
   return new;
 end $function$;
@@ -392,13 +401,28 @@ select pg_temp.patch('public.minute_run()', $a$  if not exists (select 1 from pu
 -- ------------------------------------------------------------------------------------------------
 -- 4. Once: what is there already
 -- ------------------------------------------------------------------------------------------------
--- updated_at stays as it is, so nobody loads the dictionary again.
-update public.translations set source = null where source = key;
+-- From here on tables are locked until the end of the release, for well under a second. All at once or none: whoever plays holds one of them and asks for the next,
+-- so a release that has some and waits for another would stand in the way of a player who stands in its way. The heroes come first, as in every request that
+-- changes something (they can still be read). Between two tries nobody waits. (Skills, pages and sigils are for 0325, which comes in the same release.)
+do $do$
+declare had text := current_setting('lock_timeout');
+begin
+  for i in 1 .. 60 loop
+    begin
+      perform set_config('lock_timeout', '400ms', true);
+      lock table public.characters, public.character_skills, public.hero_pages, public.hero_sigils in share row exclusive mode;
+      lock table public.lab_bots, public.lab_switch, public.weather_now, public.adventure_log, public.hero_days in access exclusive mode;
+      perform set_config('lock_timeout', had, true);
+      return;
+    exception when lock_not_available or deadlock_detected then perform pg_sleep(0.3);
+    end;
+  end loop;
+  raise exception 'The tables of the heroes and their journal were busy for half a minute. Nothing has changed: try again.';
+end $do$;
 
 delete from public.adventure_log l using (select character_id, id, row_number() over (partition by character_id order by id desc) rn from public.adventure_log where kind in ('win', 'loss', 'loot')) x
  where l.character_id = x.character_id and l.id = x.id and x.rn > 30;
 
--- From here on tables are locked until the end of this file, for well under a second.
 alter table public.weather_now add column if not exists until timestamptz not null default '-infinity';
 -- The index only the job of the test heroes needed: at most 300 rows, and every turn had to write it. Room on the page for a turn's change.
 drop index if exists public.lab_bots_live;
