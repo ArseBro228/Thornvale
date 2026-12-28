@@ -4,7 +4,7 @@
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { CAMP_INFO, type CampKind } from '../lib/types';
-  import ArtSlot from './ArtSlot.svelte';
+  import ScreenHead from './ScreenHead.svelte';
   // v0.27.1: the sky: the world clock, night and day, the season, the weather over your head, and how far the
   // hearth-light reaches. Opened from the sky chip in the top bar.
   import { onMount } from 'svelte';
@@ -54,7 +54,7 @@
   {#snippet info()}<Info><p>A year is 28 days: four seasons of a week each, turning at midnight on Monday, world time. The night is longest in the middle of Winter and shortest in the middle of Summer, and changes a little every day.</p><p>The weather is the same for everyone in a land and its neighbours. It may turn about every 3 hours; a spell of one weather seldom lasts longer than half a day. What can come depends on the land and the season: no snow in the desert, blizzards on the ice, and nothing at all underground.</p></Info>{/snippet}
   {#snippet tabs()}<Tabs label="The sky" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
       { id: 'now', label: 'Now' }, { id: 'dark', label: 'Hearths and the dark' }, { id: 'year', label: 'The year' }, { id: 'weather', label: 'Weather' }]} />{/snippet}
-    <div><ArtSlot slot={c?.night ? 'scene-sky-night' : 'scene-sky-day'} /></div>
+    <ScreenHead art={c?.night ? 'scene-sky-night' : 'scene-sky-day'} flat>{#snippet sub()}{#if c}{c.night ? 'Night' : 'Day'} · {season.name()} · {weather.name()}{/if}{/snippet}</ScreenHead>
     {#if !c}
       <p class="muted small">The sky is quiet.</p>
     {:else if view === 'now'}

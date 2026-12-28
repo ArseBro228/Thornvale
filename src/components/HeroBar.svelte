@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
   import { screen } from '../lib/screen.svelte';
@@ -28,7 +29,8 @@
   // tiles of the "More" sheet there.
   // v0.22.28: on phones the name block is a level badge (its ring is the XP) with the name and class under
   // each other; the purse is a coin and a number. Tapping the name (any device) opens a small hero card.
-  let { phone = false, unsaved = false, onsettings, onnav }: { phone?: boolean; /** a guest hero: a red dot on Settings */ unsaved?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void } = $props();
+  let { phone = false, unsaved = false, onsettings, onnav, extra }: { phone?: boolean; /** a guest hero: a red dot on Settings */ unsaved?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void;
+    /** v0.43.0: one more line beside them on a PC ("Save your hero") */ extra?: Snippet } = $props();
 
   let now = $state(Date.now());
   $effect(() => {
@@ -311,6 +313,42 @@
   });
 </script>
 
+{#snippet lines()}
+  <div class="lines" class:both={!!status && !!game.catchup}>
+  {#if status}
+    <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
+      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted">{' '}· {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
+    </button>
+  {/if}
+  {#if segs && status}
+    <div class="legs small" role="group" aria-label="Journey: {segs.length} roads, {fmt(tripLeft)} left in all">
+      {#each segs as g, i (i)}
+        {@const fill = g.state === 'done' ? 100 : g.state === 'now' ? Math.max(0, Math.min(100, 100 - (g.left / Math.max(1, g.secs)) * 100)) : 0}
+        <div class="leg {g.state}" style="flex-grow:{Math.max(1, g.secs)};--p:{fill}%" title="Road {i + 1}: to {g.name} · {g.state === 'done' ? 'done' : g.state === 'now' ? `${fmt(g.left)} left` : `about ${fmt(g.secs)}`}">
+          <span class="ln">{i + 1}. {g.name}</span>
+          <span class="lt">{g.state === 'done' ? '✓' : g.state === 'now' ? fmt(g.left) : fmt(g.secs)}</span>
+        </div>
+      {/each}
+    </div>
+  {/if}
+  {#if dark}
+    <div class="darkrow">
+      <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
+        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted">{' '}· {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
+      </button>
+      {#if bite > 0}<button class="tend small" onclick={() => (game.pouchOpen = true)} title="Use medicine, potions and healing skills outside a fight">🩹 Tend</button>{/if}
+    </div>
+  {/if}
+  {#if game.catchup}
+    <button class="replay small" style="--p:{replayPct}%" onclick={openReplay} title="What is this?" aria-haspopup="dialog">
+      <span class="rt">⏳ Replaying the fights from while you were away</span>
+      {#if phone && status}<span class="rp">⏳ {replayPct}%</span>{:else}<span class="rp">{replayPct}% · {replayLeft} left</span>{/if}
+    </button>
+  {/if}
+  {#if !phone}{@render extra?.()}{/if}
+  </div>
+{/snippet}
+
 <div class="bar-wrap" class:phone>
   {#if phone}
   <div class="ptop">
@@ -345,6 +383,7 @@
       {#each warns as w (w.icon)}<button class="warn small" title={w.title} onclick={() => openWarn(w.view)}>{w.icon} {w.text}</button>{/each}
       {#if cl}<button class="sky small" class:night={cl.night} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark">{skyIcons} <span class="skyt">{skyTitle}</span></button>{/if}
     </span>
+    {@render lines()}
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
       <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl">{' '}{__t('reputation')}</span></span>
@@ -382,38 +421,7 @@
       </div>
     </div>
   {/if}
-  <div class="lines" class:both={!!status && !!game.catchup}>
-  {#if status}
-    <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
-      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted">{' '}· {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
-    </button>
-  {/if}
-  {#if segs && status}
-    <div class="legs small" role="group" aria-label="Journey: {segs.length} roads, {fmt(tripLeft)} left in all">
-      {#each segs as g, i (i)}
-        {@const fill = g.state === 'done' ? 100 : g.state === 'now' ? Math.max(0, Math.min(100, 100 - (g.left / Math.max(1, g.secs)) * 100)) : 0}
-        <div class="leg {g.state}" style="flex-grow:{Math.max(1, g.secs)};--p:{fill}%" title="Road {i + 1}: to {g.name} · {g.state === 'done' ? 'done' : g.state === 'now' ? `${fmt(g.left)} left` : `about ${fmt(g.secs)}`}">
-          <span class="ln">{i + 1}. {g.name}</span>
-          <span class="lt">{g.state === 'done' ? '✓' : g.state === 'now' ? fmt(g.left) : fmt(g.secs)}</span>
-        </div>
-      {/each}
-    </div>
-  {/if}
-  {#if dark}
-    <div class="darkrow">
-      <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
-        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted">{' '}· {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
-      </button>
-      {#if bite > 0}<button class="tend small" onclick={() => (game.pouchOpen = true)} title="Use medicine, potions and healing skills outside a fight">🩹 Tend</button>{/if}
-    </div>
-  {/if}
-  {#if game.catchup}
-    <button class="replay small" style="--p:{replayPct}%" onclick={openReplay} title="What is this?" aria-haspopup="dialog">
-      <span class="rt">⏳ Replaying the fights from while you were away</span>
-      {#if phone && status}<span class="rp">⏳ {replayPct}%</span>{:else}<span class="rp">{replayPct}% · {replayLeft} left</span>{/if}
-    </button>
-  {/if}
-  </div>
+  {#if phone}{@render lines()}{/if}
   {#if game.activityOpen && winKind}
     <ActivityWindow kind={winKind} head={status && status.kind === winKind ? status : null} segs={winKind === 'travel' ? segs : null} {tripLeft}
       replay={game.catchup ? { pct: replayPct, left: replayLeft } : null} onclose={closeWin} />
@@ -494,7 +502,23 @@
   .phone .dark { flex: 1 0 100%; order: 4; margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; }
   /* v0.27.8: inside the row with Tend the warning shrinks to fit (it was a full row wide and pushed the page past the screen edge). */
   .phone .darkrow .dark { flex: 1 1 0; min-width: 0; }
-  .lines { display: contents; }
+  /* v0.43.0: on a PC all of it stands between the name and the purse, in a line that is always there: when a road, a fight or the night begins, the page
+     under it stays where it is. What gets narrow is cut with an ellipsis; its window says all of it. */
+  .bar-wrap:not(.phone) .lines { display: flex; flex: 1 1 0; justify-content: center; align-items: center; gap: var(--s-1); min-width: 0; height: 1.75rem; }
+  .bar-wrap:not(.phone) .lines > * { flex: 0 1 auto; width: auto; min-width: 5rem; height: 1.75rem; margin-top: 0; }
+  .bar-wrap:not(.phone) .lines > .legs { flex: 0 1 18rem; }
+  /* the offer to install the game, which is a card on a phone */
+  .bar-wrap:not(.phone) .lines > :global(.hint) { position: static; transform: none; flex-wrap: nowrap; max-width: 34rem; padding: 0 0.4rem 0 0.65rem; box-shadow: none; font-size: var(--fs-2); }
+  .lines > :global(.hint .txt) { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lines > :global(.hint .btns button) { min-height: 0; padding: 0 0.6rem; line-height: 1.4rem; white-space: nowrap; }
+  .bar-wrap:not(.phone) .leg .ln { display: none; }
+  .bar-wrap:not(.phone) .leg { justify-content: center; }
+  .bar-wrap:not(.phone) .who { flex: 0 0 auto; max-width: 60%; }
+  @media (max-width: 1100px) {
+    .bar-wrap:not(.phone) .spread { flex-wrap: wrap; row-gap: var(--s-1); }
+    .bar-wrap:not(.phone) .lines { order: 3; flex: 1 0 100%; }
+    .bar-wrap:not(.phone) .who { flex: 1 1 0; max-width: none; }
+  }
   /* v0.22.17: the phone bar */
   .phone.bar-wrap { padding: 0.45rem 0.7rem 0.5rem; }
   /* v0.22.28: the phone top row: level badge with the XP as its ring, name over class, coin purse, pouch. */

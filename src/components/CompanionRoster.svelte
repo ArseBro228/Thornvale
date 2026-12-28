@@ -1,13 +1,16 @@
 <script lang="ts">
   import ArtIcon from './ArtIcon.svelte';
-  import ArtSlot from './ArtSlot.svelte';
+  import OneLine from './OneLine.svelte';
+  import ScreenHead from './ScreenHead.svelte';
+  import Why from './Why.svelte';
   import { confirm } from '../lib/ask.svelte';
   // v0.8.1: your hired companions. Call to your side / send back anywhere; train only at a tavern.
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { ascend, dismiss, loadTavern, nextRarity, ROLE_NAMES, setActive, share, tavern, trainCompanion, type Companion } from '../lib/tavern.svelte';
   import { CLASSES, rarityName, type ClassId } from '../lib/types';
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
+  import { goTo, nearestSpot, secondsTo } from '../lib/nextstep.svelte';
   import { knows } from '../lib/secrets.svelte';
   import CompanionTree from './CompanionTree.svelte';
 
@@ -19,6 +22,12 @@
   const st = $derived(tavern.state);
   const activeCount = $derived(st?.mine.filter((m) => m.active).length ?? 0);
   const inFight = $derived(Boolean(game.me?.battle));
+  /** The nearest tavern, for a hero nobody follows yet. */
+  const inn = $derived.by(() => {
+    const s = st && !st.mine.length ? nearestSpot((x) => x.kind === 'tavern') : undefined;
+    const to = s && { zone: s.city, spot: s.id };
+    return to && { to, secs: secondsTo(to) };
+  });
 
   let openTree = $state<number | null>(null);
   // v0.35.7: a stray of a class that is on no list.
@@ -41,9 +50,10 @@
 </script>
 
 {#if st}
-  {#if !atTavern}<ArtSlot slot="scene-companions" />{/if}
+  {#if !atTavern}<ScreenHead art="scene-companions" flat>{#snippet sub()}{__t('{0} of {1} at your side', [activeCount, st.active_max])}{/snippet}</ScreenHead>{/if}
   {#if st.mine.length === 0}
-    <p class="muted small">{atTavern ? 'No one follows you yet.' : 'No companions. Hire one in the tavern of any city.'}</p>
+    {#if atTavern}<p class="muted small">No one follows you yet.</p>
+    {:else}<OneLine title="No companions." sub="Hire one in the tavern of any city.">{#snippet act()}{#if inn}<button onclick={() => { goTo(inn.to); game.wantTab = 'adventure'; }}>Go to the tavern{#if inn.secs}{' '}· {fmtDur(Math.max(60, Math.round(inn.secs / 60) * 60))}{/if}</button>{/if}{/snippet}</OneLine>{/if}
   {:else}
     <div class="roster">
       {#each st.mine as m (m.id)}
@@ -69,7 +79,9 @@
             {#if m.active}
               <button disabled={game.busy || inFight} onclick={() => setActive(m, false)}>Send back</button>
             {:else}
-              <button disabled={game.busy || inFight || activeCount >= st.active_max} onclick={() => setActive(m, true)}>Call to your side</button>
+              <Why text={activeCount >= st.active_max ? __t('All {0} places are taken: send one back first.', [st.active_max]) : null}>
+                {#snippet children(by)}<button disabled={game.busy || inFight || activeCount >= st.active_max} aria-describedby={by} onclick={() => setActive(m, true)}>Call to your side</button>{/snippet}
+              </Why>
             {/if}
             <button onclick={() => (openTree = openTree === m.id ? null : m.id)} aria-expanded={openTree === m.id}>
               Tree{m.points > 0 ? ` (${m.points} points)` : ''}

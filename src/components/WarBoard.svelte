@@ -1,7 +1,7 @@
 <script lang="ts">
   import Window from './Window.svelte';
   import Info from './Info.svelte';
-  import ArtSlot from './ArtSlot.svelte';
+  import ScreenHead from './ScreenHead.svelte';
   // v0.20.6: the war board: every front, its meter, recent flips and war contracts.
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
@@ -26,7 +26,7 @@
 
 <Window title="War board" onclose={close} width={620} z={23}>
   {#snippet info()}{#if b}<Info>The crowns never stop fighting. Every 6 hours each front's meter moves a little by chance, and by what heroes did: monsters slain in front lands, open-world fights won against the other side and war contracts finished. When a meter is full, the loser's front land nearest the line falls to the winner. Next tick: {when(b.next_tick)}.</Info>{/if}{/snippet}
-    <div><ArtSlot slot="scene-war-board" /></div>
+    <ScreenHead art="scene-war-board" flat>{#snippet sub()}Six crowns, and a border that moves with every monster slain on it.{/snippet}</ScreenHead>
     {#if !b}
       <p class="muted">Loading…</p>
     {:else}
@@ -71,7 +71,7 @@
             </div>
           </details>
           {#if (f.can_take ?? f.mine) && !b.contract && b.at_capital}
-            <button class="small primary" disabled={game.busy} onclick={() => takeContract(f.id)}>📜 Take a contract here</button>
+            <button class="small" disabled={game.busy} onclick={() => takeContract(f.id)}>📜 Take a contract here</button>
             {#if b.supply_need}
               <button class="small" disabled={game.busy} onclick={() => takeContract(f.id, 'supply')} title="Deliver {b.supply_need} food (ingredients or dishes) in this front's lands within 24 hours, for {b.reward.toLocaleString()} gold">🌾 Take a supply contract</button>
             {/if}

@@ -808,7 +808,7 @@ async function checkAdmin() {
 async function loadChat() {
   const { data, error } = await supabase
     .from('chat_messages')
-    .select('id, author, kind, body, created_at, character_id')
+    .select('id, author, kind, body, created_at, character_id, shown')
     .order('id', { ascending: false })
     .limit(80);
   if (error) return;
@@ -1191,8 +1191,9 @@ export async function sell(id: number) {
   if (gold) toast(`Sold for ${gold} gold.`);
 }
 
-export async function sendChat(body: string) {
-  const { error } = await supabase.rpc('send_chat', { p_body: body });
+/** v0.43.0: `item` is a piece of the hero's to show in the line. */
+export async function sendChat(body: string, item?: number) {
+  const { error } = await supabase.rpc('send_chat', { p_body: body, ...(item ? { p_item: item } : {}) });
   if (error) {
     toast(errText(error), 'error');
     if (errorCode(error)?.startsWith('e_muted')) void loadChatStatus();

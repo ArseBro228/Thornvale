@@ -1,5 +1,6 @@
 <script lang="ts">
   import Fold from './Fold.svelte';
+  import OneLine from './OneLine.svelte';
   import ScreenHead from './ScreenHead.svelte';
   import Info from './Info.svelte';
   // v0.19.7: friends list, friend requests and the block list.
@@ -36,6 +37,7 @@
     if (s < 86400) return U(Math.round(s / 3600), 'h');
     return U(Math.round(s / 86400), 'd');
   }
+  function write(f: FriendCard) { mail.composeTo = f.name; mail.social = 'mail'; }
   const here = (f: FriendCard) => !!game.me && f.zone === game.me.character.location;
 </script>
 
@@ -56,7 +58,7 @@
         <li class="req">
           <span><strong>{f.name}</strong> <span class="muted small">lv {f.level} {#if f.race}{raceName(f.race)}{" "}{/if}{className(f.class as ClassId)}</span></span>
           <span class="row">
-            <button class="primary" disabled={game.busy} onclick={() => answerFriend(f, true)}>Accept</button>
+            <button class:primary={friends.incoming.length === 1} disabled={game.busy} onclick={() => answerFriend(f, true)}>Accept</button>
             <button disabled={game.busy} onclick={() => answerFriend(f, false)}>Decline</button>
           </span>
         </li>
@@ -67,13 +69,13 @@
   {#if !friends.loaded}
     <p class="muted">Loading…</p>
   {:else if friends.list.length === 0}
-    <p class="muted small">No friends yet. Add a hero by name, or from the Heroes here list on the map.</p>
+    <OneLine title="No friends yet." sub="Add a hero by name, or tap one who stands where you are.">{#snippet act()}<button onclick={() => (game.wantTab = 'adventure')}>Find heroes near you</button>{/snippet}</OneLine>
   {:else}
     <ul class="rows">
       {#each sorted as f (f.id)}
         {@const on = isOnline(f)}
-        <li>
-          <button class="row friend" class:on={picked === f.id} onclick={() => (picked = picked === f.id ? null : f.id)} aria-expanded={picked === f.id}>
+        <li class="fr" class:on={picked === f.id}>
+          <button class="friend" onclick={() => (picked = picked === f.id ? null : f.id)} aria-expanded={picked === f.id}>
             <span class="dot" class:live={on} title={on ? 'Online' : 'Offline'}></span>
             <span class="who">
               <strong>{f.name}</strong>
@@ -85,11 +87,15 @@
               {#if !on && f.seen_at} · seen {lastSeen(f)} ago{/if}
             </span>
           </button>
+          <span class="quick">
+            <button class="small" disabled={game.busy} title="Invite to party" aria-label="Invite {f.name} to your party" onclick={() => inviteFriend(f)}>Invite</button>
+            <button class="small" aria-label="Write to {f.name}" onclick={() => write(f)}>Mail</button>
+          </span>
           {#if picked === f.id}
             <div class="acts">
               <button onclick={() => lookAt(f.name)}>👤 See the hero</button>
               <button disabled={game.busy} onclick={() => inviteFriend(f)}>⚔ Invite to party</button>
-              <button onclick={() => { mail.composeTo = f.name; mail.social = 'mail'; }}>✉ Mail</button>
+              <button onclick={() => write(f)}>✉ Mail</button>
               <button disabled={game.busy || !here(f) || !!trade.current} title={here(f) ? 'Swap items and gold; both of you confirm' : 'You must be in the same place to trade'}
                 onclick={() => tradeWith(f.id, f.name)}>🤝 Trade</button>
               {#if confirmRemove === f.id}
@@ -140,10 +146,24 @@
 <style>
   .rows { list-style: none; margin: 0.6rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
   .req { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; }
-  .friend { width: 100%; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; text-align: left; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
-  .friend.on { border-color: var(--accent); }
+  .rows { container-type: inline-size; }
+  .fr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border: 1px solid var(--line); border-radius: var(--r-2); }
+  .fr:hover { border-color: var(--accent); }
+  .fr.on { border-color: var(--accent); background: var(--chosen); }
+  /* The dot stays beside the name, however long it is; where they are stands under it, or at the right end. */
+  .friend { min-width: 0; display: grid; grid-template-columns: 9px minmax(0, 1fr); align-items: center; gap: 0 0.6rem; text-align: left; padding: 0.45rem 0.6rem; border: 0; background: transparent; color: inherit; }
+  .where { grid-column: 2; }
+  .quick { display: none; gap: var(--s-1); padding-right: 0.5rem; }
+  .quick button { min-height: var(--h-1); padding: 0 0.6rem; }
+  .fr .acts { grid-column: 1 / -1; padding-inline: 0.6rem; padding-bottom: 0.5rem; }
+  /* With a mouse and room: seen in the row under it, in the one with the focus and in the chosen one. */
+  @container (min-width: 620px) {
+    .friend { grid-template-columns: 9px auto minmax(0, 1fr); }
+    .where { grid-column: auto; text-align: right; }
+    @media (hover: hover) { .quick { display: flex; opacity: 0; } }
+    .fr:is(:hover, :focus-within, .on) .quick { opacity: 1; }
+  }
   .who { display: flex; gap: 0.4rem; align-items: baseline; flex-wrap: wrap; }
-  .where { margin-left: auto; }
   .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
   .dot.live { background: var(--good); }
   .tag { font-size: 0.85em; font-weight: 600; }

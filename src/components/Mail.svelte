@@ -2,6 +2,7 @@
   import { num } from '../lib/num';
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
+  import OneLine from './OneLine.svelte';
   import ScreenHead from './ScreenHead.svelte';
   // v0.19.8: mail. Inbox, writing a letter or a parcel, and what is still on the road.
   import { onMount } from 'svelte';
@@ -130,16 +131,15 @@
     {#if !mail.loaded}
       <p class="muted">Loading…</p>
     {:else if mail.inbox.length === 0}
-      <p class="muted small">No mail yet.</p>
+      <OneLine title="No mail yet." sub="A letter costs a few coins and arrives in a minute.">{#snippet act()}<button onclick={() => (view = 'write')}>✉ Write a letter</button>{/snippet}</OneLine>
     {:else}
       <ul class="rows">
         {#each mail.inbox as m (m.id)}
           <li>
-            <button class="row letter" class:on={open === m.id} class:new={needsLook(m)} onclick={() => pick(m)} aria-expanded={open === m.id}>
+            <button class="letter" class:on={open === m.id} class:new={needsLook(m)} onclick={() => pick(m)} aria-expanded={open === m.id}>
               <span class="ico">{m.parcel ? '📦' : '✉'}</span>
-              <span class="who"><strong>{m.from}</strong>
-                {#if m.returned}<span class="muted small">(sent back)</span>{/if}
-                <span class="subj">{m.subject || (m.parcel ? 'Parcel' : '(no subject)')}</span></span>
+              <span class="who"><strong>{m.from}</strong>{#if m.returned}{' '}<span class="muted small">(sent back)</span>{/if}</span>
+              <span class="subj">{m.subject || (m.parcel ? 'Parcel' : '(no subject)')}</span>
               <span class="muted small when">
                 {#if m.parcel && !m.collected}waits at {trData(m.post_name ?? '')} ·{' '}{/if}{ago(m.arrives_at)} ago
               </span>
@@ -277,11 +277,17 @@
 <style>
   .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
   .req { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; }
-  .letter { width: 100%; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; text-align: left; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+  .rows { container-type: inline-size; }
+  /* On a phone the subject stands under the name, on a PC beside it; what is too long is cut and the letter says all of it. */
+  .letter { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; grid-template-areas: 'i w t' 'i s s'; align-items: center; gap: 0 0.6rem; text-align: left; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-radius: var(--r-2); background: transparent; color: inherit; }
+  .letter .ico { grid-area: i; }
+  .who, .subj { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .who { grid-area: w; }
+  .subj { grid-area: s; }
+  .when { grid-area: t; text-align: right; }
+  @container (min-width: 560px) { .letter { grid-template-columns: 28px 11rem minmax(0, 1fr) auto; grid-template-areas: 'i w s t'; } }
   .letter.on { border-color: var(--accent); }
   .letter.new .subj { font-weight: 700; }
-  .who { display: flex; gap: 0.45rem; align-items: baseline; flex-wrap: wrap; }
-  .when { margin-left: auto; }
   .open { padding: 0.5rem 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
   .body { white-space: pre-wrap; margin: 0; }
   .parcel { display: flex; flex-direction: column; gap: 0.3rem; }

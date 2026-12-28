@@ -11,6 +11,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { precious } from '../lib/precious';
   import { prefs } from '../lib/prefs.svelte';
+  import { showPiece } from '../lib/showpiece.svelte';
   import { type EquipSlot, type InventoryEntry } from '../lib/types';
   import GearTile from './GearTile.svelte';
   import ItemDetails from './ItemDetails.svelte';
@@ -129,6 +130,7 @@
         {#each choices as c (c.s)}<button class="primary" disabled={game.busy || !wearable} aria-describedby={why ? whyId : undefined} onclick={() => wear(e!, c.s)}>{c.label}</button>{/each}
       {/if}
       <span class="sp"></span>
+      <button class="ic" title="Show it in the chat" aria-label="Show it in the chat" onclick={() => showPiece(e!)}><NavIcon name="chat" size={16} /></button>
       <button class="ic" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} class:on={e.locked} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e!.id, !e!.locked)}><NavIcon name="lock" size={16} /></button>
       {#if !e.equipped}
         {#if atJunk()}<button disabled={game.busy || e.locked} onclick={() => sellIt(e!)}>Sell {num(valueOf(e))}g</button>{/if}

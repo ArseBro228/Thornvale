@@ -128,7 +128,7 @@ async function watchChat(gid: string | null) {
   // v0.10.3: talk and guild system messages are loaded apart, so neither crowds out the other.
   const load = async () => {
     const q = (sys: boolean) => {
-      const b = supabase.from('guild_chat').select('id, author, kind, body, created_at, character_id').eq('guild_id', gid);
+      const b = supabase.from('guild_chat').select('id, author, kind, body, created_at, character_id, shown').eq('guild_id', gid);
       return (sys ? b.eq('kind', 'system') : b.neq('kind', 'system')).order('id', { ascending: false }).limit(80);
     };
     const [talk, sys] = await Promise.all([q(false), q(true)]);
@@ -196,8 +196,8 @@ export const joinKingdom = () => call('guild_join_kingdom', {}, 'Your guild serv
 export const guildSettings = (motto: string | null, open: boolean | null, color: string | null) =>
   call('guild_settings', { p_motto: motto, p_open: open, p_color: color }, 'Saved.');
 
-export async function guildSay(body: string): Promise<boolean> {
-  const { error } = await supabase.rpc('guild_say', { p_body: body });
+export async function guildSay(body: string, item?: number): Promise<boolean> {
+  const { error } = await supabase.rpc('guild_say', { p_body: body, ...(item ? { p_item: item } : {}) });
   if (error) {
     toast(errText(error), 'error');
     return false;
