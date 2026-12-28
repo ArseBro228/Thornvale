@@ -28,7 +28,6 @@ export const UI = [
   ['You are in no guild yet, so there is no line of yours.', 'Ти ще не в гільдії, тож твого рядка тут немає.'],
   ['Last week:', 'Минулого тижня:'],
   ['As of {0}.', 'Станом на {0}.'],
-  ['· {0} won, {1} lost', '· перемог: {0}, поразок: {1}'],
   ['This week ends in {0}.', 'До кінця тижня: {0}.'],
   ['<strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.',
     '<strong>🏆 Рейтинг дуелей</strong> (посилання у «Зараз тут») відкриває Залу імен: перші п’ятдесят за рейтингом із їхніми перемогами й поразками, а поруч рейтинги цього тижня, рівнів і гільдій. Твій рядок завжди внизу.'],

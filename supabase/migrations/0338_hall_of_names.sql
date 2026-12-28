@@ -356,7 +356,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (24)
+-- Interface, patch notes and journal lines (23)
 with t(k, uk, src) as (values
   ('Perpetua Thwaite', 'Перпетуа Твейт', 'Perpetua Thwaite'),
   ('Surveyor of the Accord', 'Землемірка Угоди', 'Surveyor of the Accord'),
@@ -379,7 +379,6 @@ with t(k, uk, src) as (values
   ('You are in no guild yet, so there is no line of yours.', 'Ти ще не в гільдії, тож твого рядка тут немає.', 'You are in no guild yet, so there is no line of yours.'),
   ('Last week:', 'Минулого тижня:', 'Last week:'),
   ('As of {0}.', 'Станом на {0}.', 'As of {0}.'),
-  ('· {0} won, {1} lost', '· перемог: {0}, поразок: {1}', '· {0} won, {1} lost'),
   ('This week ends in {0}.', 'До кінця тижня: {0}.', 'This week ends in {0}.'),
   ('<strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.', '<strong>🏆 Рейтинг дуелей</strong> (посилання у «Зараз тут») відкриває Залу імен: перші п’ятдесят за рейтингом із їхніми перемогами й поразками, а поруч рейтинги цього тижня, рівнів і гільдій. Твій рядок завжди внизу.', '<strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.')
 ), langs(code) as (

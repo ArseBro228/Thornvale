@@ -30,7 +30,8 @@
       <span class="muted small">{#if c}<span title={c.name}>{c.sign}</span>{' '}{/if}{plural(r.x ?? 0, 'member', 'members')} · {plural(r.y ?? 0, 'land', 'lands')}{#if r.stars}{' '}<span class="stars">{'★'.repeat(r.stars)}</span>{/if}</span>
     {:else}
       <strong class="nm">{#if own}You{:else}{r.hero_name}{/if}</strong>
-      <span class="muted small">{#if c}<span title={c.name}>{c.sign}</span>{' '}{/if}{className(r.class ?? null)}{#if kind !== 'level'}{' '}{r.level}{/if}{#if kind === 'level'}{' '}<span class="nw">· {r.x}%</span>{:else if kind === 'duels'}{' '}<span class="nw">· {r.x} won, {r.y} lost</span>{/if}</span>
+      <span class="muted small">{#if c}<span title={c.name}>{c.sign}</span>{' '}{/if}{className(r.class ?? null)}{#if kind !== 'level'}{' '}{r.level}{/if}{#if kind === 'level'}{' '}<span class="nw">· {r.x}%</span>{/if}</span>
+      {#if kind === 'duels'}<span class="muted small">{r.x} won, {r.y} lost</span>{/if}
     {/if}
   </span>
   <strong class="v">{#if kind === 'week'}{plural(r.v ?? 0, 'win', 'wins')}{:else}{num(r.v)}{/if}</strong>
@@ -85,6 +86,7 @@
   .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s-2); min-width: 0; }
   .nm { overflow-wrap: anywhere; }
   .nw { white-space: nowrap; }
+  .who .small:has(+ .small) { margin-right: var(--s-2); }
   .v { text-align: right; color: var(--accent); font-variant-numeric: tabular-nums; }
   .tag { padding: 0 var(--s-1); border-radius: var(--r-1); background: var(--gc, var(--accent)); color: var(--gi, #000); font-size: var(--fs-1); font-weight: 700; }
   .stars { color: var(--accent); }
