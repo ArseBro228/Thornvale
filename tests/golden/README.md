@@ -25,7 +25,7 @@ and with 2 when the comparison itself could not be made.
 | `--dice 0.42` | every roll of the dice gives this number. For a change that rolls more often or in another order: with real dice all that comes after the first extra roll is different |
 | `--at 2027-01-01T23:00Z` | another moment (usually noon of the next Tuesday) |
 | `--times` | how long each function took on both sides |
-| `--jobs 1` | how many scenarios are played at once (half as many as there are processors); 1 for `--times` |
+| `--jobs 2` | how many scenarios are played at once (1). With more it is done sooner, but group_auto may then find differences that are none: see the last lines here |
 | `--refused` | show the calls that were refused on the side before: scenarios that no longer do what they should |
 
 `GOLDEN_NAME` and `GOLDEN_PORT` are the name and the port of the container.
@@ -63,3 +63,8 @@ When two rows only have other numbers (an extra row was written before them), th
 Good to know: the clock stands still inside a call, so a function that stops "after 2 seconds" never does; a call that hangs
 is stopped after five minutes and counts as refused. Small SQL functions may be built into the query that calls them, and then
 do not count as having run.
+
+Some functions roll dice for rows they have not sorted (which piece wears out, whom the monster hits). Then the order in which
+Postgres happens to find the rows decides, and that depends on where it had room for them. The server is set up so that this is
+the same on both sides, as long as nothing else plays on it. If a difference looks like that, compare the side before with
+itself: `npm run test:golden -- 0321 0321 --only group_auto` must find nothing.

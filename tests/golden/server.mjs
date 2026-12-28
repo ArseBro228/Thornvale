@@ -12,7 +12,7 @@ export class Server {
     try {
       await startBox({
         name, port, folder, saved: folder ? null : findSaved(files), box: s.clock.box,
-        conf: ['shared_buffers=256MB', 'max_parallel_workers_per_gather=0', 'autovacuum=off', 'jit=off', 'track_functions=all'],
+        conf: ['shared_buffers=256MB', 'max_parallel_workers_per_gather=0', 'autovacuum=off', 'synchronize_seqscans=off', 'jit=off', 'track_functions=all'],
       });
       if (!folder) {
         const { secs } = await applyMigrations(boxUrl(port), { files, log });
@@ -52,7 +52,7 @@ export class Server {
     await c.end();
   }
 
-  /** Nobody tidies up behind the world (autovacuum is off, so that nothing happens by itself): once by hand. */
+  /** Nobody tidies up behind the world and behind the change (autovacuum is off, so that nothing happens by itself): once by hand. */
   async tidy(db) {
     const c = await connect(boxUrl(this.port, db, 'supabase_admin'), 5);
     await c.query('vacuum analyze');
@@ -83,7 +83,20 @@ export class Side {
     return s;
   }
 
-  close() { return this.c.end(); }
+  async close() {
+    await this.keeper?.end();
+    await this.c.end();
+  }
+
+  /**
+   * Keeps every old version of a row in this database from here on. Without it Postgres makes room on a page as soon as nobody needs the
+   * old versions any more, so where the next one goes, and with it the order of rows nobody has sorted (whom does the monster hit?), would
+   * depend on what else is running at that moment.
+   */
+  async keep() {
+    this.keeper = await connect(boxUrl(this.server.port, this.db), 5);
+    await this.keeper.query('begin isolation level repeatable read; select count(*) from pg_class');
+  }
 
   clock(now, seed) { this.server.clock.tell(this.pid, now, seed); }
 

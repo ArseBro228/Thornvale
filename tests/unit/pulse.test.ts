@@ -2,34 +2,24 @@
 // clock is a stand-in, so ten minutes of heartbeats take a moment.
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
-import { build, type Plugin } from 'esbuild';
+import { moduleOf } from './module.ts';
 
-const lib = fileURLToPath(new URL('../../src/lib/', import.meta.url));
-const world = globalThis as unknown as { __p: any; document: any };
-const stand: Plugin = { name: 'stand', setup(b) {
-  b.onResolve({ filter: /^\.\/(supabase|net)$/ }, (a) => ({ path: a.path, namespace: 'stand' }));
-  b.onLoad({ filter: /.*/, namespace: 'stand' }, () => ({ contents: 'module.exports = globalThis.__p;', loader: 'js' }));
-} };
-let code: Promise<string> | null = null, n = 0;
 const settle = async () => { for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r)); };
 
 /** A fresh heartbeat. `stamps` is what pulse() answers; `asked` counts the questions; `go(s)` lets s seconds pass. */
 async function heart({ merged = true } = {}) {
-  code ??= build({ entryPoints: [`${lib}pulse.ts`], bundle: true, write: false, format: 'esm', platform: 'node', plugins: [stand], logLevel: 'silent' }).then((r) => r.outputFiles[0].text);
   const s = { stamps: { party: 1, trade: 1, mail: 1, friends: 1 } as Record<string, unknown> | null, asked: 0, seen: 'visible', up: true, m: null as any, go: async (_: number) => {}, look: (_: string) => {} };
   const heard: (() => void)[] = [];
-  world.document = { get visibilityState() { return s.seen; }, addEventListener: (_: string, f: () => void) => heard.push(f), removeEventListener() {} };
-  world.__p = {
+  (globalThis as any).document = { get visibilityState() { return s.seen; }, addEventListener: (_: string, f: () => void) => heard.push(f), removeEventListener() {} };
+  mock.timers.reset(); mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.parse('2026-12-27T10:00:00Z') });
+  s.m = await moduleOf("export * from './pulse.ts';", /\/(pulse|rng)\.ts$/, {
     net: { on: merged, serverNow: () => Date.now() },
     supabase: { rpc: (fn: string) => {
       if (fn !== 'pulse') return Promise.resolve({ data: null, error: { message: fn } });
       s.asked++;
       return Promise.resolve(s.stamps ? { data: { ...s.stamps }, error: null } : { data: null, error: { message: 'Failed to fetch' } });
     } },
-  };
-  mock.timers.reset(); mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.parse('2026-12-27T10:00:00Z') });
-  s.m = await import(`data:text/javascript;base64,${Buffer.from(`${await code}\n// ${n++}`).toString('base64')}`);
+  });
   s.go = async (secs) => { for (let i = 0; i < secs * 10; i++) { mock.timers.tick(100); if (i % 10 === 9) await settle(); } await settle(); };
   s.look = (v) => { s.seen = v; for (const f of heard) f(); };
   return s;

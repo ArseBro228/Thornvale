@@ -2,36 +2,20 @@
 // changed theirs, and a refusal stays readable. A mistake here gives a player's best piece away.
 import { mock, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { build, transform, type Plugin } from 'esbuild';
-import { compileModule } from 'svelte/compiler';
+import { moduleOf } from './module.ts';
 
-const lib = fileURLToPath(new URL('../../src/lib/', import.meta.url));
-const world = globalThis as unknown as { __t: any };
-const stand: Plugin = { name: 'stand', setup(b) {
-  b.onResolve({ filter: /^\.\/(supabase|logtext\.svelte|textcodes|game\.svelte)$/ }, (a) => ({ path: a.path, namespace: 'stand' }));
-  b.onLoad({ filter: /.*/, namespace: 'stand' }, () => ({ contents: 'module.exports = globalThis.__t;', loader: 'js' }));
-  b.onLoad({ filter: /\.svelte\.ts$/ }, async (a) => {
-    const js = await transform(readFileSync(a.path, 'utf8'), { loader: 'ts' });
-    return { contents: compileModule(js.code, { filename: a.path, generate: 'server' }).js.code, loader: 'js', resolveDir: fileURLToPath(new URL('../../', import.meta.url)) };
-  });
-} };
-let code: Promise<string> | null = null, n = 0;
 type Answer = { data?: unknown; error?: { message: string; code?: string } };
 const offer = (over: Record<string, unknown> = {}) => ({ id: 7, status: 'open', mine_is_a: true, joined: true, other: { id: 'x', name: 'Mira', level: 9, class: null }, my_gold: 100, their_gold: 0,
   my_ok: false, their_ok: true, my_items: [], their_items: [{ id: 5, name: 'Old Sword' }], my_goods: [], their_goods: [], stamp: 's1', updated_at: '1', expires_at: '9', ...over });
 
 async function open(answer: Record<string, (a: any) => Answer>) {
-  code ??= build({ entryPoints: [`${lib}trade.svelte.ts`], bundle: true, write: false, format: 'esm', platform: 'node', plugins: [stand], logLevel: 'silent' }).then((r) => r.outputFiles[0].text);
   const asked: [string, any][] = [], said: string[] = []; let fresh = 0;
-  world.__t = {
+  mock.timers.reset(); mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const m = await moduleOf("export * from './trade.svelte.ts';", /\/trade\.svelte\.ts$/, {
     supabase: { rpc: async (fn: string, a: any) => { asked.push([fn, a]); return { data: null, error: null, ...answer[fn]?.(a) }; } },
     errText: (e: any) => e.message, errorCode: (e: any) => { try { return JSON.parse(e.details).k; } catch { return e.code; } },
     game: { me: { id: 'me' }, busy: false }, toast: (t: string) => said.push(t), refresh: async () => { fresh++; },
-  };
-  mock.timers.reset(); mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
-  const m = await import(`data:text/javascript;base64,${Buffer.from(`${await code}\n// ${n++}`).toString('base64')}`);
+  });
   return { m, asked, said, fresh: () => fresh, accepts: () => asked.filter((x) => x[0] === 'trade_accept'), wait: (ms: number) => mock.timers.tick(ms) };
 }
 

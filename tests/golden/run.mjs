@@ -3,7 +3,6 @@
 // same frozen moment and with the same dice, and compares every answer and every table. How to use it: README.md.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { availableParallelism } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -20,7 +19,7 @@ const { values: opt, positionals: given } = parseArgs({
   allowPositionals: true,
   options: {
     only: { type: 'string' }, allow: { type: 'string', default: join(here, 'allowed.mjs') }, most: { type: 'string', default: '40' }, at: { type: 'string' }, dice: { type: 'string' },
-    jobs: { type: 'string', default: String(Math.max(1, availableParallelism() >> 1)) },
+    jobs: { type: 'string', default: '1' },
     times: { type: 'boolean' }, refused: { type: 'boolean' }, list: { type: 'boolean' }, help: { type: 'boolean' },
   },
 });
@@ -80,6 +79,7 @@ async function gameOf({ server, H }, db, files, T0) {
   await server.copy('gm_world', db);
   await server.run(db, files, T0);
   if (opt.dice) await server.query(db, `create or replace function public.rnd() returns double precision language sql parallel restricted as 'select ${Number(opt.dice)}::float8'`);
+  await server.tidy(db);
   console.log(`${db === 'gm_before' ? 'Before' : 'After '}: ${files.length ? `${files.map((f) => f.name).join(', ')} (${since(t)})` : 'as the world was made'}`);
   return { server, H, db };
 }

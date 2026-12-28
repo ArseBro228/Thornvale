@@ -7,6 +7,7 @@ export async function play(s, games, T0, cmp, log, n = 1) {
   const t = Date.now(), names = [`gm_a${n}`, `gm_b${n}`];
   for (const [i, g] of games.entries()) await g.server.copy(g.db, names[i]);
   const [A, B] = await Promise.all(games.map((g, i) => Side.open(g.server, names[i])));
+  for (const S of [A, B]) await S.keep();
   const [H, theirs] = games.map((g) => g.H);
   let now = T0, step = 0, refused = 0;
   const tick = () => {
