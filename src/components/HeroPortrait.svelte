@@ -7,6 +7,8 @@
 
   let { c, size = 72, pick = false }: { c: Character; size?: number; pick?: boolean } = $props();
   const url = $derived(heroArt(c.race, c.class, c.portrait, faceHidden(game.me?.inventory ?? [])));
+  // v0.43.0: a look is chosen, but what the hero wears over the face hides it: say so, or the choice seems to do nothing
+  const covered = $derived(!!c.portrait && url !== heroArt(c.race, c.class, c.portrait));
   // one picture for both looks (hero-any-<class>) leaves nothing to choose
   const looks = $derived((['m', 'f'] as const).map((l) => ({ l, url: heroArt(c.race, c.class, l) })).filter((x, i, all) => x.url && (i === 0 || x.url !== all[0].url)));
   let busy = $state(false);
@@ -29,12 +31,13 @@
         </button>
       {/each}
     </div>
+    {#if covered}<span class="small muted">Your headgear covers your face. Take it off to show the portrait you chose.</span>{/if}
   </div>
 {/if}
 
 <style>
   .pf { width: var(--s); height: var(--s); flex: none; border-radius: 0.5rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); object-fit: cover; display: block; }
-  .pick { display: flex; align-items: center; gap: 0.6rem; }
+  .pick { display: flex; align-items: center; gap: 0.3rem 0.6rem; flex-wrap: wrap; }
   .opts { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
   .opt { padding: 0; border-radius: 0.4rem; border: 2px solid transparent; background: none; line-height: 0; min-height: 0; }
   .opt.on { border-color: var(--accent); }
