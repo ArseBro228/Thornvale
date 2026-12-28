@@ -76,7 +76,7 @@
   .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; align-items: stretch; }
   .sheet { position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: 4px; color: #2c2114; background: linear-gradient(178deg, #d6c9ac, #c4b48f); box-shadow: inset 0 0 0 1px #a08a5c; }
   .sheet.ready { background: linear-gradient(178deg, #efe3c8, #e2d0aa 70%, #d6c095); box-shadow: inset 0 0 0 1px #b99f6b, inset 0 0 18px rgba(120, 84, 30, 0.35); margin-top: 0.55rem; }
-  .sheet.locked { opacity: 0.55; }
+  .sheet.locked { background: linear-gradient(178deg, #b9b0a0, #a89f8d); box-shadow: none; outline: 1px dashed #8d8069; outline-offset: -1px; }
   .tab { position: absolute; top: -0.6rem; left: 0.6rem; padding: 0 0.5rem; border-radius: 3px; background: #a8322b; color: #fbeee0; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; line-height: 1.35; }
   .face { flex: 1; display: flex; flex-direction: column; gap: 0.25rem; align-items: stretch; text-align: left; min-width: 0; padding: 0.7rem 0.65rem 0.5rem; background: none; border: 0; color: inherit; font-weight: 400; line-height: 1.3; overflow-wrap: anywhere; }
   .face:disabled { opacity: 1; }

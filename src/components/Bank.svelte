@@ -227,6 +227,7 @@
   .act button { flex: 1 1 auto; }
   .till { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
   .till .gold { grid-column: 1 / -1; }
+  @container (min-width: 600px) { .till { grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); } .till .gold { grid-column: 1; grid-row: 1 / 3; align-self: start; } }
   .gold { display: flex; align-items: center; gap: 0.4rem; flex: 2 1 9rem; min-width: 0; }
   .gold input { flex: 1; min-width: 0; width: 100%; }
   .offer { display: flex; gap: 0.9rem; align-items: center; padding: 0.7rem 0.8rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--panel-2); }

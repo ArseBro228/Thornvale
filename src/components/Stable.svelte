@@ -22,7 +22,9 @@
   const inFight = $derived(Boolean(me.battle));
   const bagFull = $derived(!!me.bag && me.bag.capacity > 0 && me.bag.used >= me.bag.capacity);
   const owned = (m: Mount) => me.inventory.filter((e) => e.item.id === m.id).length;
-  const pct = (v: number) => `+${Math.round(Number(v) * 100)}%`;
+  /** 4 = "+400%" = five times as fast: a player reads the second one. */
+  const times = (v: number) => (Math.round((1 + Number(v)) * 100) / 100).toLocaleString();
+  const fast = (v: number) => __t('{0} times as fast as on foot, {1} times on long roads', [times(v), times(v * MOUNT_ROAD_MULT)]);
 
   async function buy(m: Mount) {
     const where = riding ? 'It goes into your bag; equip it in your Mount slot on the Hero tab.' : 'You saddle it straight away.';
@@ -33,7 +35,7 @@
 <div class="panel stack">
   <p class="small">
     {#if riding}
-      You ride a <strong>{riding.name}</strong>: {pct(riding.speed)} travel speed (walks and paths take {Math.round(100 / (1 + Number(riding.speed)))}% of the time on foot; on the long roads between lands it counts five times, {pct(riding.speed * MOUNT_ROAD_MULT)}, so a road takes {Math.round(100 / (1 + MOUNT_ROAD_MULT * Number(riding.speed)))}%), +{riding.bag} bag slots.
+      You ride a <strong>{riding.name}</strong>: {fast(riding.speed)}, +{riding.bag} bag slots.
     {:else}
       Your Mount slot is empty: you go <strong>on foot</strong>.
     {/if}
@@ -66,8 +68,10 @@
       {#snippet pic()}<ArtIcon art={`mount-${m.id}`}><ItemIcon kind="mount" tint={METAL_COLOR[levelTier(m.min_level) - 1]} size={40} /></ArtIcon>{/snippet}
       {#snippet name()}{m.name}{/snippet}
       {#snippet sub()}<Metal t={levelTier(m.min_level)} /> · <span class="lv" class:bad={locked}>{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>{/snippet}
-      <div>{pct(m.speed)} travel speed ({pct(m.speed * MOUNT_ROAD_MULT)} on long roads) · +{m.bag} bag slots · +{(m.bag * 100).toLocaleString()} resource capacity</div>
-      {#if m.flavor}<div class="muted"><em>{m.flavor}</em></div>{/if}
+      <div>{fast(m.speed)}</div>
+      <div>+{m.bag} bag slots, room for {num(m.bag * 100)} more materials</div>
+      {#if m.flavor}<div class="muted tale"><em>{m.flavor}</em></div>{/if}
+      {#if riding && riding.id !== m.id && m.speed <= riding.speed}<div class="muted">Not faster than the horse you ride.</div>{/if}
       {#if riding?.id === m.id}<div class="good">You ride this one.</div>
       {:else if have}<div class="muted">You have {have === 1 ? 'one' : have} in your bag.</div>{/if}
       {#snippet act()}<button disabled={game.busy || inFight || locked || noRoom || gold < m.price} onclick={() => buy(m)}>Buy</button>{/snippet}
@@ -78,6 +82,7 @@
 
 <style>
   .lv { white-space: nowrap; font-weight: 400; }
+  .tale { text-wrap: pretty; }
   .pips { display: flex; gap: 3px; margin: 0.2rem 0; }
   .pips span { width: 14px; height: 6px; border-radius: 2px; background: var(--panel-2); border: 1px solid var(--line); }
   .pips span.on { background: var(--accent); border-color: var(--accent); }

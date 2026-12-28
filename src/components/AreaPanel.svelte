@@ -57,7 +57,6 @@
   import { peopleIn } from '../lib/townsfolk.svelte';
   import BattleLog from './BattleLog.svelte';
   const SettlementInside = lazy('SettlementInside');
-  const SettlementsPanel = lazy('SettlementsPanel');
   import { guild } from '../lib/guild.svelte';
   import { buildIn, loadSettlements, settle, settlementsIn } from '../lib/settlement.svelte';
   import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';
@@ -463,7 +462,6 @@
       {#if area.type === 'sea'}<SeaPanel />
       {:else if area.type === 'settlement' && area.settlement != null}
         <SettlementInside id={area.settlement} {here} {onpick} />
-        {#if land}<SettlementsPanel {land} only={area.settlement} />{/if}
         {#if !z.city && z.trade}
           {#if here}<TradePost />
           {:else}<p class="small muted"><SellTag what="goods" /> {TRADE_SIZE[z.trade] ?? 'Village'} trade post: anyone may trade here. Walk here to see its prices and trade.</p>{/if}
@@ -513,7 +511,6 @@
         {@render gatherCard(z.gather)}
         {#if works && land}
           <SettlementInside id={works.id} {here} />
-          <SettlementsPanel {land} only={works.id} />
         {/if}
         {#if site === 'wild' && roaming.length}
           <h3 class="roam">Roaming here</h3>

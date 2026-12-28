@@ -112,7 +112,7 @@
   /** The least and the most a line can roll: half of its best by chance, three quarters when it is picked. */
   const range = (i: EnchItem, k: string) => __t('{0} to {1}', [fmt(k, i.max[k] * (mode === 'random' ? 0.5 : 0.75)), fmt(k, i.max[k])]);
   /** What stands on the piece after it is paid, in one sentence. */
-  const gives = (i: EnchItem): string => (mode === 'random' ? __t('It gets {0} of the {1} stats below, by chance.', [info!.lines, i.pool.length])
+  const gives = (i: EnchItem): string => (mode === 'random' ? __t('{0} of {1} possible stats, by chance.', [info!.lines, i.pool.length])
     : mode === 'grand' ? (grand ? `${grandName(grand)}: ${does(i, grandsFor(i).find((g) => g.id === grand)!)}` : __t('Pick one of the grand enchantments.'))
     : picks.length ? picks.map((k) => `${STAT[k] ?? k} ${range(i, k)}`).join(', ') : __t('Pick up to {0} of its stats.', [info!.lines]));
   /** What the piece loses by it. */
@@ -287,7 +287,7 @@
 
 <style>
   .shelf { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-bottom: var(--s-2); }
-  .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0 var(--s-3); }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0 var(--s-3); }
   .item { width: 100%; height: 100%; display: flex; gap: var(--s-2); align-items: center; text-align: left; background: transparent; line-height: 1.3;
     border: 1px solid transparent; border-top-color: var(--line); border-radius: 0; padding: var(--s-1); min-height: var(--h-4); }
   .item.on { border-color: var(--accent); background: var(--chosen); border-radius: var(--r-2); }
