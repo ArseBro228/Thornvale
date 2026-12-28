@@ -213,7 +213,7 @@
 {/snippet}
 {#snippet rows()}
   <div class="lines">
-    {#each [{ id: 'now', name: 'You can make now', list: lists.now }, { id: 'missing', name: 'Something is missing', list: lists.missing }] as part (part.id)}
+    {#each [{ id: 'now', name: __t('You can make now'), list: lists.now }, { id: 'missing', name: __t('Something is missing'), list: lists.missing }] as part (part.id)}
       {#if part.list.length}
         <h5 class="ghead">{part.name} <span class="muted">{part.list.length}</span></h5>
         {#each part.list as x (x.r.id)}{@render row(x)}{#if !screen.phone && !beside && sel?.id === x.r.id}{@render recipe(x.r)}{/if}{/each}

@@ -16,7 +16,7 @@
   import { herbName, herbOf, HERBS } from '../lib/brews';
   import { screen } from '../lib/screen.svelte';
   import { __t } from '../lib/i18n/index.svelte';
-  import { EACH_MAX, fitsMethod, lacking, NEEDS, POT_MAX } from '../lib/pot';
+  import { EACH_MAX, fitsMethod, lacking, NEEDS, POT_MAX, POT_MIN, potTrouble } from '../lib/pot';
   import { CAMP_INFO, type CampKind } from '../lib/types';
 
   /** v0.34.0: `part` shows one half of it (the Cooking & camp window has a tab for each). */
@@ -97,7 +97,7 @@
   $effect(() => {
     const items = { ...all };
     const m = method;
-    if (kinds < 2) { preview = null; why = ''; return; }
+    if (kinds < POT_MIN) { preview = null; why = ''; return; }
     const my = ++seq;
     void previewPot(items, m).then((r) => { if (my !== seq) return; preview = r.dish ?? null; why = r.error ?? ''; });
   });
@@ -123,12 +123,12 @@
   const short = $derived(lack(times));
   /** The method asks for something the pot does not have, but the bag does: one tap puts it in. */
   const helps = $derived(kinds > 0 && kinds < POT_MAX && !fitsMethod(method, Object.keys(pot).map(famOf)) ? have.filter((x) => NEEDS[method]!.includes(x.g.family)).slice(0, 2) : []);
-  const whyNot = $derived(cookingNow ? __t('A pot is on the fire. The next one can begin when it is done.')
-    : busyHero ? __t('You are busy with something else. Cooking can start when it is done.')
-    : !kinds ? __t('The pot is empty: it takes two different ingredients or more.')
-    : kinds < 2 ? __t('One more: a pot takes at least two different ingredients.')
-    : why ? why
-    : short ? __t('You still lack: {0}', [short]) : '');
+  const trouble = $derived(potTrouble({ cooking: cookingNow, busy: busyHero, kinds, refused: !!why, short: !!short }));
+  const whyNot = $derived(!trouble ? '' : trouble === 'cooking' ? __t('A pot is on the fire. The next one can begin when it is done.')
+    : trouble === 'busy' ? __t('You are busy with something else. Cooking can start when it is done.')
+    : trouble === 'empty' ? __t('The pot is empty: it takes two different ingredients or more.')
+    : trouble === 'one' ? __t('One more: a pot takes at least two different ingredients.')
+    : trouble === 'server' ? why : __t('You still lack: {0}', [short]));
   async function cook() {
     await cookPot({ ...all }, method, times);
   }
@@ -224,7 +224,7 @@
           <select aria-label="How many pots" bind:value={times}>{#each [1, 5, 10] as o (o)}<option value={o}>{o} pot{o === 1 ? '' : 's'}</option>{/each}</select>
           <button class="primary" disabled={game.busy || !!whyNot || !preview} aria-describedby={whyNot ? uid : undefined} onclick={cook}>Cook{#if preview?.secs}{' '}<span class="small time"><NavIcon name="clock" size={14} />{fmtSecs(preview.secs * times)}</span>{/if}</button>
         </div>
-        {#if whyNot}<p class="small {cookingNow || busyHero || !kinds ? 'muted' : 'bad'}" id={uid}>{whyNot}</p>{/if}
+        {#if whyNot}<p class="small {trouble === 'cooking' || trouble === 'busy' || trouble === 'empty' ? 'muted' : 'bad'}" id={uid}>{whyNot}</p>{/if}
         {#if helps.length}<div class="row small">{#each helps as x (x.id)}<button class="small" onclick={() => add(x.id)}>{__t('Put in {0}', [x.r.name])}</button>{/each}</div>{/if}
       </div>
     </div>

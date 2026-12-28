@@ -38,7 +38,7 @@
 </div>
 
 <style>
-  /* Words on a tile stand on its colour, chosen ones on a quarter of it: grey and green are mixed lighter there, so that they can be read on every metal (tests/unit/bench.test.ts). */
+  /* Words on a tile stand on its colour, chosen ones on a fifth of it: grey and green are mixed lighter there, so that they can be read on every metal (tests/unit/bench.test.ts). */
   .sw { --quiet: color-mix(in srgb, var(--muted) 40%, var(--text)); --ok: color-mix(in srgb, var(--good) 62%, #fff); --no: color-mix(in srgb, var(--bad-text) 62%, #fff); display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr)); gap: 0.35rem; }
   .gem { grid-template-columns: repeat(auto-fill, minmax(8.8rem, 1fr)); }
   button {

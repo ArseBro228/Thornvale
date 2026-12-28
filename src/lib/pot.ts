@@ -10,3 +10,9 @@ export const fitsMethod = (method: string, families: string[]): boolean => !NEED
 export function lacking(pot: Record<string, number>, have: Record<string, number>, times: number): [string, number][] {
   return Object.entries(pot).map(([id, q]): [string, number] => [id, q * times - (have[id] ?? 0)]).filter(([, n]) => n > 0);
 }
+
+/** Why the button is off: the first thing that stands in the way. 'server': the words the server found for this pot. */
+export type PotTrouble = 'cooking' | 'busy' | 'empty' | 'one' | 'server' | 'short';
+export function potTrouble(s: { /** a pot is on the fire */ cooking: boolean; /** the hero does something else */ busy: boolean; /** different ingredients in the pot */ kinds: number; refused: boolean; short: boolean }): PotTrouble | null {
+  return s.cooking ? 'cooking' : s.busy ? 'busy' : !s.kinds ? 'empty' : s.kinds < POT_MIN ? 'one' : s.refused ? 'server' : s.short ? 'short' : null;
+}
