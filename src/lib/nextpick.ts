@@ -40,3 +40,9 @@ export function nearestPlace<T>(list: T[], road: (x: T) => number | null, own: (
 
 /** What a village shows first: a bounty that is done, else the post for whoever comes with goods, else the board while a notice can be taken. */
 export const villageTab = (v: { ready: boolean; goods: boolean; open: boolean }): 'board' | 'main' => (v.ready || (v.open && !v.goods) ? 'board' : 'main');
+
+/** The medicine for a wound that takes `missing` of the full health: the smallest that closes it, else the strongest there is. */
+export function medicineFor<T extends { heal_pct: number }>(carried: T[], missing: number): T | undefined {
+  const heals = carried.filter((k) => Number(k.heal_pct) > 0).sort((a, b) => Number(a.heal_pct) - Number(b.heal_pct));
+  return heals.find((k) => Number(k.heal_pct) >= missing) ?? heals.at(-1);
+}

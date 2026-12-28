@@ -740,7 +740,7 @@
     {#if itemsOpen && kit && !myTurnDone && !out}
       <div class="kit">
         <div class="small muted">Your belt allows {beltUses} per fight from each pool: healing {poolLeft('heal')} left, mana {poolLeft('mana')} left, other {poolLeft('other')} left. Using an item ends your turn.</div>
-        {#if kit.length === 0}<p class="small muted">You carry no consumables. The Apothecary in Hearthmoor sells them.</p>{/if}
+        {#if kit.length === 0}<p class="small muted">You carry no consumables. The Apothecary of any city sells them.</p>{/if}
         {#each CONSUMABLE_CATS as cat (cat.id)}
           {@const list = kit.filter((k) => k.category === cat.id)}
           {#if list.length}

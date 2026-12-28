@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { careFor, courtLeads, nearestPlace, offered, villageTab } from '../../src/lib/nextpick.ts';
+import { careFor, courtLeads, medicineFor, nearestPlace, offered, villageTab } from '../../src/lib/nextpick.ts';
 
 test('a quest that can be taken now goes before one that waits for a level', () => {
   const four = { id: 'first_sunreach_4', min_level: 10 }, two = { id: 'first_sunreach_2', min_level: 6 };
@@ -49,6 +49,14 @@ test('a village opens with its board while there is something to do at it, and w
   assert.equal(villageTab({ ready: false, goods: false, open: false }), 'main');
   assert.equal(villageTab({ ready: false, goods: true, open: true }), 'main');
   assert.equal(villageTab({ ready: true, goods: true, open: false }), 'board', 'a bounty that is done comes first');
+});
+
+test('tending wounds: the smallest medicine that closes the wound, else the strongest', () => {
+  const bag = [{ id: 'salve', heal_pct: 0.5 }, { id: 'oil', heal_pct: 0 }, { id: 'bandage', heal_pct: 0.3 }];
+  assert.equal(medicineFor(bag, 0.25)?.id, 'bandage');
+  assert.equal(medicineFor(bag, 0.45)?.id, 'salve');
+  assert.equal(medicineFor(bag, 0.9)?.id, 'salve');
+  assert.equal(medicineFor([bag[1]], 0.9), undefined, 'what does not heal is no medicine');
 });
 
 test('Auto-Battle is a part of the story, right after Millbrook', () => {
