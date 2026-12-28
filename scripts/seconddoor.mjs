@@ -208,7 +208,7 @@ select t.zone, i.id, 0.01
   from (values ${tiers.join(', ')}) t(zone, tier)
   cross join unnest(array['feet', 'hands', 'head', 'legs', 'shoulders']) s(slot)
   join public.item_templates i on i.id = s.slot || '_t' || t.tier
- where exists (select 1 from public.zones z where z.id = t.zone)
+ where exists (select 1 from public.zones z where z.id = t.zone) and not exists (select 1 from public.zone_loot x where x.zone_id = t.zone)   -- once: a later migration may name them otherwise
 on conflict (zone_id, item_id) do nothing;
 do $$
 declare r record; t public.item_templates; base public.item_templates;
