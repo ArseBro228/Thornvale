@@ -70,7 +70,7 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | QA-06 | Two tests that failed by chance | P2 | XS | done with v0.39.8 |
 | QA-08 | A local backend with one command, docs that are true | P2 | S | done with v0.39.8 |
 | QA-09, 10, 12 | Edited migrations are noticed, Node version pinned, two static checks | P3 | XS | done with v0.39.8 |
-| QA-11 | Test on the same Postgres version as the hosted databases | P3 | S | needs the version from the owner |
+| QA-11 | Test on the same Postgres version as the hosted databases | P3 | S | the tests run on 15.8; all migrations and five journeys also ran on 17.12 (`npm run db:local`); which one the hosted projects have is to be looked up |
 | QA-13 | Unit tests for risky client logic | P3 | M | mostly done, v0.42.0 (heartbeat, trade window, start, words); open: chat, map |
 
 ## Architecture
