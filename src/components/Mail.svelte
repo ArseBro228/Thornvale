@@ -131,7 +131,7 @@
     {#if !mail.loaded}
       <p class="muted">Loading…</p>
     {:else if mail.inbox.length === 0}
-      <OneLine title="No mail yet." sub="A letter costs a few coins and arrives in a minute.">{#snippet act()}<button onclick={() => (view = 'write')}>✉ Write a letter</button>{/snippet}</OneLine>
+      <OneLine whole title="No mail yet." sub="A letter costs a few coins and arrives in a minute.">{#snippet act()}<button onclick={() => (view = 'write')}>✉ Write a letter</button>{/snippet}</OneLine>
     {:else}
       <ul class="rows">
         {#each mail.inbox as m (m.id)}

@@ -25,13 +25,14 @@ export function pictureOf(layout: Element): string {
 /** The real frame stands (or something else than the game does): the picture goes. */
 export const dropHull = () => document.getElementById('hull')?.remove();
 
-/** For the element with the bar and the menu: keeps its picture whenever the page goes out of sight. */
-export function keepFrame(phone: () => boolean, lang: () => string) {
+/** For the element with the bar and the menu: keeps its picture whenever the page goes out of sight, but only for the account this device is logged in as. */
+export function keepFrame(phone: () => boolean, lang: () => string, mine: () => boolean) {
   return (layout: Element) => {
     const css = (window as { tvCss?: string[] }).tvCss;   // index.html: the looks of this release
     if (!css?.length) return;
     const keep = (e: Event) => {
       if (e.type === 'visibilitychange' && document.visibilityState === 'visible') return;
+      if (!mine()) return store.del(KEY);
       store.setJson(KEY, { css: css.join(), lang: lang(), phone: phone(), text: document.documentElement.dataset.text ?? '', html: pictureOf(layout) } satisfies Frame);
     };
     document.addEventListener('visibilitychange', keep);

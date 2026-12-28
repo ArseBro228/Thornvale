@@ -132,6 +132,29 @@ test('every screen and every view in it opens', async ({ page, isMobile }) => {
   expect(bad).toEqual([]);
 });
 
+test('the keys 1 to 7 open the screens, Enter goes to the chat and Escape comes back', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a phone has no keys');
+  const bad = guard(page);
+  await newHero(page);
+  const tabs = page.locator('nav.rail .rg').first().locator('button'), n = Math.min(await tabs.count(), 7);
+  expect(n).toBeGreaterThan(3);
+  for (const i of [2, n - 1, 0, 1]) {
+    await page.keyboard.press(String(i + 1));
+    await expect(tabs.nth(i)).toHaveAttribute('aria-current', 'page');
+  }
+  await page.keyboard.press('Enter');
+  const box = page.locator('aside input').last();
+  await expect(box).toBeFocused();
+  await page.keyboard.type('3');                                       // in the chat a number is a word
+  await expect(box).toHaveValue('3');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
+  await expect(box).not.toBeFocused();
+  await page.keyboard.press('3');
+  await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'page');
+  expect(bad).toEqual([]);
+});
+
 test('every window of the side menu opens and closes', async ({ page, isMobile }) => {
   test.skip(isMobile, 'on a phone these are the tiles of More');
   const bad = guard(page);
@@ -163,6 +186,22 @@ test('the start page stands there without the game, and the game comes behind it
   // Whoever is logged in has all of it from the start, and never sees the start page again.
   await page.reload();
   await expect(page.locator('input[maxlength="16"]')).toBeVisible({ timeout: 30_000 });
+  expect(bad).toEqual([]);
+});
+
+test('whoever comes back sees the bar and the menu at once, as a picture until the game stands', async ({ page, isMobile }) => {
+  const bad = guard(page), name = await newHero(page);
+  let open = () => {};
+  const until = new Promise((go) => { open = go; });
+  await page.route(/\/assets\/(map|state)-[\w-]+\.js$/, async (r) => { await until; await r.continue(); });   // a slow line: the game is not here yet
+  await page.reload({ waitUntil: 'commit' });
+  const hull = page.locator('#hull');
+  await expect(hull.locator(isMobile ? 'nav.tabbar' : 'nav.rail')).toBeVisible();
+  await expect(hull.getByText(name).first()).toBeVisible();
+  expect(await hull.evaluate((el) => el.inert && el.getAttribute('aria-hidden') === 'true')).toBe(true);
+  open();
+  await expect(page.locator('#app').getByText(name).first()).toBeVisible();
+  await expect(hull).toHaveCount(0);
   expect(bad).toEqual([]);
 });
 
@@ -249,6 +288,32 @@ test('a hero makes a sword in the workshop and wears it', async ({ page, isMobil
   await expect(page.locator('main button[aria-label^="Main hand"][aria-label$="Copper Sword"]').filter({ visible: true })).toBeVisible();
   const [worn] = await arrange(`select i.equip_slot from public.inventory i join public.characters c on c.id = i.character_id where c.name = $1 and i.item_id = 'shop_slash1_1'`, [name]);
   expect(worn.equip_slot).toBe('hand1');
+  expect(bad).toEqual([]);
+});
+
+test('a hero shows a sword in the chat, and the line opens its card', async ({ page, isMobile }) => {
+  const bad = guard(page), name = await newHero(page);
+  await arrange(`insert into public.inventory (character_id, item_id) select id, 'shop_slash1_1' from public.characters where name = $1`, [name]);
+  await page.reload();
+  await goTo(page, 'Hero');
+  await page.locator('main button[aria-label$="Copper Sword"]').filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: 'Show it in the chat' }).click();
+  const chat = page.locator('aside').filter({ has: page.getByRole('button', { name: 'Send' }) });
+  await expect(chat.locator('.waits')).toContainText('Copper Sword');
+  await chat.locator('input').last().fill(`look, ${name}`);
+  await chat.getByRole('button', { name: 'Send' }).click();
+  await expect(chat.locator('.waits')).toHaveCount(0);
+  // Without the live line the chat hears of a new line only when it is loaded.
+  await page.waitForTimeout(1500);
+  await page.reload();
+  if (isMobile) { await goTo(page, 'More'); await page.locator('.more .tile', { hasText: 'Chat' }).click(); }
+  // The card is the picture of that moment: the sword itself may be gone.
+  await arrange(`delete from public.inventory i using public.characters c where c.id = i.character_id and c.name = $1 and i.item_id = 'shop_slash1_1'`, [name]);
+  await chat.locator('li').filter({ hasText: `look, ${name}` }).last().getByRole('button', { name: 'Copper Sword' }).click();
+  const card = page.getByRole('dialog', { name: `Shown by ${name}` });
+  await expect(card.getByText('Copper Sword').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
   expect(bad).toEqual([]);
 });
 

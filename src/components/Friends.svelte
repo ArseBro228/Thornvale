@@ -69,7 +69,7 @@
   {#if !friends.loaded}
     <p class="muted">Loading…</p>
   {:else if friends.list.length === 0}
-    <OneLine title="No friends yet." sub="Add a hero by name, or tap one who stands where you are.">{#snippet act()}<button onclick={() => (game.wantTab = 'adventure')}>Find heroes near you</button>{/snippet}</OneLine>
+    <OneLine whole title="No friends yet." sub="Add a hero by name, or tap one who stands where you are.">{#snippet act()}<button onclick={() => (game.wantTab = 'adventure')}>Find heroes near you</button>{/snippet}</OneLine>
   {:else}
     <ul class="rows">
       {#each sorted as f (f.id)}

@@ -105,7 +105,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (25)
+-- Interface, patch notes and journal lines (26)
 with t(k, uk, src) as (values
   ('Skip to the place', 'Перейти до місця', 'Skip to the place'),
   ('Skip to the screen', 'Перейти до екрана', 'Skip to the screen'),
@@ -125,6 +125,7 @@ with t(k, uk, src) as (values
   ('Invite {0} to your party', 'Запросити {0} у твій загін', 'Invite {0} to your party'),
   ('Write to {0}', 'Написати: {0}', 'Write to {0}'),
   ('A letter costs a few coins and arrives in a minute.', 'Лист коштує кілька монет і приходить за хвилину.', 'A letter costs a few coins and arrives in a minute.'),
+  ('Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).', 'Порожньо. Збирай у шахтах, лісах і на трав''яних галявинах (вони позначені на карті світу), бери шкури, ганчір''я та есенцію з монстрів або розбирай спорядження із сумки (🔨).', 'Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).'),
   ('No companions.', 'Супутників немає.', 'No companions.'),
   ('Hire one in the tavern of any city.', 'Найняти можна в таверні будь-якого міста.', 'Hire one in the tavern of any city.'),
   ('Go to the tavern', 'Іти до таверни', 'Go to the tavern'),

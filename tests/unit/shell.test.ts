@@ -75,8 +75,8 @@ test('what goes to the server names a piece only when there is one, so words alo
 
 test('the kept frame is shown to a login only, in the same release, language and kind of screen, and goes when the game stands', () => {
   const page = readFileSync('index.html', 'utf8'), script = page.slice(page.indexOf("localStorage.getItem('tv-frame')") - 200);
-  assert.match(page, /if \(known\) window\.tvCss = /);
-  assert.match(script, /if \(!css\) return localStorage\.removeItem\('tv-frame'\)/);
+  assert.match(page, /window\.tvKnown = known;/);
+  assert.match(script, /if \(!window\.tvKnown\) return localStorage\.removeItem\('tv-frame'\)/);
   for (const same of ['f.css !== css.join()', "f.lang !== (localStorage.getItem('tv-lang') || 'en')", "f.phone !== matchMedia('(max-width: 860px)').matches"]) assert.ok(script.includes(same), same);
   assert.match(script, /hull\.inert = true/);
   const app = readFileSync('src/App.svelte', 'utf8');

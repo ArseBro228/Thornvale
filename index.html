@@ -58,10 +58,10 @@
           }));
         };
         try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i))) known = true; } catch (e) {}
-        if (known || /[#&?](type|error|error_code|access_token)=/.test(location.href)) {
-          window.tvFiles();
-          if (known) window.tvCss = files.filter(function (f) { return /\.css$/.test(f); });
-        } else window.tvShelf = fetch('/shelf.json', { cache: 'no-cache' }).catch(function () { return null; });   // lib/shelf.ts: the languages of the start page
+        window.tvCss = files.filter(function (f) { return /\.css$/.test(f); });   // the looks of this release (lib/frame.ts)
+        window.tvKnown = known;
+        if (known || /[#&?](type|error|error_code|access_token)=/.test(location.href)) window.tvFiles();
+        else window.tvShelf = fetch('/shelf.json', { cache: 'no-cache' }).catch(function () { return null; });   // lib/shelf.ts: the languages of the start page
       })();
     </script>
   </head>
@@ -74,7 +74,7 @@
       (function () {
         try {
           var css = window.tvCss, f = JSON.parse(localStorage.getItem('tv-frame') || 'null');
-          if (!css) return localStorage.removeItem('tv-frame');
+          if (!window.tvKnown) return localStorage.removeItem('tv-frame');
           if (!f || f.css !== css.join() || f.lang !== (localStorage.getItem('tv-lang') || 'en') || f.phone !== matchMedia('(max-width: 860px)').matches) return;
           var hull = document.createElement('div'), app = document.getElementById('app');
           hull.id = 'hull';

@@ -38,7 +38,7 @@
   import { onPulse } from './lib/pulse';
   import { myShip, resetShips, ships, startShips } from './lib/ships.svelte';
   import { resetSea, seaFight } from './lib/seabattle.svelte';
-  import { configured } from './lib/supabase';
+  import { configured, kept } from './lib/supabase';
   import { line } from './lib/line.svelte';
   import { game, initAuth, onIsle, refresh, retryLogin, leave, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
@@ -428,7 +428,7 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
-  <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView} {@attach keepFrame(() => narrow, () => i18n.lang)}>
+  <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView} {@attach keepFrame(() => narrow, () => i18n.lang, () => kept()?.id === game.session?.user.id)}>
     <a class="skip" href="#game" onclick={skip}>{tab === 'adventure' ? 'Skip to the place' : 'Skip to the screen'}</a>
     <header bind:offsetHeight={headH}>
       <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)}>{#snippet extra()}{#if !notesOpen}{@render cards(true)}{/if}{/snippet}</HeroBar></Safe>
@@ -481,7 +481,7 @@
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
         <div class="subnav"><Tabs label="Skills" value={skillsView} onpick={(v) => (game.perksView = v as typeof game.perksView)}
-          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }, ...(mimic ? [{ id: 'echoes', label: 'Echo book' }] : []), { id: 'combos', label: 'Combo book' }]} /></div>
+          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }, ...(mimic ? [{ id: 'echoes', label: 'Echo book' }] : []), { id: 'combos', label: 'Combo book' }]} />{#if treeView && chatFolded && !narrow}{@render chatButton()}{/if}</div>
         {#if skillsView === 'skills' || skillsView === 'echoes'}<Skills echoes={skillsView === 'echoes'} />{:else if skillsView === 'combos'}<ComboBook />{:else}<SkillTree />{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
@@ -520,13 +520,16 @@
         </div>
       </div>
     {/if}
-    {#if chatFolded && !narrow}
-      <button class="chat-open" class:left={treeView} title="Show the chat" onclick={() => setChatHidden(false)}>
-        💬 Chat{#if chat.unreadTotal > 0}<span class="cn">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{/if}
-      </button>
-    {/if}
+    {#if chatFolded && !narrow && !treeView}{@render chatButton()}{/if}
   </div>
 {/if}
+
+<!-- The chat is folded away: this brings it back. Beside the tree it stands in the row of the tabs, where it covers nothing. -->
+{#snippet chatButton()}
+  <button class="chat-open" class:inrow={treeView} title="Show the chat" onclick={() => setChatHidden(false)}>
+    💬 Chat{#if chat.unreadTotal > 0}<span class="cn">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{/if}
+  </button>
+{/snippet}
 
 {#if game.me && !game.me.character.race}
   <RacePicker />
@@ -625,7 +628,7 @@
   .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
   .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
-  .chat-open.left { right: auto; left: calc(var(--rail, 5.4rem) + 1rem); bottom: 1.6rem; }
+  .chat-open.inrow { position: static; flex: none; padding: 0.3rem 0.9rem; box-shadow: none; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
   .layout.mapmode aside:not(.folded) { position: fixed; left: calc(var(--rail, 5.4rem) + 0.6rem); bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }
@@ -655,7 +658,8 @@
   /* Reading width: on a very wide screen the screen stays a column in the middle, not a line of 200 letters. */
   main:not(.mapmain):not(.treemain) > :global(*) { max-width: 1080px; margin-left: auto; margin-right: auto; }
   aside { grid-area: aside; padding: 0.75rem 1rem 1rem 0; min-height: 0; }
-  .subnav { margin-bottom: 0.75rem; }
+  .subnav { display: flex; align-items: center; gap: var(--s-3); margin-bottom: 0.75rem; }
+  .subnav > :global(:first-child) { flex: 1; min-width: 0; }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .dot.alert { background: var(--bad); }
 

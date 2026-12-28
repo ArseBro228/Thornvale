@@ -53,7 +53,7 @@
   {#if !atTavern}<ScreenHead art="scene-companions" flat>{#snippet sub()}{__t('{0} of {1} at your side', [activeCount, st.active_max])}{/snippet}</ScreenHead>{/if}
   {#if st.mine.length === 0}
     {#if atTavern}<p class="muted small">No one follows you yet.</p>
-    {:else}<OneLine title="No companions." sub="Hire one in the tavern of any city.">{#snippet act()}{#if inn}<button onclick={() => { goTo(inn.to); game.wantTab = 'adventure'; }}>Go to the tavern{#if inn.secs}{' '}· {fmtDur(Math.max(60, Math.round(inn.secs / 60) * 60))}{/if}</button>{/if}{/snippet}</OneLine>{/if}
+    {:else}<OneLine whole title="No companions." sub="Hire one in the tavern of any city.">{#snippet act()}{#if inn}<button onclick={() => { goTo(inn.to); game.wantTab = 'adventure'; }}>Go to the tavern{#if inn.secs}{' '}· {fmtDur(Math.max(60, Math.round(inn.secs / 60) * 60))}{/if}</button>{/if}{/snippet}</OneLine>{/if}
   {:else}
     <div class="roster">
       {#each st.mine as m (m.id)}
