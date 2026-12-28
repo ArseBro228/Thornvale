@@ -59,6 +59,7 @@
     .tr:not(:has(.sub)) .nm { grid-row: 1 / 3; align-self: center; }
     .more { grid-area: 1 / 3 / 3 / 4; align-self: center; } .nopic .more { grid-area: 1 / 2 / 3 / 3; }
     .foot, .below .foot { grid-area: 1 / 4 / 3 / 5; justify-self: end; } .nopic .foot { grid-area: 1 / 3 / 3 / 4; }
+    .pr { min-width: 5.2rem; text-align: right; }   /* the facts of all rows start at the same place */
     .line, .below .line { flex-flow: row nowrap; align-items: center; justify-content: flex-end; gap: 0.7rem; }
     .below .act { flex: none; width: 13rem; margin: 0; }
   }

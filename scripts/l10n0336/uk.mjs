@@ -37,6 +37,7 @@ export const UI = [
   ['Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.',
     'Заблоковані речі ніколи не продаються: заблокуй у сумці те, що хочеш лишити. Інші герої на аукціоні часто платять більше.'],
   ['Pick many at once', 'Позначити багато одразу'],
+  ['Tick all:', 'Позначити:'],
   ['Up to uncommon, and 5 levels or more below yours', 'До незвичайних, і на 5 рівнів або більше нижче за твій'],
   ['Nothing in your bag matches.', 'У сумці немає нічого такого.'],
   ['Thing', 'Річ'],

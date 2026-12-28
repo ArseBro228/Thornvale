@@ -244,7 +244,7 @@
     <p class="small">He buys items, materials and spare consumables.<Info><p>Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.</p><p>Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.</p></Info></p>
     {#if bag.length}
       <div class="chips" role="group" aria-label={__t('Pick many at once')}>
-        <span class="small muted">{__t('Pick')}</span>
+        <span class="small muted">{__t('Tick all:')}</span>
         <button class="chip small" onclick={PICKS.junk}>{__t('Junk')}</button>
         <button class="chip small" onclick={PICKS.common}>{__t('Junk + common')}</button>
         <button class="chip small" onclick={PICKS.uncommon}>{__t('Up to uncommon')}</button>
@@ -255,7 +255,7 @@
       {#if !sellRows.length}<p class="small muted">Nothing in your bag matches.</p>
       {:else}
         <div class="tw"><table class="tab">
-          <thead><tr><th class="c-t"><span class="sr">{__t('Pick')}</span></th><th class="c-i"></th><th>{__t('Thing')}</th><th class="c-k">{__t('Kind')}</th><th class="c-p"><button class="link" onclick={turn} title={dear ? __t('The dearest first') : __t('The cheapest first')} aria-label={dear ? __t('He pays: the dearest first. Turn around') : __t('He pays: the cheapest first. Turn around')}>{__t('He pays')} {dear ? '▾' : '▴'}</button></th></tr></thead>
+          <thead><tr><th class="c-t"><span class="sr">{__t('Sell')}</span></th><th class="c-i"></th><th>{__t('Thing')}</th><th class="c-k">{__t('Kind')}</th><th class="c-p"><button class="link" onclick={turn} title={dear ? __t('The dearest first') : __t('The cheapest first')} aria-label={dear ? __t('He pays: the dearest first. Turn around') : __t('He pays: the cheapest first. Turn around')}>{__t('He pays')} {dear ? '▾' : '▴'}</button></th></tr></thead>
           <tbody>
             {#each sellShown as e (e.id)}
               {@const nm = e.name ?? e.item.name}{@const kind = SLOT_LABEL[e.item.slot] ?? e.item.slot}

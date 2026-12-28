@@ -17,7 +17,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (107)
+-- Interface, patch notes and journal lines (109)
 with t(k, uk, src) as (values
   ('Swap the first ring', 'Замінити першу каблучку', 'Swap the first ring'),
   ('Swap the second ring', 'Замінити другу каблучку', 'Swap the second ring'),
@@ -49,6 +49,7 @@ with t(k, uk, src) as (values
   ('Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.', 'Познач, що хочеш продати, і натисни кнопку внизу: вона завжди спершу перепитує. Торкнися назви, щоб побачити все про річ.', 'Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.'),
   ('Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.', 'Заблоковані речі ніколи не продаються: заблокуй у сумці те, що хочеш лишити. Інші герої на аукціоні часто платять більше.', 'Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.'),
   ('Pick many at once', 'Позначити багато одразу', 'Pick many at once'),
+  ('Tick all:', 'Позначити:', 'Tick all:'),
   ('Up to uncommon, and 5 levels or more below yours', 'До незвичайних, і на 5 рівнів або більше нижче за твій', 'Up to uncommon, and 5 levels or more below yours'),
   ('Nothing in your bag matches.', 'У сумці немає нічого такого.', 'Nothing in your bag matches.'),
   ('Thing', 'Річ', 'Thing'),
@@ -106,6 +107,7 @@ with t(k, uk, src) as (values
   ('You changed your side: send it first.', 'Твій бік змінено: спершу надішли його.', 'You changed your side: send it first.'),
   ('You have accepted. Now {0} has to accept.', 'Ти погоджуєшся. Тепер має погодитися {0}.', 'You have accepted. Now {0} has to accept.'),
   ('{0} has accepted. When you accept too, you trade.', '{0} погоджується. Коли погодишся й ти, обмін відбудеться.', '{0} has accepted. When you accept too, you trade.'),
+  ('{0} changed the offer: see above.', '{0} змінює пропозицію: глянь угорі.', '{0} changed the offer: see above.'),
   ('Nothing is in the trade yet.', 'В обміні ще нічого немає.', 'Nothing is in the trade yet.'),
   ('Their offer has just changed: look at it first.', 'Їхня пропозиція щойно змінилася: спершу глянь.', 'Their offer has just changed: look at it first.'),
   ('Nobody has accepted yet.', 'Ще ніхто не погодився.', 'Nobody has accepted yet.'),
