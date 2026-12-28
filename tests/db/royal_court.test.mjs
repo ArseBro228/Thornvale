@@ -1,7 +1,7 @@
 // v0.25.2: the Royal Court in every capital: daily, hard and weekly tasks, Royal Reputation and charter relics.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useDb, Player, sql } from './helpers.mjs';
+import { useDb, Player, sql, playFight } from './helpers.mjs';
 
 useDb();
 
@@ -116,4 +116,105 @@ test('players cannot call the inner court functions', async () => {
   for (const [fn, args] of [['court_rep_add', { cid: p.heroId, p_side: 'sunreach', n: 9999 }], ['court_do', { cid: p.heroId, acts: '{gather}', n: 9 }]]) {
     await assert.rejects(p.call(fn, args), /permission denied/);
   }
+});
+
+// Until 0326 the Court heard only of packmates and helpers: the monster a hero fought was never counted.
+const taskRow = async (p, id) => (await sql(`select status, progress, need from public.character_court where character_id = $1 and task_id = $2`, [p.heroId, id]))[0];
+const giveTask = (p, id) => sql(`insert into public.character_court (character_id, task_id, pkey, side, status, progress, need)
+    select c.id, t.id, public.court_key(t.period), c.side, 'active', 0, t.need from public.characters c, public.court_tasks t where c.id = $1 and t.id = $2`, [p.heroId, id]);
+/** A strong hero of the side at one of its own places. */
+async function hunter(name, side, zone, level = 8) {
+  const p = await Player.create(name);
+  await sql(`update public.characters set class = 'warden', level = $2, side = $3, str = 60, agi = 30, intellect = 25, vit = 60 where id = $1`, [p.heroId, level, side]);
+  await sql(`update public.characters set hp = (select max_hp from public.char_stats($1)), hp_updated_at = now() where id = $1`, [p.heroId]);
+  await p.moveTo(zone);
+  return p;
+}
+
+test('the monster a hero fights counts for the Court: by hand, once per win, and not when the fight is lost', async () => {
+  const p = await hunter('Roadwarden', 'varnholt', 'hh_emberdeep');
+  for (const t of ['d_roads', 'h_purge', 'w_campaign', 'h_ruler']) await giveTask(p, t);
+  await p.call('start_fight', { p_monster: 'slag_beetle' });
+  const { battle } = await playFight(p);
+  assert.equal(battle.status, 'won');
+  for (const t of ['d_roads', 'h_purge', 'w_campaign']) assert.equal((await taskRow(p, t)).progress, 1, t);
+  assert.equal((await taskRow(p, 'h_ruler')).progress, 0, 'an ordinary monster is no ruler');
+  await p.call('start_fight', { p_monster: 'slag_beetle' });
+  await sql(`update public.battles set hero_hp = 1, monster_atk = monster_atk * 1000, distance = 0 where character_id = $1 and status = 'active'`, [p.heroId]);
+  assert.equal((await playFight(p, 'skip')).battle.status, 'lost');
+  assert.equal((await taskRow(p, 'd_roads')).progress, 1, 'a lost fight is no win');
+});
+
+test('the ruler of a land and the guardians of a dungeon count when the hero beats them', async () => {
+  const p = await hunter('Gatekeeper', 'varnholt', 'hh_emberdeep', 30);
+  for (const t of ['h_ruler', 'h_guardians', 'w_depths']) await giveTask(p, t);
+  const beat = async (m) => {
+    const [z] = await sql(`select zone_id from public.monsters where id = $1`, [m]);
+    await p.moveTo(z.zone_id);
+    await sql(`select public.battle_new($1, $2, 'manual', now(), false)`, [p.heroId, m]);
+    await sql(`update public.battles set monster_hp = 1, distance = 0, m_state = '{}' where character_id = $1 and status = 'active'`, [p.heroId]);
+    assert.equal((await playFight(p)).battle.status, 'won', m);
+  };
+  const [ruler] = await sql(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id join public.regions r on r.id = z.region
+      where m.kind = 'boss' and z.dungeon is null and r.side = 'varnholt' and m.level between 24 and 32 order by m.level limit 1`);
+  await beat(ruler.id);
+  assert.equal((await taskRow(p, 'h_ruler')).status, 'ready');
+  assert.equal((await taskRow(p, 'h_guardians')).progress, 0);
+  const deep = await sql(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id where z.dungeon = 'cinder_stair' and m.kind = 'boss' order by z.floor`);
+  await beat(deep[0].id);
+  assert.equal((await taskRow(p, 'h_guardians')).progress, 1);
+  assert.equal((await taskRow(p, 'w_depths')).status, 'active', 'the first floor is not the bottom');
+  await beat(deep.at(-1).id);
+  assert.equal((await taskRow(p, 'h_guardians')).status, 'ready');
+  assert.equal((await taskRow(p, 'w_depths')).status, 'ready');
+});
+
+test('worked-out Auto-Battle tells the Court of every win', async () => {
+  const p = await hunter('Nightwarden', 'varnholt', 'hh_emberdeep');
+  await sql(`update public.court_tasks set need = 100000 where id = 'w_campaign'`);
+  await giveTask(p, 'w_campaign');
+  await sql(`insert into public.monster_records (character_id, monster_id, kills) values ($1, 'slag_beetle', 100)`, [p.heroId]);
+  await p.call('start_auto', { p_monster: 'slag_beetle' });
+  await sql(`update public.characters set action_ends_at = action_ends_at - interval '90 minutes' where id = $1`, [p.heroId]);
+  let calls = 0, r;
+  do { r = await p.call('sync'); calls++; } while (r?.catching_up && calls < 40);
+  const [s] = await sql(`select won, est from public.auto_sessions where character_id = $1 order by id desc limit 1`, [p.heroId]);
+  assert.ok(s.est > 50, `${s.est} fights worked out`);
+  // What fell at home and is not more than 5 levels below the hero, helpers and ambushers among it.
+  const [{ n }] = await sql(`select sum(mr.kills)::int - 100 n from public.monster_records mr join public.monsters m on m.id = mr.monster_id join public.zones z on z.id = m.zone_id
+      join public.regions g on g.id = z.region join public.characters c on c.id = mr.character_id where c.id = $1 and g.side = c.side and m.level >= c.level - 5`, [p.heroId]);
+  const got = (await taskRow(p, 'w_campaign')).progress;
+  assert.ok(got >= s.won * 0.9, `${got} counted of ${s.won} wins`);
+  assert.equal(got, n);
+});
+
+test('every hero of a party gets the win at the Court', async () => {
+  const a = await hunter('Bandlead', 'varnholt', 'hh_emberdeep'), b = await hunter('Bandmate', 'varnholt', 'hh_emberdeep');
+  for (const p of [a, b]) await giveTask(p, 'd_roads');
+  const [{ id }] = await sql(`insert into public.parties (leader_id) values ($1) returning id`, [a.heroId]);
+  await sql(`insert into public.party_members (party_id, character_id) values ($1, $2), ($1, $3)`, [id, a.heroId, b.heroId]);
+  await a.call('party_start_fight', { p_monster: 'slag_beetle' });
+  const [g] = await sql(`select group_id id from public.battles where character_id = $1 and status = 'active'`, [a.heroId]);
+  await sql(`update public.party_fights set monster_hp = 1, m_state = '{}', turn_ends_at = now() + interval '20 seconds' where id = $1`, [g.id]);
+  await sql(`update public.battles set monster_hp = 1, m_state = '{}', distance = 0, turn_at = now() - interval '10 seconds' where group_id = $1`, [g.id]);
+  for (let i = 0; i < 6 && (await sql(`select status from public.party_fights where id = $1`, [g.id]))[0].status === 'active'; i++)
+    await (i % 2 ? b : a).call('fight_action', { p_action: 'attack' }).catch(() => {});
+  assert.equal((await sql(`select status from public.party_fights where id = $1`, [g.id]))[0].status, 'won');
+  for (const p of [a, b]) assert.equal((await taskRow(p, 'd_roads')).progress, 1);
+});
+
+test('a heap taken apart in one press counts every piece, an empty one counts nothing', async () => {
+  const p = await Player.create('Scrapper');
+  await sql(`update public.characters set level = 10, side = 'varnholt' where id = $1`, [p.heroId]);
+  await giveTask(p, 'd_scrap');
+  const [tpl] = await sql(`select id from public.item_templates where slot = 'weapon' and wtype is not null order by min_level, id limit 1`);
+  const piece = async () => (await sql(`insert into public.inventory (character_id, item_id) values ($1, $2) returning id`, [p.heroId, tpl.id]))[0].id;
+  await p.call('dismantle_items', { p_ids: [] });
+  assert.equal((await taskRow(p, 'd_scrap')).progress, 0);
+  await p.call('dismantle_items', { p_ids: [await piece(), await piece(), await piece()] });
+  assert.equal((await taskRow(p, 'd_scrap')).progress, 3);
+  await p.call('dismantle_item', { p_inv: await piece() });
+  assert.equal((await taskRow(p, 'd_scrap')).progress, 4, 'one piece counts once');
+  await p.call('dismantle_items', { p_ids: [await piece(), await piece()] });
+  assert.deepEqual(await taskRow(p, 'd_scrap'), { status: 'ready', progress: 5, need: 5 });
 });
