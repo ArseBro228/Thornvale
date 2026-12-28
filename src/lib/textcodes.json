@@ -1645,10 +1645,6 @@
    "kind": "err",
    "text": "In a group fight the lines hold"
   },
-  "e_in_party": {
-   "kind": "err",
-   "text": "{0} is in your party"
-  },
   "e_ink_equip": {
    "kind": "err",
    "text": "An ink goes into a skill that you write, not into a slot"
