@@ -14,7 +14,7 @@ export const seaArt = (part: 'day' | 'night' | 'water'): string => CUT[`sea-${pa
  *  pictures look away from the hero and are turned around. */
 const TALL: Record<string, number> = {
   rat: 0.5, beetle: 0.44, crab: 0.56, scorpion: 0.66, reptile: 0.58, spider: 0.62, fish: 0.46, moth: 0.56, bat: 0.58, swarm: 0.66, cat: 0.62,
-  boar: 0.7, bird: 0.74, plant: 0.72, ooze: 0.7, fungus: 0.76, serpent: 0.84, wolf: 0.8, undead: 0.8, demon: 0.8, beast: 0.8, bandit: 0.84,
+  boar: 0.7, bird: 0.74, plant: 0.72, ooze: 0.7, fungus: 0.76, serpent: 0.84, wolf: 0.68, undead: 0.9, demon: 0.82, beast: 1, bandit: 0.84,
   giant: 1, construct: 0.98, ice: 1, bear: 1, stag: 1, crystal: 0.92, storm: 1, elemental: 1, horror: 0.92,
   'thorn-rabbit': 0.56,
   // the families and bosses painted after v0.41.6. A boss is drawn 1.14 times as tall as its number.

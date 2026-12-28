@@ -3,7 +3,7 @@
 // ahead of the art. Slot names: login, race-picker, side-picker, city-<city>, district-<id>, place-<place>,
 // land-<land>, terrain-<terrain>, npc-<townsperson id>. The full list with prompts and sizes is the art list doc:
 // https://claude.ai/artifact/JdLWN8J9ZunBfcHq3xPuZo
-// Files are fingerprinted by Vite, fetched only when shown, and kept on the device by the service worker.
+// Every file is named by its content and listed for the client by scripts/lib/pictures.mjs, fetched only when shown, and kept on the device by the service worker.
 import ART from 'virtual:pictures/art';
 import { englishOf } from './i18n/index.svelte';
 import { slugOf } from './i18n/english';
@@ -18,7 +18,7 @@ export const dungeonArt = (kind: string | undefined): string[] => [`scene-dungeo
 
 /**
  * v0.29.5: the hero portrait hero-<race>-<class>-<look> (look m / f), else hero-any-<class>, the one with a hidden face for every race and look; null while there is neither.
- * v0.43.0: `hidden` = the hero wears something over the face (faceHidden() in gearslots.ts), so the one with the hidden face goes first. The first ten classes have none.
+ * v0.43.0: `hidden` = the hero wears something over the face (faceHidden() in gearslots.ts), so the one with the hidden face goes first. The first eight classes have none.
  */
 export const heroArt = (race: string | null | undefined, cls: string | null | undefined, look: string | null | undefined, hidden = false): string | null => {
   if (!race || !cls) return null;
