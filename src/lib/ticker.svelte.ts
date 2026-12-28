@@ -38,7 +38,7 @@ async function tick() {
     askedAt = now;
     lastPoll = now;
     const from = c.location, walked = c.action === 'walk', state = catchUp();
-    if (walked) void loadCity();   // in the same request, behind the state that moves the hero on
+    if (walked) void loadCity(true);   // in the same request, behind the state that moves the hero on
     await state;
     if (!walked && game.me?.character.location !== from) void loadCity();
     return;

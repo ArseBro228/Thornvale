@@ -82,3 +82,52 @@ test('the hero\'s screen does not wait for the chat, and what is heard before it
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(m.game.chat.map((l: { id: number }) => l.id), [10, 11, 12]);
 });
+
+test('an action and all that the screen shows of it leave together; one the server lists as "alone" is answered first', async () => {
+  const sent: string[] = [], said: string[] = [], held = new Map<string, () => void>();
+  let refuse = false;
+  const rpc = (fn: string) => {
+    sent.push(fn);
+    const answer = new Promise((done) => {
+      const r = fn === 'sync' ? { data: state(), error: null } : fn.startsWith('do_') && refuse ? { data: null, error: { message: 'no' } } : { data: null, error: null };
+      if (fn.startsWith('do_')) held.set(fn, () => done(r)); else done(r);
+    });
+    return Object.assign(answer, { setHeader: () => answer });
+  };
+  const m = await moduleOf(`export * from './game.svelte.ts';`, /\/(game\.svelte|share|logjoin)\.ts$/, {
+    HIDDEN_CLASSES: [], isBusy: () => false, trData: (s: string) => s, __t: (s: string) => s, errText: (e: any) => e.message, supabase: { rpc },
+    toast: (t: string) => said.push(t), net: Object.setPrototypeOf({ kindOf: (fn: string) => ({ do_bundled: 'act', a_read: 'read' } as Record<string, string>)[fn] ?? null }, quiet),
+  });
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const load = async () => { sent.push('also'); }, also = [load, 'a_read'];
+  const bundled = m.act('do_bundled', {}, true, { ok: 'Done.', also });
+  await tick();
+  assert.ok(sent.includes('sync') && sent.at(-1) === 'also', 'the state and the rest are asked for while the action is on its way');
+  assert.ok(sent.indexOf('do_bundled') === 0);
+  held.get('do_bundled')!();
+  assert.equal(await bundled, true, 'it answers nothing, and it worked');
+  assert.deepEqual(said, ['Done.']);
+
+  sent.length = 0;
+  const alone = m.act('do_alone', {}, true, { also });
+  await tick();
+  assert.deepEqual(sent, ['do_alone'], 'its result is not there before its answer');
+  held.get('do_alone')!();
+  await alone;
+  assert.ok(sent.includes('sync') && sent.includes('also'));
+
+  sent.length = 0;
+  const beside = m.act('do_bundled', {}, true, { also: [load, 'a_read', 'a_read_of_its_own'] });
+  await tick();
+  assert.ok(sent.includes('sync') && !sent.includes('also'), 'a read that does not travel in the bundle waits for the answer');
+  held.get('do_bundled')!();
+  await beside;
+  assert.equal(sent.at(-1), 'also');
+
+  refuse = true; sent.length = 0;
+  const refused = m.act('do_alone', {}, true, { ok: 'Done.', also });
+  await tick();
+  held.get('do_alone')!();
+  assert.equal(await refused, null);
+  assert.deepEqual([sent, said], [['do_alone'], ['Done.', 'no']], 'nothing changed: nothing is asked, and the reason is said');
+});

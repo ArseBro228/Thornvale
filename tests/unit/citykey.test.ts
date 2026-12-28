@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cityKey, followHero } from '../../src/lib/citykey.ts';
+import { moduleOf } from './module.ts';
 
 const hero = (over: any = {}, state: any = {}) => ({
   character: { location: 'mossy_hollow', level: 4, class: null, side: null, ...over },
@@ -48,4 +49,35 @@ test('the city on the screen follows the hero: progress, a quest that is done, t
   assert.equal(state.pouch, kept, 'nothing new: nothing is written');
   followHero(hero({}, { quests_now: undefined }), state, null);
   followHero(hero(), null, null);
+});
+
+// v0.42.0: a tap in a city asked for the city twice: with the tap, and three seconds later because the hero had changed.
+test('a city that is asked for behind the hero\'s new state is not asked for again because of that state', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+  const load = async (on: boolean) => {
+    const asked: string[] = [], waiting: (() => void)[] = [];
+    const m = await moduleOf(`export { loadCity, refreshQuests } from './city.svelte.ts';`, /\/city\.svelte\.ts$/, {
+      __t: (s: string) => s, trData: (s: string) => s, trObj: (o: unknown) => o, store: { get: () => null }, net: { on, kindOf: () => 'read' }, game: { me: null }, worldRows: async () => [],
+      loadInto: (fn: string) => { asked.push(fn); return new Promise<boolean>((done) => waiting.push(() => done(true))); },
+    });
+    return { ...m, cities: () => asked.filter((f) => f === 'get_city_state').length, answer: async () => { for (let i = 0; i < 5; i++) { waiting.splice(0).forEach((f) => f()); await new Promise((r) => setImmediate(r)); } } };
+  };
+  const m = await load(true);
+  void m.loadCity(true);
+  m.refreshQuests(true);
+  t.mock.timers.tick(5000);
+  assert.equal(m.cities(), 1, 'its answer has the change already');
+  m.refreshQuests();
+  t.mock.timers.tick(5000);
+  assert.equal(m.cities(), 2, 'whoever asks for another reason is heard');
+  await m.answer();
+  m.refreshQuests(true);
+  t.mock.timers.tick(5000);
+  assert.equal(m.cities(), 3, 'and so is the next state');
+  // A server without bundles answers side by side: the city may have been read before the state.
+  const old = await load(false);
+  void old.loadCity(true);
+  old.refreshQuests(true);
+  t.mock.timers.tick(5000);
+  assert.equal(old.cities(), 2);
 });

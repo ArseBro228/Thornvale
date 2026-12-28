@@ -892,33 +892,35 @@ function stopRealtime() {
 // Actions. Each one is an RPC; the server checks every rule.
 // ---------------------------------------------------------------------------
 
-export async function act<T>(fn: string, args?: Record<string, unknown>, reload = true): Promise<T | null> {
+/** `ok`: what is said when it worked. `also`: how to load what else on the screen it changes, and the names of the reads that asks for. */
+export interface ActMore<T> { ok?: string | ((answer: T) => string); also?: [load: () => Promise<unknown>, ...reads: string[]] }
+
+/** One action. Null when the server refused it (and said why); with `more`, a function that answers nothing gives true. */
+export async function act<T>(fn: string, args?: Record<string, unknown>, reload = true, more?: ActMore<T>): Promise<T | null> {
   game.busy = true;
   // v0.14.9: what the player does goes before the background replay of offline fights.
   hold++;
   try {
     if (replayStep) await replayStep;
-    if (reload && net.kindOf(fn) === 'act') {
-      // v0.31.1: the action and the fresh state it needs afterwards leave together, as one request. The server
-      // runs them in this order and skips the state when the action is refused.
-      const g = `a${++chainN}`;
-      const first = inChain(supabase.rpc(fn, args), g, 0).then((r) => r);
-      const fresh = refresh(false, g);
-      const { data, error } = await first;
-      await fresh.catch(() => false);
-      if (error) {
-        toast(errText(error), 'error');
-        return null;
-      }
-      return data as T;
-    }
-    const { data, error } = await supabase.rpc(fn, args);
+    // v0.31.1: the action and the fresh state it needs afterwards leave together, as one request. The server
+    // runs them in this order and skips the state when the action is refused.
+    const g = reload && net.kindOf(fn) === 'act' ? `a${++chainN}` : undefined;
+    const first = inChain(supabase.rpc(fn, args), g, 0).then((r) => r);
+    const fresh = () => (reload ? refresh(false, g).catch(() => false) : null);
+    // v0.42.0: what else the screen shows of it goes along (the city, the tavern, the bench): one way to the server instead of two.
+    // Only what the server reads in the same bundle: anything else would go out beside the action and might be answered before it.
+    const [load, ...reads] = more?.also ?? [], along = !!g && reads.every((f) => net.kindOf(f) === 'read');
+    const rest = g ? Promise.all([fresh(), along ? load?.() : null]) : null;
+    rest?.catch(() => {});
+    const { data, error } = await first;
     if (error) {
+      await rest;
       toast(errText(error), 'error');
       return null;
     }
-    if (reload) await refresh();
-    return data as T;
+    if (more?.ok) toast(typeof more.ok === 'string' ? more.ok : more.ok(data as T));
+    await Promise.all([rest ?? fresh(), along ? null : load?.()]);
+    return (more ? data ?? true : data) as T;
   } finally {
     hold--;
     game.busy = false;
