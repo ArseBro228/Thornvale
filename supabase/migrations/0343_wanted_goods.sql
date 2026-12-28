@@ -310,3 +310,132 @@ $b$(select coalesce(sum(gold), 0) from public.mail where collected_at is null) +
 
 -- the first lists at once
 select public.want_tick();
+-- ---- Ukrainian (written by npm run l10n -- 0343) ----
+drop function if exists pg_temp.names(text, text);
+create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
+declare m text;
+begin
+  for m in select distinct x[1] from regexp_matches(t, '\{\{([^}]+)\}\}', 'g') x loop
+    t := replace(t, '{{' || m || '}}', coalesce((select tr.text from public.translations tr
+           where tr.lang = p_lang and tr.section = 'content' and tr.key = m and tr.text <> ''), m));
+  end loop;
+  return t;
+end $$;
+-- Twenty texts and more by one hand within a second came with a file (Localization tab): they are corrected like those of a migration.
+drop table if exists pg_temp.came_in_bulk;
+create temp table came_in_bulk as
+  select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
+   group by 1, 2, 3 having count(*) >= 20;
+
+-- Interface, patch notes and journal lines (62)
+with t(k, uk, src) as (values
+  ('Wanted', 'Замовлення', 'Wanted'),
+  ('Wanted goods', 'Замовлення на матеріали', 'Wanted goods'),
+  ('My own', 'Моє', 'My own'),
+  ('{0} of {1} items and {2} of {3} materials listed, {4} of {5} orders', 'Предметів виставлено: {0} з {1}, матеріалів: {2} з {3}, замовлень: {4} з {5}', '{0} of {1} items and {2} of {3} materials listed, {4} of {5} orders'),
+  ('No lot fits that. Take a filter away.', 'Такого лота немає. Прибери якийсь фільтр.', 'No lot fits that. Take a filter away.'),
+  ('lot of your own is|lots of your own are', 'твій лот|твої лоти|твоїх лотів', 'lot of your own is|lots of your own are'),
+  ('{0} not shown here:', '{0} тут не показано:', '{0} not shown here:'),
+  ('Buy {0}', 'Купити: {0}', 'Buy {0}'),
+  ('Buy {0} × {1}', 'Купити: {0} × {1}', 'Buy {0} × {1}'),
+  ('How many: {0}', 'Скільки: {0}', 'How many: {0}'),
+  ('From {0}, on sale for another {1}.', 'Продавець: {0}. Ще продається: {1}.', 'From {0}, on sale for another {1}.'),
+  ('Only for your guild', 'Лише для твоєї гільдії', 'Only for your guild'),
+  ('Only for your kingdom', 'Лише для твого королівства', 'Only for your kingdom'),
+  ('Say what you need: the gold waits here, the goods find you.', 'Скажи, що тобі потрібно: золото чекає тут, а товар знайде тебе сам.', 'Say what you need: the gold waits here, the goods find you.'),
+  ('Nobody has asked for anything yet. Say what you need: the gold waits here, the goods find you.', 'Ніхто ще нічого не замовив. Скажи, що тобі потрібно: золото чекає тут, а товар знайде тебе сам.', 'Nobody has asked for anything yet. Say what you need: the gold waits here, the goods find you.'),
+  ('Nobody asks for that right now.', 'Такого зараз ніхто не замовляє.', 'Nobody asks for that right now.'),
+  ('You carry this', 'Це ти маєш із собою', 'You carry this'),
+  ('Also wanted', 'Замовляють також', 'Also wanted'),
+  ('What you carry', 'Спершу те, що маєш', 'What you carry'),
+  ('asked by {0}', 'просить {0}', 'asked by {0}'),
+  ('asked by the quartermaster', 'просить інтендант', 'asked by the quartermaster'),
+  ('You get {0} gold', 'Ти отримаєш {0} золота', 'You get {0} gold'),
+  ('The Junk Dealer pays {0}', 'Лахмітник дає {0}', 'The Junk Dealer pays {0}'),
+  ('Sell {0} × {1}', 'Продати: {0} × {1}', 'Sell {0} × {1}'),
+  ('Sold {0} × {1} for {2} gold.', 'Продано: {0} × {1} за {2} золота.', 'Sold {0} × {1} for {2} gold.'),
+  ('Sold {0} × {1} for {2} gold. It goes by cart to {3}.', 'Продано: {0} × {1} за {2} золота. Товар поїде возом до міста: {3}.', 'Sold {0} × {1} for {2} gold. It goes by cart to {3}.'),
+  ('What heroes and the quartermaster of your capital ask for. You are paid at once, less 5%, and a cart takes the goods along. To ask for something yourself, go to an auction house.', 'Що просять герої та інтендант твоєї столиці. Тобі платять одразу, мінус 5 %, а товар забирає віз. Щоб замовити щось самому, завітай на аукціон.', 'What heroes and the quartermaster of your capital ask for. You are paid at once, less 5%, and a cart takes the goods along. To ask for something yourself, go to an auction house.'),
+  ('Ask for something', 'Зробити замовлення', 'Ask for something'),
+  ('What do you need?', 'Що тобі потрібно?', 'What do you need?'),
+  ('The Junk Dealer pays {0}, and nobody sells for less. You have {1} with you.', 'Лахмітник дає {0}, дешевше ніхто не продасть. Із собою в тебе: {1}.', 'The Junk Dealer pays {0}, and nobody sells for less. You have {1} with you.'),
+  ('Who may sell to you', 'Хто може тобі продати', 'Who may sell to you'),
+  ('Only your guild sees it', 'Бачить лише твоя гільдія', 'Only your guild sees it'),
+  ('Only heroes of your kingdom see it', 'Бачать лише герої твого королівства', 'Only heroes of your kingdom see it'),
+  ('Every hero sees it', 'Бачать усі герої', 'Every hero sees it'),
+  ('Fee (2%), kept in any case', 'Плата (2 %), не повертається', 'Fee (2%), kept in any case'),
+  ('Set aside {0} gold', 'Відкласти {0} золота', 'Set aside {0} gold'),
+  ('Set aside: {0} gold. The goods will come to you by post.', 'Відкладено золота: {0}. Товар прийде тобі поштою.', 'Set aside: {0} gold. The goods will come to you by post.'),
+  ('The gold is set aside at once, with a fee of 2%. An order stands for {0} days, and you can have {1} at a time. Heroes sell into it at any auction house or village board, also in part, and the goods come to this city as a parcel. What nobody brings comes back to you as gold.', 'Золото відкладається одразу, разом із платою 2 %. Замовлення діє стільки днів: {0}. Одночасно їх можна мати: {1}. Герої продають тобі на будь-якому аукціоні чи біля сільської дошки, можна й частинами, а товар приходить посилкою до цього міста. За те, чого ніхто не приніс, золото повернеться до тебе.', 'The gold is set aside at once, with a fee of 2%. An order stands for {0} days, and you can have {1} at a time. Heroes sell into it at any auction house or village board, also in part, and the goods come to this city as a parcel. What nobody brings comes back to you as gold.'),
+  ('You have {0} orders already: take one back first.', 'У тебе вже стільки замовлень: {0}. Спершу забери одне назад.', 'You have {0} orders already: take one back first.'),
+  ('Ask for 1 to {0} pieces.', 'Замовити можна від 1 до {0} штук.', 'Ask for 1 to {0} pieces.'),
+  ('Offer at least {0} gold for one: that is what the Junk Dealer pays.', 'Пропонуй щонайменше {0} золота за одиницю: стільки дає Лахмітник.', 'Offer at least {0} gold for one: that is what the Junk Dealer pays.'),
+  ('That is more gold than an order can hold.', 'Стільки золота в одне замовлення не вміститься.', 'That is more gold than an order can hold.'),
+  ('{0} paid; you got {1} gold.', 'Покупець: {0}. Ти отримуєш {1} золота.', '{0} paid; you got {1} gold.'),
+  ('Sold: {0} of {1}', 'Продано: {0} з {1}', 'Sold: {0} of {1}'),
+  ('you got {0} gold', 'ти отримуєш {0} золота', 'you got {0} gold'),
+  ('What you asked for', 'Твої замовлення', 'What you asked for'),
+  ('You have asked for nothing.', 'Ти ще нічого не замовляєш.', 'You have asked for nothing.'),
+  ('Came: {0} of {1}', 'Прибуло: {0} з {1}', 'Came: {0} of {1}'),
+  ('{0} gold set aside · to {1} · ends in {2}', 'Відкладено золота: {0} · місто: {1} · завершиться через {2}', '{0} gold set aside · to {1} · ends in {2}'),
+  ('All of them came, or are on their way to {0}.', 'Усе прибуло або вже в дорозі. Місто: {0}.', 'All of them came, or are on their way to {0}.'),
+  ('It has run out. {0} gold waits for you here.', 'Час минув. Тут на тебе чекає {0} золота.', 'It has run out. {0} gold waits for you here.'),
+  ('It has run out. The rest of the gold is back in your purse.', 'Час минув. Решта золота знову у твоєму гаманці.', 'It has run out. The rest of the gold is back in your purse.'),
+  ('Take the gold', 'Забрати золото', 'Take the gold'),
+  ('{0} gold is back in your purse.', 'Золота знову у твоєму гаманці: {0}.', '{0} gold is back in your purse.'),
+  ('Wanted: {0} at {1} gold in {2}.', 'Замовляють: {0} шт. по {1} золота, місто: {2}.', 'Wanted: {0} at {1} gold in {2}.'),
+  ('Orders for it: {0}.', 'Усього замовлень: {0}.', 'Orders for it: {0}.'),
+  ('Any auction house and any village board takes it.', 'Здати можна на будь-якому аукціоні й біля будь-якої сільської дошки.', 'Any auction house and any village board takes it.'),
+  ('You ask for {0} × {1} at {2} gold each. Set aside: {3} gold (fee {4}).', 'Твоє замовлення: {0} × {1} по {2} золота. Відкладено золота: {3} (плата {4}).', 'You ask for {0} × {1} at {2} gold each. Set aside: {3} gold (fee {4}).'),
+  ('Your order is filled: the last {0} of {1} × {2} are on their way to {3}.', 'Замовлення виконано: останні {0} із {1} × {2} вже в дорозі. Місто: {3}.', 'Your order is filled: the last {0} of {1} × {2} are on their way to {3}.'),
+  ('Your order: {0} × {1} are on their way to {2}, {3} are still missing.', 'Твоє замовлення: {0} × {1} вже в дорозі. Місто: {2}. Ще бракує: {3}.', 'Your order: {0} × {1} are on their way to {2}, {3} are still missing.'),
+  ('Your order for {0} has run out: {1} of {2} came. {3} gold is back in your purse.', 'Час твого замовлення минув ({0}). Прибуло: {1} з {2}. Золота знову у твоєму гаманці: {3}.', 'Your order for {0} has run out: {1} of {2} came. {3} gold is back in your purse.'),
+  ('Your order for {0} has run out: {1} of {2} came. {3} gold waits for you in the auction house.', 'Час твого замовлення минув ({0}). Прибуло: {1} з {2}. На аукціоні на тебе чекає {3} золота.', 'Your order for {0} has run out: {1} of {2} came. {3} gold waits for you in the auction house.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, '0343 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.text is distinct from excluded.text      -- or whose wording was corrected here; what an admin typed stays
+           and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
+                 where b.lang = translations.lang and b.at = date_trunc('second', translations.updated_at) and b.who is not distinct from translations.updated_by)))
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+-- Error codes (10)
+with t(k, uk, src) as (values
+  ('e_want_closed', 'Це замовлення вже закрите', 'That order is closed'),
+  ('e_want_gold', 'Для цього потрібно {0} золота: {1} за товар і {2} плати', 'That takes {0} gold: {1} for the goods and a fee of {2}'),
+  ('e_want_gone', 'Такого вже ніхто не замовляє', 'Nobody asks for that any more'),
+  ('e_want_max', 'Замовлень одночасно можна мати: {0}', 'You can have {0} orders at a time'),
+  ('e_want_own', 'Це твоє власне замовлення', 'That is your own order'),
+  ('e_want_price', 'Пропонуй щонайменше {0} золота за одиницю, як Лахмітник', 'Offer at least {0} gold for one, as the Junk Dealer does'),
+  ('e_want_purse', 'У твій гаманець більше не вміститься золота: {0}', 'Your purse cannot hold {0} more gold'),
+  ('e_want_qty', 'Замовити можна від 1 до {0} штук', 'Ask for 1 to {0} pieces'),
+  ('e_want_sell_one', 'Продай хоча б 1', 'Sell at least 1'),
+  ('e_want_total', 'Одне замовлення може коштувати щонайбільше 2 000 000 000 золота. Замов менше', 'An order can be worth 2,000,000,000 gold at most. Ask for fewer')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'code', t.k, pg_temp.names(l.code, t.uk), t.src, '0343 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.text is distinct from excluded.text      -- or whose wording was corrected here; what an admin typed stays
+           and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
+                 where b.lang = translations.lang and b.at = date_trunc('second', translations.updated_at) and b.who is not distinct from translations.updated_by)))
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+drop table if exists pg_temp.came_in_bulk;
+notify pgrst, 'reload schema';

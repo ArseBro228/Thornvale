@@ -53,7 +53,7 @@
   .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
   .opt { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.4rem 0.3rem; min-height: var(--h-4); justify-content: center; border-radius: var(--r-2); }
   .opt.on { border-color: var(--accent); color: var(--accent); background: var(--chosen); }
-  .opt:disabled { border-style: dashed; color: var(--muted); }
+  .opt:disabled { border-style: dashed; color: var(--muted); opacity: 1; }
   .ic { font-size: 1.05rem; line-height: 1; }
   .nm { font-size: var(--fs-2); }
   .hint { margin: 0; }

@@ -193,7 +193,7 @@
           <span class="much"><QtyInput value={n} max={l.qty} label={__t('How many: {0}', [lname(l)])} onchange={(v) => (want[l.id] = v)} /><button class="link small" title="As many as you can pay for and carry" onclick={() => (want[l.id] = maxOf(l))}>Max</button>{#if n > 1}<span>= <Price n={cost} short={gold < cost} /></span>{/if}</span>
           {#snippet act()}<button disabled={game.busy || gold < cost || full} aria-label={__t('Buy {0} × {1}', [num(n), lname(l)])} onclick={() => buy(l)}>Buy</button>{/snippet}
         </TradeRow>
-        {#if open === l.id && !l.dish_id}<div class="open"><p class="small">{__t('From {0}, on sale for another {1}.', [l.seller, ends(l.expires_at) ?? __t('moment')])}</p><ItemDetails resource={l.resource_id} head={false} /></div>{/if}
+        {#if open === l.id && !l.dish_id}<div class="open"><p class="small">{__t('From {0}, on sale for another {1}.', [l.seller, ends(l.expires_at) ?? fmtDur(60)])}</p><ItemDetails resource={l.resource_id} head={false} /></div>{/if}
       {/each}
     </div>
     {#if others.length < matMarket.listings.length}<p class="small muted">{plural(matMarket.listings.length - others.length, 'lot of your own is', 'lots of your own are')} not shown here: <button class="link" onclick={onmine}>{__t('My own')}</button></p>{/if}
@@ -324,7 +324,7 @@
   .nmb:hover { text-decoration: underline; }
   .filters { flex-wrap: wrap; gap: var(--s-1); }
   .filters input { flex: 1 1 8rem; min-width: 0; }
-  .filters select { max-width: 9.5rem; }
+  .filters select { max-width: 10.4rem; }
   .much { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; }
   .open p { margin: 0 0 0.4rem; }
   .open { padding: 0.4rem 0.7rem 0.7rem; margin-bottom: 0.3rem; background: var(--panel-2); border-radius: var(--r-2); }

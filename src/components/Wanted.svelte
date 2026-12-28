@@ -81,7 +81,7 @@
   <TradeRow price={o.price} why={own ? heldBy() ?? '' : ''}>
     {#snippet pic()}<MatIcon id={o.resource_id} kind={o.kind} />{/snippet}
     {#snippet name()}{num(o.left)} × {o.name}{/snippet}
-    {#snippet sub()}{#if o.kind !== 'heart'}<Metal t={o.tier} />{' '}·{' '}{/if}{#if o.crown}<strong class="crown" title={o.city_name}>{__t('for the quartermaster')}</strong>{:else}{#if o.scope !== 'global'}<span title={o.scope === 'guild' ? __t('Only for your guild') : __t('Only for your kingdom')}>{SCOPE_ICON[o.scope]}</span>{' '}{/if}{__t('for {0}', [o.buyer ?? ''])}{/if}{#if soon(o)}{' '}· {__t('{0} left', [soon(o)])}{/if}{/snippet}
+    {#snippet sub()}{#if o.kind !== 'heart'}<Metal t={o.tier} />{' '}·{' '}{/if}{#if o.crown}<strong class="crown" title={o.city_name}>{__t('asked by the quartermaster')}</strong>{:else}{#if o.scope !== 'global'}<span title={o.scope === 'guild' ? __t('Only for your guild') : __t('Only for your kingdom')}>{SCOPE_ICON[o.scope]}</span>{' '}{/if}{__t('asked by {0}', [o.buyer ?? ''])}{/if}{#if soon(o)}{' '}· {soon(o)}{/if}{/snippet}
     {#if own}<span class="much"><QtyInput value={count(o)} max={most(o)} label={__t('How many: {0}', [o.name])} onchange={(v) => (much[o.id] = v)} /><span class="muted">{__t('of {0}', [num(own)])}</span></span>
       <span class="good">{__t('You get {0} gold', [num(pay(o, count(o)))])}</span>{:else}<span class="muted">{__t('The Junk Dealer pays {0}', [num(o.value)])}</span>{/if}
     {#snippet act()}
@@ -121,7 +121,7 @@
             <select value={wKind} onchange={(e) => kindTo(e.currentTarget.value as ResourceKind)}>{#each KINDS as [id, label] (id)}<option value={id}>{label}</option>{/each}</select>
           </label>
           <label class="small">Material
-            <select value={wRes} onchange={(e) => take(e.currentTarget.value)}>{#each choices as r (r.id)}<option value={r.id}>{r.name}{r.kind === 'heart' ? '' : ` (lv ${TIER_LEVELS[r.tier - 1]})`}</option>{/each}</select>
+            <select value={wRes} onchange={(e) => take(e.currentTarget.value)}>{#each choices as r (r.id)}<option value={r.id}>{#if r.kind === 'heart'}{r.name}{:else}{r.name} (lv {TIER_LEVELS[r.tier - 1]}){/if}</option>{/each}</select>
           </label>
           <label class="small">How many<input type="number" min="1" max="999" inputmode="numeric" bind:value={wQty} /></label>
           <label class="small">Price for one<input type="number" min={least} max="10000000" inputmode="numeric" bind:value={wPrice} /></label>
@@ -169,7 +169,7 @@
   .head p { margin: 0; flex: 1 1 14rem; }
   .filters { flex-wrap: wrap; gap: var(--s-1); }
   .filters input { flex: 1 1 9rem; min-width: 0; }
-  .filters select { max-width: 9.5rem; }
+  .filters select { max-width: 10.4rem; }
   .much { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; }
   .crown { color: var(--accent); font-weight: 600; }
   .good { color: var(--good); }

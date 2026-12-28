@@ -183,7 +183,7 @@
     <div class="facts"><Versus {e} /><ReqTag item={e.item} short /></div>
     {#snippet act()}<button disabled={game.busy || poor} aria-label={__t('Buy {0}', [e.name ?? e.item.name])} onclick={() => buy(l)}>Buy</button>{/snippet}
   </TradeRow>
-  {#if shownLot === l.id}<div class="open"><p class="small">{__t('From {0}, on sale for another {1}.', [l.seller, left(l.expires_at) ?? __t('moment')])}{#if l.scope && l.scope !== 'global'}{' '}{l.scope === 'guild' ? __t('Only for your guild') : __t('Only for your kingdom')}.{/if}</p><ItemDetails entry={e} head={false} compareOpen /></div>{/if}
+  {#if shownLot === l.id}<div class="open"><p class="small">{__t('From {0}, on sale for another {1}.', [l.seller, left(l.expires_at) ?? fmtDur(60)])}{#if l.scope && l.scope !== 'global'}{' '}{l.scope === 'guild' ? __t('Only for your guild') : __t('Only for your kingdom')}.{/if}</p><ItemDetails entry={e} head={false} compareOpen /></div>{/if}
 {/snippet}
 
 {#snippet terms(e: InventoryEntry)}
