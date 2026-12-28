@@ -99,7 +99,7 @@
   let itemsOpen = $state(false);
   /** Phones: the list of skills, the items or the whole class card come up over the fight, so that nothing pushes the buttons away. Every choice in them closes them. */
   let sheet = $state<'skills' | 'items' | 'card' | null>(null);
-  $effect(() => { if (sheet && (!screen.phone || !active || (myTurnDone && sheet !== 'card'))) sheet = null; });
+  $effect(() => { if (sheet && (!screen.phone || !active || (myTurnDone && sheet === 'items'))) sheet = null; });
   const openSkills = () => { if (screen.phone) sheet = 'skills'; else { skillsOpen = !skillsOpen; itemsOpen = false; } };
   const openItems = () => { if (hold) return; if (screen.phone) sheet = 'items'; else { itemsOpen = !itemsOpen; skillsOpen = false; } };
   /** A longer language takes shorter words on the buttons of a phone. */
@@ -186,7 +186,7 @@
     const t = setInterval(() => (tick = serverNow()), 1000);
     return () => clearInterval(t);
   });
-  const youHp = $derived(!active && game.me?.battle?.id === battle.id ? heroHp(tick) : { hp: battle.hero_hp, max: battle.hero_max_hp });
+  const youHp = $derived(!active && !othersFight ? heroHp(tick) : { hp: battle.hero_hp, max: battle.hero_max_hp });
 
   // --- Damage types ------------------------------------------------------------
   const mType = $derived((battle.m_dmg_type ?? 'physical') as DmgType);
@@ -299,6 +299,8 @@
   const struck = $derived(flankStrikes(lines, pack.map((p) => p.name), turnNow - 1));
   const flank = $derived<Flank[]>(pack.flatMap((p, i) => (p.in ? [{ key: `${i}`, struck: struck[i], name: p.name, url: null, beast: beast(p.name), hp: p.hp, max: p.mx ?? p.hp, hint: __t('{0}: turn on it', [p.name]), onpick: hold ? undefined : () => act(`target:${i}`) }] : [])));
   const foeStunned = $derived(!!(pf && active ? pf.stunned : battle.stunned) || reeling);
+  /** The banner asks for Defend: it is the gold button then. */
+  const brace = $derived(!foeStunned && !out && (nextMove?.warned ? ['heavy', 'counter', 'daze', 'silence', 'mana_burn', 'pierce', 'unleash'].includes(nextMove.id) : heavyNext));
   const caption = $derived(!active || !ranged ? '' : [dist === 0 ? __t('Face to face') : __t('{0} apart', [plural(dist, 'step', 'steps')]),
     inReach ? __t('you can strike') : __t('Attack closes {0}', [newRange ? advanceBy : battle.h_move ?? 1]), dist > mReach ? __t('it cannot reach you') : __t('it can hit you')].join(' · '));
   const bar = $derived<Tile[]>(skills.map((sk) => {
@@ -460,6 +462,7 @@
     const over = (e.target as Element | null)?.closest?.('[role="dialog"]');
     if ((over && !over.contains(root ?? null)) || !topWindow()?.contains(root ?? null)) return;
     if (e.key === 'Escape') {
+      if (e.defaultPrevented) return;
       if (active && (skillsOpen || itemsOpen)) { skillsOpen = false; itemsOpen = false; } else onaway?.();
       return;
     }
@@ -809,13 +812,13 @@
     {#if bar.length && (screen.phone || (!cards && !skillsOpen)) && !myTurnDone}<SkillBar tiles={bar} busy={hold} onuse={(sk) => act(`skill:${sk.id}${helpSuffix(sk, helpAim)}`)} />{/if}
     <div class="actions">
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
-        <button class="primary big" disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
+        <button class="big" class:primary={!brace} disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
       {:else if !inReach}
-        <button class="primary big" disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{newRange && !hs.charged ? 'Charge' : 'Advance'}</button>
+        <button class="big" class:primary={!brace} disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{newRange && !hs.charged ? 'Charge' : 'Advance'}</button>
       {:else}
-        <button class="primary big" disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? (hs.grip ? __t('Held') : 'Dazed') : 'Attack'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} /></button>
+        <button class="big" class:primary={!brace} disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? (hs.grip ? __t('Held') : 'Dazed') : 'Attack'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} /></button>
       {/if}
-      <button class="guard" disabled={out} aria-disabled={hold} onclick={() => act('guard')} title={out ? 'You have no hands out here' : party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
+      <button class="guard" class:primary={brace} disabled={out} aria-disabled={hold} onclick={() => act('guard')} title={out ? 'You have no hands out here' : party ? 'End your turn, take half damage and draw the monster\'s attention' : 'End your turn and take half damage'}>Defend{#if breaks('guard')}<OathCrack />{/if}<PlanTick fits={fits('guard')} /></button>
       {#if !cards && skills.length}<button class="drop" class:open={skillsOpen && !screen.phone} aria-expanded={screen.phone ? sheet === 'skills' : skillsOpen} onclick={openSkills} title="What each of your skills does (key S). Opening the list does not use your turn.">
         <span>Skills</span><span class="caret" aria-hidden="true">{skillsOpen && !screen.phone ? '▴' : '▾'}</span>
       </button>{/if}
@@ -845,7 +848,7 @@
     {#if itemsOpen && kit && !myTurnDone && !out}
       {@render itemList()}
     {/if}
-    {#if skillsOpen && !screen.phone && !cards && !myTurnDone && !silenced && !dazed}
+    {#if skillsOpen && !screen.phone && !cards}
       {@render skillList()}
     {/if}
   {/if}
@@ -1027,7 +1030,7 @@
     /* What is on the foe and on you takes one line each and slides sideways. */
     .foe .chips, .mychips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -0.75rem; padding: 0 0.75rem; }
     .mychips { margin-block: -9px; padding-block: 9px; }   /* a finger finds the low chips of the companions */
-    .foe .chips .chip, .mychips .chip { flex: none; white-space: nowrap; }
+    .foe .chips > :global(*), .mychips .chip { flex: none; white-space: nowrap; }
     /* v0.40.3: the dock is a tool, not a text: at Biggest it keeps its height, so that the foe stays in sight above it. */
     .actions button { min-height: calc(2.75rem / var(--fs-scale)); }
     .actions .big, .actions .guard { min-height: calc(3.2rem / var(--fs-scale)); }

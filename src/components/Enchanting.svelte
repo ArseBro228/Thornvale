@@ -10,6 +10,7 @@
   import type { BenchStep } from '../lib/benchsteps';
   import { heldBy } from '../lib/held';
   import BenchCost from './BenchCost.svelte';
+  import { tick } from 'svelte';
   import BenchDesk from './BenchDesk.svelte';
   import Info from './Info.svelte';
   import Why from './Why.svelte';
@@ -20,6 +21,7 @@
   import ItemTools from './ItemTools.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
+  import { loadSets, setLoss } from '../lib/gearsets.svelte';
   import { grandPart, grandText, magicKind, type Grand } from '../lib/magic';
   import { BONUS_GROUPS, BONUS_INFO, RARITY_ORDER, describeBonus, groupLabel, matId, SLOT_LABEL, type BonusKey, type ItemTemplate } from '../lib/types';
   import { act, game } from '../lib/game.svelte';
@@ -151,8 +153,11 @@
   }
   const go = (i: EnchItem) => void (mode === 'random' ? enchantRandom(i) : mode === 'grand' ? enchantGrand(i) : enchantTarget(i));
   async function disenchant(i: EnchItem) {
-    if (!await confirm(`Break ${i.name} into ${i.disenchant} essence? The item is gone for good.`, { yes: 'Break it', danger: true })) return;
-    sel = null;
+    await loadSets();
+    const e = owned(i.id);
+    if (!await confirm(`Break ${i.name} into ${i.disenchant} essence? The item is gone for good.` + (e ? setLoss([e]) : ''), { yes: 'Break it', danger: true })) return;
+    sel = null; at = 'piece';   // the next one is picked in the open list; the button that had the focus is gone
+    void tick().then(() => document.querySelector<HTMLElement>('[data-step="piece"]')?.focus());
     await run('disenchant', { p_inv: i.id }, (d) => `You draw ${d} essence out of ${i.name}.`);
   }
 </script>

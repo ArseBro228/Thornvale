@@ -31,7 +31,7 @@
   import InstallHint from './components/InstallHint.svelte';
   import SaveCard from './components/SaveCard.svelte';
   import { saveStep } from './lib/authlink';
-  import { app, escapeClosesTopWindow, handleBackButton, installApp, installable, startServiceWorker } from './lib/pwa.svelte';
+  import { app, closeWindows, escapeClosesTopWindow, handleBackButton, installApp, installable, startServiceWorker } from './lib/pwa.svelte';
   import { pvp, startPvpWatch } from './lib/pvp.svelte';
   import { trade } from './lib/trade.svelte';
   import { loadWars } from './lib/guildwar.svelte';
@@ -319,8 +319,8 @@
   }
   // v0.42.3: until here the page showed the frame as it stood last time (index.html).
   $effect(() => { if (!configured || game.ready) dropHull(); });
-  // A piece was put beside the message box ("Show in the chat"): there the hero adds a word and sends it.
-  $effect(() => { if (show.asked) untrack(() => void toChat()); });
+  // A piece was put beside the message box ("Show in the chat"): there the hero adds a word and sends it. The end of a fight, a report or a bench would lie over it.
+  $effect(() => { if (show.asked) untrack(() => void closeWindows().then(toChat)); });
   /** The first link of the page: past the menu to the panel of the place, or to the screen that is open. */
   function skip(e: MouseEvent) {
     e.preventDefault();
@@ -348,6 +348,8 @@
       else if (game.pouchOpen) game.pouchOpen = false;
       else if (game.cookOpen) game.cookOpen = false;
       else if (typing(t) && t?.closest('aside')) t.blur();   // out of the chat, and the keys are shortcuts again
+      else return;
+      e.preventDefault();   // one press closes one window: the card of a fight below it hears it too
       return;
     }
     if (!shortcut(e)) return;

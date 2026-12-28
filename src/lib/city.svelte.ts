@@ -4,14 +4,14 @@
 import { store } from './store';
 import { net } from './net';
 import { supabase } from './supabase';
-import { loadInto } from './loading.svelte';
+import { loadInto, trouble } from './loading.svelte';
 import { contentRevs, keptQuery } from './contentcache';
-import { errText } from './logtext.svelte';
 import { act, game, refresh, toast, worldRows } from './game.svelte';
 import { englishOf, trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 import { loadLarder } from './cooking.svelte';
 import { matSearch } from './matsearch';
+import { goldUp } from './settleview';
 import { artUrl } from './art';
 import { confirm } from './ask.svelte';
 
@@ -430,21 +430,13 @@ let browseN = 0;
 export async function browse(q = lastQuery) {
   lastQuery = q;
   const my = ++browseN;     // v0.39.8: answers can cross; only the newest question's is shown
+  const show = (d: Listing[] | null) => { if (my === browseN) { city.listings = d ?? []; city.browsing = false; } };
   city.browsing = true;
-  try {
-    const { data, error } = await supabase.rpc('auction_browse', {
-      p_search: q.search || null,
-      p_slot: q.slot || null,
-      p_sort: q.sort,
-      p_page: q.page,
-      p_filters: q.filters ?? {},
-    });
-    if (my !== browseN) return;
-    if (error) toast(errText(error), 'error');
-    else city.listings = (data ?? []) as Listing[];
-  } finally {
-    if (my === browseN) city.browsing = false;
-  }
+  trouble.auction_browse = null;
+  await loadInto('auction_browse', show, {
+    refused: () => show([]),
+    args: { p_search: q.search || null, p_slot: q.slot || null, p_sort: q.sort, p_page: q.page, p_filters: q.filters ?? {} },
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -482,7 +474,7 @@ export interface MatListing {
   bonus?: Record<string, number>;
 }
 export interface MatQuery { search: string; kind: string; tier: number; sort: string; page: number }
-export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, wants: { open: 0, waits: 0 } });
+export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, /** your own have been asked for */ ready: false, wants: { open: 0, waits: 0 }, /** by kind of material: the part of the listing fee your charters save */ haggle: {} as Record<string, number> });
 let lastMatQuery: MatQuery = { search: '', kind: '', tier: 0, sort: 'cheap', page: 0 };
 let browseMatsN = 0;
 /** v0.42.3: a material is found by the name the player reads. */
@@ -490,24 +482,18 @@ export const searchFor = (typed: string) => matSearch(typed, Object.values(game.
 export async function browseMats(q: MatQuery = lastMatQuery) {
   lastMatQuery = q;
   const my = ++browseMatsN;
+  const show = (d: MatListing[] | null) => { if (my === browseMatsN) { matMarket.listings = d ?? []; matMarket.browsing = false; } };
   matMarket.browsing = true;
-  try {
-    const { data, error } = await supabase.rpc('auction_browse_resources', {
-      p_search: searchFor(q.search), p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page,
-    });
-    if (my !== browseMatsN) return;
-    if (error) toast(errText(error), 'error');
-    else matMarket.listings = (data ?? []) as MatListing[];
-  } finally {
-    if (my === browseMatsN) matMarket.browsing = false;
-  }
+  trouble.auction_browse_resources = null;
+  await loadInto('auction_browse_resources', show, {
+    refused: () => show([]),
+    args: { p_search: searchFor(q.search), p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page },
+  });
 }
 export async function loadMyMats() {
-  const { data, error } = await supabase.rpc('auction_my_resources');
-  if (error || !data) return;
-  matMarket.mine = (data.listings ?? []) as MatListing[];
-  matMarket.max = data.max ?? 10;
-  matMarket.wants = data.wants ?? matMarket.wants;
+  await loadInto<{ listings: MatListing[]; max: number; wants?: { open: number; waits: number }; haggle?: Record<string, number> }>('auction_my_resources', (d) => {
+    Object.assign(matMarket, { mine: d.listings ?? [], max: d.max ?? 10, wants: d.wants ?? matMarket.wants, haggle: d.haggle ?? {}, ready: true });
+  });
 }
 export async function listMaterial(id: string, qty: number, unitPrice: number, scope: AhScope = 'global') {
   const ok = await call('auction_list_resource', { p_res: id, p_qty: qty, p_unit_price: unitPrice, p_scope: scope }, 'Listed on the auction house.');
@@ -546,13 +532,17 @@ export const AH_SCOPES: AhScope[] = ['guild', 'kingdom', 'global'];
 export const SCOPE_MULT: Record<AhScope, number> = { guild: 0.5, kingdom: 1, global: 1.5 };
 export const SCOPE_LABEL: Record<AhScope, string> = { guild: 'My guild', kingdom: 'My kingdom', global: 'Everyone' };
 export const SCOPE_ICON: Record<AhScope, string> = { guild: '⚑', kingdom: '♜', global: '◎' };
-/** The fee the server takes for listing at this price and reach, with the hero's side perk. */
-export function listingFee(price: number, scope: AhScope, fx?: Record<string, number> | null): number {
+type SideFx = Record<string, number> | null;
+/** The fee the server takes for listing at this price and reach, with the hero's side perk. `haggle`: the part of it a Haggler's charter saves on this material. */
+export function listingFee(price: number, scope: AhScope, fx?: SideFx, haggle = 0): number {
   const mult = fx?.auction_fee_mult || 1;
   const add = fx?.auction_fee_add ?? 0;
   const side = Math.max(1, Math.ceil(auctionFee(price) * mult + price * add));
-  return Math.max(1, Math.ceil(side * SCOPE_MULT[scope]));
+  // the server takes the fee for the kingdom first, and then what the reach adds to it or gives back
+  return Math.max(1, goldUp(side * (1 - haggle))) + Math.max(1, Math.ceil(side * SCOPE_MULT[scope])) - side;
 }
+/** That fee in percent, before the reach, as the forms name it. */
+export const feePct = (fx?: SideFx): number => Math.round(20 * (fx?.auction_fee_mult || 1) + 1000 * (fx?.auction_fee_add ?? 0)) / 10;
 
 // ---------------------------------------------------------------------------
 // Quest log (v0.3.6): active quests are shown everywhere, not only in the city,
@@ -722,7 +712,7 @@ export async function loadFallen() {
 
 export function questRewards(q: Quest, cls?: string): string {
   const r = [__t('{0} gold', [q.reward_gold.toLocaleString()]), __t('{0} XP', [q.reward_xp.toLocaleString()])];
-  if (cls) r.unshift(`become ${cls}`);
+  if (cls) r.unshift(__t('class: {0}', [cls]));
   if (q.reward_item) r.push(q.reward_item);
   if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
   if (q.reward_relic) r.push(__t('keepsake: {0}', [q.reward_relic]));

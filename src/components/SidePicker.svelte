@@ -5,6 +5,7 @@
   import { onMount } from 'svelte';
   import { game, ISLE_REGIONS, onIsle } from '../lib/game.svelte';
   import { sides, loadSides, openSides, chooseSide, changeSide, sideChangeCost, sideName, capitalId, type Side } from '../lib/sides.svelte';
+  import { guild } from '../lib/guild.svelte';
   import { kingdom, loadKingdom } from '../lib/kingdom.svelte';
   import { loadRaces, raceName } from '../lib/races.svelte';
   import { fmtDur, plural, trData, __t } from '../lib/i18n/index.svelte';
@@ -89,6 +90,8 @@
       await chooseSide(chosen.id);
       if (game.me?.character.side) onclose?.();
     } else {
+      const g = guild.mine?.guild, leaves = g && !g.independent && g.side !== chosen.id;
+      if (!await askConfirm(__t('Change from {0} to {1}?', [sideName(me?.side), trData(chosen.name)]) + ' ' + note + (leaves ? ' ' + __t('You also leave your guild {0}.', [g.name]) : ''), { yes: 'Change sides', danger: true })) return;
       await changeSide(chosen.id);
       if (game.me?.character.side === chosen.id) onclose?.();
     }

@@ -42,7 +42,9 @@
   const visible = $derived.by(() => { let n = cut; return groups.map((g) => { const items = g.items.slice(0, n); n -= items.length; return { ...g, items, n: g.items.length }; }).filter((g) => g.items.length); });
   const chestRoom = $derived(Math.max(0, space.items - items.length));
   const bagRoom = $derived(me.bag ? Math.max(0, me.bag.capacity - me.bag.used) : 0);
-  const canMove = $derived(Math.min(shown.length, side === 'chest' ? bagRoom : chestRoom));
+  /** "All shown" is what can be seen, not what waits behind "Show all". */
+  const inSight = $derived(shown.slice(0, cut));
+  const canMove = $derived(Math.min(inSight.length, side === 'chest' ? bagRoom : chestRoom));
   let openItem = $state<number | null>(null);
   function open(v: typeof side) { side = v; openItem = null; all = false; }
   async function move(ids: number[]) {
@@ -65,6 +67,7 @@
   const kinds = $derived([...new Set(goods.map((x) => x.r.kind))]);
   const goodsShown = $derived(goods.filter((x) => (kind === 'all' || x.r.kind === kind) && (!q || x.r.name.toLowerCase().includes(q.toLowerCase()))));
   const goodsCut = $derived(screen.phone && !all && goodsShown.length > FIRST + 4 ? FIRST : Infinity);
+  const goodsSeen = $derived(goodsShown.slice(0, goodsCut));
   const some = (n: number) => (amount ? Math.min(amount, n) : n);
   async function put(rows: typeof goods) {
     const g = Object.fromEntries(rows.filter((x) => x.bag > 0).map((x) => [x.id, some(x.bag)]));
@@ -88,8 +91,8 @@
     {#if list.length}
       <ItemTools view={iview} items={list} placeholder={side === 'bag' ? __t('Search your bag') : vault ? __t('Search the vault') : __t('Search the chest')} />
       <div class="row small">
-        <button disabled={game.busy || canMove < 1} onclick={() => void move(shown.slice(0, canMove).map((e) => e.id))}>{side === 'chest' ? `Take all shown (${canMove})` : `Put all shown in (${canMove})`}</button>
-        {#if canMove < shown.length}<span class="muted">{side === 'chest' ? __t('Your bag has room for {0}.', [bagRoom]) : vault ? __t('The vault has room for {0}.', [chestRoom]) : __t('The chest has room for {0}.', [chestRoom])}</span>{/if}
+        <button disabled={game.busy || canMove < 1} onclick={() => void move(inSight.slice(0, canMove).map((e) => e.id))}>{side === 'chest' ? `Take all shown (${canMove})` : `Put all shown in (${canMove})`}</button>
+        {#if canMove < inSight.length}<span class="muted">{side === 'chest' ? __t('Your bag has room for {0}.', [bagRoom]) : vault ? __t('The vault has room for {0}.', [chestRoom]) : __t('The chest has room for {0}.', [chestRoom])}</span>{/if}
         <Info>{vault ? __t('Worn gear and gear with runes in it cannot go into the vault. Locked items stay locked.') : __t('Worn gear and gear with runes in it cannot go into the chest. Locked items stay locked.')}</Info>
       </div>
       <div class="list">
@@ -117,13 +120,13 @@
       <label>Move <select bind:value={amount}><option value={0}>all of it</option>{#each [10, 50, 100, 500, 1000] as n (n)}<option value={n}>{n.toLocaleString()}</option>{/each}</select></label>
     </div>
     <div class="row small">
-      <button disabled={game.busy || !goodsShown.some((x) => x.bag) || goodsUsed >= space.goods} onclick={() => void put(goodsShown)}>Put all shown in</button>
-      <button disabled={game.busy || !goodsShown.some((x) => x.box) || resUsed >= (me.res_cap ?? 0)} onclick={() => void get(goodsShown)}>Take all shown</button>
+      <button disabled={game.busy || !goodsSeen.some((x) => x.bag) || goodsUsed >= space.goods} onclick={() => void put(goodsSeen)}>Put all shown in</button>
+      <button disabled={game.busy || !goodsSeen.some((x) => x.box) || resUsed >= (me.res_cap ?? 0)} onclick={() => void get(goodsSeen)}>Take all shown</button>
       <span class="muted">{vault ? __t('Vault') : __t('The chest')} {goodsUsed.toLocaleString()}/{space.goods.toLocaleString()}</span>
       <span class="muted">Resource Bag {resUsed.toLocaleString()}/{(me.res_cap ?? 0).toLocaleString()}</span>
     </div>
     <div class="list">
-      {#each goodsShown.slice(0, goodsCut) as x (x.id)}
+      {#each goodsSeen as x (x.id)}
         <div class="line mat">
           <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={24} />
           <span class="ln">{x.r.name} <MatMark r={x.r} /></span>

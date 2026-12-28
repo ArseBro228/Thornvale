@@ -98,11 +98,17 @@
     if (await confirm(`${ask} ${__t('Your guild then answers to no crown, takes heroes of every side and keeps all it earns in its lands. It can swear to a kingdom again after 7 days.')}`, { yes: 'Break away' })) void declareIndependence();
   }
   async function swear() { if (await confirm(`Swear ${g!.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`, { yes: 'Swear' })) void joinKingdom(); }
+  /** What else goes with the guild, as the end of the question: its lands and every building on them. */
+  function ruin(): string {
+    if (!lands.length) return '';
+    const n = (settle.data?.settlements ?? []).filter((x) => x.guild_id === g!.id).length, names = lands.map((l) => trData(l.name)).join(', ');
+    return ' ' + (n ? __t('Its lands are lost too ({0}), and with them {1}.', [names, plural(n, 'building', 'buildings')]) : __t('Its lands are lost too ({0}).', [names]));
+  }
   async function leave() {
-    if (await confirm(alone ? `You are the last member. Leaving disbands ${g!.name}: its treasury and everything in the storehouse are gone. Leave?` : `Leave ${g!.name}? What you gave stays with the guild. You can ask any guild again at once.`, { yes: 'Leave', danger: true })) void leaveGuild();
+    if (await confirm(alone ? __t('You are the last member. Leaving disbands {0}: its treasury and everything in the storehouse are gone.', [g!.name]) + ruin() : `Leave ${g!.name}? What you gave stays with the guild. You can ask any guild again at once.`, { yes: 'Leave', danger: true })) void leaveGuild();
   }
   async function disband() {
-    if (await confirm(`Disband ${g!.name} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.`, { yes: 'Disband', danger: true })) void disbandGuild();
+    if (await confirm(__t('Disband {0} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.', [g!.name]) + ruin(), { yes: 'Disband', danger: true })) void disbandGuild();
   }
 </script>
 

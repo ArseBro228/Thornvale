@@ -15,7 +15,7 @@
   } = $props();
   const uid = $props.id();
   let root = $state<HTMLElement>();
-  let high = $state(0);
+  let high = $state(0), takes = $state(0);
 
   // The list with the keyboard's place in it goes away when the next choice opens: its place moves to the line of that choice.
   // svelte-ignore state_referenced_locally
@@ -30,10 +30,13 @@
 </script>
 
 <div class="bd" style:--c={color} style:--t={light}>
-  <div class="bench" bind:this={root} style:--high="{high}px">
+  <div class="bench" bind:this={root} style:--high="{high}px" style:--takes="{takes}px">
     <div class="desk">
       <section class="piece" bind:offsetHeight={high}><div class="pic">{@render art()}</div><div class="about">{@render about()}</div>{#if odds}<div class="odds">{@render odds()}</div>{/if}</section>
-      <section class="make">{@render cost?.()}{#if odds}<div class="odds">{@render odds()}</div>{/if}{@render make()}</section>
+      <section class="make">
+        {#if cost || odds}<div class="takes" bind:offsetHeight={takes}>{@render cost?.()}{#if odds}<div class="odds">{@render odds()}</div>{/if}</div>{/if}
+        <div class="do">{@render make()}</div>
+      </section>
     </div>
     <div class="steps">
       {#each steps as s, i (s.id)}
@@ -71,6 +74,7 @@
     order: 3; position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; padding: 0.5rem 0.65rem 0.6rem; border: 1px solid var(--line); border-radius: var(--r-3);
     background: var(--panel-2); box-shadow: 0 0.9rem 0 0 var(--panel), 0 -10px 16px -12px #000;
   }
+  .takes, .do { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
   .make :global(p) { margin: 0; }
   /* The odds stand in two places and are seen in one: with the piece where it is narrow, so that the lower edge holds only the cost and the button. */
   .make .odds { display: none; }
@@ -93,10 +97,14 @@
   .in :global(.hint) { margin: 0 0 0.45rem; }
   @container (min-width: 600px) {
     .bench { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); gap: 0.9rem 1rem; }
-    .desk { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-    .piece { grid-template-columns: 66px minmax(0, 1fr); padding: 0.2rem 0.6rem 0.2rem 0.35rem; position: sticky; top: 0; z-index: 1; box-shadow: 0 -0.7rem 0 0 var(--panel); }
-    /* It stands under the piece. Where the window is too low for both it covers the lower end of the piece: the button is never out of sight. */
-    .make { top: calc(var(--high) + 0.5rem); gap: 0.3rem; padding-block: 0.4rem 0.5rem; }
+    .desk { display: flex; flex-direction: column; min-width: 0; }
+    .piece { grid-template-columns: 58px minmax(0, 1fr); padding: 0.1rem 0.6rem 0.1rem 0.35rem; position: sticky; top: 0; z-index: 1; box-shadow: 0 -0.7rem 0 0 var(--panel); }
+    /* One box under the piece, in two parts. Where the window is too low for all, the button stands on the end of what it takes, and the piece is covered last: its name and numbers stay in sight. */
+    .make { display: contents; }
+    .takes, .do { order: 1; position: sticky; gap: 0.3rem; padding: 0.3rem 0.65rem 0.4rem; border: 1px solid var(--line); background: var(--panel-2); }
+    .takes { top: calc(var(--high) + 0.35rem); margin-top: 0.35rem; border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0; }
+    .do { top: calc(var(--high) + 0.35rem + var(--takes)); bottom: -0.5rem; z-index: 3; border-radius: 0 0 var(--r-3) var(--r-3); box-shadow: 0 0.9rem 0 0 var(--panel), 0 -10px 16px -12px #000; }
+    .do:first-child { margin-top: 0.35rem; border-radius: var(--r-3); }
     .make .odds { display: block; }
     .piece .odds { display: none; }
     .steps { align-self: start; }

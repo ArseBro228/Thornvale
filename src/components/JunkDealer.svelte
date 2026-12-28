@@ -16,6 +16,8 @@
   import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
+  import SetMark from './SetMark.svelte';
+  import { inSets, loadSets, setLoss } from '../lib/gearsets.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { onMount } from 'svelte';
@@ -24,7 +26,7 @@
   import { game, sellBulk, serverNow } from '../lib/game.svelte';
   import { whileSeen } from '../lib/seen';
   import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
-  import { baseStatList } from '../lib/itemtext';
+  import { baseStatList, dearest } from '../lib/itemtext';
   import { RESOURCE_KIND, SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
 
@@ -33,7 +35,7 @@
   const gold = $derived(c.gold);
   // v0.12.4: lots are auctioned, so keep the cart fresh while it is open.
   onMount(() => {
-    void loadJunk();
+    void loadJunk(); void loadSets();
     return whileSeen(() => { if (!game.busy) return loadJunk(); }, 15_000);
   });
 
@@ -119,7 +121,14 @@
     else n.add(id);
     picked = n;
   }
-  const pickWhere = (fn: (e: InventoryEntry) => boolean) => (picked = new Set(bag.filter((e) => !e.locked && fn(e)).map((e) => e.id)));
+  /** Ticks what the search and the filters show, all of it on a phone too, and leaves out what stands in a saved set. */
+  async function pickWhere(fn: (e: InventoryEntry) => boolean) {
+    await loadSets();
+    allSell = true;
+    picked = new Set(sellRows.filter((e) => !e.locked && !inSets(e.id) && fn(e)).map((e) => e.id));
+  }
+  /** Ticked by hand before the filter was changed: still for sale, so the foot says it. */
+  const unseen = $derived(pickedList.filter((e) => !sellRows.includes(e)).length);
   // v0.17.4: materials and spare consumables join the same sale, in any amount.
   let resPick = $state<Record<string, number>>({});
   let consPick = $state<Record<string, number>>({});
@@ -144,7 +153,11 @@
   ].filter(Boolean).join(' + '));
   async function sellPicked() {
     if (!pickedCount) return;
-    if (!await confirm(`Sell ${pickedWhat} for ${totalGold.toLocaleString()} gold?`, { yes: 'Sell' })) return;
+    await loadSets();
+    const all = [...pickedList.map((e) => ({ name: e.name ?? e.item.name, gold: valueOf(e) })),
+      ...Object.entries(resPicked).map(([k, q]) => ({ name: `${num(q)} × ${game.resources[k]?.name ?? k}`, gold: q * (game.resources[k]?.value ?? 0) })),
+      ...Object.entries(consPicked).map(([k, q]) => ({ name: `${num(q)} × ${consInfo[k]?.name ?? k}`, gold: q * consPrice(k) }))];
+    if (!await confirm(`Sell ${all.length === 1 ? all[0].name : pickedWhat} for ${totalGold.toLocaleString()} gold?` + dearest(all) + setLoss(pickedList), { yes: 'Sell' })) return;
     if (await sellBulk(pickedList.map((e) => e.id), resPicked, consPicked)) {
       picked = new Set(); resPick = {}; consPick = {};
       void loadCity();
@@ -168,7 +181,7 @@
   const matsShown = $derived(mats.filter((x) => (matKind === 'all' || x.r.kind === matKind) && (!matTier || x.r.tier === matTier) &&
     (!matQ.trim() || x.r.name.toLowerCase().includes(matQ.trim().toLowerCase()))));
   /** The ready-made picks over the table: each takes the place of what was ticked before. */
-  const PICKS: Record<'junk' | 'common' | 'uncommon' | 'low' | 'none', () => void> = {
+  const PICKS: Record<'junk' | 'common' | 'uncommon' | 'low' | 'none', () => unknown> = {
     junk: () => pickWhere((e) => rank(e) === 0 && !e.enchanted),
     common: () => pickWhere((e) => rank(e) <= 1 && !e.enchanted),
     uncommon: () => pickWhere((e) => rank(e) <= 2 && !e.enchanted),
@@ -243,7 +256,7 @@
   </div>
   {:else}
   <div class="panel stack">
-    <p class="small">He buys items, materials and spare consumables.<Info><p>Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.</p><p>Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.</p></Info></p>
+    <p class="small">He buys items, materials and spare consumables.<Info><p>Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.</p><p>Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.</p><p>The buttons that tick many things at once take only what the list shows, and leave out your saved sets.</p></Info></p>
     {#if bag.length}
       {#if tools}
         <div class="chips" role="group" aria-label={__t('Pick many at once')}>
@@ -266,7 +279,7 @@
               <tr class:on={picked.has(e.id) && !e.locked} class:locked={e.locked}>
                 <td class="c-t"><label class="tick"><input type="checkbox" checked={picked.has(e.id) && !e.locked} disabled={e.locked} onchange={() => toggle(e.id)} aria-label={e.locked ? __t('{0} is locked', [nm]) : __t('Sell {0}', [nm])} /></label></td>
                 <td class="c-i">{#if e.locked}<span class="lk" title="Locked: it is never sold"><NavIcon name="lock" size={16} /></span>{:else}<ItemIcon {e} size={28} />{/if}</td>
-                <td class="c-n"><button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openSell === e.id} onclick={() => (openSell = openSell === e.id ? null : e.id)}>{nm} <span class="muted" aria-hidden="true">{openSell === e.id ? '▴' : '▾'}</span></button><span class="nk small muted">{kind} <Metal t={itemTier(e.item)} of={e.item} coin /></span></td>
+                <td class="c-n"><button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openSell === e.id} onclick={() => (openSell = openSell === e.id ? null : e.id)}>{nm} <span class="muted" aria-hidden="true">{openSell === e.id ? '▴' : '▾'}</span></button><span class="small"><SetMark id={e.id} words /></span><span class="nk small muted">{kind} <Metal t={itemTier(e.item)} of={e.item} coin /></span></td>
                 <td class="c-k small muted">{kind} <Metal t={itemTier(e.item)} of={e.item} coin /></td>
                 <td class="c-p"><Price n={valueOf(e)} /></td>
               </tr>
@@ -323,7 +336,7 @@
     {/if}
     {#if bag.length || mats.length || pouch.length}
       <div class="foot" class:has={pickedCount > 0}>
-        <span class="small">{#if pickedCount}{__t('{0} picked', [pickedWhat])}{:else}<span class="muted">{__t('Tick what you want to sell. Locked items are never sold.')}</span>{/if}</span>
+        <span class="small">{#if pickedCount}{__t('{0} picked', [pickedWhat])}{#if unseen}{' '}<span class="muted">{__t('({0} not in the list now)', [unseen])}</span>{/if}{:else}<span class="muted">{__t('Tick what you want to sell. Locked items are never sold.')}</span>{/if}</span>
         <button class:primary={pickedCount > 0} disabled={game.busy || !pickedCount} onclick={sellPicked}>{pickedCount ? __t('Sell for {0} gold', [num(totalGold)]) : __t('Sell')}</button>
       </div>
     {/if}

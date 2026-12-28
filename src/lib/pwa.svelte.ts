@@ -1,6 +1,7 @@
 // v0.25.9: Thornvale as an installed app (a Progressive Web App): the install button, whether the game runs as an
 // app, the phone's Back button, and the service worker that keeps the game's files on the device (pwa/sw.js).
 // Loaded first thing by main.ts, because the browser offers the install only once, early, and never again.
+import { tick } from 'svelte';
 import { closable, guarded, onWindows, topWindow, windows } from './modal';
 import { store } from './store';
 
@@ -113,6 +114,10 @@ const GUARD = { thornvale: 'back-guard' };
 const isGuard = (s: unknown) => !!s && (s as { thornvale?: string }).thornvale === 'back-guard';
 /** A window closes on Back the way it closes on Escape. */
 const escape = (w: HTMLElement) => w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+/** Closes what Back would close, the window on top first, down to the page: for a way that leads to something under them. */
+export async function closeWindows() {
+  for (let w = closable().at(-1), was: HTMLElement | undefined; w && w !== was; was = w, w = closable().at(-1)) { escape(w); await tick(); }
+}
 
 /** `say` shows a short message (the game's toast). */
 export function handleBackButton(say: (text: string) => void) {
@@ -172,7 +177,7 @@ function inTab() {
 export function escapeClosesTopWindow() {
   if (typeof window === 'undefined') return;
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !e.isTrusted) return;
+    if (e.key !== 'Escape' || !e.isTrusted || e.defaultPrevented) return;   // prevented: this press closed a window already
     const t = e.target as HTMLElement | null;
     if (t?.closest?.('[role="dialog"], [aria-modal="true"]')) return;
     const top = topWindow();

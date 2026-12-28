@@ -156,10 +156,12 @@
     const text = body.trim(), it = piece;
     if ((!text && !it) || blocked || (muted && mutable)) return;
     body = '';
+    if (it) show.waiting = null;     // both at once: a second press has nothing left to send
     const send = ch === 'guild' ? guildSay : ch === 'party' ? partySay : ch === 'place' ? placeSay : ch === 'admin' ? adminSay : sendChat;
     atEnd = true;
-    if (!(await send(text, it?.id))) { if (!body) body = text; }     // what you typed meanwhile stays
-    else if (it && show.waiting === it) show.waiting = null;
+    if (await send(text, it?.id)) return;
+    if (!body) body = text;     // what you typed meanwhile stays
+    show.waiting ??= it;
   }
 
   const time = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
@@ -320,6 +322,7 @@
   .piece { min-height: 28px; max-width: 100%; padding: 0 var(--s-2); background: var(--panel); border-color: color-mix(in srgb, currentColor 45%, var(--line)); border-radius: var(--r-1);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-1); font-weight: 600; }
   .waits { display: flex; align-items: center; gap: 0.35rem; }
+  .waits .muted { flex: none; }
   .waits strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .waits .link { min-width: var(--h-1); min-height: var(--h-1); text-decoration: none; }
   .acts { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0.5rem; border: 1px solid var(--line); border-radius: 6px;

@@ -116,6 +116,8 @@ export interface SettlementState {
   server_time: string;
   max_per_land: number;
   upkeep: number;
+  /** v0.42.5: the first day of a new soldier, with the guild's Quartermaster. */
+  hire?: number;
   soldier_power: number;
   rest_secs: number;
   level_max?: number;

@@ -153,7 +153,7 @@
           {#if inLand}
             <div class="row">
               <Why text={noStrike}>{#snippet children(by)}<button class="primary" disabled={busy || cooldownLeft > 0 || !!noStrike} aria-describedby={by} onclick={strike}>
-                {ourSide === 'attack' ? 'Assault the walls' : 'Repair the walls'}{cooldownLeft > 0 ? ` (${cooldownLeft}s)` : ''}
+                {ourSide === 'attack' ? 'Assault the walls' : 'Repair the walls'}{cooldownLeft > 0 ? ` (${fmtDur(cooldownLeft)})` : ''}
               </button>{/snippet}</Why>
               <span class="muted small">Once a minute. {ourSide === 'attack' ? 'The walls hit back.' : 'Defenders mend 3/4 of what they would hit.'}</span>
             </div>

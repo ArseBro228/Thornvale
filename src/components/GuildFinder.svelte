@@ -22,7 +22,7 @@
   import { answerGuild } from '../lib/social.svelte';
 
   let { mine, embedded = false }: { mine: MyGuild; embedded?: boolean } = $props();
-  onMount(() => void loadGuildList());
+  onMount(() => void loadGuildList(''));
 
   const c = $derived(game.me!.character);
   const hall = $derived(nearestSpot((s) => s.kind === 'guild'));   // here, or else the nearest by road
@@ -108,7 +108,7 @@
   </ScreenHead>
 {/if}
 {#each mine.invites ?? [] as i, n (i.guild_id)}
-  <OneLine tone="accent" title={__t('{0} invites you', [i.name])} sub={`${plural(i.members, 'member', 'members')} · ${__t('from {0}', [i.hero_name ?? i.by])}${i.motto ? ` · “${i.motto}”` : ''}`}>
+  <OneLine tone="accent" whole title={__t('{0} invites you', [i.name])} sub={`${plural(i.members, 'member', 'members')} · ${__t('from {0}', [i.hero_name ?? i.by])}${i.motto ? ` · “${i.motto}”` : ''}`}>
     {#snippet act()}<button class:primary={!n} disabled={game.busy} aria-label={__t('Join {0}', [i.name])} onclick={() => answerGuild(i, true)}>Join</button><button disabled={game.busy} onclick={() => answerGuild(i, false)}>No thanks</button>{/snippet}
   </OneLine>
 {/each}

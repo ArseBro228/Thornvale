@@ -10,15 +10,17 @@
   // any part of a stack. Drawn inside AuctionHouse.svelte under the same Buy / Sell tabs; your own stacks stand in MyTrades.svelte.
   import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import LoadLine from './LoadLine.svelte';
   import MatIcon from './MatIcon.svelte';
   import QtyInput from './QtyInput.svelte';
   import TradeRow from './TradeRow.svelte';
   import { num } from '../lib/num';
-  import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, browseMats, buyMaterial, listDish, listMaterial, loadMyMats, matMarket, type AhScope, type MatListing } from '../lib/city.svelte';
+  import { auctionCut, feePct, listingFee, SCOPE_ICON, SCOPE_LABEL, browseMats, buyMaterial, listDish, listMaterial, loadMyMats, matMarket, type AhScope, type MatListing } from '../lib/city.svelte';
   import { bonusText, cooking, dishName, loadLarder, METHOD_INFO, QUALITY, QUALITY_MULT, type Dish, type Method } from '../lib/cooking.svelte';
   import AuctionScope from './AuctionScope.svelte';
   import { sideOf } from '../lib/sides.svelte';
   import { game, serverNow } from '../lib/game.svelte';
+  import { trouble } from '../lib/loading.svelte';
   import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { RESOURCE_KIND, TIER_LEVELS, tierFull, type ResourceKind, tierName } from '../lib/types';
@@ -79,8 +81,9 @@
   let sellPrice = $state(1);
   let sellScope = $state<AhScope>((store.get('tv-ah-scope') as AhScope) || 'global');
   $effect(() => store.set('tv-ah-scope', sellScope));
-  const auctionFee = (price: number) => listingFee(price, sellScope, sideOf(game.me?.character.side)?.fx);
   const picked = $derived(held.find((x) => x.id === sellId) ?? null);
+  const haggle = $derived((picked && matMarket.haggle[picked.r.kind]) || 0);
+  const auctionFee = (price: number) => listingFee(price, sellScope, sideOf(game.me?.character.side)?.fx, haggle);
   const total = $derived(Math.max(0, Math.floor(sellQty || 0)) * Math.max(0, Math.floor(sellPrice || 0)));
   const openMine = $derived(matMarket.mine.filter((l) => l.status === 'open').length);
   function pick(x: { id: string; n: number; r: { value: number } }) {
@@ -153,6 +156,18 @@
   {/if}
 {/snippet}
 
+{#snippet sum(dealer = 0)}
+  {#if total >= 1}
+    <div class="sum small">
+      <span>{num(Math.floor(sellQty))} × {num(Math.floor(sellPrice))}</span><Price n={total} />
+      <span>Listing fee now</span><Price n={auctionFee(total)} short={gold < auctionFee(total)} />
+      <span>House cut when all is sold (5%)</span><Price n={auctionCut(total)} />
+      <strong>You get when all is sold</strong><strong><Price n={total - auctionCut(total)} /></strong>
+      {#if dealer}<span class="muted">The Junk Dealer would pay</span><Price n={Math.floor(sellQty) * dealer} />{/if}
+    </div>
+  {/if}
+{/snippet}
+
 {#if tab === 'buy'}
   <div class="panel stack">
     <form class="row filters" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
@@ -174,12 +189,11 @@
         <option value="tier">Highest tier</option>
         <option value="amount">Biggest stack</option>
       </select>
-      <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={matMarket.browsing} onclick={() => doBrowse(page)}>↻</button>
+      <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={matMarket.browsing && !trouble.auction_browse_resources} onclick={() => doBrowse(page)}>↻</button>
     </form>
     <p class="small muted">Prices are for one unit, and you can buy any part of a stack. Your Resource Bag has room for {room.toLocaleString()} more. Dishes and drinks go to your Larder.</p>
-    {#if others.length === 0}
-      <p class="empty muted">{matMarket.browsing ? 'Looking…' : 'No materials for sale here yet. Be the first: list some on the Sell tab.'}</p>
-    {/if}
+    {#if trouble.auction_browse_resources || (matMarket.browsing && !others.length)}<LoadLine of="auction_browse_resources" again={() => doBrowse(page)}>Looking…</LoadLine>
+    {:else if !others.length}<p class="empty muted">No materials for sale here yet. Be the first: list some on the Sell tab.</p>{/if}
     <div class:dim={matMarket.browsing}>
       {#each others as l (l.id)}
         {@const n = qtyOf(l)}
@@ -221,16 +235,9 @@
             <input id="dish-price" type="number" min="1" max="10000000" bind:value={sellPrice} style="width:7rem" />
           </div>
           <AuctionScope bind:scope={sellScope} price={total} />
-          {#if total >= 1}
-            <div class="sum small">
-              <span>{Math.floor(sellQty).toLocaleString()} × {Math.floor(sellPrice).toLocaleString()}g</span><span>{total.toLocaleString()}g</span>
-              <span>Listing fee now</span><span class="bad">−{auctionFee(total).toLocaleString()}g</span>
-              <span>House cut when all is sold (5%)</span><span class="bad">−{auctionCut(total).toLocaleString()}g</span>
-              <span><strong>You get when all is sold</strong></span><span class="good"><strong>{(total - auctionCut(total)).toLocaleString()}g</strong></span>
-            </div>
-          {/if}
+          {@render sum()}
           <div class="row">
-            <button class="primary" disabled={game.busy || !dishOk} onclick={confirmDish}>List {Math.floor(sellQty || 0).toLocaleString()} for {Math.floor(sellPrice || 0).toLocaleString()}g each</button>
+            <button class="primary" disabled={game.busy || !dishOk} onclick={confirmDish}>List {num(Math.floor(sellQty || 0))} for {num(Math.floor(sellPrice || 0))} gold each</button>
             <button onclick={() => (sellDishId = null)}>Cancel</button>
           </div>
           {#if sellQty > (pickedDish.qty ?? 0)}<p class="small bad">You hold only {(pickedDish.qty ?? 0).toLocaleString()}.</p>{/if}
@@ -256,19 +263,11 @@
             <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.r.value * 2))}>×2</button>
             <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.r.value * 5))}>×5</button>
           </div>
-          {#if rival}<p class="small muted">Cheapest on the board now: {rival.unit_price.toLocaleString()}g each ({rival.qty.toLocaleString()} from {rival.seller}).</p>{/if}
-          <AuctionScope bind:scope={sellScope} price={total} />
-          {#if total >= 1}
-            <div class="sum small">
-              <span>{Math.floor(sellQty).toLocaleString()} × {Math.floor(sellPrice).toLocaleString()}g</span><span>{total.toLocaleString()}g</span>
-              <span>Listing fee now</span><span class="bad">−{auctionFee(total).toLocaleString()}g</span>
-              <span>House cut when all is sold (5%)</span><span class="bad">−{auctionCut(total).toLocaleString()}g</span>
-              <span><strong>You get when all is sold</strong></span><span class="good"><strong>{(total - auctionCut(total)).toLocaleString()}g</strong></span>
-              <span class="muted">The Junk Dealer would pay</span><span class="muted">{(Math.floor(sellQty) * picked.r.value).toLocaleString()}g</span>
-            </div>
-          {/if}
+          {#if rival}<p class="small muted">Cheapest on the board now: {num(rival.unit_price)} gold each ({num(rival.qty)} from {rival.seller}).</p>{/if}
+          <AuctionScope bind:scope={sellScope} price={total} {haggle} />
+          {@render sum(picked.r.value)}
           <div class="row">
-            <button class="primary" disabled={game.busy || !sellOk} onclick={confirmSell}>List {Math.floor(sellQty || 0).toLocaleString()} for {Math.floor(sellPrice || 0).toLocaleString()}g each</button>
+            <button class="primary" disabled={game.busy || !sellOk} onclick={confirmSell}>List {num(Math.floor(sellQty || 0))} for {num(Math.floor(sellPrice || 0))} gold each</button>
             <button onclick={() => (sellId = null)}>Cancel</button>
           </div>
           {#if sellQty > picked.n}<p class="small bad">You hold only {picked.n.toLocaleString()}.</p>{/if}
@@ -278,7 +277,7 @@
         </div>
       </article>
     {:else}
-      <p class="muted small">Pick what to sell.<Info>Pick a material from your Resource Bag or a dish from your Larder, then say how many and the price for one. Buyers can take any part of the stack. The fee (2% of the whole stack, at least 1g; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</Info></p>
+      <p class="muted small">Pick what to sell.<Info>Pick a material from your Resource Bag or a dish from your Larder, then say how many and the price for one. Buyers can take any part of the stack. The fee ({feePct(sideOf(me.character.side)?.fx)}% of the whole stack, at least 1 gold; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</Info></p>
     {/if}
     {#if dishes.length}
       <h5 class="ghead">From your Larder <span class="muted">{dishes.length}</span></h5>

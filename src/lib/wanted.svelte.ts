@@ -1,9 +1,9 @@
 // v0.42.3: wanted goods (migration 0343). Heroes, and the quartermasters of the capitals, ask for materials: how many, and the gold for one. The gold of an
 // order is set aside when it is posted; whoever sells into it is paid at once, and the goods go by cart to the city of the order.
 // The list is asked for when its page opens and after a deal, never on a timer.
-import { act, toast } from './game.svelte';
+import { act } from './game.svelte';
 import { __t } from './i18n/index.svelte';
-import { errText } from './logtext.svelte';
+import { loadInto, trouble } from './loading.svelte';
 import { num } from './num';
 import { supabase } from './supabase';
 import { matMarket, searchFor, type AhScope } from './city.svelte';
@@ -49,16 +49,13 @@ let last: WantQuery = { search: '', kind: '', tier: 0, sort: 'have', page: 0 }, 
 export async function loadWanted(q: WantQuery = last) {
   last = q;
   const my = ++asked;            // answers can cross; only the newest question's is shown
+  const done = () => { if (my === asked) wanted.asking = false; };
   wanted.asking = true;
-  try {
-    const { data, error } = await supabase.rpc('want_list', { p_search: searchFor(q.search), p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page });
-    if (my !== asked) return;
-    if (error) return void toast(errText(error), 'error');
-    const d = data as { orders: WantOrder[]; mine: WantOrder[]; max: number; days: number };
-    Object.assign(wanted, { orders: d.orders ?? [], mine: d.mine ?? [], max: d.max, days: d.days, ready: true });
-  } finally {
-    if (my === asked) wanted.asking = false;
-  }
+  trouble.want_list = null;
+  await loadInto<{ orders: WantOrder[]; mine: WantOrder[]; max: number; days: number }>('want_list', (d) => {
+    if (my === asked) Object.assign(wanted, { orders: d.orders ?? [], mine: d.mine ?? [], max: d.max, days: d.days, ready: true });
+    done();
+  }, { refused: done, args: { p_search: searchFor(q.search), p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page } });
 }
 
 /** Who asks for one material (the Item database): asked once in five minutes for each. */

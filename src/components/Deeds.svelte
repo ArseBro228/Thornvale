@@ -17,6 +17,10 @@
   const groups = $derived((Object.keys(GROUP_LABEL) as FeatGroup[]).map((g) => ({ g, rows: feats.list.filter((d) => d.grp === g) })).filter((x) => x.rows.length));
   const ROMAN = ['I', 'II', 'III'];
   const mine = $derived(feats.list.filter(hasTitle).length);
+  const fresh = (d: Feat) => feats.fresh.some((x) => x.startsWith(`${d.id}:`));
+  /** The feats whose seals wait, or were taken a moment ago: the page is long, so the head names them and leads there. */
+  const hot = $derived(feats.list.filter((d) => (wait ? d.got > d.sealed : fresh(d))));
+  const HOT = 3;
   // a drop of wax with a soft, uneven edge
   const WAX = 'M16 1.8c2.6 0 3.6 1.7 5.6 2.4 2 .7 4.1.3 5.6 2 1.4 1.7.9 3.7 1.5 5.6.6 1.8 2.3 3 2.1 5.2-.2 2-1.9 3-2.6 4.9-.7 1.9-.4 4-2.1 5.4-1.7 1.4-3.6.8-5.5 1.4-1.9.6-2.8 2.2-4.9 2.2-2.1 0-3-1.6-4.9-2.2-1.9-.6-3.9-.1-5.5-1.5-1.6-1.4-1.3-3.4-2-5.3-.7-1.9-2.4-2.9-2.5-5-.1-2.1 1.5-3.2 2.1-5.1.6-1.9.1-3.9 1.5-5.6 1.4-1.6 3.6-1.3 5.5-2 1.9-.7 3.5-2.4 6.1-2.4Z';
 </script>
@@ -40,6 +44,9 @@
     {#if feats.list.length}
       <div class="sum"><b>{sealed(feats.list)}</b><span class="muted small">of {feats.list.length * 3} seals</span></div>
       {#if wait}<button class="primary" disabled={game.busy} onclick={sealFeats}>{takeWords(wait)}</button>{/if}
+      {#if hot.length}
+        <p class="hot small">{wait ? 'Seals wait for:' : 'Seals taken for:'}{' '}{#each hot.slice(0, HOT) as d, i (d.id)}{i ? ' · ' : ''}<button class="link" onclick={() => document.getElementById(`feat-${d.id}`)?.scrollIntoView({ block: 'center' })}>{d.name}</button>{/each}{#if hot.length > HOT}{' '}and {hot.length - HOT} more{/if}</p>
+      {/if}
     {/if}
   </section>
 
@@ -51,15 +58,17 @@
         <section class="panel grp">
           <h3>{GROUP_LABEL[g]}{' '}<span class="muted small">{sealed(rows)}/{rows.length * 3}</span></h3>
           {#each rows as d (d.id)}
-            <div class="feat" class:none={!d.got}>
+            <div class="feat" id="feat-{d.id}" class:none={!d.got} class:fresh={fresh(d)}>
               {@render seals(d)}
               <div class="mid">
                 <div class="nm">{d.name}</div>
                 <div class="way"><span class="track" aria-hidden="true"><i style:width="{wayTo(d) * 100}%" class:full={d.got >= 3}></i></span><span class="cnt small">{num(d.n)}{#if d.got < 3}<span class="muted">{' / '}{num(d.steps[d.got])}</span>{/if}</span></div>
-                <div class="t2 small"><span class="muted">Title:</span>{' '}<span class:ttl={hasTitle(d)} class:muted={!hasTitle(d)}>{d.title}</span>{#if d.at > 1 && !hasTitle(d)}{' '}<span class="muted">(with the third seal)</span>{/if}</div>
+                <div class="t2">
+                  <span class="t small"><span class="muted">Title:</span>{' '}<span class:ttl={hasTitle(d)} class:muted={!hasTitle(d)}>{d.title}</span>{#if d.at > 1 && !hasTitle(d)}{' '}<span class="muted">(with the third seal)</span>{/if}</span>
+                  {#if c.title === d.title}<button class="small worn" disabled={game.busy} title="Take the title off" onclick={() => wearTitle(null)}>Your title</button>
+                  {:else if hasTitle(d)}<button class="small" disabled={game.busy} aria-label={__t('Wear the title {0}', [d.title])} onclick={() => wearTitle(d)}>Wear it</button>{/if}
+                </div>
               </div>
-              {#if c.title === d.title}<button class="small worn" disabled={game.busy} title="Take the title off" onclick={() => wearTitle(null)}>Your title</button>
-              {:else if hasTitle(d)}<button class="small" disabled={game.busy} aria-label={__t('Wear the title {0}', [d.title])} onclick={() => wearTitle(d)}>Wear it</button>{/if}
             </div>
           {/each}
         </section>
@@ -78,6 +87,8 @@
   .ttl { color: var(--accent); font-style: italic; }
   .sum { display: flex; align-items: baseline; gap: 0.35rem; white-space: nowrap; }
   .sum b { font-size: var(--fs-6); font-variant-numeric: tabular-nums; }
+  .hot { flex-basis: 100%; margin: 0; }
+  .grp { container-type: inline-size; }
   .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
   @container (min-width: 640px) { .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @container (min-width: 1080px) { .groups { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -85,12 +96,23 @@
   .feat { display: flex; align-items: center; gap: var(--s-3); padding: 0.5rem 0; border-top: 1px solid var(--line); }
   .mid { flex: 1; min-width: 0; }
   .nm { font-size: var(--fs-3); line-height: 1.25; overflow-wrap: anywhere; }
-  .way { display: flex; align-items: center; gap: var(--s-2); margin: 0.15rem 0; }
+  .way { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-2); margin: 0.15rem 0; }   /* big numbers in big letters go under the bar */
   .track { flex: 1; min-width: 2rem; height: 6px; border-radius: 999px; background: #00000059; overflow: hidden; }
   .track i { display: block; height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--accent) 80%, #6b4a1c); }
   .track i.full { background: var(--good); }
-  .cnt { white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .t2 { overflow-wrap: anywhere; line-height: 1.25; }
+  .cnt { font-variant-numeric: tabular-nums; }
+  .t2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); }
+  .t { flex: 1 1 7rem; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+  .fresh { margin-inline: calc(-1 * var(--s-2)); padding-inline: var(--s-2); background: var(--chosen); }
+  /* room beside the lines: the button of the title stands at the end of the row, over all three of them */
+  @container (min-width: 23rem) {
+    .feat { display: grid; grid-template: auto auto auto / auto minmax(0, 1fr) auto; gap: 0; }
+    .feat .mid, .feat .t2 { display: contents; }
+    .feat .seals, .feat button { grid-row: 1 / 4; }
+    .feat .seals { grid-column: 1; margin-right: var(--s-3); }
+    .feat .nm, .feat .way, .feat .t { grid-column: 2; }
+    .feat button { grid-column: 3; margin-left: var(--s-3); }
+  }
   .seals { flex: none; display: flex; }
   .seal { --wax: transparent; --rim: var(--line); --ink: var(--muted); display: block; line-height: 0; }
   .seal + .seal { margin-left: -5px; }

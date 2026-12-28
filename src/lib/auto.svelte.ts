@@ -45,6 +45,8 @@ export const autoS = $state({
   showing: null as AutoSession | null,
   /** v0.40.0: what happened while the player was away, in the same window. */
   away: null as Away | null,
+  /** When the hero was last away, also when there is nothing else to tell: the run's report counts only what the server played of it. */
+  gap: null as Pick<Away, 'since' | 'back'> | null,
   /** Something else goes first: the patch notes, a fight (greeting.ts). */
   hold: false,
 });
@@ -74,6 +76,7 @@ const AWAY = 'tv-away-seen';
 export async function welcomeBack() {
   const [, r] = await Promise.all([loadAutoSessions(), supabase.rpc('while_away')]);
   const a = r.error ? null : (r.data as Away | null);   // an older server does not know it
+  autoS.gap = a;
   // Quests that wait are no news by themselves: they are only added to the rest.
   if (a && store.get(AWAY) !== a.back && (a.news.length || a.guild.length || a.letters || a.loan || a.sieges.length)) autoS.away = a;
   showLatestUnseen();

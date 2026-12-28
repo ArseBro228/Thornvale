@@ -14,6 +14,7 @@
   // v0.42.3: one line per lot, other heroes' goods only; a tap on the name opens everything about the piece.
   import ItemIcon from './ItemIcon.svelte';
   import ItemDetails from './ItemDetails.svelte';
+  import LoadLine from './LoadLine.svelte';
   import MyTrades from './MyTrades.svelte';
   import ReqTag from './ReqTag.svelte';
   import TradeRow from './TradeRow.svelte';
@@ -21,15 +22,17 @@
   import MaterialMarket from './MaterialMarket.svelte';
   import PhoneBar from './PhoneBar.svelte';
   import PhoneSheet from './PhoneSheet.svelte';
+  import Price from './Price.svelte';
   import { screen } from '../lib/screen.svelte';
   import AuctionScope from './AuctionScope.svelte';
   import SlotIcon from './SlotIcon.svelte';
   import { game, serverNow } from '../lib/game.svelte';
-  import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
+  import { trouble } from '../lib/loading.svelte';
+  import { auctionCut, feePct, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
   import { wantOpen, wanted, wantWaits } from '../lib/wanted.svelte';
   import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, rarityName, wearLevel, type InventoryEntry, type Slot } from '../lib/types';
   import type { AhFilters, AhScope } from '../lib/city.svelte';
-  import { sideOf } from '../lib/sides.svelte';
+  import { loadSides, sideOf } from '../lib/sides.svelte';
   import { lazy } from '../lib/lazy';
   const Wanted = lazy('Wanted');
 
@@ -122,6 +125,7 @@
       browsed = true;
       doBrowse(0);
       void loadMyMats();
+      void loadSides();   // the fee is not the same for every side
     }
   });
   function pickSlot(s: string) {
@@ -198,16 +202,16 @@
             <AuctionScope bind:scope={sellScope} price={sellPrice} />
             {#if sellPrice >= 1}
               <div class="sum small">
-                <span>Listing fee now</span><span class="bad">−{num(fee(sellPrice))}g</span>
-                <span>House cut when sold</span><span class="bad">−{num(auctionCut(sellPrice))}g</span>
-                <span><strong>You get when sold</strong></span><span class="good"><strong>{(sellPrice - auctionCut(sellPrice)).toLocaleString()}g</strong></span>
+                <span>Listing fee now</span><Price n={fee(sellPrice)} short={gold < fee(sellPrice)} />
+                <span>House cut when sold</span><Price n={auctionCut(sellPrice)} />
+                <strong>You get when sold</strong><strong><Price n={sellPrice - auctionCut(sellPrice)} /></strong>
               </div>
             {/if}
             {#if openListings >= cs.auction_max_listings}<p class="small bad">You already have {cs.auction_max_listings} listings up.</p>{/if}
 {/snippet}
 {#snippet put()}
               <button class="primary" disabled={game.busy || sellPrice < 1 || gold < fee(sellPrice || 1) || openListings >= cs.auction_max_listings} onclick={confirmSell}>
-                List for {Math.floor(sellPrice || 0).toLocaleString()}g
+                List for {num(Math.floor(sellPrice || 0))} gold
               </button>
 {/snippet}
 
@@ -249,7 +253,7 @@
           <option value="rarity">Best rarity</option>
         </select>
         <button type="button" class="small fbtn" class:on={fCount > 0} onclick={() => (showF = !showF)}>Filters{fCount ? ` (${fCount})` : ''} {showF ? '▴' : '▾'}</button>
-        <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={city.browsing} onclick={() => doBrowse(page)}>↻</button>
+        <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={city.browsing && !trouble.auction_browse} onclick={() => doBrowse(page)}>↻</button>
       </form>
       <div class="slotchips" role="radiogroup" aria-label="Slot">
         {#each CHIPS as s (s)}
@@ -290,9 +294,8 @@
           </div>
         </div>
       {/if}
-      {#if others.length === 0}
-        <p class="empty muted">{city.browsing ? 'Looking…' : fCount || slot || search ? __t('No lot fits that. Take a filter away.') : 'Nothing for sale here yet.'}</p>
-      {/if}
+      {#if trouble.auction_browse || (city.browsing && !others.length)}<LoadLine of="auction_browse" again={() => doBrowse(page)}>Looking…</LoadLine>
+      {:else if !others.length}<p class="empty muted">{fCount || slot || search ? __t('No lot fits that. Take a filter away.') : 'Nothing for sale here yet.'}</p>{/if}
       <div class:dim={city.browsing}>
         {#each lotGroups as g (g.key)}
           {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
@@ -322,7 +325,7 @@
           </div>
         </article>
       {:else}
-        <p class="small">Pick an item from your bag.<Info>The fee (2%, at least 1g; half for your guild only, one and a half times for everyone) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</Info></p>
+        <p class="small">Pick an item from your bag.<Info>The fee ({feePct(sideOf(c.side)?.fx)}%, at least 1 gold; half for your guild only, one and a half times for everyone) is kept even if it doesn't sell; a sale pays you the price minus a 5% cut. Locked and worn items can't be listed.</Info></p>
       {/if}
       {#if picked && screen.phone}
         <PhoneSheet title={__t('Sell at the auction')} at={String(picked.id)} onclose={() => (sellId = null)}>
@@ -339,7 +342,7 @@
           <button class="bagitem {rarityOf(e)}" class:on={e.id === sellId} onclick={() => pick(e)} title={e.name}>
             <ItemIcon e={e} rarity={rarityOf(e)} size={36} />
             <span class="bn {rarityOf(e)}">{e.name ?? e.item.name}</span>
-            <span class="small muted">{e.value}g</span>
+            <span class="small"><Price n={e.value} /></span>
           </button>
         {/each}
       </div>
@@ -383,7 +386,7 @@
   .ench { text-shadow: 0 0 8px rgba(201, 161, 74, 0.8); }
   .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); }
   .rtag { color: var(--rc); text-transform: capitalize; margin-right: 0.25rem; }
-  .good { color: var(--good); } .bad { color: var(--bad-text); }
+  .bad { color: var(--bad-text); }
   .sellform { display: flex; flex-direction: column; gap: 0.45rem; border-top: 1px dashed var(--line); padding-top: 0.55rem; }
   .sellform.sheet { border: 0; padding: 0.7rem 0 0.9rem; }
   .sum { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; max-width: 20rem; }

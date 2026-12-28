@@ -7,6 +7,7 @@
   import Invitation from './Invitation.svelte';
   import { untrack } from 'svelte';
   import { serverNow, game } from '../lib/game.svelte';
+  import { loadSets } from '../lib/gearsets.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { acceptTrade, answerTrade, cancelTrade, passTrade, setGoods, setOffer, trade, type Trade, type TradeGood } from '../lib/trade.svelte';
@@ -18,6 +19,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
   import Price from './Price.svelte';
+  import SetMark from './SetMark.svelte';
   import Window from './Window.svelte';
   import { num } from '../lib/num';
 
@@ -40,7 +42,9 @@
       gold = t.my_gold;
     }
   });
-  const dirty = $derived(!!t && (gold !== t.my_gold || draft.size !== t.my_items.length || t.my_items.some((i) => !draft.has(i.id))));
+  /** What the box of gold comes to: a whole number you have. */
+  const pay = $derived(Math.max(0, Math.min(me?.character.gold ?? 0, Math.floor(Number(gold) || 0))));
+  const dirty = $derived(!!t && (pay !== t.my_gold || draft.size !== t.my_items.length || t.my_items.some((i) => !draft.has(i.id))));
   function toggle(id: number) {
     const n = new Set(draft);
     if (n.has(id)) n.delete(id);
@@ -63,6 +67,7 @@
     }
   });
   $effect(() => { if (t?.joined && !cooking.larder) void loadLarder(); });
+  $effect(() => { if (t?.joined) untrack(() => void loadSets()); });
   const goodsSent = $derived(Object.fromEntries((t?.my_goods ?? []).map((g) => [g.key, g.qty])));
   const goodsDirty = $derived(JSON.stringify(Object.entries(goods).filter(([, q]) => q > 0).sort()) !== JSON.stringify(Object.entries(goodsSent).sort()));
   const kinds = $derived(Object.values(goods).filter((q) => q > 0).length);
@@ -71,6 +76,11 @@
     if (q > 0 && !(goods[key] > 0) && kinds >= 12) return;
     goods = { ...goods, [key]: q };
   }
+  /** Materials and dishes you have picked, sent or not: they stand on your side like the pieces do. */
+  const giving = $derived(Object.entries(goods).filter(([, q]) => q > 0).flatMap(([key, qty]): TradeGood[] => {
+    const sent = t?.my_goods?.find((g) => g.key === key), d = larder.find((x) => 'dish:' + x.id === key), r = game.resources[key];
+    return sent ? [{ ...sent, qty }] : d ? [{ ...d, key, kind: 'dish', qty } as unknown as TradeGood] : r ? [{ key, kind: 'res', id: key, name: r.name, tier: r.tier, qty }] : [];
+  }));
   const goodName = (g: TradeGood) => g.kind === 'dish' ? dishName(g as never) + (g.quality ? ` (${QUALITY[g.quality]})` : '') : trData(g.name);
   async function sendGoods() {
     await setGoods(Object.fromEntries(Object.entries(goods).filter(([, q]) => q > 0)));
@@ -104,7 +114,7 @@
   const nothing = $derived(!!t && !t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length);
   let bagOpen = $state(true), goodsOpen = $state(false);
   async function sendAll() {
-    if (dirty) { await setOffer([...draft], gold); if (trade.error) return; }
+    if (dirty) { await setOffer([...draft], pay); if (trade.error) return; }
     if (goodsDirty) await sendGoods();
   }
   // v0.42.1: what the other side changed since you last looked at their offer (or since you accepted it): in words, until you say you saw it.
@@ -235,15 +245,15 @@
       <div class="sides">
         <section class="side">
           <h3>{__t('You give')} {@render ok(t.my_ok, __t('you'))}</h3>
-          <label class="gold">Gold <input type="number" min="0" max={me?.character.gold ?? 0} bind:value={gold} /> <span class="muted small">{__t('of {0}', [num(me?.character.gold ?? 0)])}</span></label>
+          <label class="gold">Gold <input type="number" min="0" max={me?.character.gold ?? 0} bind:value={gold} onchange={() => (gold = pay)} /> <span class="muted small">{__t('of {0}', [num(me?.character.gold ?? 0)])}</span></label>
           <ul class="items">
             {#each bag.filter((e) => draft.has(e.id)) as e (e.id)}
-              <li><ItemIcon e={e} size={26} /><span class="grow {e.rarity ?? e.item.rarity}">{e.name ?? e.item.name}</span>
+              <li><ItemIcon e={e} size={26} /><span class="grow {e.rarity ?? e.item.rarity}">{e.name ?? e.item.name}<span class="small own"><SetMark id={e.id} words /></span></span>
                 <button class="link small x" onclick={() => toggle(e.id)} aria-label={__t('Take {0} back', [e.name ?? e.item.name])}>✕</button></li>
             {/each}
           </ul>
-          {@render stacks(t.my_goods, false)}
-          {#if !draft.size && !gold && !t.my_goods?.length}<p class="muted small">{__t('Nothing yet. Pick below what you give.')}</p>{/if}
+          {@render stacks(giving, false)}
+          {#if !draft.size && !pay && !giving.length}<p class="muted small">{__t('Nothing yet. Pick below what you give.')}</p>{/if}
         </section>
         <section class="side">
           <h3>{__t('You get')} {@render ok(t.their_ok, t.other.name)}</h3>
@@ -293,6 +303,7 @@
   .items li.theirs { flex-direction: column; align-items: stretch; gap: 0.25rem; padding: 0.35rem 0; }
   .row1 { display: flex; gap: 0.5rem; align-items: center; }
   .grow { flex: 1; min-width: 0; line-height: 1.3; }
+  .own { display: block; }
   .gi { width: 26px; text-align: center; }
   .x { min-width: 2.25rem; min-height: 36px; }
   .worth { margin: 0; }

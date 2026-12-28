@@ -11,7 +11,7 @@ export interface LadderRow {
   hero_name?: string; class?: ClassId; level?: number; side?: string;
   guild_name?: string; tag?: string; color?: string; stars?: number;
   v?: number; x?: number; y?: number;
-  /** Only in the own line: none for whoever stands on no list. */
+  /** In the own line (none for whoever stands on no list) and in the three first of last week. */
   place?: number;
 }
 export interface Ladder {

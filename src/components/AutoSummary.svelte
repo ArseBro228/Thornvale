@@ -3,7 +3,7 @@
   import Window from './Window.svelte';
   import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
   import { game, serverNow, startAuto } from '../lib/game.svelte';
-  import { betterFinds } from '../lib/autofinds';
+  import { betterFinds, lostTime } from '../lib/autofinds';
   import { isBetter, wornOf } from '../lib/gearslots';
   import { ago } from '../lib/ago';
   import { autoS, closeSummary } from '../lib/auto.svelte';
@@ -17,7 +17,8 @@
   let all = $state(false);
   const ICON: Record<string, string> = { trade: '🪙', work: '🔨', debt: '🏦', level: '⭐', pvp: '⚔', boss: '👑', quest: '📜', loss: '🌙' };
   const to = (tab: string) => { game.wantTab = tab; closeSummary(); };
-  const secs = $derived(s ? Math.max(0, Math.round(((s.ended_at ? new Date(s.ended_at).getTime() : serverNow()) - new Date(s.started_at).getTime()) / 1000)) : 0);
+  const lost = $derived(s ? lostTime(s, autoS.gap) : 0);
+  const secs = $derived(s ? Math.max(0, Math.round(((s.ended_at ? new Date(s.ended_at).getTime() : serverNow()) - new Date(s.started_at).getTime() - lost) / 1000)) : 0);
   /** What beats the gear that is worn now: it stands first in the report and gives the window its gold button. */
   const best = $derived.by(() => { const bag = game.me?.inventory ?? [], worn = wornOf(bag); return s ? betterFinds(s.items, bag, (p) => isBetter(worn, p)) : []; });
   const bag = () => { game.heroView = 'gear'; to('hero'); };
@@ -26,6 +27,8 @@
     && game.monsters.find((m) => m.id === s.monster_id)?.zone_id === game.me?.character.location);
   const fightOn = () => { const id = s!.monster_id; closeSummary(); void startAuto(id); };
 </script>
+
+{#snippet limit()}{#if lost}<p class="small muted">Only the last 12 hours of your time away count.</p>{/if}{/snippet}
 
 <Window title={a ? 'While you were away' : live ? __t('Auto-Battle so far: {0}', [fmtDur(secs)]) : __t('Auto-Battle: {0}', [fmtDur(secs)])} onclose={closeSummary} width={560} z={60}>
     {#if a}
@@ -50,9 +53,9 @@
       {/if}
     {/if}
     {#if s && a}
-      <Fold id="away-auto" plain start title={__t('Auto-Battle: {0}', [fmtDur(secs)])}><AutoReport {s} {best} /></Fold>
+      <Fold id="away-auto" plain start title={__t('Auto-Battle: {0}', [fmtDur(secs)])}>{@render limit()}<AutoReport {s} {best} /></Fold>
     {:else if s}
-      <AutoReport {s} {best} />
+      {@render limit()}<AutoReport {s} {best} />
     {/if}
   {#snippet foot()}
     {#if best.length}<button class="primary" onclick={bag}>Open the bag</button>{/if}

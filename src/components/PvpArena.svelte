@@ -22,7 +22,7 @@
   import { KIND_TEXT } from '../lib/social.svelte';
   import { mechChips } from '../lib/classmech';
   import { echoOf, fullLikeness, isEcho, isGreat, plainEcho } from '../lib/echoes';
-  import { __t, i18n, plural } from '../lib/i18n/index.svelte';
+  import { __t, i18n, plural, U } from '../lib/i18n/index.svelte';
   import { ringText } from '../lib/ringtext';
   import { hasBoiler, isVent, mixOf, mixReady } from '../lib/boiler';
   import Boiler from './Boiler.svelte';
@@ -103,7 +103,7 @@
   let root = $state<HTMLElement>();
   /** Your hero stands and is yours to lead. */
   const docked = $derived(!!active && !!mine && !mine.out && !(f?.siege && mine.ai));
-  $effect(() => { if (sheet && (!screen.phone || !docked)) sheet = null; });
+  $effect(() => { if (sheet && (!docked || (!screen.phone && (sheet !== 'card' || !line)))) sheet = null; });
   /** Buttons that act wait for this: your turn, its first moment, the answer of the server. */
   const hold = $derived(pvp.acting || settling || !myTurn);
   const openSkills = () => { if (screen.phone) sheet = 'skills'; else { skillsOpen = !skillsOpen; itemsOpen = false; } };
@@ -246,8 +246,9 @@
     const gold = f.stake && iStaked ? f.stake.toLocaleString() : '';
     if (await confirm(gold ? `Give up this fight and your ${gold} gold?` : 'Give up this fight?', { yes: 'Yes, yield', danger: true }) && active) say('yield');
   }
-  /** Phones: the class card as one line on the dock. */
-  const line = $derived(screen.phone && docked && mine?.cm && f ? classLine({
+  /** Phones, and windows too low for everything above the dock: the class card as one line on the dock. */
+  let high = $state(1000);
+  const line = $derived((screen.phone || high < (souls ? 1090 : 880)) && docked && mine?.cm && f ? classLine({
     cm: mine.cm, turn: f.round, level: mine.level, mana: mine.mana, hp: mine.hp, max: mine.max, healPow: game.me?.stats.heal_pow ?? 0, kit: bench.map((s) => effSkill(s.sk)), why: benchWhy, cd: (id) => bench.find((x) => x.id === id)?.cd ?? 0,
     known: game.me?.character.mixes ?? [], oaths: game.oaths, mine: cards ? skills.map((s) => effSkill(s.sk)) : written, ready: pageReady, cs: target?.cs, banner: ba, bannerMine: baMine, pets: follow, allies: friends.length, omen: null,
   }) : null);
@@ -341,7 +342,7 @@
     <div class="clock" class:mine={myTurn} class:low={secs <= 8}>
       <span class="who">{myTurn ? 'Your turn' : `${actor.name}'s turn`}</span>
       <span class="track"><span class="fill" style:transform="scaleX({Math.max(0, Math.min(1, secs / f.turn_secs))})"></span></span>
-      <span class="secs">{secs}s</span>
+      <span class="secs">{U(secs, 's')}</span>
       {#if docked && !myTurn}<Info label="How a fight works"><p>{siege ? `Each hero has ${f.turn_secs} seconds this round (20 s + 3 s for each hero playing, shared out). A hero who lets the clock run out is played by the server for that turn and keeps command. Garrison companies act at once.` : 'A hero who lets the clock run out fights on instinct; three missed turns in a row forfeit the fight.'}</p></Info>{/if}
     </div>
   {/if}
@@ -405,7 +406,7 @@
   </div>
 {/snippet}
 
-<svelte:window onkeydown={onKey} />
+<svelte:window onkeydown={onKey} bind:innerHeight={high} />
 
 <!-- Challenges reach you wherever you are in the game. -->
 {#if !f || f.status !== 'active'}
@@ -508,7 +509,7 @@
           {@render clockRow(f)}
           {#if seers.length && myTurn}<p class="small seen">☽ {__t('{0} has foretold what you do first in this turn: an attack, a skill or neither. Only {0} knows which.', [seers[0].name])}</p>{/if}
           {#if line}<ClassLine {line} open={sheet === 'card'} busy={hold} onopen={() => (sheet = 'card')} onact={byLine} />{/if}
-          {#if bar.length && (screen.phone || (!cards && !skillsOpen))}<SkillBar tiles={bar} busy={hold} onuse={(k) => { const s = skills.find((x) => x.id === k.id); if (s) useSkill(s); }} />{/if}
+          {#if bar.length && (screen.phone || (!skillsOpen && (!cards || line)))}<SkillBar tiles={bar} busy={hold} onuse={(k) => { const s = skills.find((x) => x.id === k.id); if (s) useSkill(s); }} />{/if}
           <div class="actions">
             <button class="primary big" aria-disabled={hold} onclick={() => act('attack')}
               title={f.me?.noatk ? 'Your hands are full: gather 12% mana instead. Ends your turn.' : inReach ? 'A basic attack (key A). You get one for each point of attack speed.' : 'Out of reach: step closer. Ends your turn.'}>

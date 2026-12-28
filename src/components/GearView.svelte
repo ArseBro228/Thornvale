@@ -1,12 +1,15 @@
 <script lang="ts">
   // v0.39.0: "Gear & bag": the hero on the left, dressed in the drawings of everything that is worn, with every place around; the bag on the right as drawn tiles.
   // A tap opens the card of a piece (GearCard) and the hero tries it on. Before: Paperdoll.svelte and the list in Hero.svelte.
+  import { onMount } from 'svelte';
   import { num } from '../lib/num';
   import { store } from '../lib/store';
   import { confirm } from '../lib/ask.svelte';
   import { atJunk, dismantle, equip, game, lockItem, resText, sellMany, unequip } from '../lib/game.svelte';
   import { bestPlace, canWear, heldBy, isBetter, outfit, PLACE_LABEL, placesOf, TOOL_PLACES, wornOf } from '../lib/gearslots';
+  import { inSets, loadSets, setLoss } from '../lib/gearsets.svelte';
   import { __t } from '../lib/i18n/index.svelte';
+  import { dearest } from '../lib/itemtext';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
@@ -24,6 +27,7 @@
   import ReqTag from './ReqTag.svelte';
 
   let { part = 'both' }: { /** on a phone the figure and the bag are views of their own */ part?: 'both' | 'gear' | 'bag' } = $props();
+  onMount(() => void loadSets());   // the mark on the tiles, also in the phone's view of the bag, which has no row of sets
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const nameOf = (e: InventoryEntry) => e.name ?? e.item.name;
@@ -134,7 +138,13 @@
     if (next.has(e.id)) next.delete(e.id); else next.add(e.id);
     picked = next;
   }
-  const pickWhere = (fn: (e: InventoryEntry) => boolean) => { picked = new Set(bag.filter((e) => sellable(e) && fn(e)).map((e) => e.id)); };
+  /** The ready-made picks tick what the search and the filters show, and leave out what stands in a saved set. */
+  async function pickWhere(fn: (e: InventoryEntry) => boolean) {
+    await loadSets();
+    picked = new Set(groups.flatMap((g) => g.items).filter((e) => sellable(e) && !inSets(e.id) && fn(e)).map((e) => e.id));
+  }
+  /** What a question about many pieces names: the dearest of them, and those of a saved set. */
+  const names = (list: InventoryEntry[]) => dearest(list.map((e) => ({ name: nameOf(e), gold: valueOf(e) }))) + setLoss(list);
   // v0.11.2: dismantle anywhere; the materials go to the Resource Bag.
   const salvageList = $derived(pickedList.filter((e) => Object.keys(e.salvage ?? {}).length > 0));
   const salvageSum = $derived.by(() => {
@@ -145,12 +155,12 @@
   const done = () => { picked = new Set(); selecting = false; };
   async function dismantlePicked() {
     if (!salvageList.length) return;
-    if (!await confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?`, { yes: 'Dismantle', danger: true })) return;
+    if (!await confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?` + names(salvageList), { yes: 'Dismantle', danger: true })) return;
     if (await dismantle(salvageList.map((e) => e.id))) done();
   }
   async function sellPicked() {
     if (!pickedList.length) return;
-    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${num(pickedGold)} gold?`, { yes: 'Sell' })) return;
+    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${num(pickedGold)} gold?` + names(pickedList), { yes: 'Sell' })) return;
     if (await sellMany(pickedList.map((e) => e.id))) done();
   }
   /** Ready-made picks of the quick sell / dismantle box. */
@@ -239,7 +249,7 @@
             <option value="all">Everything</option>
             <option value="none">None</option>
           </select>
-          <span class="muted">Locked 🔒 items are never sold or dismantled.</span>
+          <span class="muted">Locked 🔒 items are never sold or dismantled. These picks leave out your saved sets.</span>
         </div>
         <div class="row">
           {#if canSell}
@@ -289,7 +299,7 @@
             </button>
             {#if !selecting}
               <button class="icon" class:on={e.locked} title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}><NavIcon name="lock" size={15} /></button>
-              {#if !cant && e.item.slot !== 'tome'}<button class="small" disabled={game.busy} onclick={() => equip(e.id)}>{e.item.slot === 'camp' ? __t('⛺ Pack') : 'Equip'}</button>{/if}
+              {#if !cant && e.item.slot !== 'tome'}<button class="small" disabled={game.busy} onclick={() => equip(e.id, bestPlace(worn, e))}>{e.item.slot === 'camp' ? __t('⛺ Pack') : 'Equip'}</button>{/if}
             {/if}
           </div>
         {/each}

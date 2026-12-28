@@ -30,7 +30,7 @@ const DEEDS = re(/§ ((?:drains|recovers|heals|raises|shields|restores|gains|gra
 const STEPS = re(/§ (closes in|charges) \((\d+) steps? apart\)\./);
 const WINS = /^((?:[\ue000-\ue0ff](?:, )?)+) wins?!(?: (.+))?$/;
 
-const word = (s: string | undefined) => (s ? ' ' + trServer(s.trim()) : '');
+const word = (s: string | undefined) => (s ? trServer(s) : '');   // " shadow", with its space
 const notes = (s: string | undefined) => (s ? s.replace(/ \([^()]*\)/g, (n) => trServer(n)) : '');
 
 /** Nothing English is left in it (the fighters' names are masked). */

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { moduleOf } from './module.ts';
-import { collectOff, fillTo, hireOff, waiting, workOff } from '../../src/lib/settleview.ts';
+import { collectOff, fillTo, goldUp, hireOff, waiting, workOff } from '../../src/lib/settleview.ts';
 import { bestOwned, shownFirst } from '../../src/lib/yard.ts';
 
 const src = (f: string) => readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
@@ -48,6 +48,14 @@ test('a guild building says what waits in it and why a button is off', () => {
   assert.equal(fillTo({ soldiers: 3, max: 12, treasury: 200, upkeep: 60 }), 6, 'as many as the treasury pays');
   assert.equal(fillTo({ soldiers: 3, max: 12, treasury: 1e6, upkeep: 60 }), 12, 'and never more than fit');
   assert.equal(fillTo({ soldiers: 60, max: 12, treasury: 1e6, upkeep: 60 }), 60, 'a garrison above its size keeps its soldiers');
+});
+
+test('gold is rounded up as the server does it, without the dust of the sums', () => {
+  assert.equal(goldUp(100 * 0.07), 7, '7.000000000000001 is 7');
+  assert.equal(goldUp(30600 * 0.07), 2142);
+  assert.equal(goldUp(7.001), 8);
+  assert.equal(goldUp(0), 0);
+  assert.equal(goldUp(-3), 0, 'never below nothing');
 });
 
 test('every button of a settlement that can be off has its reason, and tearing down stands last', () => {

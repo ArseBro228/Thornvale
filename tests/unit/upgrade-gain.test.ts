@@ -25,7 +25,14 @@ test('every number of its own that grows is named, with what it becomes', () => 
 
 test('what is enchanted, set in or fixed does not grow, and is not promised', () => {
   const g = G.upgradeGain(piece({ slot: 'weapon', wtype: 'wand', atk: 50, speed: 1.2, spell_power: 0.1 }, { bonus: { crit: 0.05, vit: 40, atk: 20 } }), 0, 0.08);
-  assert.deepEqual(of(g), [['atk', '50', '54']]);
+  assert.deepEqual(of(g), [['atk', '50', '54'], ['spell_power', '10%', '10.8%']]);
+});
+
+test('a tool has no numbers of its own: its power grows, as tool_work() counts it', () => {
+  const tool = (quality: string, up: number) => of(G.upgradeGain(piece({ slot: 'tool', tool_kind: 'pick' }, { quality, upgrade: up, quality_mult: 1 + 0.08 * up }), up, 0.08));
+  assert.deepEqual(tool('normal', 0), [['power', '×1.00', '×1.02']]);
+  assert.deepEqual(tool('normal', 10), [['power', '×1.20', '×1.21']], 'from +10 on by half as much');
+  assert.deepEqual(tool('crude', 13), [['power', '×1.045', '×1.054']], 'never the same number twice');
 });
 
 test('a small number that rounding keeps is said, with the level at which it grows', () => {

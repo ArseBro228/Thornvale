@@ -67,7 +67,7 @@
   const herb = $derived(herbOf(p.herb));
   const made = $derived(B ? brewed(B.c, form, herb) : null);
   const name = $derived(made ? trData(made.name, 'Consumable') : '');
-  const r = $derived(B ? brewRecipe(B.r, form, herb, name) : null);
+  const r = $derived(B && made ? { ...brewRecipe(B.r, form, herb, name), out_id: made.id } : null);   // the stack in the pouch it goes to
   const look = $derived(made ? brewLook(made.id) : null);
 
   const skill = $derived(profLevel(me.profs?.alchemy));

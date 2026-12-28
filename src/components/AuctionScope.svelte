@@ -6,8 +6,9 @@
   import { game } from '../lib/game.svelte';
   import { guild, loadGuild } from '../lib/guild.svelte';
   import { loadSides, sideName, sideOf } from '../lib/sides.svelte';
+  import Price from './Price.svelte';
 
-  let { scope = $bindable(), price, order = false }: { scope: AhScope; price: number; order?: boolean } = $props();
+  let { scope = $bindable(), price, order = false, haggle = 0 }: { scope: AhScope; price: number; order?: boolean; /** see listingFee() */ haggle?: number } = $props();
   const ask = $derived(order ? __t('Who may sell to you') : __t('Who may buy'));
 
   $effect(() => {
@@ -18,7 +19,7 @@
   const side = $derived(sideOf(c.side));
   const hasGuild = $derived(!!guild.mine?.guild);
   const usable = (s: AhScope) => (s === 'guild' ? hasGuild : s === 'kingdom' ? !!c.side : true);
-  const fee = (s: AhScope) => listingFee(Math.max(1, Math.floor(price || 0)), s, side?.fx);
+  const fee = (s: AhScope) => listingFee(Math.max(1, Math.floor(price || 0)), s, side?.fx, haggle);
   // Fall back to Everyone when the chosen reach is no longer open (left the guild).
   $effect(() => {
     if (!usable(scope)) scope = 'global';
@@ -41,7 +42,7 @@
         disabled={!usable(s)} title={why(s)} onclick={() => (scope = s)}>
         <span class="ic" aria-hidden="true">{SCOPE_ICON[s]}</span>
         <span class="nm">{SCOPE_LABEL[s]}</span>
-        {#if !order}<span class="fee small">fee {fee(s).toLocaleString()}g</span>{/if}
+        {#if !order}<span class="fee small">fee <Price n={fee(s)} /></span>{/if}
       </button>
     {/each}
   </div>

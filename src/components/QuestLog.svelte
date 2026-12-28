@@ -89,7 +89,7 @@
   const sects = $derived.by((): Sect[] => {
     const done = [...mine, ...taskRows, ...orderRows].filter((r) => r.ready), going = mine.filter((r) => !r.ready), open = orderRows.filter((r) => !r.ready);
     const court_ = taskRows.filter((r) => !r.ready);
-    if (court.state?.side && court.state.tasks.length) court_.push({ key: 'court', page: 'court', title: __t('All tasks of the court'), sub: courtAt ? line(court.state.city_name ?? '', way(courtAt)) : '', right: untaken ? __t('{0} to take', [untaken]) : '' });
+    if (court.state?.side && court.state.tasks.length) court_.push({ key: 'court', page: 'court', title: __t('All tasks of the court'), sub: courtAt ? line(trData(game.zones.find((z) => z.id === courtAt.zone)?.name ?? ''), way(courtAt)) : '', right: untaken ? __t('{0} to take', [untaken]) : '' });
     return [
       { id: 'ready', title: __t('Ready to hand in'), rows: done, n: String(done.length) },
       { id: 'going', title: __t('In progress'), rows: going, n: String(going.filter((r) => r.q?.status).length || '') },

@@ -240,8 +240,9 @@
   let drag: { x: number; y: number; sl: number; st: number; moved: boolean } | null = null;
   let grabbing = $state(false);
   let gap = 0;
-  let dragged = false;
+  let dragged = false, finger: PointerEvent | null = null;   // where it came down: the browser moves the click itself to what it takes for the target
   function onDown(e: PointerEvent) {
+    finger = e.pointerType === 'mouse' ? null : e;
     if (!scroller || (e.pointerType === 'mouse' && e.button !== 0) || (e.target as Element).closest('.keys')) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { draw(); drag = { x: e.clientX, y: e.clientY, sl: scroller.scrollLeft, st: scroller.scrollTop, moved: false }; }
@@ -278,9 +279,22 @@
     const r = scroller.getBoundingClientRect();
     zoomBy(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0016), e.clientX - r.left, e.clientY - r.top);
   }
+  /** A finger means the node whose middle is nearest, for its size: your crest would take the taps of the small nodes around it. */
+  function touched(e: PointerEvent): string | undefined {
+    const r = sheet!.getBoundingClientRect();
+    let best = 1, id: string | undefined;
+    for (const n of els) {
+      const p = map.at[n.id];
+      if (Math.hypot((p.x - box.x) * zoom + r.left - e.clientX, (p.y - box.y) * zoom + r.top - e.clientY) > 160) continue;
+      const h = n.node.querySelector('.hit')!.getBoundingClientRect(), far = Math.hypot(h.x + h.width / 2 - e.clientX, h.y + h.height / 2 - e.clientY) / (h.width / 2 + 6);
+      if (h.width && far < best) { best = far; id = n.id; }
+    }
+    return id;
+  }
   function onClick(e: MouseEvent) {
-    const g = (e.target as Element).closest<SVGGElement>('.n[data-i]');
-    if (g && !dragged) onpick(g.dataset.i!);
+    if (dragged) return;
+    const id = (finger && e.detail && touched(finger)) || (e.target as Element).closest<SVGGElement>('.n[data-i]')?.dataset.i;
+    if (id) onpick(id);
   }
   function onKey(e: KeyboardEvent) {
     if (!scroller) return;

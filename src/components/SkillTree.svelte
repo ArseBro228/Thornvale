@@ -298,7 +298,8 @@
   let openFind = $state(false);
   let big = $state(false);
   let canvas = $state<ReturnType<typeof TreeCanvas>>();
-  function go(id: string) { selected = id; canvas?.centreOn(id, view === 'web' ? 0.5 : 0.7); }
+  let field = $state<HTMLElement>();
+  function go(id: string) { selected = id; canvas?.centreOn(id, view === 'web' ? 0.5 : 0.7); field?.scrollIntoView({ block: 'nearest' }); }
   // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
   const specChoice = $derived(!!c.class && !mine);
   /** Settled when the page opens: the tree does not jump down with the last point. */
@@ -318,7 +319,7 @@
   {#if specChoice && !toSpend}<SpecChooser />{/if}
 
   <div class="ws panel" class:big>
-    <div class="canvas">
+    <div class="canvas" bind:this={field}>
       <div class="tb">
         <Tabs label="Which tree" value={view} onpick={(v) => { view = v as typeof view; selected = null; }} tabs={[
           { id: 'web', label: __t('The Thornweb'), points: me.perk_points || undefined },

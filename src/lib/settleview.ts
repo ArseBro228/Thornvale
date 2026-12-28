@@ -14,6 +14,8 @@ export const workOff = (s: { here: boolean; attack: boolean; treasury: number; c
 /** Hiring is done from anywhere; the first day of every new soldier is paid at once. */
 export const hireOff = (s: { soldiers: number; max: number; treasury: number; upkeep: number; attack: boolean }): StlOff =>
   (s.attack ? 'attack' : s.soldiers >= s.max ? 'full' : s.treasury < s.upkeep ? 'treasury' : null);
+/** A share of some gold as the server takes it, a started coin counted whole. In here 100 × 0.07 comes out a hair above 7. */
+export const goldUp = (n: number): number => Math.max(0, Math.ceil(n - 1e-6));
 /** The most soldiers the garrison holds that the treasury can pay to hire right now. */
 export const fillTo = (s: { soldiers: number; max: number; treasury: number; upkeep: number }): number =>
   Math.max(s.soldiers, Math.min(s.max, s.soldiers + Math.floor(s.treasury / Math.max(1, s.upkeep))));

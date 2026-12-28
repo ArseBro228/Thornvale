@@ -8,7 +8,9 @@ import { CODES, lineText, lineWord } from './textcodes';
 import type { BattleLine } from './types';
 
 const tr = (s: string, args: unknown[]) => __t(s, args);
-const td = (s: string) => lineWord(s, i18n.lang, trServer);
+/** What the server counts with a word of its own. */
+const counted = (s: string, n: number) => (/^steps?$/.test(s) ? __t.w(n, 'step', 'steps') : /^other members?$/.test(s) ? __t.w(n, 'other member', 'other members') : '');
+const td = (s: string, before?: unknown) => (typeof before === 'number' && counted(s, before)) || lineWord(s, i18n.lang, (x) => trServer(x));
 
 /** A fight log line as text. */
 export const logLine = (l: BattleLine) => an(l.k ? lineText(l, tr, td) : trServer(l.x));
@@ -18,13 +20,13 @@ const an = (s: string) => (i18n.lang === 'en' ? s.replace(/^(Ambush! )?A (?=[AEI
 const fill = (s: string, vals: unknown[]) => s.replace(/\{(\d+)\}/g, (_, i) => String(vals[Number(i)] ?? ''));
 
 /** A value of a line about another hero: their shield and their companion, not yours. */
-function theirs(v: unknown, name: string): unknown {
+function theirs(v: unknown, name: string, before: unknown): unknown {
   if (typeof v !== 'string') return v ?? '';
   const soak = /^, your shield absorbs (\d+)$/.exec(v);
   if (soak) return __t(', the shield absorbs {0}', [soak[1]]);
   if (v === ', you resist much of it') return __t(', much of it is resisted');
   if (i18n.lang === 'en') return v.replace(/^[Yy]our /, `${name}'s `);
-  return trServer(v.replace(/^[Yy]our (?=[A-Z])/, ''));
+  return td(v.replace(/^[Yy]our (?=[A-Z])/, ''), before);
 }
 
 /** "You shift into a wolf." about another hero: "Orek shifts into a wolf." */
@@ -40,7 +42,7 @@ export function partyLine(l: BattleLine, names: Record<string, string>, me: stri
   if (about) {
     const slots = [...(CODES[l.k]?.text ?? '').matchAll(/\{(\d+)\}/g)].map((m) => Number(m[1]) + 1);
     const n = Math.max(0, ...slots);
-    return fill(about, [...Array.from({ length: n }, (_, i) => theirs(own[i], name)), name]);
+    return fill(about, [...Array.from({ length: n }, (_, i) => theirs(own[i], name, own[i - 1])), name]);
   }
   if (l.k === 'l_hit' && typeof own[0] === 'string' && ABOUT_BLOW[own[0]]) {
     return lineText({ ...l, p: [fill(ABOUT_BLOW[own[0]], [name]), ...own.slice(1)] }, tr, td);

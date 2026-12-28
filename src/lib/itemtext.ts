@@ -1,7 +1,12 @@
 // Shared wording for an item's stats (City smith/auction, Auction house cards).
+import { __t } from './i18n/index.svelte';
 import { beltNums } from './itemnums';
 import { isMagic } from './magic';
+import { num } from './num';
 import { STAT_NAMES, describeBonus, describeEffect, type BonusKey, type InventoryEntry, type PerkEffect, type StatId } from './types';
+
+/** For a question before many things go at once: the three that are worth the most. A paragraph of its own; one thing alone stands in the question itself. */
+export const dearest = (all: { name: string; gold: number }[]): string => (all.length < 2 ? '' : `\n\n${__t('Worth the most: {0}.', [[...all].sort((a, b) => b.gold - a.gold).slice(0, 3).map((x) => __t('{0} ({1} gold)', [x.name, num(x.gold)])).join(', ')])}`);
 
 const statIds: StatId[] = ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'];
 const sg = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);

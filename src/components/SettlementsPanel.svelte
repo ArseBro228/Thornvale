@@ -13,6 +13,7 @@
   import { build, freshSettlements, maxSoldiers, resting, settle, settlementsIn, typeOf, type Settlement } from '../lib/settlement.svelte';
   import type { Region } from '../lib/types';
   import Granary from './Granary.svelte';
+  import Price from './Price.svelte';
   import SettlementActs from './SettlementActs.svelte';
 
   let { land }: { land: Region } = $props();
@@ -136,7 +137,7 @@
               <button class="type" class:picked={pick === t.id} disabled={!canBuild(t.id)} onclick={() => (pick = t.id)}>
                 <span class="ticon">{t.icon}</span>
                 <strong>{t.name}</strong>
-                <span class="small">{t.cost.toLocaleString()}g</span>
+                <span class="small"><Price n={t.cost} /></span>
               </button>
             {/each}
           </div>

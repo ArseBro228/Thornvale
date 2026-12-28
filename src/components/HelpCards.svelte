@@ -73,6 +73,7 @@
 
 <style>
   .calls { position: fixed; left: 50%; transform: translateX(-50%); top: 4.2rem; z-index: 55; width: min(460px, calc(100% - 1rem)); display: grid; gap: 0.4rem; }
+  :global(body:has(.more-back)) .calls { display: none; }   /* not over the phone's "More" */
   .call { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; padding: 0.5rem 0.65rem; border-left: 4px solid var(--bad); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5); }
   .guild { border-left-color: var(--accent); }
   .guild > .grow { flex-basis: 100%; }

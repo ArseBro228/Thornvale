@@ -1,12 +1,15 @@
 <script lang="ts">
   // v0.42.3: "My own" in the auction house: your lots, your stacks of materials and what you asked for, a line each. What waits for you stands first.
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
-  import { auctionCut, cancelListing, cancelMaterial, city, loadMyMats, matMarket, type Listing, type MatListing } from '../lib/city.svelte';
+  import { confirm } from '../lib/ask.svelte';
+  import { auctionCut, cancelListing, cancelMaterial, city, listingFee, loadMyMats, matMarket, type Listing, type MatListing } from '../lib/city.svelte';
   import { dishName } from '../lib/cooking.svelte';
   import { game } from '../lib/game.svelte';
   import { num } from '../lib/num';
+  import { sideOf } from '../lib/sides.svelte';
   import { cancelWanted, loadWanted, wanted, wantOpen, type WantOrder } from '../lib/wanted.svelte';
   import ItemIcon from './ItemIcon.svelte';
+  import LoadLine from './LoadLine.svelte';
   import MatIcon from './MatIcon.svelte';
   import TradeRow from './TradeRow.svelte';
 
@@ -15,7 +18,7 @@
   $effect(() => { if (!begun) { begun = true; void loadMyMats(); void loadWanted(); } });
 
   const cs = $derived(city.state!);
-  const left = (iso: string) => { const ms = new Date(iso).getTime() - now; return ms <= 0 ? __t('a moment') : ms > 2 * 86400000 ? plural(Math.ceil(ms / 86400000), 'day', 'days') : fmtDur(Math.ceil(ms / 60000) * 60); };
+  const left = (iso: string) => { const ms = new Date(iso).getTime() - now; return ms <= 0 ? __t('a moment') : ms > 2 * 86400000 ? plural(Math.round(ms / 86400000), 'day', 'days') : fmtDur(Math.ceil(ms / 60000) * 60); };
   /** Waits for you, still runs, is over. */
   const rank = (l: { status: string; expired: boolean }) => (l.status !== 'open' ? 2 : l.expired ? 0 : 1);
   const byRank = <T extends { status: string; expired: boolean }>(list: T[]) => [...list].sort((a, b) => rank(a) - rank(b));
@@ -33,6 +36,10 @@
   const wantSays = (o: WantOrder) => (o.status === 'done' ? __t('All of them came, or are on their way to {0}.', [o.city_name]) : o.status === 'cancelled' ? __t('Taken back')
     : o.status === 'expired' ? (o.kept ? __t('It has run out. {0} gold waits for you here.', [num(o.kept)]) : __t('It has run out. The rest of the gold is back in your purse.'))
     : __t('{0} gold set aside · to {1} · ends in {2}', [num(o.kept), o.city_name, left(o.expires_at)]));
+  async function takeBack(o: WantOrder) {
+    const fee = listingFee(o.qty * o.price, 'kingdom', sideOf(game.me!.character.side)?.fx);
+    if (o.status !== 'open' || await confirm(__t('Take back your order for {0} × {1}? The {2} gold set aside comes back to you, the fee of {3} gold does not.', [num(o.qty), o.name, num(o.kept), num(fee)]), { yes: 'Take back' })) void cancelWanted(o);
+  }
 </script>
 
 <div class="panel">
@@ -57,7 +64,7 @@
       {#if sold}<span>{__t('Sold: {0} of {1}', [num(sold), num(l.qty_start)])}{#if l.earned}{' '}· {__t('you got {0} gold', [num(l.earned)])}{/if}</span>{/if}
       {#snippet act()}{#if l.status === 'open'}<button class:primary={i === 0 && first === 'mat'} disabled={game.busy} onclick={() => cancelMaterial(l.id, !!l.dish_id)}>{l.expired ? 'Collect' : 'Take back'}</button>{/if}{/snippet}
     </TradeRow>
-  {:else}<p class="small muted">You have no materials listed. Use the Sell tab.</p>{/each}
+  {:else}{#if matMarket.ready}<p class="small muted">You have no materials listed. Use the Sell tab.</p>{:else}<LoadLine of="auction_my_resources" again={loadMyMats} />{/if}{/each}
 
   <h5 class="ghead">{__t('What you asked for')} <span class="muted">{wantOpen()}/{wanted.max}</span></h5>
   {#each orders as o, i (o.id)}
@@ -67,9 +74,9 @@
       {#snippet name()}{num(o.qty)} × {o.name}{/snippet}
       {#snippet sub()}{wantSays(o)}{/snippet}
       <span class:good={o.filled > 0}>{__t('Came: {0} of {1}', [num(o.filled), num(o.qty)])}</span>
-      {#snippet act()}{#if o.status === 'open' || waits}<button class:primary={i === 0 && first === 'want'} disabled={game.busy} onclick={() => cancelWanted(o)}>{waits ? __t('Take the gold') : 'Take back'}</button>{/if}{/snippet}
+      {#snippet act()}{#if o.status === 'open' || waits}<button class:primary={i === 0 && first === 'want'} disabled={game.busy} onclick={() => takeBack(o)}>{waits ? __t('Take the gold') : 'Take back'}</button>{/if}{/snippet}
     </TradeRow>
-  {:else}<p class="small muted">{__t('You have asked for nothing.')}{' '}<button class="link" onclick={onwant}>{__t('Ask for something')}</button></p>{/each}
+  {:else}{#if wanted.ready}<p class="small muted">{__t('You have asked for nothing.')}{' '}<button class="link" onclick={onwant}>{__t('Ask for something')}</button></p>{:else}<LoadLine of="want_list" again={() => loadWanted()} />{/if}{/each}
 </div>
 
 <style>

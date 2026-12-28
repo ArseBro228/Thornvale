@@ -13,7 +13,7 @@
   import { METAL_COLOR, levelTier } from '../lib/types';
   import { confirm } from '../lib/ask.svelte';
   import { act, game } from '../lib/game.svelte';
-  import { __t, trData } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
   import type { EmbassyState } from '../lib/trade';
 
@@ -122,7 +122,7 @@
           {#if o.taken}
             <span class="small muted">taken today</span>
           {:else}
-            <button disabled={game.busy || !!st.contract} onclick={() => take(o.offer)}>Take</button>
+            <button disabled={game.busy || !!st.contract} onclick={() => take(o.offer)}>{__t('Take the contract')}</button>
           {/if}
         </div>
       {:else}
@@ -139,7 +139,7 @@
         {#if st.escort_until}<div class="small good">🛡 Your guards ride with you until {new Date(st.escort_until).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.</div>{/if}
         <div class="row">
           <select class="small" aria-label="Hours" bind:value={hours}>
-            {#each [1, 2, 3, 4, 5, 6] as h (h)}<option value={h}>{h} h</option>{/each}
+            {#each [1, 2, 3, 4, 5, 6] as h (h)}<option value={h}>{fmtDur(h * 3600)}</option>{/each}
           </select>
           <button disabled={game.busy || gold < st.escort_cost * hours} onclick={hire}>Hire guards ({(st.escort_cost * hours).toLocaleString()} gold)</button>
         </div>

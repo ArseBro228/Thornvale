@@ -23,5 +23,10 @@ export function betterFinds<P extends Piece>(items: Found[], bag: P[], beats: (p
   }
   return out.sort((a, b) => rank(b.it.rarity) - rank(a.it.rarity));
 }
+/** Of a time away the server plays the last 12 hours (offline_cap): how many milliseconds of a run fell before them. A group has a limit of its own. */
+export function lostTime(run: { started_at: string; ended_at: string | null; group_run?: unknown }, gap: { since: string; back: string } | null): number {
+  if (!gap || run.group_run) return 0;
+  return Math.max(0, Math.min(run.ended_at ? Date.parse(run.ended_at) : Infinity, Date.parse(gap.back) - 12 * 3600_000) - Math.max(Date.parse(run.started_at), Date.parse(gap.since)));
+}
 /** Minutes until the last piece a full bag left behind is gone: it lies for 30, and none fell after the end of the run. 0: gone. */
 export const groundLeft = (ended: string | null, now: number) => (ended ? Math.max(0, Math.ceil((Date.parse(ended) + 1800_000 - now) / 60_000)) : 30);

@@ -116,9 +116,11 @@ export async function loadGuild() {
   });
 }
 
-export async function loadGuildList(search = '') {
-  const { data, error } = await supabase.rpc('guild_list', { p_search: search });
-  if (!error) { guild.list = (data ?? []) as GuildListing[]; guild.listed = true; }
+let searched = '';
+/** Without a text: the same search again. */
+export async function loadGuildList(search = searched) {
+  searched = search;
+  await loadInto<GuildListing[] | null>('guild_list', (d) => { guild.list = d ?? []; guild.listed = true; }, { args: { p_search: search } });
 }
 
 async function watchChat(gid: string | null) {

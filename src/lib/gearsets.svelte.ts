@@ -25,11 +25,11 @@ function take(p: Page | null) {
   if (!p) return;
   gearsets.max = p.max; gearsets.sets = p.sets ?? []; gearsets.ready = true; at = Date.now();
 }
-/** Asks when the view opens, and again after ten minutes at the earliest: only this hero changes the list. */
+/** Asks when the view opens, and again after ten minutes at the earliest: only this hero changes the list. The first levels have none. */
 export async function loadSets(): Promise<void> {
   const me = game.me?.character.id ?? '';
   if (whose !== me) { whose = me; at = 0; gearsets.sets = []; gearsets.ready = false; gearsets.left = null; }
-  if (!me || Date.now() - at < KEEP) return;
+  if (!me || game.me!.character.level < SETS_FROM || Date.now() - at < KEEP) return;
   await loadInto<Page>('gearset_state', (d) => { if (whose === me) take(d); });
 }
 
@@ -47,6 +47,13 @@ export function isOn(s: GearSet, inv: InventoryEntry[], skills: Record<string, b
   if (Object.keys(s.gear).length > worn.filter((e) => s.gear[e.equip_slot!]).length) return false;
   const on = Object.keys(skills).filter((k) => skills[k]);
   return on.length === s.skills.length && s.skills.every((k) => skills[k.id] && (sigils[k.id] ?? []).join() === k.s.join());
+}
+/** v0.42.5: the names of the saved sets a piece belongs to ("Hunt, Duel"), empty when it is in none. "Before" is not a set the player saved. */
+export const inSets = (id: number): string => gearsets.sets.filter((s) => s.no > 0 && Object.values(s.gear).some((g) => g.id === id)).map(setName).join(', ');
+/** For a question before pieces are sold or destroyed: which of them stand in a saved set. A paragraph of its own, or nothing. */
+export function setLoss(list: InventoryEntry[]): string {
+  const of = list.flatMap((e) => { const sets = inSets(e.id); return sets ? [`${e.name ?? e.item.name} (${sets})`] : []; });
+  return of.length ? `\n\n${__t('From your saved sets: {0}.', [of.join(', ')])}` : '';
 }
 /** The pieces of a set that are not in the bag or on the hero any more. */
 export const lost = (s: GearSet, inv: InventoryEntry[]): string[] => {

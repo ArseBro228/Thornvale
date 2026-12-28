@@ -215,7 +215,7 @@
     {#if beside}<div class="oh"><ItemIcon kind={RESOURCE_GLYPH[k] ?? 'ore'} tint={RESOURCE_TINT[k]} size={40} /><div><h4>{outName(r)}</h4><div class="small"><Metal t={r.tier} /> <span class="muted">you have {have(r.out_id).toLocaleString()}</span></div></div></div>{/if}
     {@render takes(r)}
     <CraftOdds {r} brief />
-    <CraftActs {r} aim="" onaim={() => {}} working={!!job} blocked={above(r) ? __t('Your workshop is not good enough for this pattern yet') : null} />
+    <CraftActs {r} aim="" onaim={() => {}} onstart={() => (openRecipe = r.id)} working={!!job} blocked={above(r) ? __t('Your workshop is not good enough for this pattern yet') : null} />
     {#if r.out_kind === 'resource'}
       <button class="link small" aria-expanded={allOf} onclick={() => (allOf = !allOf)}>{allOf ? 'Hide details ▴' : 'All details ▾'}</button>
       {#if allOf}<ItemDetails resource={r.out_id} qty={r.out_qty} head={false} />{/if}

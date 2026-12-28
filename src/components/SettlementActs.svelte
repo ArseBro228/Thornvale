@@ -2,6 +2,7 @@
   // v0.42.1: what can be done with one building of a guild: three numbers, then Collect and the next level, the soldiers, and behind one line each the improvements and the laws. A button that is off says why.
   // On the page of the building itself (SettlementInside) and in the list of a land (SettlementsPanel).
   import type { Snippet } from 'svelte';
+  import CityLaws from './CityLaws.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
   import Price from './Price.svelte';
@@ -12,8 +13,8 @@
   import { heldBy } from '../lib/held';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { num } from '../lib/num';
-  import { collectOff, fillTo, hireOff, waiting, workOff, type StlOff } from '../lib/settleview';
-  import { collect, demolish, guardMult, improve, maxSoldiers, raid, resting, setGarrison, setPolicy, settle, typeOf, upgrade, type CityPolicy, type Settlement } from '../lib/settlement.svelte';
+  import { collectOff, fillTo, goldUp, hireOff, waiting, workOff, type StlOff } from '../lib/settleview';
+  import { collect, demolish, guardMult, improve, maxSoldiers, raid, resting, setGarrison, settle, typeOf, upgrade, type Settlement } from '../lib/settlement.svelte';
 
   let { s, main = false, children }: { s: Settlement; /** the page of the building itself: its Collect may be the gold button */ main?: boolean; /** what stands before "Tear it down", which is always last */ children?: Snippet } = $props();
   const c = $derived(game.me!.character);
@@ -23,10 +24,10 @@
   const ours = $derived(!!myGuild && s.guild_id === myGuild);
   const officer = $derived(guild.mine?.rank === 'leader' || guild.mine?.rank === 'officer');
   const here = $derived(!!s.zone && c.location === s.zone);
-  const treasury = $derived(d?.treasury ?? 0), upkeep = $derived(d?.upkeep ?? 60);
+  const treasury = $derived(d?.treasury ?? 0), upkeep = $derived(d?.upkeep ?? 60), hire = $derived(d?.hire ?? upkeep);
   const held = $derived(heldBy());
   const max = $derived(maxSoldiers(s));
-  const garrison = $derived({ soldiers: s.soldiers, max, treasury, upkeep, attack: s.raided_now });
+  const garrison = $derived({ soldiers: s.soldiers, max, treasury, upkeep: hire, attack: s.raided_now });
   const fill = $derived(fillTo(garrison)), noHire = $derived(hireOff(garrison));
   /** Castles and towers earn nothing: there is nothing to collect. */
   const earns = $derived(t?.kind === 'settlement');
@@ -60,9 +61,10 @@
     if (cost != null && await confirm(`${name} for ${s.name}: ${cost.toLocaleString()} gold from the treasury?`)) void improve(s.id, k, name);
   }
   async function soldiers(n: number) {
-    const k = Math.max(0, Math.min(max, n)), extra = k - s.soldiers;
+    const k = Math.max(0, Math.min(max, n)), extra = k - s.soldiers, away = -extra;
     if (!extra) return;
-    if (extra > 0 && !await confirm(`Hire ${extra} soldier${extra === 1 ? '' : 's'} for ${s.name}? ${(extra * upkeep).toLocaleString()} gold now, then ${(k * upkeep).toLocaleString()} gold a day from the treasury for the whole garrison.`)) return;
+    if (extra > 0 && !await confirm(`Hire ${extra} soldier${extra === 1 ? '' : 's'} for ${s.name}? ${goldUp(extra * hire).toLocaleString()} gold now, then ${(k * upkeep).toLocaleString()} gold a day from the treasury for the whole garrison.`)) return;
+    if (away > 0 && !await confirm(`Send ${away} soldier${away === 1 ? '' : 's'} of ${s.name} away? The gold paid for them does not come back. Left in the garrison: ${k}.`, { yes: 'Send away', danger: true })) return;
     await setGarrison(s.id, k);
   }
   async function doRaid() {
@@ -71,13 +73,6 @@
   async function tearDown() {
     if (await confirm(`Tear down ${s.name}? Its stash goes to the treasury; the building cost is lost.`, { yes: 'Tear down', danger: true })) void demolish(s.id);
   }
-
-  // ---- the laws of a city ----
-  // svelte-ignore state_referenced_locally
-  let law = $state<CityPolicy>({ toll: 0, shop_tax: 0.05, auction_tax: 0.05, craft_tax: 0.05, governor_share: 0, open: true, ...(s.policy ?? {}) });
-  // svelte-ignore state_referenced_locally
-  let gov = $state(s.governor ?? '');
-  const TAXES = [['shop_tax', 'Shop tax %', 25, 0.5], ['auction_tax', 'Auction tax %', 25, 0.5], ['craft_tax', 'Craft tax %', 25, 0.5], ['governor_share', "Governor's share %", 100, 5]] as const;
 </script>
 
 <div class="acts">
@@ -106,11 +101,11 @@
         <button disabled={game.busy || s.raided_now || s.soldiers <= 0} onclick={() => soldiers(s.soldiers - 1)} aria-label="One soldier less">−</button>
         <!-- v0.30.0: type how many soldiers the garrison should have, or fill it up at once. -->
         <input class="num" type="number" min="0" {max} value={s.soldiers} disabled={game.busy || s.raided_now} aria-label="Soldiers in the garrison" title="Type how many soldiers you want, then press Enter"
-          onchange={async (e) => { const el = e.currentTarget; await soldiers(Math.floor(Number(el.value) || 0)); el.value = String(s.soldiers); }} />
+          onchange={async (e) => { const el = e.currentTarget; if (el.value) await soldiers(Math.floor(Number(el.value))); el.value = String(s.soldiers); }} />
         <button disabled={game.busy || !!noHire} onclick={() => soldiers(s.soldiers + 1)} aria-label="One soldier more">+</button>
         <button disabled={game.busy || !!noHire} onclick={() => soldiers(Math.min(fill, s.soldiers + 5))}>+5</button>
         <button disabled={game.busy || !!noHire} title="As many as the garrison holds and the treasury can pay for" onclick={() => soldiers(fill)}>Fill ({num(fill)})</button>
-        {#if noHire}<span class="why">{noHire === 'treasury' ? __t('The treasury cannot pay one more soldier: {0} gold for the first day.', [num(upkeep)]) : words(noHire)}</span>{/if}
+        {#if noHire}<span class="why">{noHire === 'treasury' ? __t('The treasury cannot pay one more soldier: {0} gold for the first day.', [num(goldUp(hire))]) : words(noHire)}</span>{/if}
       </div>
     {/if}
     {#if tracks.length}
@@ -129,23 +124,7 @@
     {/if}
     {#if canLaw}
       <Fold id="stl-laws" plain title="Set the laws of the city">
-        <div class="laws small">
-          <label>Road toll (gold per journey into the land) <input type="number" min="0" max="1000" bind:value={law.toll} /></label>
-          {#each TAXES as [k, label, top, step] (k)}
-            <label>{__t(label)} <input type="number" min="0" max={top} {step} value={Number(law[k]) * 100} oninput={(e) => (law[k] = Number(e.currentTarget.value) / 100)} /></label>
-          {/each}
-          <label class="chk"><input type="checkbox" bind:checked={law.open} /> Outsiders may trade here</label>
-          {#if officer}
-            <label>Governor
-              <select bind:value={gov}>
-                <option value="">(keep)</option>
-                {#each guild.mine?.members ?? [] as mm (mm.id)}<option value={mm.id}>{mm.name}</option>{/each}
-              </select>
-            </label>
-          {/if}
-          <p class="muted">Higher taxes and tolls bring in more gold but lower the land's stability. Your guild never pays them.</p>
-          <div class="row"><button disabled={game.busy} onclick={() => setPolicy(s.id, { ...law }, gov || null)}>Post the laws</button></div>
-        </div>
+        {#key s.id}<CityLaws {s} {officer} />{/key}
       </Fold>
     {/if}
     {@render children?.()}
@@ -179,10 +158,6 @@
   .track button { min-height: var(--h-2); min-width: 3rem; }
   .grow { flex: 1; min-width: 0; line-height: 1.3; }
   .grow .muted { display: block; }
-  .laws { display: grid; gap: var(--s-2); }
-  .laws label { display: flex; justify-content: space-between; gap: var(--s-2); align-items: center; }
-  .laws input[type='number'] { width: 6rem; }
-  .laws .chk { justify-content: flex-start; }
   .last { display: flex; justify-content: flex-end; }
   .last button { color: var(--muted); min-height: var(--h-2); }
   .raid { border-color: var(--bad); color: var(--bad-text); min-height: var(--h-3); }

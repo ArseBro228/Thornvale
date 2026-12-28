@@ -2,10 +2,14 @@
   // v0.42.3: wanted goods: what others ask for, and the form to ask for something yourself. A tab of the auction house, and a list under the board of a
   // village (`village`: only selling, the nearest eight). What you carry stands first: that can be sold on the spot.
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
-  import { auctionCut, city, listingFee, SCOPE_ICON, type AhScope } from '../lib/city.svelte';
+  import { auctionCut, city, feePct, listingFee, SCOPE_ICON, type AhScope } from '../lib/city.svelte';
   import { game, openItemDb, serverNow } from '../lib/game.svelte';
+  import { guild } from '../lib/guild.svelte';
   import { goldShort, heldBy } from '../lib/held';
+  import { trouble } from '../lib/loading.svelte';
   import { num } from '../lib/num';
+  import { cityAt } from '../lib/settlement.svelte';
+  import { goldUp } from '../lib/settleview';
   import { sideOf } from '../lib/sides.svelte';
   import { store } from '../lib/store';
   import { levelTier, RESOURCE_KIND, TIER_LEVELS, tierName, type ResourceKind } from '../lib/types';
@@ -62,14 +66,21 @@
   }
   function begin() { asking = true; if (!what) kindTo(wKind); }
   const n = $derived(Math.floor(wQty || 0)), each = $derived(Math.floor(wPrice || 0)), total = $derived(Math.max(0, n * each));
-  const fee = $derived(total ? listingFee(total, 'kingdom', sideOf(c.side)?.fx) : 0);
+  const fx = $derived(sideOf(c.side)?.fx);
+  const fee = $derived(total ? listingFee(total, 'kingdom', fx) : 0);
+  /** The city of another guild takes its share of what is spent on its auction, here of all that is set aside. */
+  const town = $derived(cityAt(c.location));
+  const rate = $derived(town && town.guild_id !== guild.mine?.guild?.id ? Number(town.policy?.auction_tax ?? 0) : 0);
+  const tax = $derived(goldUp((total + fee) * rate)), sum = $derived(total + fee + tax);
+  const LIMIT = 10_000_000;
   const least = $derived(Math.max(1, what?.value ?? 1));
   const wrong = $derived(
     wantOpen() >= wanted.max ? __t('You have {0} orders already: take one back first.', [wanted.max])
     : !(n >= 1 && n <= 999) ? __t('Ask for 1 to {0} pieces.', [999])
     : each < least ? __t('Offer at least {0} gold for one: that is what the Junk Dealer pays.', [num(least)])
+    : each > LIMIT ? __t('Offer at most {0} gold for one.', [num(LIMIT)])
     : total > 2_000_000_000 ? __t('That is more gold than an order can hold.')
-    : heldBy() ?? goldShort(total + fee));
+    : heldBy() ?? goldShort(sum));
   async function post() {
     if (wrong || !what) return;
     if (await postWanted(what.id, n, each, wScope)) asking = false;
@@ -92,7 +103,7 @@
 {/snippet}
 
 {#snippet list()}
-  {#if !wanted.ready}<LoadLine of="want_list" again={() => look(page)} />
+  {#if trouble.want_list || !wanted.ready}<LoadLine of="want_list" again={() => look(page)} />
   {:else if !wanted.orders.length}
     <p class="empty muted">{search || kind || tier || page ? __t('Nobody asks for that right now.') : __t('Nobody has asked for anything yet. Say what you need: the gold waits here, the goods find you.')}</p>
   {:else}
@@ -124,22 +135,23 @@
             <select value={wRes} onchange={(e) => take(e.currentTarget.value)}>{#each choices as r (r.id)}<option value={r.id}>{#if r.kind === 'heart'}{r.name}{:else}{r.name} (lv {TIER_LEVELS[r.tier - 1]}){/if}</option>{/each}</select>
           </label>
           <label class="small">How many<input type="number" min="1" max="999" inputmode="numeric" bind:value={wQty} /></label>
-          <label class="small">Price for one<input type="number" min={least} max="10000000" inputmode="numeric" bind:value={wPrice} /></label>
+          <label class="small">Price for one<input type="number" min={least} max={LIMIT} inputmode="numeric" bind:value={wPrice} /></label>
         </div>
         {#if what}<p class="small muted">{__t('The Junk Dealer pays {0}, and nobody sells for less. You have {1} with you.', [num(what.value), num(have(what.id))])}</p>{/if}
         <AuctionScope bind:scope={wScope} price={total} order />
         <div class="sum small">
           <span>{num(n)} × {num(each)}</span><Price n={total} />
-          <span>Fee (2%), kept in any case</span><Price n={fee} />
+          <span>Fee ({feePct(fx)}%), kept in any case</span><Price n={fee} />
+          {#if tax}<span>City tax ({Math.round(rate * 1000) / 10}%), given back for what does not come</span><Price n={tax} />{/if}
         </div>
         <div class="row">
-          <Why text={wrong}>{#snippet children(by)}<button class="primary" type="submit" disabled={game.busy || !!wrong} aria-describedby={by}>{__t('Set aside {0} gold', [num(total + fee)])}</button>{/snippet}</Why>
+          <Why text={wrong}>{#snippet children(by)}<button class="primary" type="submit" disabled={game.busy || !!wrong} aria-describedby={by}>{__t('Set aside {0} gold', [num(sum)])}</button>{/snippet}</Why>
           <button type="button" onclick={() => (asking = false)}>Cancel</button>
         </div>
       </form>
     {:else}
       <div class="head">
-        <p class="small">{__t('Say what you need: the gold waits here, the goods find you.')}<Info>The gold is set aside at once, with a fee of 2%. An order stands for {wanted.days} days, and you can have {wanted.max} at a time. Heroes sell into it at any auction house or village board, also in part, and the goods come to this city as a parcel. What nobody brings comes back to you as gold.</Info></p>
+        <p class="small">{__t('Say what you need: the gold waits here, the goods find you.')}<Info>The gold is set aside at once, with a fee of {feePct(fx)}%. An order stands for {wanted.days} days, and you can have {wanted.max} at a time. Heroes sell into it at any auction house or village board, also in part, and the goods come to this city as a parcel. What nobody brings comes back to you as gold.</Info></p>
         <button class="primary" onclick={begin}>{__t('Ask for something')}</button>
       </div>
     {/if}

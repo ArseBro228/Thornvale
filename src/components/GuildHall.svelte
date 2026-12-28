@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.33.4: Guild Hall upgrades, bought with stars (never spent), gold and materials.
-  import { __t, plural } from '../lib/i18n/index.svelte';
+  import { __t, plural, trData } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
@@ -45,7 +45,7 @@
       {#if d.hall}
         <p class="small good">You are at the Guild Hall of {d.hall}.{#if !leader}{' '}Only the guild leader can buy upgrades.{/if}</p>
       {:else}
-        <p class="small muted">Upgrades are bought by the leader at the Guild Hall of a capital: {d.capitals.join(', ')}.</p>
+        <p class="small muted">Upgrades are bought by the leader at the Guild Hall of a capital: {d.capitals.map((x) => trData(x)).join(', ')}.</p>
       {/if}
       {#each tiers as { t, ups } (t)}
         <div class="tier" class:locked={d.stars < t}>

@@ -12,6 +12,7 @@
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow, toast } from '../lib/game.svelte';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
+  import { num } from '../lib/num';
   import { buildRoom, hangTrophies, harvest, loadBosses, loadHomes, pct, plantBeds, removeRoom, secsTo, unhangTrophy, type Boss, type HomesState, type RoomInfo, type RoomKind } from '../lib/homes.svelte';
   import { goldShort, heldBy } from '../lib/held';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -196,7 +197,7 @@
       </div>
     {/if}
     {#if mine && !working}
-      <Fold id="home-room-out" plain title="Take this room out" note={`${back.toLocaleString()}g`}>
+      <Fold id="home-room-out" plain title="Take this room out" note={__t('{0} gold', [num(back)])}>
         <div class="row small"><button disabled={busy} onclick={remove}>Take it out for {back.toLocaleString()} gold</button><span class="muted">Half of the gold you put into it. It makes space for another room.</span></div>
       </Fold>
     {/if}

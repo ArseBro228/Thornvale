@@ -33,7 +33,12 @@ export function itemNums(e: Numbered): Record<string, number> {
   for (const [k, v] of Object.entries(e.bonus ?? {})) o[k] = (o[k] ?? 0) + Number(v);
   return o;
 }
-/** Two pieces that come off together, as one: the server adds up what every worn piece gives, too. */
+/** The same as the hero gets it when the piece is worn: its spell power grows with the quality, too (gear_info_v0110; item_lines(), which itemNums() mirrors, leaves that out). */
+export function wornNums(e: Numbered): Record<string, number> {
+  const o = itemNums(e), own = Number(e.item.spell_power ?? 0);
+  if (own) o.spell_power += own * ((e.quality_mult ?? 1) - 1);
+  return o;
+}
 export const sumNums = (all: Record<string, number>[]): Record<string, number> => all.reduce((o, n) => { for (const [k, v] of Object.entries(n)) o[k] = (o[k] ?? 0) + v; return o; }, {} as Record<string, number>);
 /** The rows two pieces need: everything that at least one of them has. */
 export const numRows = (a: Record<string, number>, b: Record<string, number>): NumRow[] => ROWS.filter((r) => Math.abs(a[r.key] ?? 0) > 1e-6 || Math.abs(b[r.key] ?? 0) > 1e-6);

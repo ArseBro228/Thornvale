@@ -71,3 +71,15 @@ test('no offer of minus gold or half a coin leaves the window; a trade that ende
   now = null; recent = { id: 7, status: 'done', other: 'Mira' }; await w.m.loadTrade(); await w.m.loadTrade();
   assert.deepEqual([w.said, w.fresh(), w.m.trade.current], [['Trade with Mira done.'], 1, null]);
 });
+
+test('a window that was put away stays away until something in the trade changes', async () => {
+  let now = offer({ joined: false, updated_at: '1' }); const w = await open({ trade_state: () => ({ data: { trade: now, offers: [] } }) });
+  const looks = async () => { await w.m.loadTrade(); return w.m.trade.open; };
+  assert.equal(await looks(), true, 'a new trade opens it');
+  w.m.trade.open = false;
+  assert.deepEqual([await looks(), await looks()], [false, false], 'nothing happened: it stays away');
+  now = offer({ joined: true, updated_at: '1' }); assert.equal(await looks(), true, 'they said yes');
+  w.m.trade.open = false; assert.equal(await looks(), false);
+  now = offer({ their_gold: 50, updated_at: '2' }); assert.equal(await looks(), true, 'they changed their side');
+  w.m.trade.open = false; now = null as any; await looks(); now = offer({ id: 8, updated_at: '2' }); assert.equal(await looks(), true, 'the next trade');
+});

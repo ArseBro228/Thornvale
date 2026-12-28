@@ -181,7 +181,7 @@
       const loops = !!(c.gather_auto || c.gather_left);
       const l = !aEnd ? 0 : snow <= aEnd || !loops ? Math.max(0, Math.ceil((aEnd - snow) / 1000)) : Math.ceil((span - ((snow - aEnd) % span)) / 1000);
       return {
-        kind: 'gather', icon: '⛏', text: `${c.gather_auto ? 'Auto-gathering' : 'Gathering'}${place ? ` at ${place}` : ''}`,
+        kind: 'gather', icon: '⛏', text: place ? (c.gather_auto ? `Auto-gathering at ${place}` : `Gathering at ${place}`) : c.gather_auto ? __t('Auto-gathering') : __t('Gathering'),
         detail: [c.gather_auto ? '' : c.gather_left ? `${c.gather_left} more after this` : '', found ? __t('{0} found', [found.toLocaleString()]) : ''].filter(Boolean).join(' · ') || undefined,
         time: fmt(l), pct: Math.max(0, Math.min(100, 100 - ((l * 1000) / span) * 100)),
       };

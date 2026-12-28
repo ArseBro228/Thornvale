@@ -372,6 +372,7 @@ function walk(v: unknown, dict: Dict, depth: number): unknown {
     return v;
   }
   const o = v as Record<string, unknown>;
+  if ('r' in o && 's' in o && 'x' in o) return o;   // a line of the ring (pvp_say): ringtext.ts takes it apart, and needs it in English
   const hero = HERO_MARKERS.some((k) => k in o);
   // A chat line's body is what a player typed, unless the game posted it (journal lines have no author).
   const typed = 'author' in o && o.kind !== 'system';
@@ -481,6 +482,9 @@ export function trServer(s: string, depth = 0): string {
   if (!UI || !s || depth > 6) return s;
   const hit = CONTENT?.[s] || UI[s];
   if (hit) return hit;
+  // ' shadow' behind a number (dmg_word): a language with cases can put the word in brackets.
+  const kind = /^ (fire|frost|lightning|poison|shadow|arcane)$/.exec(s);
+  if (kind) return glue(' {0}').replace('{0}', trServer(kind[1], depth + 1));
   // ' shadow' (a value with its own space): translate the word, keep the spaces.
   const pad = /^(\s+)(.*?)(\s*)$|^(.*?)(\s+)$/.exec(s);
   if (pad) { const [a, w, b] = pad[2] !== undefined ? [pad[1], pad[2], pad[3]] : ['', pad[4], pad[5]]; if (w) return a + trServer(w, depth + 1) + b; }
@@ -547,15 +551,15 @@ function trOwn(s: string, depth: number): string | null {
   // "Your Young Wolf" / "your Bolt Turret" (pet_label): a language may leave the "your" out.
   const pet = /^[Yy]our (.+)$/.exec(s);
   if (pet) {
-    const n = CONTENT?.[pet[1]] || (pet[1] === 'Companion' && glue('Companion'));
+    const n = CONTENT?.[pet[1]] || UI?.[pet[1]];   // some of them are words of the interface ("Young Wolf", "Companion")
     if (n) return glue('your {0}').replace('{0}', n);
   }
   // v0.42.0: "Tobin the Wandering Monk": a companion's own name, and what they are (tavern_state).
   const who = /^([A-Z]\S*) the (.+)$/.exec(s), what = who && CONTENT?.[who[2]];
   if (who && what) return glue('{0} the {1}').replace('{0}', who[1]).replace('{1}', what[0].toLowerCase() + what.slice(1));
   // v0.42.0: "It takes 217 fire every turn for 3 turns.": a sentence of its own; else "{0} takes {1}." has it, with "It" as a name.
-  const dot = /^It (takes \d+(?: [a-z]+)? every turn for \d+ turns?)(\.?)$/.exec(s);
-  if (dot) { const x = trServer(`it ${dot[1]}`, depth + 1); if (x !== `it ${dot[1]}`) return x[0].toUpperCase() + x.slice(1) + dot[2]; }
+  const dot = /^(?:It|(.+), it) (takes \d+(?: [a-z]+)? every turn for \d+ turns?)(\.?)$/.exec(s);
+  if (dot) { const x = trServer(`it ${dot[2]}`, depth + 1); if (x !== `it ${dot[2]}`) return (dot[1] ? `${trServer(dot[1], depth + 1)}, ${x}` : x[0].toUpperCase() + x.slice(1)) + dot[3]; }
   // "Heavy Blow hits": the label of a skill's blow.
   const blow = /^(.+) (?:hits|strikes)$/.exec(s);
   if (blow && CONTENT?.[blow[1]]) return glue('{0} strikes').replace('{0}', CONTENT[blow[1]]);
@@ -566,13 +570,22 @@ function trOwn(s: string, depth: number): string | null {
   const used = /^You (?:use|drink|throw) an? (.+?)(?: \((.+)\))?\.$/.exec(s);
   const thing = used && (CONTENT?.[used[1]] || (HERBED.test(used[1]) && trServer(used[1], depth + 1)));
   if (used && thing) return glue('You use {0}.').replace('{0}', thing + (used[2] ? ` (${trServer(used[2], depth + 1)})` : ''));
+  // "You recover 329 HP, you recover 36 mana.": what a skill did, piece by piece (battle_use_skill_core), before a template takes two of them for one.
+  const did = /^[^.]+\.$/.test(s) ? s.slice(0, -1).split(', ') : [];
+  if (did.length > 1 && did.every((b) => /^([Yy]ou (recover|drain|defend)|[Aa] shield of|[Ii]t (takes|is \d|will miss)|.+ (rises? to fight|is built))\b/.test(b))) {
+    const t = did.map((b) => trServer(/^(You|It|A) /.test(b) ? b[0].toLowerCase() + b.slice(1) : b, depth + 1)).join(', ');
+    return t[0].toUpperCase() + t.slice(1) + '.';
+  }
+  // "Auto-dismantled Old Boots (Grey): 2 Leather.": the name of the rule is the player's own.
+  const apart = /^Auto-dismantled (.+?) \((.+)\): (.+)\.$/.exec(s);
+  if (apart) return [trServer(apart[1], depth + 1), trServer(apart[2], depth + 1), trServer(apart[3], depth + 1)].reduce((t, v, i) => t.replace(`{${i}}`, v), glue('Auto-dismantled {0} ({1}): {2}.'));
   // "+34 HP, +12 mana": a list of gains, before a template such as "+{0} mana" takes the whole of it.
   if (/^\+\d+%? [^,]+(?:, \+\d+%? [^,]+)+$/.test(s)) return s.split(', ').map((b) => trServer(b, depth + 1)).join(', ');
   // "+34 HP": what a potion gives; "Grave Knight rises to fight for 7 turns (812 HP)": the name may have several words.
   const gain = /^\+(\d+) (HP|mana)$/.exec(s);
   if (gain) return glue(gain[2] === 'HP' ? '+{0} HP' : '+{0} mana').replace('{0}', gain[1]);
-  const rise = /^(.+) (rises?) to fight for (\d+) turns \((\d+) HP\)$/.exec(s);
-  if (rise) return [trServer(rise[1], depth + 1), glue(rise[2]), rise[3], rise[4]].reduce((t, v, i) => t.replace(`{${i}}`, v), glue('{0} {1} to fight for {2} turns ({3} HP)'));
+  const rise = /^(.+) (rises?) to fight for (\d+) turns \((\d+) HP\)(\.?)$/.exec(s);
+  if (rise) return [trServer(rise[1], depth + 1), glue(rise[2]), rise[3], rise[4]].reduce((t, v, i) => t.replace(`{${i}}`, v), glue('{0} {1} to fight for {2} turns ({3} HP)')) + rise[5];
   // "Blight (3)": a name with its count.
   const count = /^([^()]+) (\(\d+\))$/.exec(s);
   if (count) { const n = trServer(count[1], depth + 1); if (n !== count[1]) return `${n} ${count[2]}`; }

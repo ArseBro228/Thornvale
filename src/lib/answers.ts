@@ -16,7 +16,7 @@ export function answerRest(a: Answer): string {
 export function answerChip(a: Answer, st: AnswerState, turn: number): { text: string; ready: boolean } {
   const left = st.r - turn;
   const icon = TRIGGER_ICON[a.trig[0]] ?? '⚡';
-  if (left <= 0) return { text: `${icon} ${__t('{0} ready', [__t(a.name)])}`, ready: true };
-  if (a.cd >= 99) return { text: `${icon} ${__t('{0} used', [__t(a.name)])}`, ready: false };
+  if (left <= 0) return { text: `${icon} ${__t('{0}: ready', [__t(a.name)])}`, ready: true };
+  if (a.cd >= 99) return { text: `${icon} ${__t('{0}: used', [__t(a.name)])}`, ready: false };
   return { text: `${icon} ${__t(a.name)} · ${left}`, ready: false };
 }

@@ -7,7 +7,7 @@
   import { have } from '../lib/bench.svelte';
   import { ownAt } from '../lib/homes.svelte';
   import { dressed, pictureFor } from '../lib/gearlook';
-  import { itemNums, numRows, numText } from '../lib/itemnums';
+  import { wornNums, numRows, numText } from '../lib/itemnums';
   import { temperFamily } from '../lib/temper';
   import { itemTier, PROF_LABEL, profLevel, wearLevel, type InventoryEntry, type ItemTemplate, type Station } from '../lib/types';
   import { screen } from '../lib/screen.svelte';
@@ -53,8 +53,8 @@
   });
   const l = $derived(look?.key === key ? look.l : null);
   const after = $derived(l && e ? { ...e, item: l.item, name: l.name, ...l.piece } : null);
-  const a = $derived(e ? itemNums(e) : {});
-  const b = $derived(after ? itemNums(after) : {});
+  const a = $derived(e ? wornNums(e) : {});
+  const b = $derived(after ? wornNums(after) : {});
   const rows = $derived(numRows(a, b));
   const grown = $derived(rows.filter((r) => Math.abs((a[r.key] ?? 0) - (b[r.key] ?? 0)) > 1e-6));
   const same = $derived(rows.filter((r) => !grown.includes(r)));

@@ -2,7 +2,7 @@
   // v0.42.2: one quest, read whole: who asks and why, what to do and where, how far it is, what it pays. Its buttons are QuestActs.
   import StoryTag from './StoryTag.svelte';
   import { game } from '../lib/game.svelte';
-  import { city, questAt, questGiver, questGoal, questHere, questRewards, TRAINERS, type Quest, type TrainerNpc } from '../lib/city.svelte';
+  import { city, questAt, questGiver, questGoal, questHere, questRewards, TRAINERS, trialLevel, type Quest, type TrainerNpc } from '../lib/city.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { stepFor } from '../lib/nextstep.svelte';
   import { said } from '../lib/said';
@@ -18,9 +18,9 @@
     const s = city.spots.find((x) => x.npc === q.npc);
     return !s ? null : s.area === 'class_hall' ? 'the class hall' : `the ${s.name.toLowerCase()}`;
   });
-  const pays = $derived(questRewards(q, first ? `a ${CLASSES[q.npc as TrainerNpc].name}` : undefined).split(' · '));
+  const pays = $derived(questRewards(q, first ? CLASSES[q.npc as TrainerNpc].name : undefined).split(' · '));
   /** What helps with it, or where to look; the quests of the isle bring their own (StoryTag). */
-  const hint = $derived(q.status === 'active' && !(q.id in STORY) ? (stepFor(q)?.text ?? '') : '');
+  const hint = $derived(q.status === 'active' && !(q.id in STORY) && (trialLevel(q) || !['zone', 'land'].includes(q.kind)) ? (stepFor(q)?.text ?? '') : '');
 </script>
 
 <article class="qv">

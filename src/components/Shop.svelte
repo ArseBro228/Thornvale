@@ -71,12 +71,12 @@
     <LoadLine of="shop_stock" again={loadShops} />
   {:else}
     <div class="row filters">
-      <label class="small">Type
+      {#if groups.length > 1}<label class="small">Type
         <select value={group} onchange={(e) => (group = (e.currentTarget as HTMLSelectElement).value as typeof group)}>
           <option value="all">All</option>
           {#each groups as g (g)}<option value={g}>{groupName(g)}</option>{/each}
         </select>
-      </label>
+      </label>{/if}
       <label class="small near"><input type="checkbox" bind:checked={nearLevel} /> Near my level</label>
     </div>
     {#if group !== 'all' && game.weaponTypes[group]?.blurb}<p class="small muted">{game.weaponTypes[group].blurb}</p>{/if}
@@ -91,7 +91,8 @@
         {@const have = t.slot === 'arrows' ? me.quiver?.find((a) => a.id === t.id)?.qty ?? 0 : 0}
         {@const poor = c.gold < s.price}
         {@const full = bagFree < 1 && t.slot !== 'arrows'}
-        <TradeRow price={s.price} why={full ? __t('Your bag is full: sell or put something away first.') : poor ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your quiver', [num(have)]) : __t('goes to your quiver')) : ''}>
+        {@const few = c.gold < s.price * 5 ? ' · ' + __t('Not enough gold for {0}.', [5]) : ''}
+        <TradeRow price={s.price} why={full ? __t('Your bag is full: sell or put something away first.') : poor ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your quiver', [num(have)]) : __t('goes to your quiver')) + few : ''}>
           {#snippet pic()}<ItemIcon of={t} size={40} />{/snippet}
           {#snippet name()}<span class={t.rarity}>{t.name}</span>{/snippet}
           {#snippet sub()}<Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{#if t.slot !== 'weapon' && t.slot !== 'arrows'}{' '}· {SLOT_LABEL[t.slot] ?? t.slot}{/if}{#if stats(t)}{' '}· <span class="st">{stats(t)}</span>{/if}{/snippet}

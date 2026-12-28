@@ -2,11 +2,12 @@
   // v0.39.0: the card of a piece or of a place on the hero. It opens beside what you tapped; on phones it slides up from the bottom and shows the hero trying the piece on.
   import { num } from '../lib/num';
   import { onBack } from '../lib/modal';
-  import { untrack } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
   import type { Figure, Outfit } from '../lib/dollart';
   import { atJunk, dismantle, equip, game, lockItem, resText, sell, unequip } from '../lib/game.svelte';
   import { alsoOff, bestPlace, canWear, heldBy, isBetter, oneHanded, PLACE_LABEL, placesOf, whyNot, type Worn } from '../lib/gearslots';
+  import { inSets, loadSets, setLoss } from '../lib/gearsets.svelte';
   import { dropItem } from '../lib/ground.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { precious } from '../lib/precious';
@@ -18,6 +19,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import Mannequin from './Mannequin.svelte';
   import NavIcon from './NavIcon.svelte';
+  import SetMark from './SetMark.svelte';
   interface Props {
     e?: InventoryEntry; place?: EquipSlot | null; worn: Worn; fits: InventoryEntry[]; /** the hero in the piece, for phones */ look?: Outfit | null; who: Figure;
     /** what was tapped: the card stands to the right of `right`, at the height of `top` */ at: { right: number; top: number }; brief: (e: InventoryEntry) => string; onclose: () => void; onpick: (e: InventoryEntry | null) => void;
@@ -29,21 +31,23 @@
   const inFight = $derived(!!game.me?.battle && game.me.battle.status === 'active');
   const wearable = $derived(!!e && canWear(e));
   const holds = $derived(place && !e ? heldBy(worn, place) : undefined);
+  /** Where it goes with the gold button; the comparison above it is measured there. */
+  const to = $derived(e && !e.equipped ? (place && placesOf(e).includes(place) ? place : bestPlace(worn, e)) : undefined);
   /** The places to choose between: only when it makes a difference. */
   const choices = $derived.by((): { s: EquipSlot; label: string }[] => {
-    if (!e || e.equipped) return [];
+    if (!e || !to) return [];
     const all = placesOf(e);
-    if (place && all.includes(place)) return [{ s: place, label: worn[place] ? 'Swap in' : 'Equip' }];
+    if (to === place) return [{ s: to, label: worn[to] ? 'Swap in' : 'Equip' }];
     if (oneHanded(e)) return all.map((s) => ({ s, label: PLACE_LABEL[s] }));
     if (all[0] === 'ring1' && worn.ring1 && worn.ring2) return [{ s: 'ring1', label: __t('Swap the first ring') }, { s: 'ring2', label: __t('Swap the second ring') }];
-    const s = bestPlace(worn, e);
-    if (s && all[0] === 'ring1' && (worn.ring1 || worn.ring2)) return [{ s, label: __t('Put on the free finger') }];
-    return s ? [{ s, label: worn[s] ? 'Swap in' : 'Equip' }] : [];
+    if (all[0] === 'ring1' && (worn.ring1 || worn.ring2)) return [{ s: to, label: __t('Put on the free finger') }];
+    return [{ s: to, label: worn[to] ? 'Swap in' : 'Equip' }];
   });
-  const off = $derived(e && choices.length ? alsoOff(worn, e, choices[0].s) : undefined);
+  const off = $derived(e && choices.length ? alsoOff(worn, e, to!) : undefined);
   /** Under the buttons, in words: what keeps you from wearing it. */
   const why = $derived(e && !e.equipped && e.item.slot !== 'camp' && choices.length ? whyNot(e) : null);
   const whyId = $props.id();
+  onMount(() => void loadSets());   // the mark and the questions name the saved sets, also where the row of the sets is not on the page
 
   let el = $state<HTMLElement | null>(null);
   let pos = $state({ x: 0, y: 0 });
@@ -73,16 +77,16 @@
   async function wear(x: InventoryEntry, s?: EquipSlot) { await equip(x.id, s); const now = mine(x.id); if (!now || now.equipped) onclose(); }
   async function takeOff(x: InventoryEntry) { await unequip(x.id); if (!mine(x.id)?.equipped) onclose(); }
   async function sellIt(x: InventoryEntry) {
-    if ((prefs.confirmSell || (prefs.confirmGood && precious(x))) && !await confirm(`Sell ${nameOf(x)} for ${num(valueOf(x))} gold?`, { yes: 'Sell' })) return;
+    if ((prefs.confirmSell || (prefs.confirmGood && precious(x)) || inSets(x.id)) && !await confirm(`Sell ${nameOf(x)} for ${num(valueOf(x))} gold?` + setLoss([x]), { yes: 'Sell' })) return;
     void sell(x.id); onclose();
   }
   async function breakIt(x: InventoryEntry) {
-    if (prefs.confirmDismantle && !await confirm(`Dismantle ${nameOf(x)} into ${resText(x.salvage)}?`, { yes: 'Dismantle', danger: true })) return;
+    if ((prefs.confirmDismantle || inSets(x.id)) && !await confirm(`Dismantle ${nameOf(x)} into ${resText(x.salvage)}?` + setLoss([x]), { yes: 'Dismantle', danger: true })) return;
     void dismantle([x.id]); onclose();
   }
   // v0.11.4: anyone here can pick it up for 30 minutes.
   async function dropIt(x: InventoryEntry) {
-    if (!await confirm(`Drop ${nameOf(x)} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.`, { yes: 'Drop', danger: true })) return;
+    if (!await confirm(`Drop ${nameOf(x)} on the ground here? Anyone in this place can pick it up, and after 30 minutes it is gone for good.` + setLoss([x]), { yes: 'Drop', danger: true })) return;
     void dropItem(x.id, nameOf(x)); onclose();
   }
 </script>
@@ -94,6 +98,7 @@
       <div class="ti">
         {#if place && !e.equipped}<button class="link small" onclick={() => onpick(null)}>‹ {PLACE_LABEL[place]}</button>{/if}
         <strong class={rar(e)}>{e.enchanted ? '✦ ' : ''}{nameOf(e)}</strong>
+        <span class="small"><SetMark id={e.id} words /></span>
       </div>
     {:else if place}<h3>{PLACE_LABEL[place]}</h3>{/if}
     {#if look && e && !e.equipped}<div class="mini"><Mannequin {who} worn={look} /></div>{/if}
@@ -101,17 +106,17 @@
   </header>
 
   <div class="scroll">
-    {#if e}<ItemDetails entry={e} head={false} compareOpen />{/if}
+    {#if e}<ItemDetails entry={e} head={false} compareOpen place={to} />{/if}
     {#if place && (!e || e.equipped)}
       {#if !e}<p class="muted small">{#if holds}Your {nameOf(holds)} needs both hands.{:else}Nothing here.{/if}</p>{/if}
       <h4>From your bag</h4>
       {#if !fits.length}
-        <p class="muted small">Nothing in your bag fits here.{place === 'hand1' || place === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow takes both hands; its arrows sit in your quiver.' : ''} The market stalls in Hearthmoor sell plain gear of every kind.</p>
+        <p class="muted small">Nothing in your bag fits here.{place === 'hand1' || place === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow takes both hands; its arrows sit in your quiver.' : ''} The shops of every city sell plain gear.</p>
       {/if}
       <ul>
         {#each fits as x (x.id)}
           <li>
-            <span class="t"><GearTile e={x} label={nameOf(x)} cant={!canWear(x)} better={isBetter(worn, x)} small onpick={() => onpick(x)} /></span>
+            <span class="t"><GearTile e={x} label={nameOf(x)} cant={!canWear(x)} better={isBetter(worn, x, place)} small onpick={() => onpick(x)} /></span>
             <button class="w bagrow" onclick={() => onpick(x)}><span class={rar(x)}>{nameOf(x)}</span><span class="small muted">lv {x.item.min_level}{brief(x) ? ` · ${brief(x)}` : ''}</span></button>
             {#if canWear(x)}<button class="small" disabled={game.busy} onclick={() => wear(x, place!)}>{worn[place!] ? 'Swap in' : 'Equip'}</button>{/if}
           </li>
@@ -123,14 +128,14 @@
   {#if e}
     <footer>
       {#if e.equipped}
-        <button class="primary" disabled={game.busy} onclick={() => takeOff(e!)}>Remove</button>
+        <button disabled={game.busy} onclick={() => takeOff(e!)}>Take off</button>
       {:else if e.item.slot === 'camp'}
         <button class="primary" disabled={game.busy || !wearable} title="Into your Camp kit: out of the bag, working at your camp (sky window)" onclick={() => wear(e!)}>{__t('⛺ Pack')}</button>
       {:else if e.item.slot !== 'tome'}
-        {#each choices as c (c.s)}<button class="primary" disabled={game.busy || !wearable} aria-describedby={why ? whyId : undefined} onclick={() => wear(e!, c.s)}>{c.label}</button>{/each}
+        {#each choices as c (c.s)}<button class:primary={c.s === to} disabled={game.busy || !wearable} aria-describedby={why ? whyId : undefined} onclick={() => wear(e!, c.s)}>{c.label}</button>{/each}
       {/if}
       <span class="sp"></span>
-      <button class="ic" title="Show it in the chat" aria-label="Show it in the chat" onclick={() => showPiece(e!)}><NavIcon name="chat" size={16} /></button>
+      <button class="ic" title="Show it in the chat" aria-label="Show it in the chat" onclick={() => { showPiece(e!); onclose(); }}><NavIcon name="chat" size={16} /></button>
       <button class="ic" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} class:on={e.locked} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e!.id, !e!.locked)}><NavIcon name="lock" size={16} /></button>
       {#if !e.equipped}
         {#if atJunk()}<button disabled={game.busy || e.locked} onclick={() => sellIt(e!)}>Sell {num(valueOf(e))}g</button>{/if}

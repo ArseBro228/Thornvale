@@ -18,6 +18,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { goldShort, heldBy } from '../lib/held';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
+  import { num } from '../lib/num';
   import { buildHome, buyHome, DOOR_ORDER, DOORS, homes, loadHomes, pct, rested, restText, secsTo, sellHome, setDoor, sleepHome, storeHome, takeHome, type Door } from '../lib/homes.svelte';
 
   onMount(() => { void loadHomes(); });
@@ -179,7 +180,7 @@
         <p class="small good">There is no bigger house than yours.</p>
       {/if}
       <Fold id="home-sizes" plain title="All sizes">{@render growth()}</Fold>
-      <Fold id="home-sell" plain title="Sell this house" note={`${back.toLocaleString()}g`}>
+      <Fold id="home-sell" plain title="Sell this house" note={__t('{0} gold', [num(back)])}>
         <div class="row small"><button disabled={game.busy || !empty || buildLeft > 0 || roomLeft > 0} onclick={sell}>Sell for {back.toLocaleString()} gold</button><span class="muted">{buildLeft > 0 || roomLeft > 0 ? 'Not while the builders are at work.' : empty ? 'Half of the gold you put into it and its rooms.' : 'Empty the chest first.'}</span></div>
       </Fold>
     {/if}

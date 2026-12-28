@@ -214,7 +214,7 @@ async function strikeDone(r: StrikeResult | null) {
   } else if (r.engine === 'trebuchet') {
     toast(`Your trebuchet strikes the garrison for ${r.amount.toLocaleString()}.`);
   } else if (r.side === 'attack') {
-    toast(`You hit the garrison for ${r.amount.toLocaleString()}${r.crit ? ' (critical!)' : ''}.${r.taken ? __t(' The walls hit back: -{0} HP.', [r.taken]) : ''}`);
+    toast(`You hit the garrison for ${r.amount.toLocaleString()}${r.crit ? __t(' (critical!)') : ''}.${r.taken ? __t(' The walls hit back: -{0} HP.', [r.taken]) : ''}`);
   } else {
     toast(`You shore up the walls: +${r.amount.toLocaleString()} garrison.`);
   }

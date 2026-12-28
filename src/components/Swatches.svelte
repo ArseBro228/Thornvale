@@ -39,7 +39,7 @@
 
 <style>
   /* Words on a tile stand on its colour, chosen ones on a fifth of it: grey and green are mixed lighter there, so that they can be read on every metal (tests/unit/bench.test.ts). */
-  .sw { --quiet: color-mix(in srgb, var(--muted) 40%, var(--text)); --ok: color-mix(in srgb, var(--good) 62%, #fff); --no: color-mix(in srgb, var(--bad-text) 62%, #fff); display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr)); gap: 0.35rem; }
+  .sw { --quiet: color-mix(in srgb, var(--muted) 40%, var(--text)); --ok: color-mix(in srgb, var(--good) 62%, #fff); --no: color-mix(in srgb, var(--bad-text) 62%, #fff); display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: 0.35rem; }
   .gem { grid-template-columns: repeat(auto-fill, minmax(8.8rem, 1fr)); }
   button {
     display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; align-items: center; gap: 0 0.45rem; padding: 0.4rem 0.5rem; min-height: 3rem; text-align: left; line-height: 1.25;

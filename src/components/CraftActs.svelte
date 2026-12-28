@@ -1,14 +1,16 @@
 <script lang="ts">
   // v0.36.4 (from Workshop.svelte): the rarity to aim for, how many to make, and the two buttons.
+  import { city } from '../lib/city.svelte';
   import { craft, game } from '../lib/game.svelte';
   import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { aimChoices, aimCost, aimP, bagBound, baseRar, canAim, bench, canMake, failP, goldOf, have, maxOf, missP, needs, pct as pc, resBound, secsOf } from '../lib/bench.svelte';
+  import { aimChoices, aimCost, aimP, bagBound, baseRar, canAim, bench, canMake, failP, goldOf, have, maxOf, missP, needs, pct as pc, pouchFree, resBound, secsOf } from '../lib/bench.svelte';
   import { screen } from '../lib/screen.svelte';
   import { rarityName, type Recipe } from '../lib/types';
   import NavIcon from './NavIcon.svelte';
   import PhoneBar from './PhoneBar.svelte';
-  let { r, aim, onaim, temper = null, heart = null, shape = null, name = null, working, blocked = null }: {
+  let { r, aim, onaim, temper = null, heart = null, shape = null, name = null, working, blocked = null, onstart }: {
     r: Recipe; aim: string; onaim: (a: string) => void; temper?: string | null; heart?: string | null; /** v0.38.0: the shape it is made in, and what it is called then. */ shape?: string | null; name?: string | null; /** A job is running. */ working: boolean; /** Why nothing can be made, when it is not the materials. */ blocked?: string | null;
+    /** The job is about to begin. */ onstart?: () => void;
   } = $props();
   const n = $derived(canMake(r, aim, temper, heart));
   const cap = $derived(blocked ? 0 : maxOf(r, aim, temper, heart));
@@ -25,8 +27,11 @@
     if (short.length && !screen.phone) return __t('You lack the materials');
     const gold = goldOf(r, aim) - game.me!.character.gold;
     if (gold > 0) short.push(__t('{0} gold', [gold.toLocaleString()]));
-    return short.length ? __t('Still missing: {0}', [short.join(', ')]) : n > 0 ? __t('No room for what this makes') : null;
+    if (short.length) return __t('Still missing: {0}', [short.join(', ')]);
+    if (pouchFree(r) < r.out_qty) return __t('Your pouch holds {0} of those (you have {1})', [city.state!.pouch_max.toLocaleString(), (city.state!.pouch[r.out_id] ?? 0).toLocaleString()]);
+    return n > 0 ? __t('No room for what this makes') : null;
   });
+  function start() { onstart?.(); void craft(r.id, q, aim || null, temper, heart, shape); }
   const step = (d: number) => (want = Math.max(1, Math.min(Math.max(1, cap), q + d)));
 </script>
 
@@ -46,7 +51,7 @@
     <div class="line">
       {@render amount(false)}
       <button class="max" disabled={cap < 1 || q === cap} onclick={() => (want = cap)}>Max<span class="small muted">{cap.toLocaleString()}</span></button>
-      <button class="primary go" disabled={game.busy || cap < 1} onclick={() => craft(r.id, q, aim || null, temper, heart, shape)}>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}<span class="small time"><NavIcon name="clock" size={13} />{fmtDur(secsOf(r) * q)}</span></button>
+      <button class="primary go" disabled={game.busy || cap < 1} onclick={start}>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}<span class="small time"><NavIcon name="clock" size={13} />{fmtDur(secsOf(r) * q)}</span></button>
     </div>
   </PhoneBar>
   {/if}
@@ -64,7 +69,7 @@
   <div class="line">
     {@render amount(working)}
     <button class="max" disabled={cap < 1 || q === cap || working} title={cap > 0 ? `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''}${resBound(r, aim) ? ' and Resource Bag room' : ''} allow: ${cap.toLocaleString()} · about ${fmtDur(secsOf(r) * cap)}` : undefined} onclick={() => (want = cap)}>Max <span class="small muted">{cap.toLocaleString()}</span></button>
-    <button class="primary go" disabled={game.busy || cap < 1 || working} aria-describedby={lack ? uid : undefined} onclick={() => craft(r.id, q, aim || null, temper, heart, shape)}><span>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}{q > 1 ? ` ${q.toLocaleString()}` : ''}</span><span class="small time"><NavIcon name="clock" size={14} />{fmtDur(secsOf(r) * q)}</span></button>
+    <button class="primary go" disabled={game.busy || cap < 1 || working} aria-describedby={lack ? uid : undefined} onclick={start}><span>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}{q > 1 ? ` ${q.toLocaleString()}` : ''}</span><span class="small time"><NavIcon name="clock" size={14} />{fmtDur(secsOf(r) * q)}</span></button>
   </div>
   {#if lack}<p class="small bad" id={uid}>{lack}</p>{/if}
 </div>
