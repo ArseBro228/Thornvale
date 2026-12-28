@@ -59,3 +59,35 @@ begin
     perform public.boss_refit();
   end if;
 end $$;
+
+-- ------------------------------------------------------------------------------------------------
+-- 2. The tools of the administrators (tests/db/admin_tools.test.mjs tries every one of them)
+-- ------------------------------------------------------------------------------------------------
+
+-- An empty field is refused in the words of the game.
+select pg_temp.patch('public.admin_give_item(uuid,text,int,boolean,text,text,boolean,jsonb)'::regprocedure,
+  'if p_quality not in (', 'if p_quality is null or p_quality not in (');
+select pg_temp.patch('public.admin_train_mount(uuid,bigint,int,int,int)'::regprocedure,
+  'if least(p_gait, p_bags, p_barding) < 0', 'if num_nulls(p_gait, p_bags, p_barding) > 0 or least(p_gait, p_bags, p_barding) < 0');
+select pg_temp.patch('public.admin_land_economy(text,numeric,numeric,numeric)'::regprocedure,
+  'if least(p_pop, p_food) < 0', 'if num_nulls(p_pop, p_food, p_stab) > 0 or least(p_pop, p_food) < 0');
+-- The cart can be filled again more than once in an hour: lots with a bid are put behind all that were put aside before.
+select pg_temp.patch('public.admin_junk_restock(text)'::regprocedure,
+  'set hour = h - 1, slot = slot + 1000 where',
+  'set hour = h - 1, slot = slot + 1000 * (1 + coalesce((select max(o.slot) from public.junk_stock o where o.city = p_city and o.hour = h - 1), 0) / 1000) where');
+
+-- ------------------------------------------------------------------------------------------------
+-- 3. Functions of things that are gone: no page, no other function, no trigger and no job of the clock calls them
+-- ------------------------------------------------------------------------------------------------
+
+drop function if exists public.choose_second_spec(text);            -- a hero follows one specialization
+drop function if exists public.set_mastery(text, boolean);          -- masteries became branches of the skill tree; those a hero has stay, and go with a reset
+drop function if exists public.tavern_hire(text);                   -- companions come from the board of the tavern: tavern_hire_recruit()
+drop function if exists public.tavern_hire_v0206(text);
+drop function if exists public.race_fx_map(uuid);                   -- race_fx_of(race, side)
+drop function if exists public.gather_odds(uuid, text, int);        -- gathering is work with a clock
+drop function if exists public.work_keys();
+drop function if exists public.siege_turn_secs();                   -- siege_turn_secs_of(fight)
+drop function if exists public.economy_tick_all();                  -- lands_tick(), a few lands a minute
+drop function if exists public.log_tail(jsonb, int);                -- fight_parts() sends the new lines only
+delete from public.play_rules where fn in ('choose_second_spec', 'set_mastery', 'tavern_hire');

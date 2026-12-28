@@ -1381,7 +1381,6 @@ export async function learnRoute(ids: string[]) {
 }
 /** v0.18.6: give one node back at your class trainer. */
 export const refundPerk = (id: string) => act<number>('refund_perk', { p_perk: id });
-export const chooseSecondSpec = (id: string) => act('choose_second_spec', { p_subclass: id });
 export async function switchSpec(which: 1 | 2, id: string) {
   if ((await act<number>('trainer_switch_spec', { p_which: which, p_subclass: id })) !== null) toast('Specialization switched. Skills you learned stay yours.');
 }

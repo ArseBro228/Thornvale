@@ -196,6 +196,6 @@ test('Auto-Battle fights take 2 seconds a turn, and the next search starts after
 });
 
 test('party turns, duels and land battles share the same longest turn', async () => {
-  const [r] = await sql(`select public.party_turn_secs(3) a, public.party_turn_secs(25) b, public.pvp_turn_secs() c, public.siege_turn_secs() d`);
+  const [r] = await sql(`select public.party_turn_secs(3) a, public.party_turn_secs(25) b, public.pvp_turn_secs() c, public.ct('turn_max')::int d`);
   assert.deepEqual([r.a, r.b, r.c, r.d], [30, 30, 30, 30]);
 });

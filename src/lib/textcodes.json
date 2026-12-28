@@ -1881,10 +1881,6 @@
    "kind": "err",
    "text": "Make room in your Resource Bag first"
   },
-  "e_masteries_on_branch": {
-   "kind": "err",
-   "text": "Masteries now grow on your subclass branch of the Skill tree"
-  },
   "e_merchant_already": {
    "kind": "err",
    "text": "You are already a registered merchant"
@@ -2048,10 +2044,6 @@
   "e_no_master_teaches_that": {
    "kind": "err",
    "text": "No Master teaches that"
-  },
-  "e_no_one_by_that": {
-   "kind": "err",
-   "text": "No one by that trade here"
   },
   "e_no_one_hears_out": {
    "kind": "err",
@@ -2316,10 +2308,6 @@
   "e_only_companion_can_fight": {
    "kind": "err",
    "text": "Only {0} companion{1} can fight beside you{2}. Send one back first"
-  },
-  "e_only_follows_heroes_level": {
-   "kind": "err",
-   "text": "A {0} only follows heroes of level {1} or more"
   },
   "e_only_gear_can_be": {
    "kind": "err",

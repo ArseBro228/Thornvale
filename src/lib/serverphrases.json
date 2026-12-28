@@ -1544,7 +1544,7 @@
   ],
   [
    "%You dodge.",
-   "battle_monster_strike_v0225"
+   "battle_monster_strike_v0345"
   ],
   [
    "^(You recover|A shield of)",
@@ -2776,7 +2776,7 @@
   ],
   [
    "Riposte: you answer the blow and hit",
-   "battle_monster_strike_v0225"
+   "battle_monster_strike_v0345"
   ],
   [
    "rise",
@@ -4274,14 +4274,6 @@
   [
    "You hired {0} ({1}) for {2} gold. They will fight at your side.",
    "tavern_hire_recruit"
-  ],
-  [
-   "You hired {0} the {1} for {2} gold. They wait at the tavern until you call them.",
-   "tavern_hire_v0206"
-  ],
-  [
-   "You hired {0} the {1} for {2} gold. They will fight at your side.",
-   "tavern_hire_v0206"
   ],
   [
    "You hit again",
