@@ -261,3 +261,127 @@ select pg_temp.patch('public.answer_after(public.battles, integer, integer)', $a
   if dodge and b.hero -> 'web' ? 'w' then$b$);
 select pg_temp.patch('public.answer_after(public.battles, integer, integer)', $a$  if exists (select 1 from jsonb_array_elements(b.log) with ordinality e(x, i) where e.i > n0 and e.x ->> 'k' in ('l_attacks_dodge', 'l_lunges_from_flank_dodge')) then$a$,
  $b$  if dodge then   -- what the evasion itself says is no dodge$b$);
+-- ------------------------------------------------------------------------------------------------
+-- 4. One way through a blow: whose class it is is asked once, in front
+-- ------------------------------------------------------------------------------------------------
+
+-- What a hero does with a turn. Six classes do something of their own first; what all have in common begins with battle_act_v0354().
+create or replace function public.battle_act(b public.battles, act text) returns public.battles
+ language plpgsql security definer set search_path to 'public' as $$
+declare k text := b.hero ->> 'class';
+begin
+  if k = 'unwritten' then
+    if b.status <> 'active' or public.b_cm(b) is null or act like 'target:%' then return public.battle_act_v0354(b, act); end if;
+    if act like 'rewrite:%' then return public.page_rewrite(b, substr(act, 9)); end if;
+    if act in ('skill:refrain', 'skill:strike_it_out') then return public.page_kit(b, substr(act, 7)); end if;
+    if b.mode = 'auto' and act not like '%@%' and act <> 'flee' then
+      b := public.page_instinct(b);
+      if b.status <> 'active' then return b; end if;
+    end if;
+    return public.battle_act_v0354(b, act);
+  end if;
+  return case k when 'tidecaller' then public.battle_act_v0358(b, act) when 'deathless' then public.battle_act_v0357(b, act)
+                when 'augur' then public.battle_act_v0356(b, act) when 'hourkeeper' then public.battle_act_v0355(b, act) else public.battle_act_v0354(b, act) end;
+end $$;
+
+select pg_temp.patch('public.battle_act_v0358(public.battles, text)', $a$public.battle_act_v0357(b, act)$a$, $b$public.battle_act_v0354(b, act)$b$);
+select pg_temp.patch('public.battle_act_v0357(public.battles, text)', $a$public.battle_act_v0356(b, act)$a$, $b$public.battle_act_v0354(b, act)$b$);
+select pg_temp.patch('public.battle_act_v0356(public.battles, text)', $a$public.battle_act_v0355(b, act)$a$, $b$public.battle_act_v0354(b, act)$b$);
+-- The twinsoul and the oathsworn come after the plan and the focus of a marshal, as before; everybody else goes straight on.
+select pg_temp.patch('public.battle_act_v0354(public.battles, text)', $a$  b := public.battle_act_v0353(b, act);$a$, $b$  if b.hero ->> 'class' = 'twinsoul' then b := public.battle_act_v0353(b, act);
+  elsif b.hero ->> 'class' = 'oathsworn' then b := public.battle_act_v0352(b, act);
+  elsif act like 'swear:%' then raise exception 'Unknown action' using detail = public.err_ev('e_unknown_action', '[]'::jsonb);
+  else b := public.battle_act_v0351(b, act); end if;$b$);
+select pg_temp.patch('public.battle_act_v0354(public.battles, text)', $a$    b := public.order_act(b, act);$a$, $b$    -- What belongs to the augur and the hourkeeper has been answered before.
+    if act ~ '^(omen:|back:|call$|skill:(it_is_written|double_or_nothing|another_three|stop_the_clock|borrow_a_turn|paid_in_sand)$)' then raise exception 'Unknown action' using detail = public.err_ev('e_unknown_action', '[]'::jsonb); end if;
+    b := public.order_act(b, act);$b$);
+select pg_temp.patch('public.battle_act_v0351(public.battles, text)', $a$  return public.battle_act_core(b, act);$a$, $b$  if act in ('attack', 'guard', 'defend') then return public.battle_act_core(b, act); end if;
+  return public.battle_act_core_v0170(b, act);$b$);
+
+-- One skill is asked for by its name.
+select pg_temp.patch('public.battle_act_core_v0170(public.battles, text)', $a$select * into sk from public.battle_skills(b) s where s.id = sid;$a$, $b$sk := public.battle_skill(b, sid);$b$);
+select pg_temp.patch('public.battle_act_v0352(public.battles, text)', $a$select * into sk from public.battle_skills(b) s where s.id = substr(act, 7);$a$, $b$sk := public.battle_skill(b, substr(act, 7));$b$);
+select pg_temp.patch('public.battle_act_v0353(public.battles, text)', $a$select * into sk from public.battle_skills(b) s where s.id = substr(act, 7);$a$, $b$sk := public.battle_skill(b, substr(act, 7));$b$);
+select pg_temp.patch('public.battle_act_v0354(public.battles, text)', $a$select * into sk from public.battle_skills(b) s where s.id = substr(act, 7);$a$, $b$sk := public.battle_skill(b, substr(act, 7));$b$);
+select pg_temp.patch('public.battle_act_v0356(public.battles, text)', $a$select * into s from public.battle_skills(b) x where x.id = cid;$a$, $b$s := public.battle_skill(b, cid);$b$);
+select pg_temp.patch('public.battle_act_v0357(public.battles, text)', $a$select * into s from public.battle_skills(b) x where x.id = split_part(substr(act, 7), '@', 1);$a$, $b$s := public.battle_skill(b, split_part(substr(act, 7), '@', 1));$b$);
+select pg_temp.patch('public.ghost_kit(public.battles, text)', $a$select * into s from public.battle_skills(b) k where k.id = p_id;$a$, $b$s := public.battle_skill(b, p_id);$b$);
+select pg_temp.patch('public.hour_act(public.battles, text)', $a$select * into s from public.battle_skills(b) x where x.id = substr(act, 7);$a$, $b$s := public.battle_skill(b, substr(act, 7));$b$);
+select pg_temp.patch('public.oath_word(public.battles)', $a$select * into s from public.battle_skills(b) k where k.id = 'my_word';$a$, $b$s := public.battle_skill(b, 'my_word');$b$);
+select pg_temp.patch('public.omen_act(public.battles, text)', $a$select * into s from public.battle_skills(b) x where x.id = cid;$a$, $b$s := public.battle_skill(b, cid);$b$);
+select pg_temp.patch('public.omen_act(public.battles, text)', $a$select * into s from public.battle_skills(b) x where x.id = substr(act, 7);$a$, $b$s := public.battle_skill(b, substr(act, 7));$b$);
+select pg_temp.patch('public.order_act(public.battles, text)', $a$select * into s from public.battle_skills(b) x where x.id = substr(act, 7);$a$, $b$s := public.battle_skill(b, substr(act, 7));$b$);
+select pg_temp.patch('public.page_kit(public.battles, text)', $a$select * into k from public.battle_skills(b) x where x.id = p_id;$a$, $b$k := public.battle_skill(b, p_id);$b$);
+select pg_temp.patch('public.page_kit(public.battles, text)', $a$select * into s from public.battle_skills(b) x where x.id = cm ->> 'us';$a$, $b$s := public.battle_skill(b, cm ->> 'us');$b$);
+select pg_temp.patch('public.soul_kit(public.battles, text)', $a$select * into s from public.battle_skills(b) k where k.id = p_id;$a$, $b$s := public.battle_skill(b, p_id);$b$);
+select pg_temp.patch('public.tide_kit(public.battles, text)', $a$select * into s from public.battle_skills(b) k where k.id = p_id;$a$, $b$s := public.battle_skill(b, p_id);$b$);
+
+-- What a skill does: each of the last five additions looks at skills of its own, so it is asked here who has anything to do.
+create or replace function public.battle_use_skill(b public.battles, sk public.skills) returns public.battles
+ language plpgsql security definer set search_path to 'public' as $$
+begin
+  if sk.fx ? 'flag' and b.m_state ? 'ba' then
+    sk.mult := round(sk.mult + (sk.fx ->> 'flag')::numeric * public.banner_n(b.m_state -> 'ba', b.turn) / greatest(1, sk.hits), 4);
+  end if;
+  return case when public.cm_x(public.b_cm(b), 'soul:both') > 0 then public.battle_use_skill_v0353(b, sk)
+              when b.status <> 'active' then public.battle_use_skill_v0348(b, sk)
+              when sk.fx ?| '{machine,fit,work,scrap,burst,wind,mix,forbid}'::text[] then public.battle_use_skill_v0352(b, sk)
+              when sk.fx ?| '{echo,borrow,pierce,seal,mark,counter,hold,rewind,feed,cleanse}'::text[] then public.battle_use_skill_v0350(b, sk)
+              else public.battle_use_skill_v0349(b, sk) end;
+end $$;
+
+-- A skill aimed at one ally is the exception.
+select pg_temp.patch('public.battle_use_skill_v0348(public.battles, public.skills)', $a$public.battle_use_skill_v0344(b, sk)$a$, $b$case when coalesce(current_setting('tv.ally_pve', true), '') = '' then public.battle_use_skill_v0188(b, sk) else public.battle_use_skill_v0344 (b, sk) end$b$);
+
+-- The strike of the monster: broken it reels, a blow is answered with a riposte, an evasion fills what lives of evasions. Three layers that were always passed together.
+create or replace function public.battle_monster_strike_v0345(b public.battles) returns public.battles
+ language plpgsql security definer set search_path to 'public' as $$
+declare n0 int := jsonb_array_length(b.log); cm jsonb;
+begin
+  if b.status = 'active' and coalesce((b.m_state -> 'po' ->> 'k')::int, -1) = b.turn and not coalesce((b.m_state ->> 'rising')::boolean, false) then
+    if not coalesce((b.m_state -> 'po' ->> 's')::boolean, false) then
+      b.log := b.log || public.log_ev(b.turn, 'monster', 'l_poise_reels', jsonb_build_array(public.mthe(b)), format('%s reels, broken, and cannot strike.', public.mthe(b)));
+      b.m_state := jsonb_set(b.m_state, '{po,s}', 'true');
+    end if;
+    b.stunned := false;
+    if b.m_weak_turns > 0 then b.m_weak_turns := b.m_weak_turns - 1; end if;
+    b.m_state := b.m_state - 'next' - 'counter' - 'hold';
+    return b;
+  end if;
+  b := public.battle_monster_strike_v0170(b);
+  cm := public.b_cm(b);
+  -- Grit: the blows you took are answered now, from within reach.
+  if cm is not null and coalesce((cm ->> 'rip')::numeric, 0) > 0 then
+    b := public.b_cm_set(b, cm - 'rip');
+    if b.status = 'active' and (b.group_id is not null or public.in_melee(b)) then
+      b := public.battle_hit_v0170(b, public.soft_log((cm ->> 'rip')::numeric, 2.5), false, 'Riposte: you answer the blow and hit', 'physical');
+    end if;
+    cm := public.b_cm(b);
+  end if;
+  if cm is not null and cm ->> 'k' in ('opening', 'chi') then
+    for i in 1 .. (select count(*) from jsonb_array_elements(b.log) with ordinality e(x, i) where e.i > n0 and e.x ->> 'x' like '%You dodge.') loop cm := public.cm_dodged(cm); end loop;
+    b := public.b_cm_set(b, cm);
+  end if;
+  if b.h_state ? 'pierce' then b.h_state := b.h_state - 'pierce'; end if;
+  return b;
+end $$;
+drop function if exists public.battle_monster_strike_v0344(public.battles);
+drop function if exists public.battle_monster_strike_v0225(public.battles);
+
+-- A blow: what the class adds to it (cm_hit) stands where the rest is worked out.
+select pg_temp.patch('public.battle_hit(public.battles, numeric, boolean, text, text)', $a$declare w jsonb := b.hero -> 'web'; c text[]; cr0 int := b.crits; h1 int := b.hits; hc jsonb;$a$, $b$declare w jsonb := b.hero -> 'web'; c text[]; cr0 int := b.crits; h1 int := b.hits; hc jsonb; x numeric; r jsonb;$b$);
+select pg_temp.patch('public.battle_hit(public.battles, numeric, boolean, text, text)', $a$  b := public.battle_hit_v0185(b, case when public.poise_broken(b.m_state, b.turn) then public.ct('broken_x') else 1 end /* v0345 */ * public.foe_marked(b.m_state, b.turn) /* v0350 */ * mult * public.web_mult(w, dtype, public.hero_reach(b) >= 3), force_crit, label, dtype);$a$, $b$  x := case when public.poise_broken(b.m_state, b.turn) then public.ct('broken_x') else 1 end /* v0345 */ * public.foe_marked(b.m_state, b.turn) /* v0350 */ * mult * public.web_mult(w, dtype, public.hero_reach(b) >= 3);
+  hc := public.b_cm(b);
+  if hc is not null then
+    r := public.cm_hit(hc, jsonb_build_object('dtype', coalesce(dtype, 'physical'), 'magic', coalesce((b.hero ->> 'magic')::numeric, 1)));
+    b := public.b_cm_set(b, r -> 'cm');
+  end if;
+  b := public.battle_hit_v0170(b, x * coalesce((r ->> 'm')::numeric, 1), force_crit or coalesce((r ->> 'crit')::boolean, false), label, dtype);$b$);
+drop function if exists public.battle_hit_v0185(public.battles, numeric, boolean, text, text);
+
+-- Whether help comes: the dice first. Whether it is night and in the wild counts only for a throw that lies between the two chances.
+select pg_temp.patch('public.battle_aid(public.battles)', $a$declare m public.monsters; h public.monsters; ms jsonb := coalesce(b.m_state, '{}'::jsonb); nm text;$a$, $b$declare m public.monsters; h public.monsters; ms jsonb := coalesce(b.m_state, '{}'::jsonb); nm text; r double precision; ch numeric;$b$);
+select pg_temp.patch('public.battle_aid(public.battles)', $a$  if public.rnd() >= public.ct('aid_chance') * power(0.5, coalesce((ms ->> 'aid')::int, 0))
+                 * (case when$a$, $b$  r := public.rnd(); ch := public.ct('aid_chance') * power(0.5, coalesce((ms ->> 'aid')::int, 0));
+  if r >= ch * greatest(1, public.ct('night_aid')) then return b; end if;   /* v0346 */
+  if r >= ch * (case when$b$);
