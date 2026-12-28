@@ -433,7 +433,7 @@ begin
     perform public.heroes_lock(ids);
     foreach hero in array ids loop
       e := public.tick_try(format('select public.king_chest_pay(%L, %L)', k.day, hero));
-      bad := coalesce(bad, 'chest of ' || hero || ': ' || e);
+      bad := coalesce(bad, hero || ': ' || e);
     end loop;
   end loop;
   if bad is not null then perform set_config('tv.tick_err', bad, true); end if;
