@@ -5,6 +5,8 @@
 //   npm run test:e2e            everything, on a PC screen and a phone
 //   npm run test:e2e -- --project=pc -g fight    any option of `playwright test`
 //   E2E_URL=http://...  npm run test:e2e         a site that is already served (local ones only)
+//   E2E_DB=postgres://... npm run test:e2e       its database, if it is not the one of `npm run db:local`: some journeys begin with things
+//                                                a new hero does not have yet
 //
 // Playwright is not a dependency of the game (its browsers are 500 MB). It is taken from PLAYWRIGHT=<folder of the package>,
 // from node_modules, or from the packages installed globally:
@@ -26,6 +28,8 @@ const playwright = places.find((p) => p && existsSync(join(p, 'cli.js')));
 if (!playwright) fail('Playwright was not found. Install it once: npm install -g playwright && npx playwright install chromium\nor name its folder: PLAYWRIGHT=/path/to/node_modules/playwright npm run test:e2e');
 
 const env = { ...process.env, PLAYWRIGHT: playwright };
+env.E2E_DB ??= 'postgres://postgres:postgres@127.0.0.1:54322/postgres';
+if (!local(env.E2E_DB)) fail(`The database ${new URL(env.E2E_DB).hostname} is not on this machine: these tests write in it.`);
 if (process.env.E2E_URL) {
   if (!local(process.env.E2E_URL)) fail(`${process.env.E2E_URL} is not on this machine: these tests make heroes and write in the chat.`);
 } else {

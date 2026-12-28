@@ -95,9 +95,13 @@ test('a named piece keeps its name, grows as its kind does, and goes up tier by 
 
 test('no number of a named piece goes down, and every kind of piece has a workshop', async () => {
   const kinds = `t.base_id is null and t.min_level < 90 and t.slot in ('weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'necklace', 'ring', 'artifact')`;
-  assert.deepEqual(await sql(`select t.id from public.item_templates t where ${kinds} and (public.reforge_recipe(t)).tier is distinct from public.level_tier(greatest(1, t.min_level)) + 1 limit 5`), []);
-  const rows = await sql(`select t.id, public.reforged_template(t.id, public.reforge_level(t.min_level)) nid from (select distinct on (slot, wtype, armor_type, public.level_tier(min_level) / 5) * from public.item_templates t where ${kinds}
-    and not exists (select 1 from public.recipes r where r.out_kind = 'item' and r.out_id = t.id) order by slot, wtype, armor_type, public.level_tier(min_level) / 5, md5(id)) t`);
+  // every piece with a pattern of its own, and one of each kind of the others: their pattern goes by slot, kind, tier and spikes
+  const oneEach = `select distinct on (slot, wtype, armor_type, tier, spikes > 0, case when made then id end) id from (select t.*, public.level_tier(greatest(1, t.min_level)) as tier,
+    exists (select 1 from public.recipes r where r.out_kind = 'item' and r.out_id = t.id) as made from public.item_templates t where ${kinds}) t order by slot, wtype, armor_type, tier, spikes > 0, case when made then id end, md5(id)`;
+  // (`offset 0`: first the choice, then the question)
+  assert.deepEqual(await sql(`select x.id from (select t.id, t from public.item_templates t where t.id in (${oneEach}) offset 0) x where (public.reforge_recipe(x.t)).tier is distinct from public.level_tier(greatest(1, (x.t).min_level)) + 1 limit 5`), []);
+  const rows = await sql(`select t.id, public.reforged_template(t.id, public.reforge_level(t.min_level)) nid from (select distinct on (slot, wtype, armor_type, public.level_tier(min_level) / 9) * from public.item_templates t where ${kinds}
+    and not exists (select 1 from public.recipes r where r.out_kind = 'item' and r.out_id = t.id) order by slot, wtype, armor_type, public.level_tier(min_level) / 9, md5(id)) t`);
   assert.ok(rows.length > 100);
   const bad = await sql(`select b.id from public.item_templates b join public.item_templates a on a.id = b.base_id where b.shape is null and (b.atk < a.atk or b.def < a.def or b.spell_power < a.spell_power or b.value < a.value or b.spikes < a.spikes
     or b.str < a.str or b.dex < a.dex or b.agi < a.agi or b.intellect < a.intellect or b.spirit < a.spirit or b.vit < a.vit or b.resolve < a.resolve

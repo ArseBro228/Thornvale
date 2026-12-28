@@ -17,7 +17,7 @@
 | `shapes/fit.mjs` | measures the drawings of shapes and brews, after one has changed |
 | `icons.mjs`, `art/` | icons and pictures |
 | `headers.mjs` | the security headers of the site: part of the build ([docs/RELEASES.md](../docs/RELEASES.md), "Security headers") |
-| `lib/` | what several of them share |
+| `lib/` | what several of them share: applying migrations (`migrate.mjs`), a throwaway Postgres (`dbbox.mjs`), and a clock and dice for it (`clock.mjs`, `clock.c`) |
 
 **Sources of old migrations.** Everything else wrote one migration (or its Ukrainian: `l10nNNNN/`), and is kept because the
 migration names it as its source. Those migrations have run and are never edited, so the paths in them have to stay true:

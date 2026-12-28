@@ -38,7 +38,8 @@ const due = (bot) => sql(`update public.lab_bots set live_next = now(), live_did
 /** That much time has passed, for the test heroes and for everything that waits for an answer. */
 async function later(secs) {
   const iv = `make_interval(secs => ${Number(secs)})`;
-  await sql(`update public.lab_bots set live_next = live_next - ${iv}, live_at = live_at - ${iv} where true`);
+  // They note the real time of their turn, and that has gone on since this transaction began: on a busy machine by many seconds.
+  await sql(`update public.lab_bots set live_next = live_next - greatest(live_at - now(), interval '0') - ${iv}, live_at = least(live_at, now()) - ${iv} where true`);
   for (const t of ['party_invites', 'friend_requests', 'guild_invites']) await sql(`update public.${t} set created_at = created_at - ${iv} where true`);
   await sql(`update public.trades set updated_at = updated_at - ${iv}, a_moved = a_moved - ${iv}, b_moved = b_moved - ${iv} where status = 'open'`);
   await sql(`update public.pvp_fights set created_at = created_at - ${iv}, turn_ends_at = turn_ends_at - ${iv} where status in ('pending', 'active')`);

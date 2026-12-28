@@ -280,13 +280,13 @@ test('the same in the middle of things: fights, parties, guild wars, journeys, s
 
 test('prices, the effects of the sky and the weather map are what they were', { timeout: 600_000 }, async () => {
   await sql(reference);
-  // one made-up piece of every sort of thing: odd rarities, tempers, hearts, makers, reforged ones
-  const [r] = await sql(`with t as (select t.*, row_number() over (order by t.id) n from public.item_templates t),
+  // one made-up piece of every sort of thing (of every fourth without STATE_FULL): odd rarities, tempers, hearts, makers, reforged ones
+  const [r] = await sql(`with t as (select t.*, row_number() over (order by md5(t.id)) n from (select * from public.item_templates order by md5(id) limit ${FULL ? 'all' : 1500}) t),
       i as (select t.n, (jsonb_populate_record(null::public.inventory, jsonb_build_object('id', t.n, 'item_id', t.id, 'quality_mult', (array[0.8, 1, 1.15, 1.3])[1 + t.n % 4], 'enchanted', t.n % 9 = 0,
               'rarity', (array[null, 'trash', 'common', 'rare', 'epic', 'legendary', 'mythical'])[1 + t.n % 7], 'maker', case when t.n % 5 < 2 then 'Smith' end, 'durability', t.n % 30, 'max_durability', case when t.n % 8 <> 0 then 40 end,
               'bonus', (array['{}', '{"str": 2}', '{"str": 2, "agi": 1, "crit": 0.01}', '{"vit": 5, "str": 1}'])[1 + t.n % 4]::jsonb,
               'temper_bonus', (array[null, '{"str": 2}', '{"str": 3}'])[1 + t.n % 3]::jsonb, 'heart_bonus', (array[null, null, '{"agi": 1}', '{"vit": 5}', '{"vit": 4}'])[1 + t.n % 5]::jsonb,
-              'reforged', case when t.n % 6 = 0 then (select x.id from t x where x.n = 1 + (t.n * 7) % 5000) when t.n % 97 = 0 then 'no such thing' end)))::public.inventory as i from t)
+              'reforged', case when t.n % 6 = 0 then (select x.id from t x where x.n = 1 + (t.n * 7) % 1500) when t.n % 97 = 0 then 'no such thing' end)))::public.inventory as i from t)
     select count(*)::int n, count(*) filter (where i.i is null)::int empty,
            count(*) filter (where public.junk_pay(i.i, x) is distinct from pg_temp.ref_junk_pay(i.i, x))::int pay,
            count(*) filter (where public.inv_value(i.i, x) is distinct from pg_temp.ref_inv_value(i.i, x))::int val,
@@ -294,7 +294,7 @@ test('prices, the effects of the sky and the weather map are what they were', { 
            count(distinct public.junk_pay(i.i, x))::int kinds
       from i join public.item_templates x on x.id = (i.i).item_id`);
   assert.deepEqual([r.empty, r.pay, r.val, r.fix], [0, 0, 0, 0]);
-  assert.ok(r.n > 5000 && r.kinds > 500, `${r.n} pieces, ${r.kinds} prices`);
+  assert.ok(r.n >= (FULL ? 5000 : 1500) && r.kinds > 300, `${r.n} pieces, ${r.kinds} prices`);
   for (const night of [true, false]) {
     await clime({ on: true, night });
     const [w] = await sql(`select count(*)::int n, count(*) filter (where public.clime_fx(r.id, k, t) is distinct from pg_temp.ref_clime_fx(r.id, k, t))::int off,

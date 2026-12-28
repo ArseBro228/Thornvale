@@ -73,6 +73,7 @@ npm test                 # client unit tests in tests/unit (no Docker)
 npm run test:db          # needs Docker: starts Postgres, applies every migration, runs tests/db
 npm run test:db -- fight # only test files whose name contains "fight"
 KEEP_DB=1 npm run test:db   # keep the database running for faster re-runs (only new migrations are applied)
+npm run test:golden      # what do players get that is different? See below
 npm run test:e2e         # a few minutes in a real browser, see below
 ```
 
@@ -92,8 +93,23 @@ how long each file takes, so that the slowest start first.
 | `sql_lint` | `plpgsql_check` finds an error in a function (a column that is gone, a wrong type), also in branches no test runs |
 | `mirrors` | a formula the client works out itself gives another number than the server's |
 
+**A test must not need a certain hour, day or machine.** Nights, weather, market days and the days of Kyiv come from the clock:
+a test that needs one of them arranges it (`clime({ night: true })`, `steady()` in `night_weather.test.mjs`, rows moved into the past).
+`TEST_DB_AT=2027-01-02T23:30Z npm run test:db -- weather` runs tests as if it were then, on the server and in the test, to find
+those that do not. How many milliseconds something takes says more about the machine than about the game: count
+statements, rows or calls instead. On a busy machine a request may say that it is still catching up (`catching_up`) or that a part of it
+was not run (`{"s": 2}`): the test asks again, as the game does. A test that opens connections of its own imports `./clock.mjs`.
+
+**The golden comparison.** `npm run test:golden` plays the same five thousand calls on the game before a change and after it,
+at the same frozen moment and with the same dice, and prints every answer and every table that is different. Run it for a
+rewrite that must not change anything (no difference may be left) and before a release (every difference is one you meant).
+[tests/golden/README.md](../tests/golden/README.md) says more.
+
 **In a browser.** `npm run test:e2e` plays the first minutes of the game (guest login, a new hero, a fight, the tabs) on a
-desktop and a phone screen, against the local backend of `npm run db:local`; it refuses any other. Playwright is not a
+desktop and a phone screen, then three things that go through many hands: a sword is made in the workshop and worn, two heroes
+trade it for gold, two heroes fight one monster together. It runs against the local backend of `npm run db:local` and refuses any
+other. `E2E_URL` names a site that is served already and `E2E_DB` its database (a journey gives its hero what a new one does not
+have yet). The chat test needs the Realtime server; where none answers it is skipped and says so. Playwright is not a
 dependency of the project: `npm i -g playwright && npx playwright install chromium` once. It is not part of the checks of a pull request.
 
 **On GitHub** `.github/workflows/ci.yml` runs types, unit tests, the build and the server tests for every pull request and
