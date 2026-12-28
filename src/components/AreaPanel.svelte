@@ -40,6 +40,7 @@
   import NextStep from './NextStep.svelte';
   import { fair, firstVillageTab, hasVillageBoard } from '../lib/nextstep.svelte';
   import { heldBy } from '../lib/held';
+  import { goldFight } from '../lib/placeview';
   import Why from './Why.svelte';
   import Ground from './Ground.svelte';
   import { ground, loadGround } from '../lib/ground.svelte';
@@ -247,12 +248,8 @@
   const held = $derived(!here ? __t('Walk here first.') : heldBy() ?? (heroHp(now).hp < 1 ? __t('You are too wounded to fight. Your wounds close in a minute or two.') : null));
   const heldId = $props.id();
   /** The one gold button among the monsters: at the one a task of yours asks for, else at the one that is a fair fight for your level. */
-  const gold = $derived.by(() => {
-    if (!here) return null;
-    const can = (area.type === 'gather' ? roaming : mons).filter((m) => m.kind !== 'aggressive' && !(m.kind === 'boss' && bossWait(m) > 0));
-    const asked = can.filter((m) => questsFor(m).length > 0), fit = can.filter((m) => m.kind === 'normal' && m.level <= c.level + 2);
-    return (asked.length ? fair(asked) : fit.length ? fair(fit) : undefined)?.id ?? null;
-  });
+  const gold = $derived.by(() => !here ? null : goldFight(area.type === 'gather' ? roaming : mons, c.level,
+    { ready: (m) => !(m.kind === 'boss' && bossWait(m) > 0), asked: (m) => questsFor(m).length > 0, best: fair }));
   let setup = $state<Monster | null>(null);
   let gsetup = $state<Monster | null>(null);
   let info = $state<Monster | null>(null);

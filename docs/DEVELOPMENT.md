@@ -523,6 +523,10 @@ The map is one canvas the size of its window, drawn once per frame while somethi
   screen pixels. Draw text and markers through `sprite()`, never with `fillText` in a frame.
 - **Camera** (`mapcam.svelte.ts`): the only thing that moves the map. Layout that is costly follows `cam.zoom` (set when it
   comes to rest), not `cam.at` (every frame).
+- **The room** (v0.43.0). In a building of a city the panel beside the map takes 65 % of the frame (640 to 900 px, a PC from 1100 px on): `room` in `WorldMap.svelte`, true from the
+  first drawing on, never with a transition, because every step of a width would draw the map anew. The map then gets its new size once, and `newWidth()` moves the camera in the same
+  step: what you just tapped stays under the finger, otherwise the place of the hero is in the middle. `clearOf()` (`placeview.ts`) keeps that place out from under the docked chat (`dock`).
+  The effect that measures the frame must not read the camera: a second watcher in the same drawing makes the browser complain in the console, and the journeys fail on that.
 - **The region view and guild buildings** are SVG over the canvas, moved as a whole by the same camera.
 - **Sections of guild cities** (`CityWards.svelte`): one ward for each section, at least three, between as many main streets
   (`wardSeats` and `cityWards` in `plots.ts`). A new section needs an entry in `DISTRICTS` and a rule in `districtOf`; its
@@ -1043,6 +1047,13 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `RunBar` `from` `to` `high?` `tone?` | A bar that runs with the clock: a walk, a rest, a building. Never a `width` that grows with a timer. |
 | `ItemIcon` `e` or `of` `size?` | A piece of gear as it looks |
 | `NavIcon` `name` `size?` | The line icons. On a button they stand instead of an emoji: an emoji looks different on every system, keeps its colour when the button is off, and is read aloud. |
+
+**The panel of a place** (`AreaPanel.svelte`, v0.43.0). The one painting stands beside the name (`pic`: the building, its quarter, the city, the hunting ground), so what is inside a building
+draws none. The box is wide on a PC: an inside that wants columns asks its own box (`container-type: inline-size`), never the window. Next step, party and a group run that is over are one line
+each; the longer form is one tap away. At most one monster has the gold Fight button (`goldFight()` in `placeview.ts`): the one a quest asks for, otherwise the fair one for the level.
+
+**Why a button is off**, in words that exist already: `heldBy()` (a fight, Auto-Battle, a walk, gathering, a workbench, the sea) and `goldShort(price)` from `src/lib/held.ts`, both `null` when nothing is in the
+way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gives comes from `upgradeGain()` (`src/lib/upgradegain.ts`); `tests/db/upgrade_gain.test.mjs` holds it to what the server does.
 
 **Titles in a panel** are `h4`/`h5` as they are; `class="sub"` makes the quiet line of capitals over a list. Links, checkboxes and sliders are gold by themselves. `class="sr"` = words only for a screen reader.
 

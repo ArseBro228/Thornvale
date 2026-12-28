@@ -30,7 +30,7 @@ test('the numbers named before the upgrade are the numbers after it, for a weapo
              row_number() over (partition by t.slot, o.ord order by case when o.ord = 1 then t.min_level else -t.min_level end, t.id) rn
         from public.item_templates t cross join (values (1), (2)) o(ord)) x where k is not null and rn = 1 order by k, ord, id`);
   assert.ok(kinds.length >= 8, JSON.stringify(kinds));
-  const entry = async (id) => (await p.call('get_me')).inventory.find((e) => e.id === id);
+  const entry = async (id) => (await p.call('sync')).inventory.find((e) => e.id === id);
   let grew = 0, waited = 0;
   for (const { id: item } of kinds) {
     const [{ id: raw }] = await sql(`insert into public.inventory (character_id, item_id, quality_mult) values ($1, $2, 1) returning id`, [p.heroId, item]), id = Number(raw);
@@ -53,7 +53,7 @@ test('what a hero hits with grows by what the smith named', async () => {
   await sql(`update public.characters set level = 20, gold = 900000000, side = 'sunreach', class = 'warden', action = null, city_spot = 'hm_smithy' where id = $1`, [p.heroId]);
   const [{ id: raw }] = await sql(`insert into public.inventory (character_id, item_id, quality_mult) values ($1, 'pale_cleaver', 1) returning id`, [p.heroId]), id = Number(raw);
   const own = async () => (await sql(`select round(t.atk * i.quality_mult)::int n from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = $1`, [id]))[0].n;
-  const step = (await p.call('get_city_state')).upgrade_step, e = (await p.call('get_me')).inventory.find((x) => x.id === id);
+  const step = (await p.call('get_city_state')).upgrade_step, e = (await p.call('sync')).inventory.find((x) => x.id === id);
   const atk = G.upgradeGain(e, 0, step).rows.find((r) => r.key === 'atk');
   assert.equal(String(await own()), atk.now);
   await p.call('upgrade_item', { p_inventory_id: id });

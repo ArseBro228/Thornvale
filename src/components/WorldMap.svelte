@@ -11,6 +11,7 @@
   import Info from './Info.svelte';
   import Why from './Why.svelte';
   import { goldShort, heldBy } from '../lib/held';
+  import { clearOf, type At } from '../lib/placeview';
   import { TRADE_SIZE } from '../lib/trade';
   import { trObj, fmtDur, __t, plural, trData } from '../lib/i18n/index.svelte';
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
@@ -478,13 +479,8 @@
     const now = a?.width && f?.width ? { w: Math.max(0, a.right - f.left), h: Math.max(0, f.bottom - a.top) } : { w: 0, h: 0 };
     if (now.w !== dock.w || now.h !== dock.h) dock = now;
   }
-  /** A camera that keeps this point of the map clear of the chat (its name stands under it), moved as little as that takes. */
-  function clearOf(to: { x: number; y: number; z: number }, p: readonly number[] | undefined) {
-    if (!p || !dock.w || visibleH() < cam.h) return to;
-    const right = dock.w + 44 - ((p[0] - to.x) * to.z + cam.w / 2), up = (p[1] - to.y) * to.z + cam.h / 2 - (cam.h - dock.h - 64);
-    if (right <= 0 || up <= 0) return to;
-    return right < up ? { ...to, x: to.x - right / to.z } : { ...to, y: to.y + up / to.z };
-  }
+  /** This camera, but with the point clear of the chat (beside a room the map ends above the chat anyway). */
+  const clear = (to: At, p: readonly number[] | undefined) => (!p || visibleH() < cam.h ? to : clearOf(to, p, cam, dock));
   /**
    * The panel took a part of the map, or gave it back. All of it in one step, so that the map is drawn once. What you just tapped stays under the
    * pointer, or the second click of a double click would meet another land; otherwise the opened land, or the one you stand in, comes to the middle.
@@ -566,7 +562,7 @@
   }
   function centreOn(id: string | null, z = cam.zoom, fly = true) {
     const r = id ? byId[id] : null;
-    if (r) cam.goTo(clearOf({ x: r.x * STEP, y: r.y * STEP - lift() / z, z }, [r.x * STEP, r.y * STEP]), fly);
+    if (r) cam.goTo(clear({ x: r.x * STEP, y: r.y * STEP - lift() / z, z }, [r.x * STEP, r.y * STEP]), fly);
   }
 
   let selected = $state<string | null>(null);
@@ -1019,7 +1015,7 @@
     const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
     const vh = visibleH();
     const z = Math.min(cam.max, cam.w / (bw * 1.3), vh / (bh * 1.3));
-    cam.goTo(clearOf({ x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 - lift() / z, z }, id === hereRegion ? findArea(myAreaKey)?.c : undefined), fly);
+    cam.goTo(clear({ x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 - lift() / z, z }, id === hereRegion ? findArea(myAreaKey)?.c : undefined), fly);
   }
   $effect(() => {
     void sheetOpen;

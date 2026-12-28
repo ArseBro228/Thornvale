@@ -681,7 +681,7 @@
           <ItemIcon e={e} size={36} title={e.equipped ? 'worn' : 'in your bag'} />
           <div class="un">
             <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-            <div class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · {SLOT_LABEL[e.item.slot] ?? e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} />{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}{#if shelfNow === 'all' && e.equipped}{' '}· <span class="good">worn</span>{/if}</div>
+            <div class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · {SLOT_LABEL[e.item.slot] ?? e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} />{#if e.item.min_level > 1}{' '}<span class="lv">· lv {e.item.min_level}</span>{/if}{#if shelfNow === 'all' && e.equipped}{' '}· <span class="good">worn</span>{/if}</div>
             {#if extra.length}<div class="small bonus two" title={extra.join(', ')}>{extra.join(' · ')}</div>{/if}
             {#if e.temper || e.heart}<div class="small"><TemperMark {e} /></div>{/if}
             {#if e.curse}<div class="small cursed" class:bargain={e.curse.bargain} title={e.curse.blurb}>{e.curse.bargain ? '⚖' : '☠'} {e.curse.name}: {curseList(e).join(', ')}</div>{/if}
@@ -734,8 +734,9 @@
   .up:last-child { border-bottom: 0; }
   .up > :global(:first-child) { align-self: start; }
   .un { min-width: 0; overflow-wrap: anywhere; }
+  .lv { white-space: nowrap; }
   .two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  .ug { grid-column: 2; min-width: 0; font-variant-numeric: tabular-nums; }
+  .ug { grid-column: 2; min-width: 0; font-variant-numeric: tabular-nums; text-wrap: pretty; }
   .ua { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, auto); gap: var(--s-1) var(--s-3); align-items: center; }
   .ua > :global(.price) { justify-self: end; }
   @container (min-width: 600px) {
