@@ -57,17 +57,19 @@ update public.court_tasks set intro = intro || ' From level 41 on, lands without
 -- writ (in an own land; a crown without dungeons looks at the lands that are nobody's). What was taken today stays on the list.
 create or replace function public.court_offers(cid uuid) returns setof public.court_tasks
 language plpgsql stable security definer set search_path to 'public' as $function$
-declare lvl int; sd text; deep int;
+declare lvl int; sd text; deep int; today date := public.court_key('daily'); this_week date := public.court_key('weekly');
 begin
   select level, side into lvl, sd from public.characters where id = cid;
   lvl := coalesce(lvl, 1);
-  select coalesce(min(d.min_level) filter (where r.side = sd), min(d.min_level) filter (where r.side is null and not public.on_isle(r.id)), 1) into deep
-    from public.dungeons d join public.regions r on r.id = d.region where r.open;
+  select min(d.min_level) into deep from public.dungeons d join public.regions r on r.id = d.region where r.open and r.side = sd;
+  if deep is null then
+    select coalesce(min(d.min_level), 1) into deep from public.dungeons d join public.regions r on r.id = d.region where r.open and r.side is null and not public.on_isle(r.id);
+  end if;
   return query
   select (t).* from (
-    select t, row_number() over (partition by t.period order by (cc.task_id is null), md5(cid::text || public.court_key(t.period)::text || t.id)) as n
-      from public.court_tasks t
-      left join public.character_court cc on cc.character_id = cid and cc.task_id = t.id and cc.pkey = public.court_key(t.period)
+    select t, row_number() over (partition by t.period order by (cc.task_id is null), md5(cid::text || k.day::text || t.id)) as n
+      from public.court_tasks t cross join lateral (select case t.period when 'weekly' then this_week else today end as day) k
+      left join public.character_court cc on cc.character_id = cid and cc.task_id = t.id and cc.pkey = k.day
      where cc.task_id is not null or (t.min_level <= lvl and (t.needs is distinct from 'dungeon' or lvl >= deep))
   ) x where x.n <= public.court_offer_count((x.t).period)
   order by (x.t).sort;
