@@ -116,7 +116,7 @@
     const lack = Object.entries(s.repair.mats).find(([k, n]) => have(k) < n);
     return lack ? __t('{0} more {1} needed.', [lack[1] - have(lack[0]), nameOf(lack[0])]) : goldShort(s.repair.gold);
   };
-  /** The one gold button: the licence, then materials for a ship on the slipway, then a repair, then a new keel. */
+  /** The one gold button: the licence, then materials for a ship on the slipway, then a repair, then a new keel. Casting guns and changing a part are opened on purpose and stay plain. */
   const job = $derived.by(() => {
     if (!st) return '';
     if (!st.licence) return 'licence';
@@ -188,7 +188,7 @@
             <span><span class:bad={gold < s.repair.gold}>{s.repair.gold.toLocaleString()} gold</span>{#each Object.entries(s.repair.mats) as [k, n] (k)}{#if n > 0}, <span class:bad={have(k) < n}>{n} × {nameOf(k)}</span> <span class="muted">({have(k).toLocaleString()})</span>{/if}{/each}</span>
           {:else}<span class="good">The hull is whole.</span>{/if}
         </div>
-        <Fold id="ship-guns" plain title="Guns" note={gunsNote(s)}><ShipGuns ship={s} hull={hullOf(s)} {have} {gold} main={job === 'new'} /></Fold>
+        <Fold id="ship-guns" plain title="Guns" note={gunsNote(s)}><ShipGuns ship={s} hull={hullOf(s)} {have} {gold} /></Fold>
         <Fold id="ship-refit" plain title="Change a part">
           {@const pick = r ?? { ship: s.id, part: 'plank' as Part, res: s.parts.plank }}
           {@const h = hullOf(s)}
@@ -201,7 +201,7 @@
             {#snippet art()}<ShipArt hull={s.hull} build={s.build} parts={now_} width={132} />{/snippet}
             {#snippet about()}<h4>{s.name}</h4><span class="small muted">Half of the old part comes back.</span>{#if next}<div class="numbers"><ShipStats spec={next} was={pick.res === s.parts[pick.part] ? null : s.spec} /></div>{/if}{/snippet}
             {#snippet cost()}<div class="cost small"><span class:bad={gold < price_} class:good={gold >= price_}>{num(price_)} gold</span>{#if pick.res !== s.parts[pick.part]}<span class:bad={have(pick.res) < h[pick.part]} class:good={have(pick.res) >= h[pick.part]}>{h[pick.part]} × {nameOf(pick.res)} <span class="muted">({num(have(pick.res))})</span></span>{/if}</div>{/snippet}
-            {#snippet make()}<Why text={why}>{#snippet children(by)}<button class:primary={!why && job === 'new'} disabled={game.busy || !!why} aria-describedby={by} onclick={() => void doRefit(s)}>Change it</button>{/snippet}</Why>{/snippet}
+            {#snippet make()}<Why text={why}>{#snippet children(by)}<button disabled={game.busy || !!why} aria-describedby={by} onclick={() => void doRefit(s)}>Change it</button>{/snippet}</Why>{/snippet}
             {#snippet body(id: string)}<ShipPart hull={h} parts={id === pick.part ? now_ : s.parts} part={id as Part} {have} onpick={(res) => (refit = { ship: s.id, part: id as Part, res })} />{/snippet}
           </BenchDesk>
           </div>

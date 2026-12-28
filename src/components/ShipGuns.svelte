@@ -17,7 +17,7 @@
   import { bestOwned, shownFirst } from '../lib/yard';
   import Why from './Why.svelte';
 
-  let { ship, hull, have, gold, main = true }: { ship: Ship; hull: ShipHull; /** how much of a material the hero can bring */ have: (res: string) => number; gold: number; /** no other job of the yard has the gold button */ main?: boolean } = $props();
+  let { ship, hull, have, gold }: { ship: Ship; hull: ShipHull; /** how much of a material the hero can bring */ have: (res: string) => number; gold: number } = $props();
   const cat = $derived(ships.catalog!);
   let kind = $state(''), metal = $state(''), every = $state(false);
   const k = $derived(cat.guns.find((g) => g.id === (kind || ship.guns?.kind)) ?? cat.guns[0]);
@@ -60,7 +60,7 @@
   {#if same}<p class="small good">These are the guns it has.</p>
   {:else}<div class="pay">
     <span class="small"><span class:bad={gold < cost} class:good={gold >= cost}>{num(cost)} gold</span>, <span class:bad={have(m.id) < bars} class:good={have(m.id) >= bars}>{bars} × {m.name}</span> <span class="muted">({num(have(m.id))})</span></span>
-    <Why text={why} end>{#snippet children(by)}<button class:primary={main && !why} disabled={game.busy || !!why} aria-describedby={by} onclick={() => void cast()}>Cast them</button>{/snippet}</Why></div>{/if}
+    <Why text={why} end>{#snippet children(by)}<button disabled={game.busy || !!why} aria-describedby={by} onclick={() => void cast()}>Cast them</button>{/snippet}</Why></div>{/if}
 </div>
 
 <style>

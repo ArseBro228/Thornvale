@@ -82,3 +82,12 @@ test('no words are faded in the screens of a town', () => {
   const town = ['RoyalCourt', 'Enchanting', 'SettlementActs', 'SettlementInside', 'SettlementsPanel', 'CityWorks', 'Shipyard', 'ShipGuns', 'ShipPart', 'Tavern', 'Trainings', 'Embassy', 'OrderCard', 'AnswerPick', 'CompanionTree', 'Charters', 'Stable', 'Bank', 'Harbour', 'TradePost'];
   for (const f of town) for (const m of src(`components/${f}.svelte`).matchAll(/([^{}\n]*)\{[^{}]*\bopacity:\s*0?\.\d+[^{}]*\}/g)) assert.fail(`${f}: ${m[1].trim()} is faded; use --muted, a dashed border and the reason in full colour`);
 });
+
+test('one button is gold: in the yard the one of the job at hand, at a building of a guild Collect', () => {
+  const gold = (f: string) => [...src(`components/${f}.svelte`).matchAll(/class:primary=\{([^}]*)|class="[^"]*\bprimary\b[^"]*"/g)].map((m) => m[1] ?? 'always');
+  assert.ok(gold('Shipyard').length >= 4);
+  for (const g of gold('Shipyard')) assert.match(g, /^job === /, 'licence, bring, repair, build: only the job at hand is gold');
+  assert.deepEqual([...gold('ShipGuns'), ...gold('ShipPart')], [], 'guns and parts are opened on purpose and stay plain');
+  assert.deepEqual(gold('SettlementActs'), ['main && !noCollect'], 'only on the card of the building, and only when something waits');
+  assert.equal(gold('CityWorks').length, 0, 'no gold in the rows of the works');
+});
