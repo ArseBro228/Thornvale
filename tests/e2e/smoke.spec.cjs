@@ -329,6 +329,7 @@ test('a hero shows a mask in the chat, and the line opens its card', async ({ pa
   await arrange(`insert into public.inventory (character_id, item_id) select id, 'shop_mask_1' from public.characters where name = $1`, [name]);
   await page.reload();
   await goTo(page, 'Hero');
+  if (isMobile) await page.getByRole('tab', { name: /^Bag/ }).click();   // on a phone the bag is a view of its own
   await page.locator('main button[aria-label$="Fox Mask"]').filter({ visible: true }).first().click();
   await page.getByRole('button', { name: 'Show it in the chat' }).click();
   const chat = page.locator('aside').filter({ has: page.getByRole('button', { name: 'Send' }) });
