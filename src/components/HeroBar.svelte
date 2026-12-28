@@ -212,22 +212,24 @@
     }
     return null;
   });
-  // v0.33.3: the war badge: the next thing our guild's wars are counting down to. Tap it for the Guild tab.
-  const warBadge = $derived.by<{ icon: string; text: string; title: string } | null>(() => {
+  // v0.33.3: the war badge: the next thing our guild's wars are counting down to. Tap it for the Guild tab; a siege opens its land.
+  const warBadge = $derived.by<{ icon: string; text: string; title: string; land?: string } | null>(() => {
     const w = wars.data;
     if (!w) return null;
     const secs = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - snow) / 1000));
     const live = (w.sieges ?? []).find((x) => x.live);
-    if (live) return { icon: '⚔', text: `Battle for ${live.land}`, title: 'The battle for the land is being fought' };
+    if (live) return { land: live.region, icon: '⚔', text: `Battle for ${live.land}`, title: 'The battle for the land is being fought' };
     const sg = [...(w.sieges ?? [])].sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
-    if (sg) return { icon: '🏹', text: `Siege of ${sg.land} ${fmt(secs(sg.ends_at))}`, title: sg.attacking ? 'Our side besieges this land: the battle begins when the countdown ends' : 'Our side defends this land: the battle begins when the countdown ends' };
+    if (sg) return { land: sg.region, icon: '🏹', text: `Siege of ${sg.land} ${fmt(secs(sg.ends_at))}`, title: sg.attacking ? 'Our side besieges this land: the battle begins when the countdown ends' : 'Our side defends this land: the battle begins when the countdown ends' };
     const mob = (w.wars ?? []).filter((x) => x.status === 'mobilising').sort((a, b) => a.opens_at.localeCompare(b.opens_at))[0];
     if (mob) return { icon: '⚑', text: `Mobilising ${fmt(secs(mob.opens_at))}`, title: 'A war of our guild opens when the countdown ends' };
     if ((w.wars ?? []).some((x) => x.status === 'open')) return { icon: '⚔', text: 'At war', title: 'Our guild is at war' };
     return null;
   });
-  // Straight to the Diplomacy tab of the Guild page.
+  // A siege stands on the map, where it can be seen and joined; a war between guilds on the Diplomacy tab of the Guild page.
   const openWar = () => {
+    const land = warBadge?.land;
+    if (land) { game.mapLand = land; game.mapOpen = true; game.wantTab = 'adventure'; return; }
     guildView.tab = 'diplomacy';
     game.wantTab = 'guild';
   };
