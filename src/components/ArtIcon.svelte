@@ -6,7 +6,7 @@
   const url = $derived(artUrl(art));
 </script>
 
-{#if url}<img src={url} alt="" width={size} height={size} class:round decoding="async" />{:else}{@render children?.()}{/if}
+{#if url}<img src={url} alt="" width={size} height={size} class:round loading="lazy" decoding="async" />{:else}{@render children?.()}{/if}
 
 <style>
   img { display: block; flex: none; object-fit: cover; border-radius: 0.4rem; border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }

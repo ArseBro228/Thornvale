@@ -58,20 +58,20 @@ test('modules go into layers', () => {
   const S = '/g/src/', L = `${S}lib/`, C = `${S}components/`;
   const needs: Record<string, string[]> = {
     [`${S}main.ts`]: [`${S}app.css`, `${L}screens.ts`, `${L}i18n/index.svelte.ts`],
-    [`${S}app.css`]: [], [`${L}screens.ts`]: [], [`${L}textcodes.json`]: [], '/g/node_modules/svelte/a.js': [], [`${S}art/x.webp`]: [],
+    [`${S}app.css`]: [], [`${L}screens.ts`]: [], [`${L}textcodes.json`]: [], '/g/node_modules/svelte/a.js': [], '\0virtual:pictures/art': [],
     [`${L}i18n/index.svelte.ts`]: [`${L}textcodes.json`, '/g/node_modules/svelte/a.js'],
     [`${S}App.svelte`]: [`${C}WorldMap.svelte`, `${C}Tabs.svelte`, `${L}chat.svelte.ts`],
     [`${S}Gate.svelte`]: [`${C}Login.svelte`], [`${C}Login.svelte`]: [`${L}login.svelte.ts`, `${L}i18n/index.svelte.ts`], [`${L}login.svelte.ts`]: ['/g/node_modules/svelte/a.js'],
     [`${C}WorldMap.svelte`]: [`${C}WorldMap.svelte?svelte&type=style&lang.css`, `${C}Tabs.svelte`, `${L}areas.ts`],
     [`${C}WorldMap.svelte?svelte&type=style&lang.css`]: [], [`${C}Tabs.svelte`]: [`${L}toolart.ts`],
-    [`${L}types.ts`]: [`${L}i18n/index.svelte.ts`], [`${L}areas.ts`]: [`${L}types.ts`], [`${L}toolart.ts`]: [`${S}art/x.webp`],
+    [`${L}types.ts`]: [`${L}i18n/index.svelte.ts`], [`${L}areas.ts`]: [`${L}types.ts`], [`${L}toolart.ts`]: ['\0virtual:pictures/art'],
     [`${L}game.svelte.ts`]: [`${L}types.ts`, `${L}line.svelte.ts`, `${L}login.svelte.ts`], [`${L}line.svelte.ts`]: ['/g/node_modules/svelte/a.js'], [`${L}chat.svelte.ts`]: [`${L}game.svelte.ts`],
     [`${C}Guild.svelte`]: [`${L}guildonly.ts`], [`${L}guildonly.ts`]: [],
   };
   const of = chunkNames(Object.keys(needs), (id: string) => needs[id] ?? []);
   const got = Object.fromEntries(Object.keys(needs).map((id) => [id.split('/').pop(), of(id)]));
   assert.deepEqual(got, {
-    'main.ts': undefined, 'app.css': undefined, 'screens.ts': undefined, 'index.svelte.ts': 'boot', 'textcodes.json': 'codes', 'a.js': 'vendor', 'x.webp': 'pics',
+    'main.ts': undefined, 'app.css': undefined, 'screens.ts': undefined, 'index.svelte.ts': 'boot', 'textcodes.json': 'codes', 'a.js': 'vendor', art: 'pics',
     'Gate.svelte': 'gate', 'Login.svelte': 'gate', 'login.svelte.ts': 'gate',
     'App.svelte': 'App', 'WorldMap.svelte': 'map', 'WorldMap.svelte?svelte&type=style&lang.css': 'map', 'Tabs.svelte': 'ui', 'toolart.ts': 'draw', 'types.ts': 'types', 'areas.ts': 'facts',
     'line.svelte.ts': 'state0', 'game.svelte.ts': 'game', 'chat.svelte.ts': 'state', 'Guild.svelte': undefined, 'guildonly.ts': undefined,

@@ -3,7 +3,7 @@
   import { CLASSES } from '../lib/types';
   import { CLASS_ORDER } from '../lib/classinfo';
   import LangPicker from './LangPicker.svelte';
-  import ArtSlot from './ArtSlot.svelte';
+  import Backdrop from './Backdrop.svelte';
   import Fold from './Fold.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { lazy } from '../lib/lazy';
@@ -19,7 +19,7 @@
   const sent = $derived(game.busy && valid && !game.authError);
 </script>
 
-<ArtSlot slot="login" mode="backdrop" />
+<Backdrop />
 <main class="wrap">
   <form
     class="panel stack"

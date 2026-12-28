@@ -20,7 +20,7 @@
     intent = '', danger = false, guarding = false, stunned = false, status = 'active', caption = '', painted = null, blow = null,
   }: {
     scene: string; night?: boolean;
-    hero: Actor; heroHp: number; friends?: Actor[]; /** v0.40.8: the rest of a big party, in dim ranks behind them */ behind?: Actor[]; /** heroes of the party who are not drawn */ more?: number; pets?: { icon: string; name: string; down: boolean }[];
+    hero: Actor; heroHp: number; friends?: Actor[]; /** v0.40.8: the rest of a big party, in dim ranks behind them */ behind?: Actor[]; /** heroes of the party who are not drawn */ more?: number; pets?: { icon: string; name: string; down: boolean; /** its picture (petArt), '' for none */ art?: string }[];
     foe: Actor; /** a monster; without it the foe is drawn as a hero */ beast?: Beast | null; foeHp: number; /** changes when somebody else stands in front */ foeKey: string; crits?: number;
     flank?: Flank[]; /** steps between you, null when the fight has none */ dist?: number | null; reach?: number; foeReach?: number;
     intent?: string; danger?: boolean; guarding?: boolean; stunned?: boolean; status?: 'active' | 'won' | 'lost' | 'fled'; /** where you stand, in words */ caption?: string;
@@ -99,7 +99,7 @@
     </div>
   {/each}
   {#if more > 0}<span class="more">+{more}</span>{/if}
-  {#if pets.length}<div class="pets" aria-hidden="true">{#each pets.slice(0, 4) as p, i (i)}<span class:down={p.down}>{p.icon}</span>{/each}</div>{/if}
+  {#if pets.length}<div class="pets" aria-hidden="true">{#each pets.slice(0, 4) as p, i (i)}{@const pic = p.art ? artUrl(p.art) : null}<span class:down={p.down} class:pic={!!pic}>{#if pic}<img src={pic} alt="" />{:else}{p.icon}{/if}</span>{/each}</div>{/if}
 
   {#each flank as f, i (f.key)}
     <button class="fig flank" style:left="{Math.min(92, foeX + 16 + i * 9)}%" style:--tall={(f.beast?.tall ?? 0.8) * 0.62} style:--i={i} disabled={!f.onpick} onclick={() => f.onpick?.()} title={f.hint ?? f.name} aria-label={f.hint ?? f.name}>
@@ -178,6 +178,8 @@
   .cap { margin: 0.25rem 0 0; text-align: center; font-size: max(0.8rem, var(--fs-min)); line-height: 1.3; color: var(--muted); }
   .pets { position: absolute; left: 1.5%; bottom: 7%; z-index: 5; display: flex; flex-direction: column-reverse; gap: 3px; }
   .pets span { display: grid; place-items: center; width: 1.65rem; height: 1.65rem; font-size: 0.95rem; border-radius: 50%; background: rgba(20, 18, 15, 0.8); border: 1px solid rgba(122, 176, 98, 0.6); }
+  .pets .pic { width: 2.2rem; height: 2.2rem; }
+  .pets img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
   .pets .down { opacity: 0.4; filter: grayscale(1); }
   .more { position: absolute; left: 1.5%; top: 4%; z-index: 5; padding: 0.05rem 0.45rem; border-radius: 999px; font-size: max(0.75rem, var(--fs-min)); background: rgba(20, 18, 15, 0.75); border: 1px solid var(--line); }
 
@@ -195,7 +197,7 @@
   .painted .pop:not(.small) { top: 48%; }
   .pop.crit { color: #ffd873; font-size: 1.95rem; }
 
-  @media (max-width: 860px) { .stage { --h: clamp(132px, 19vh, 175px); } .painted { --h: clamp(190px, 54vw, 330px); } .rank img { filter: brightness(calc(0.6 - var(--row) * 0.08)) saturate(0.45); } }
+  @media (max-width: 860px) { .stage { --h: clamp(132px, 19vh, 175px); } .pets .pic { width: 1.8rem; height: 1.8rem; } .painted { --h: clamp(190px, 54vw, 330px); } .rank img { filter: brightness(calc(0.6 - var(--row) * 0.08)) saturate(0.45); } }
 
   @keyframes hover { 50% { translate: 0 -5%; } }
   @keyframes flash { 25% { opacity: 1; } }

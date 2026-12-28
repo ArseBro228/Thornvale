@@ -6,6 +6,8 @@
    */
   import { __t } from '../lib/i18n/index.svelte';
   import type { Pet } from '../lib/types';
+  import { petArt } from '../lib/art';
+  import ArtIcon from './ArtIcon.svelte';
   import DualMeter from './DualMeter.svelte';
 
   let { pets = [], compact = false, aim = null, onaim }: { pets?: Pet[]; compact?: boolean; /** v0.40.8: the one who gets your healing */ aim?: number | null; /** a tap aims your healing (again: takes it back) */ onaim?: (i: number | null) => void } = $props();
@@ -27,7 +29,7 @@
     {#each pets as p, i (p.id + ':' + i)}
       <svelte:element this={onaim && hasHp(p) && !down(p) ? 'button' : 'div'} class="pet" class:down={down(p)} class:summon={p.kind === 'summon'} class:aimed={aim === i} title={tip(p)}
         role={onaim && hasHp(p) && !down(p) ? 'button' : undefined} aria-pressed={onaim ? aim === i : undefined} onclick={onaim && hasHp(p) && !down(p) ? () => onaim(aim === i ? null : i) : undefined}>
-        <span class="icon" aria-hidden="true">{p.icon}</span>
+        <ArtIcon art={petArt(p)} size={compact ? 22 : 34} round><span class="icon" aria-hidden="true">{p.icon}</span></ArtIcon>
         <div class="body">
           <div class="head small">
             <span class="nm">{p.name}</span>

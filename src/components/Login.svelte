@@ -5,7 +5,7 @@
   import { door, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/login.svelte';
   import { isBusy } from '../lib/busy.svelte';
   import LangPicker from './LangPicker.svelte';
-  import ArtSlot from './ArtSlot.svelte';
+  import Backdrop from './Backdrop.svelte';
   import { tabKeys } from '../lib/tabkeys';
 
   // v0.34.2: somebody new gets one big button; a device that has played before opens on the log-in form.
@@ -29,7 +29,7 @@
 
 {#snippet wrong()}{#if door.error}<p class="small bad" role="alert">{door.error}</p>{/if}{/snippet}
 
-<ArtSlot slot="login" mode="backdrop" />
+<Backdrop />
 <main class="wrap">
   <div class="panel stack">
     <div class="spread top">
