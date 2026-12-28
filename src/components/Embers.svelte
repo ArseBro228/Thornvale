@@ -39,15 +39,16 @@
   let found = $state.raw<ChestFind | null>(null);
   async function open() { found = (await openChest()) ?? found; }
 
+  const inside = (x: ChestFind) => [__t('{0} gold', [num(x.gold)]), __t('{0} XP', [num(x.xp)]), x.item, x.cipher > 0 && __t('a Guild Cipher')].filter(Boolean).join(', ');
   const pay = $derived(__t('{0} gold and {1} XP', [num(e.pay[0]), num(e.pay[1])]));
   const chest = $derived(__t('{0} gold, {1} XP, a piece for your level and a Guild Cipher', [num(e.chest[0]), num(e.chest[1])]));
   // Monday to Sunday as the player's language writes them; 1 January 2024 was a Monday.
   const names = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(dateLocale(), { weekday: 'short', timeZone: 'UTC' }));
-  const hour = (at: number, day = false) => new Date(at).toLocaleString(dateLocale(), { ...(day ? { weekday: 'long' } : {}), hour: '2-digit', minute: '2-digit' });
+  const hour = (at: number, day = false) => new Date(at).toLocaleString(dateLocale(), { ...(day ? { weekday: 'long' } : {}), hour: 'numeric', minute: '2-digit' });
   const night = $derived(city.state?.king ? Date.parse(city.state.king.starts_at) : undefined);
   const later = $derived(laterOn(now, { day: v.lit ? Date.parse(e.day_ends) : undefined, night, sea: c.level >= MAX_LEVEL }).map((x) =>
     x.what === 'deeds' ? __t('new deeds in {0}', [fmtDur(Math.ceil((x.at - now) / 60_000) * 60)])
-    : x.what === 'king' ? __t("the King's Night: {0}", [hour(x.at, x.at - now > 72_000_000)]) : __t('the Leviathan comes up: {0}', [hour(x.at)])));
+    : x.what === 'king' ? __t("the King's Night, {0}", [hour(x.at, x.at - now > 72_000_000)]) : __t('the Leviathan, {0}', [hour(x.at)])));
 </script>
 
 <section class="panel em">
@@ -71,7 +72,7 @@
       <button class="primary" disabled={game.busy} onclick={() => void open()}>Open the hearth chest</button>
     </div>
   {:else if found}
-    <p class="good">In the chest: {num(found.gold)} gold, {num(found.xp)} XP{#if found.item}, {found.item}{/if}{#if found.cipher}, {__t('a Guild Cipher')}{/if}.</p>
+    <p class="good">In the chest: {inside(found)}.</p>
   {/if}
 
   {#if ways.length}

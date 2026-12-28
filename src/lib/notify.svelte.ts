@@ -5,6 +5,7 @@ import { PROF_LABEL, profLevel, type MyState } from './types';
 import { cookResultText, dishName } from './cooking.svelte';
 import { oathStars } from './oath';
 import { __t } from './i18n/index.svelte';
+import { num } from './num';
 
 export interface Notice { id: number; icon: string; text: string; kind: 'ok' | 'warn' | 'bad' }
 export const notices = $state<{ list: Notice[] }>({ list: [] });
@@ -70,6 +71,11 @@ const end = run.why === 'full' ? __t('Your Resource Bag is full: gathering stopp
   if (!byUser && a.action === 'group' && b.action !== 'group') {
     notify('👥', 'Group Auto-Battle has ended. The Here now tab shows why and what everyone got.', 'warn');
   }
+
+  // The third deed of the day lit the ember, whatever it was and wherever.
+  const was = prev.embers, is = next.embers;
+  if (was && is && was.week_ends === is.week_ends && is.days & ~was.days)
+    notify('🔥', is.waits && !was.waits ? __t('Ember lit, and the hearth chest is full. Open it on the Quests tab.') : __t('Ember lit: {0} gold and {1} XP. Tomorrow brings a new one.', was.pay.map(num)));
 
   if (b.level > a.level) notify('⬆', `Level ${b.level}! You have ${b.stat_points} attribute ${b.stat_points === 1 ? 'point' : 'points'} to spend.`);
 

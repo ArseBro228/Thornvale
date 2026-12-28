@@ -15,5 +15,6 @@
 
 <style>
   .es { flex: none; display: inline-flex; align-items: center; gap: 0.2rem; color: var(--muted); font-size: max(0.8rem, var(--fs-min)); font-variant-numeric: tabular-nums; }
+  button.es { float: right; min-height: 0; margin: -0.6rem -0.2rem -0.6rem 0.3rem; padding: 0.6rem 0.2rem; }   /* the words of the card flow around it; for a finger it is bigger than it looks */
   button.es:hover { color: var(--accent); }
 </style>

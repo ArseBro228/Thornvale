@@ -602,7 +602,7 @@ function kingsStep(s: Step | null): Step | undefined {
   const n = city.state?.king, mine = king.now?.night;
   if (!n || game.me!.battle || skipped.night === n.starts_at) return undefined;
   return {
-    key: 'king', icon: '👑', title: __t("The King's Night has begun"), progress: mine ? { n: mine.hits, of: mine.need } : undefined,
+    key: 'king', icon: '👑', title: __t("The King's Night has begun"), progress: mine?.hits ? { n: mine.hits, of: mine.need } : undefined,
     text: __t('The Briar King does not stay down tonight. Strike him from wherever you are: every fall makes the chest bigger.'),
     act: { tab: 'boss', label: __t('Strike the king'), run: openTab('boss') },
     alts: [{ label: s ? __t('Later: {0}', [s.title]) : __t('Later'), run: () => { skipped.night = n.starts_at; } }],

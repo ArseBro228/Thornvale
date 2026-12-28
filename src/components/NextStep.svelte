@@ -69,12 +69,12 @@
   <section class="next" class:strip aria-label="Next step">
     <div class="what">
       <span class="ic" aria-hidden="true">{s.icon}</span>
-      <div class="tx">
+      <div class="tx">{#if !strip && !after}<EmberSign />{/if}
         <div class="t"><strong>{s.title}</strong>{#if s.progress}{' '}<span class="pr">{s.progress.n}/{s.progress.of}</span>{/if}</div>
         {#if (!strip && !after) || onTab}<div class="small muted">{s.text}</div>
           {#if s.tips?.length}<ul class="tips small">{#each s.tips as t (t)}<li>{t}</li>{/each}</ul>{/if}{/if}
       </div>
-      {#if !after}<div class="row side">{#if !strip}<EmberSign />{/if}<button class="link chev" onclick={() => fold(true)} aria-label="Fold the next step" title="Fold">▴</button></div>{/if}
+      {#if !after}<button class="link chev" onclick={() => fold(true)} aria-label="Fold the next step" title="Fold">▴</button>{/if}
     </div>
     <div class="row do" class:none={onTab}>
       {#if trail.to && after}
@@ -121,7 +121,6 @@
   .ic { font-size: 1.15rem; line-height: 1.35; }
   .t { overflow-wrap: anywhere; }
   .pr { color: var(--accent); font-variant-numeric: tabular-nums; }
-  .side { flex-wrap: nowrap; align-items: flex-start; gap: 0.3rem; }
   .chev { color: var(--accent); padding: 0 0.3rem; min-height: 0; }
   button.chev { min-width: 44px; min-height: 44px; margin: -0.6rem -0.55rem -0.6rem 0; }   /* v0.40.3: for a finger; it was 19 by 24 */
   .pts { gap: 0.2rem 0.6rem; }

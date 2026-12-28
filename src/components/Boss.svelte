@@ -71,7 +71,6 @@
   });
   const top = $derived(Math.max(1, board[0]?.damage ?? 1));
   const part = (d: number) => { const p = (100 * d) / Math.max(1, boss?.all ?? 0); return p > 0 && p < 1 ? '<1' : Math.round(p); };
-  const pays = (p: [number, number]) => __t('{0} gold and {1} XP', [num(p[0]), num(p[1])]);
 </script>
 
 <div class="boss">
@@ -82,7 +81,7 @@
         friends={beside.map((b) => ({ key: b.character_id, name: b.name, url: figureOf(b.name) }))} more={Math.max(0, others.length - 3)} foe={{ key: 'king', name: __t('The {0}', [__t(boss.name)]), url: null }} />
       <div class="panel ctl">
         <div class="ttl">
-          <h2>{__t('The {0}', [__t(boss.name)])}<Info>The heart of the thorns. Every hero in Thornvale strikes the same king. When it falls, everyone who drew blood shares the spoils. It wakes again with health for those who struck it lately.</Info></h2>
+          <h2>{__t('The {0}', [__t(boss.name)])}<Info>The heart of the thorns. Every hero in Thornvale strikes the same king. When he falls, everyone who drew blood shares the spoils. He wakes again with health for those who struck him lately.</Info></h2>
           <span class="small muted">Awakening #{boss.generation}</span>
         </div>
         <Meter value={boss.hp} max={boss.max_hp} kind="enemy" size="lg" label={__t(boss.name)} floaters={false} />
@@ -123,13 +122,16 @@
     </div>
     <div class="low">
       <section class="panel rank">
-        <h4>What the King leaves<Info>When he falls, everybody who struck him since he woke is paid, wherever they are: gold and XP by their share of his wounds, and with some luck a rare piece for their level. Whoever wounded him most gets such a piece for certain; in the King's Night every hero gets it that way once.</Info></h4>
-        <ul class="pay">
-          {#if boss.mine}<li><span>Yours, if he fell now</span><strong>{pays([boss.mine.gold, boss.mine.xp])}</strong></li>{/if}
-          <li><span>For one strike</span><span>{pays(boss.least)}</span></li>
-          <li><span>For all his wounds alone</span><span>{pays(boss.most)}</span></li>
-          <li><span>A rare piece for your level</span><span>one time in four; for certain if you wound him most</span></li>
-        </ul>
+        <h4>What the King leaves<Info>When he falls, everybody who struck him since he woke is paid, wherever they are: gold and XP by their share of his wounds. In a King's Night a hero gets the piece that is certain only once.</Info></h4>
+        <table>
+          <thead><tr><td></td><th scope="col">Gold</th><th scope="col">XP</th></tr></thead>
+          <tbody>
+            {#if boss.mine}<tr class="now"><th scope="row">Your share now</th><td>{num(boss.mine.gold)}</td><td>{num(boss.mine.xp)}</td></tr>{/if}
+            <tr><th scope="row">For a single strike</th><td>{num(boss.least[0])}</td><td>{num(boss.least[1])}</td></tr>
+            <tr><th scope="row">For all his wounds</th><td>{num(boss.most[0])}</td><td>{num(boss.most[1])}</td></tr>
+          </tbody>
+        </table>
+        <p class="small muted">One time in four a rare piece for your level comes with it, and always for whoever wounded him most.</p>
       </section>
       <section class="panel rank">
         <h4>Damage this awakening</h4>
@@ -154,7 +156,7 @@
   .fight { min-width: 0; display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); }
   .ctl { display: grid; gap: 0.6rem; grid-template-columns: minmax(0, 1fr); padding: 0.7rem 0.9rem; }
   .ttl { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.8rem; }
-  .fight :global(.stage) { --h: clamp(220px, 40vh, 430px); }
+  .fight :global(.stage) { --h: clamp(210px, 36vh, 430px); }
   h2, h4, p { margin: 0; }
   .go { position: relative; overflow: hidden; width: 100%; min-height: 3rem; font-size: 1.05rem; }
   .go span { position: relative; }
@@ -167,10 +169,12 @@
   .body { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
   .low { display: grid; gap: 0.9rem; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
   .rank { padding: 0.7rem 0.9rem; }
-  .pay { list-style: none; margin: 0.35rem 0 0; padding: 0; }
-  .pay li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0.35rem 0; }
-  .pay li + li { border-top: 1px solid var(--line); }
-  .pay li > :first-child { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 0.35rem 0 0.5rem; font-variant-numeric: tabular-nums; }
+  td, th { padding: 0.3rem 0; font-weight: 400; text-align: right; }
+  thead th { padding: 0; font-size: max(0.85rem, var(--fs-min)); color: var(--muted); }
+  tbody th { text-align: left; color: var(--muted); }
+  tbody tr { border-top: 1px solid var(--line); }
+  .now th, .now td { color: var(--text); font-weight: 600; }
   ol { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
   ol li { position: relative; display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto 2.6rem; align-items: baseline; gap: 0.4rem; padding-bottom: 0.35rem; }
   .no { text-align: center; color: var(--muted); }

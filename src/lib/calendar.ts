@@ -1,6 +1,6 @@
 // A calendar file (iCalendar, RFC 5545) for something that happens every week at the same hour in Kyiv, made on the device: the King's Night.
 // The hour is written as Kyiv's own, with the rules of its clock, so that it stays right when the clocks change here or there.
-// Free of Svelte so tests can import it.
+// Free of Svelte so tests can import it. No text here is for players (the title and the words come with the call): i18n:skip
 
 const two = (n: number) => String(n).padStart(2, '0');
 /** 20260321T180000Z */
