@@ -135,7 +135,7 @@ export function secondsTo(t: Target): number | null {
     secs += p.total * quick * mountMul(me.mount);
   }
   const goal = spotOf(t.spot);
-  if (goal) secs += from.id === to.id ? walkSeconds(spotOf(mySpot() ?? undefined), goal) : 5;
+  if (goal) secs += from.id === to.id ? walkSeconds(spotOf(mySpot() ?? undefined) ?? city.spots.find((s) => s.city === to.id && s.kind === 'gate'), goal) : 5;   // no spot yet = by the gate, as city_walk() has it
   return Math.round(secs);
 }
 
@@ -776,7 +776,8 @@ export const noticesFirst = <Q extends Pick<Quest, 'kind' | 'target' | 'min_leve
 export const noticeSeconds = (q: Pick<Quest, 'kind' | 'target'>) =>
   landSeconds(q.kind === 'land' ? q.target : zoneOf(q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id)?.region);
 
-function storyStep(): Step | null {
+/** The story alone: the quest log shows its next part while it waits at its giver (`new:<quest>`). */
+export function storyStep(): Step | null {
   const me = game.me, st = city.state;
   if (!me || !st || !me.character.race || !city.spots.length) return null;
   const c = me.character;

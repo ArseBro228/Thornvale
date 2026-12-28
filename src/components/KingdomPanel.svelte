@@ -1,9 +1,11 @@
 <script lang="ts">
   // v0.33.5: the road to a crown. Shown on the Guild tab to guilds with the Royal charter, a coronation under way or
-  // a kingdom of their own; every guild sees the player kingdoms and coronations of the world.
+  // a kingdom of their own; every guild sees the player kingdoms and coronations of the world, and one without land or charter reads what they need.
   import { onMount } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
+  import { guild } from '../lib/guild.svelte';
+  import { num } from '../lib/num';
   import { countdown } from '../lib/siege.svelte';
   import { abandonCrown, answerPledge, kingdom, loadKingdom, pledge, proclaim, unpledge } from '../lib/kingdom.svelte';
   import CrownPanel from './CrownPanel.svelte';
@@ -13,7 +15,6 @@
   const r = $derived(d?.reqs ?? null);
   const leader = $derived(d?.rank === 'leader');
   const mine = $derived(d?.mine?.status === 'coronation' ? d.mine : null);
-  const show = $derived(!!d && (!!r?.charter || !!mine || !!r?.royal || !!d.crown || !!d.pledge || !!d.pledge_to?.length || (d.kingdoms.length + d.coronations.length) > 0));
 
   let name = $state('');
   let capital = $state<number | null>(null);
@@ -29,7 +30,7 @@
 
   async function go() {
     if (!r || !capital) return;
-    if (!await confirm(`Proclaim the Kingdom of ${name.trim()} with ${city?.name} as its capital, for ${r.gold.toLocaleString()} gold and the Crown regalia? For ${d?.days ?? 7} days any guild may declare war on you.`, { yes: 'Proclaim' })) return;
+    if (!await confirm(`Proclaim the Kingdom of ${name.trim()} with ${city?.name} as its capital, for ${num(r.gold)} gold and the Crown regalia? For ${d?.days ?? 7} days any guild may declare war on you.`, { yes: 'Proclaim' })) return;
     await proclaim(name.trim(), capital, edict);
   }
   async function swear(x: { id: string; name: string; tag: string; kingdom: string | null }) {
@@ -40,14 +41,22 @@
   }
   async function giveUp() {
     if (!mine) return;
-    if (!await confirm(`Give up the coronation of ${mine.name}? Half the gold (${Math.floor(mine.gold * (d?.refund ?? 0.5)).toLocaleString()}) comes back.`, { yes: 'Give it up', danger: true })) return;
+    if (!await confirm(`Give up the coronation of ${mine.name}? Half the gold (${num(Math.floor(mine.gold * (d?.refund ?? 0.5)))}) comes back.`, { yes: 'Give it up', danger: true })) return;
     await abandonCrown();
   }
 </script>
 
-{#if show && d}
+{#if d}
   <div class="panel stack">
-    <h3>♛ Kingdoms</h3>
+    <h3>Kingdoms</h3>
+    {#if !r?.charter && !mine && !d.crown}
+      {#if guild.mine?.lands?.length}
+        <p>Eight lands joined by roads and a Royal charter (a Guild Hall upgrade) can become a kingdom of your own.</p>
+      {:else}
+        <p>Your guild holds no land yet. Take one in a siege: eight lands joined by roads can become a kingdom of your own.</p>
+      {/if}
+      <div><button onclick={() => { game.mapOpen = true; game.wantTab = 'adventure'; }}>To the world map</button></div>
+    {/if}
     {#if d.kingdoms.length}
       <div class="small">
         {#each d.kingdoms as k (k.id)}
@@ -77,12 +86,12 @@
       <p class="small muted">
         Your guild holds a Royal charter. To found a kingdom it must be independent and hold {r.lands_min} lands joined by roads,
         one of them with a city of the guild's. The chosen city becomes the capital; your other cities stay as towns of the kingdom.
-        Proclaiming costs {r.gold.toLocaleString()} gold and the Crown regalia. Then the realm must hold for {d.days} days, open to war, before the crowning.
+        Proclaiming costs {num(r.gold)} gold and the Crown regalia. Then the realm must hold for {d.days} days, open to war, before the crowning.
       </p>
       <ul class="small reqs">
         <li class:ok={r.independent}>{r.independent ? '✓' : '✗'} An independent guild</li>
         <li class:ok={!!city && realmOk}>{!!city && realmOk ? '✓' : '✗'} {city?.realm ?? 0} / {r.lands_min} lands joined by roads to the capital</li>
-        <li class:ok={r.treasury >= r.gold}>{r.treasury >= r.gold ? '✓' : '✗'} {r.gold.toLocaleString()} gold in the treasury ({r.treasury.toLocaleString()})</li>
+        <li class:ok={r.treasury >= r.gold}>{r.treasury >= r.gold ? '✓' : '✗'} {num(r.gold)} gold in the treasury ({num(r.treasury)})</li>
         {#each r.regalia as m (m.id)}
           <li class:ok={m.have >= m.qty}>{m.have >= m.qty ? '✓' : '✗'} {m.qty} {m.name} for the Crown regalia ({m.have})</li>
         {/each}
@@ -150,5 +159,8 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .grow { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
   h4 { margin: 0.4rem 0 0; }
+  p { margin: 0; }
+  button.tiny, button.small { min-height: var(--h-2); }
+  @media (pointer: coarse) { button.tiny, button.small, .edict { min-height: var(--h-3); } }
   .edict { display: flex; gap: 0.4rem; align-items: flex-start; }
 </style>

@@ -1,42 +1,29 @@
 <script lang="ts">
-  import LoadLine from './LoadLine.svelte';
-  import { store } from '../lib/store';
-  import { said } from '../lib/said';
-  import ScreenHead from './ScreenHead.svelte';
-  import Story from './Story.svelte';
-  import Info from './Info.svelte';
-  import { onMount } from 'svelte';
-  import { game } from '../lib/game.svelte';
-  import {
-    TRAINERS,
-    askAbandon,
-    city,
-    claimQuest,
-    loadCity,
-    myQuests,
-    questGiver,
-    questGoal,
-    questRewards,
-    questAt,
-    questHere,
-    type Quest,
-    type TrainerNpc,
-  } from '../lib/city.svelte';
-  import { CLASSES } from '../lib/types';
-  import { atTarget, courtTarget, giverTarget, goTo, nearestBoard, secondsTo, stepFor } from '../lib/nextstep.svelte';
-  import { sides, loadSides } from '../lib/sides.svelte';
-  import { __t, fmtDur, plural, trData } from '../lib/i18n/index.svelte';
-  import StoryTag from './StoryTag.svelte';
-  import { CHAPTERS, STORY } from '../lib/storyline';
-  import { TOWNSFOLK } from '../lib/townsfolk.svelte';
-  import { dialogue } from '../lib/city.svelte';
-  import { court, loadCourt } from '../lib/court.svelte';
-  import OrderCard from './OrderCard.svelte';
+  // The quest log. v0.43.0: a list and one quest. What can be handed in stands first, then the story, then whatever lies nearest; the court, the orders
+  // of the towns and the path of the isle are rows of the same list. On a PC the chosen one is read beside the list, on a phone it opens over it.
+  import { onMount, untrack } from 'svelte';
   import Embers from './Embers.svelte';
-  import Fold from './Fold.svelte';
-  import { lazy } from '../lib/lazy';
+  import Info from './Info.svelte';
+  import IslePath from './IslePath.svelte';
+  import LoadLine from './LoadLine.svelte';
+  import NextStep from './NextStep.svelte';
+  import OrderCard from './OrderCard.svelte';
+  import PhoneSheet from './PhoneSheet.svelte';
+  import QuestActs from './QuestActs.svelte';
+  import QuestView from './QuestView.svelte';
+  import ScreenHead from './ScreenHead.svelte';
+  import { city, loadCity, myQuests, questAt, questGiver, questGoal, TRAINERS, type Quest } from '../lib/city.svelte';
+  import { court, loadCourt } from '../lib/court.svelte';
+  import { game } from '../lib/game.svelte';
   import { SHOP_KINDS } from '../lib/homes.svelte';
-  import { loadTownOrders, townOrders } from '../lib/townorders.svelte';
+  import { __t, fmtDur, plural, trData } from '../lib/i18n/index.svelte';
+  import { lazy } from '../lib/lazy';
+  import { atTarget, courtTarget, giverTarget, goTo, nearestBoard, nextStep, secondsTo, stepFor, storyStep, type Target } from '../lib/nextstep.svelte';
+  import { inStory, questOrder, stepRow } from '../lib/questrows';
+  import { screen } from '../lib/screen.svelte';
+  import { loadSides, sides } from '../lib/sides.svelte';
+  import { STORY } from '../lib/storyline';
+  import { loadTownOrders, orderName, townOrders, type TownOrder } from '../lib/townorders.svelte';
 
   const RoyalCourt = lazy('RoyalCourt');
 
@@ -46,238 +33,191 @@
     void loadTownOrders();
     if (game.me?.character.side) void loadCourt();
   });
-  // v0.25.2: Royal Court tasks taken and not handed in yet.
-  const royal = $derived((court.state?.tasks ?? []).filter((t) => t.status === 'active' || t.status === 'ready'));
 
-  const offered = $derived((court.state?.tasks ?? []).filter((t) => !t.status).length);
+  const c = $derived(game.me!.character);
+  const cs = $derived(city.state);
+  const quests = $derived(cs ? myQuests() : []);
+  const max = $derived(cs?.quest_max_active ?? 6);
+  const ready = $derived(quests.filter((q) => q.status === 'ready').length);
+  const capitalName = $derived(trData(sides.list.find((s) => s.id === c.side)?.capital) || __t('your capital'));
+  const wayBlocked = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
+  /** The next part of the story, while it waits at its giver. */
+  const tale = $derived.by(() => { const s = storyStep(); return s?.target && s.key.startsWith('new:') ? s : null; });
+  const offer = $derived(tale ? cs?.quests.find((q) => q.id === tale.key.slice(4) && !q.status) : undefined);
+
+  interface Row { key: string; title: string; sub: string; right: string; ready?: boolean; story?: boolean; pct?: number; q?: Quest; o?: TownOrder; page?: 'court' | 'path' }
+  const way = (t: Target | undefined) => { if (!t) return ''; if (atTarget(t)) return __t('you are here'); const s = secondsTo(t); return s ? fmtDur(s >= 60 ? Math.round(s / 60) * 60 : s) : ''; };
+  const line = (...bits: (string | undefined)[]) => bits.filter(Boolean).join(' · ');
+  const goesOn = (q: Quest): Target | undefined => (q.status === 'ready' ? (q.afar ? undefined : giverTarget(q)) : q === offer ? tale?.target : stepFor(q)?.target);
+
+  function questRow(q: Quest): Row {
+    const done = q.status === 'ready', t = goesOn(q);
+    return {
+      key: `q:${q.id}`, q, ready: done, story: inStory(q.id, STORY), title: `${q.npc in TRAINERS ? __t('Initiation: ') : ''}${q.title}`, pct: q.status === 'active' ? q.progress / q.need : 0,
+      sub: done ? (q.afar ? __t('Hand it in from where you stand') : line(q.npc === 'board' ? __t('Hand it in at any Bounty board') : __t('Hand it in to: {0}', [questGiver(q.npc)]), way(t)))
+        : !q.status ? line(__t('From: {0}', [questGiver(q.npc)]), way(t)) : line(questGoal(q) + questAt(q), way(t)),
+      right: done ? __t('Ready') : !q.status ? __t('New quest') : `${q.progress}/${q.need}`,
+    };
+  }
+  // The ways are worked out again when the hero stands somewhere else or a quest has moved, not with every answer of the server.
+  const key = $derived([c.location, c.city_spot, c.action, c.level, c.side, city.spots.length, game.roads.length, game.monsters.length, offer?.id, quests.map((q) => `${q.id}${q.status}${q.progress}`).join()].join('|'));
+  const mine = $derived.by(() => { void key; return untrack(() => questOrder(offer ? [...quests, offer] : quests, (q) => {
+    const t = goesOn(q);
+    return { ready: q.status === 'ready', story: inStory(q.id, STORY), secs: !t || atTarget(t) ? 0 : secondsTo(t), level: q.min_level };
+  }).map(questRow)); });
+
+  // v0.25.2: tasks of the court that are taken; v0.40.0: all of today's can be read anywhere.
+  const tasks = $derived((court.state?.tasks ?? []).filter((t) => t.status === 'active' || t.status === 'ready'));
+  const untaken = $derived((court.state?.tasks ?? []).filter((t) => !t.status).length);
+  const courtAt = $derived(court.state?.side ? courtTarget() : undefined);
+  const taskRows = $derived(tasks.map((t): Row => ({ key: `c:${t.id}`, page: 'court', title: t.title, sub: t.status === 'ready' ? line(__t('Hand it in at the court'), way(courtAt)) : t.intro, ready: t.status === 'ready', pct: t.progress / t.need, right: t.status === 'ready' ? __t('Ready') : `${t.progress}/${t.need}` })));
 
   // v0.37.1: what the craftsmen of the towns still wait for: the ones in the bag first, then this city, then the one that ends first.
   const orders = $derived([...(townOrders.state?.orders ?? [])].filter((o) => !o.done).sort((a, b) =>
     +(b.have >= b.qty) - +(a.have >= a.qty) || +(b.city === c.location) - +(a.city === c.location) || a.until.localeCompare(b.until) || a.id - b.id));
   let allOrders = $state(false);
+  const shopOf = (o: TownOrder) => `${SHOP_KINDS[o.station].name} · ${trData(game.zones.find((z) => z.id === o.city)?.name ?? o.city)}`;
+  const orderAt = (o: TownOrder): Target => ({ zone: o.city, spot: o.spot ?? undefined });
+  const orderRows = $derived(orders.map((o): Row => ({ key: `o:${o.id}`, o, title: `${o.qty} × ${orderName(o)}`, sub: line(shopOf(o), way(orderAt(o))), ready: o.have >= o.qty, pct: Math.min(1, o.have / o.qty), right: o.have >= o.qty ? __t('Ready') : `${o.have}/${o.qty}` })));
 
-  const cs = $derived(city.state);
-  const quests = $derived(cs ? myQuests() : []);
-  const max = $derived(cs?.quest_max_active ?? 6);
-  const ready = $derived(quests.filter((q) => q.status === 'ready'));
-  const active = $derived(quests.filter((q) => q.status === 'active'));
-  const c = $derived(game.me!.character);
-  const here = $derived(game.zones.find((z) => z.id === c.location));
-  const capitalName = $derived(trData(sides.list.find((s) => s.id === c.side)?.capital) || __t('your capital'));
+  const steps = Object.keys(STORY).length;
+  const walked = $derived((cs?.story_done ?? []).filter((id) => id in STORY).length);
 
-  /** v0.34.2: "Take me there" needs a hero who stands still. */
-  const wayBlocked = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
+  const path = $derived<Row[]>(cs && !c.side ? [{ key: 'path', page: 'path', title: __t("The beginner's path"), sub: __t('What there is to try before you sail'), right: `${walked}/${steps}`, pct: walked / steps }] : []);
 
-  const isInitiation = (q: Quest) => q.npc in TRAINERS;
-  // v0.22.15: the beginner's path of Hearthmoor Isle, chapter by chapter.
-  const storyDone = $derived(new Set(cs?.story_done ?? []));
-  const pathIds = Object.keys(STORY);
-  const pathState = (id: string) => {
-    if (storyDone.has(id)) return 'done';
-    const q = cs?.quests.find((x) => x.id === id);
-    if (q?.status === 'ready') return 'ready';
-    if (q?.status === 'active') return 'active';
-    if (q && q.min_level <= c.level) return 'open';
-    return 'later';
-  };
-  const triedCount = $derived(pathIds.filter((id) => storyDone.has(id)).length);
-  const showPath = $derived(!!cs && !c.side);
-  let pathOpen = $state(store.get('tv-isle-path') !== 'closed');
-  $effect(() => store.set('tv-isle-path', pathOpen ? 'open' : 'closed'));
-  const teller = (q: Quest) => TOWNSFOLK.find((p) => (p.gives ?? []).includes(q.npc));
-  const handInAt = (q: Quest) => {
-    const s = city.spots.find((x) => x.npc === q.npc);
-    return !s ? null : s.area === 'class_hall' ? 'the class hall' : `the ${s.name.toLowerCase()}`;
-  };
-  const rewardText = (q: Quest) =>
-    questRewards(q, isInitiation(q) ? `a ${CLASSES[q.npc as TrainerNpc].name}` : undefined);
-  const hereToo = (q: Quest) => questHere(q, here?.id);
+  interface Sect { id: string; title: string; rows: Row[]; n?: string }
+  const sects = $derived.by((): Sect[] => {
+    const done = [...mine, ...taskRows, ...orderRows].filter((r) => r.ready), going = mine.filter((r) => !r.ready), open = orderRows.filter((r) => !r.ready);
+    const court_ = taskRows.filter((r) => !r.ready);
+    if (court.state?.side && court.state.tasks.length) court_.push({ key: 'court', page: 'court', title: __t('All tasks of the court'), sub: courtAt ? line(court.state.city_name ?? '', way(courtAt)) : '', right: untaken ? __t('{0} to take', [untaken]) : '' });
+    return [
+      { id: 'ready', title: __t('Ready to hand in'), rows: done, n: String(done.length) },
+      { id: 'going', title: __t('In progress'), rows: going, n: String(going.filter((r) => r.q?.status).length || '') },
+      { id: 'court', title: court.state?.side === 'ashcross' ? __t('Free Council') : __t('Royal Court'), rows: court_ },
+      { id: 'orders', title: __t('Orders of the towns'), rows: allOrders ? open : open.slice(0, 4), n: String(open.length) },
+      { id: 'isle', title: __t('Hearthmoor Isle'), rows: path },
+    ].filter((s) => s.rows.length);
+  });
+  const rows = $derived(sects.flatMap((s) => s.rows));
 
-  const courtAt = $derived(court.state?.side ? courtTarget() : undefined);
-  const boardAt = $derived(c.side && !quests.length ? nearestBoard() : undefined);
-
+  // Beside the list, or over it: the box decides, not the window.
+  let w = $state(screen.phone ? 360 : 900);
+  const two = $derived(w >= 640);
+  let sel = $state('');
+  const shown = $derived(rows.find((r) => r.key === sel) ?? (two ? rows[0] : undefined));
+  let mainBtn = $state<HTMLButtonElement>();
+  /** One gold button on the screen: a full hearth chest goes first. */
+  const gold = $derived(!game.me?.embers?.waits);
+  function keys(e: KeyboardEvent, r: Row) {
+    const all = [...((e.currentTarget as HTMLElement).closest('.list')?.querySelectorAll<HTMLButtonElement>('button.qr') ?? [])];
+    const to = stepRow(e.key, all.indexOf(e.currentTarget as HTMLButtonElement), all.length);
+    if (to !== null) { e.preventDefault(); all[to].focus(); if (two) sel = all[to].dataset.key ?? ''; }
+    else if (e.key === 'Enter' && two && shown?.key === r.key && mainBtn && !mainBtn.disabled) { e.preventDefault(); mainBtn.click(); }
+  }
+  // Nothing in the log: the card "Next step" stands here and says how it goes on; without one the way leads to a bounty board.
+  const step = $derived(cs && !mine.length ? nextStep() : null);
+  const boardAt = $derived(c.side && !mine.length ? nearestBoard() : undefined);
 </script>
 
 <div class="stack">
   <ScreenHead title="Quest log" art="scene-quest-log">
     {#snippet info()}<Info>You can carry up to {max} quests at once, class initiations included. Finished quests keep their slot until you hand them in. {#if c.side}The steward of {capitalName} has the story of your banner, and every city and village has a Bounty board{:else}Quest givers live in Hearthmoor{/if}; monsters that count toward a quest are marked with <span class="qmark">📜</span> on the Adventure tab.</Info>{/snippet}
     {#snippet right()}<strong class:bad={quests.length >= max}>{quests.length}/{max}</strong>{/snippet}
-    {#snippet sub()}{#if quests.length >= max}<span class="bad">Your log is full. Hand in or abandon a quest to take a new one.</span>{:else}{ready.length ? plural(ready.length, 'quest ready to hand in', 'quests ready to hand in') : plural(active.length, 'quest in progress', 'quests in progress')}{/if}{/snippet}
+    {#snippet sub()}{line(ready ? plural(ready, 'quest ready to hand in', 'quests ready to hand in') : '', quests.length > ready || !ready ? plural(quests.length - ready, 'quest in progress', 'quests in progress') : '')}{#if quests.length >= max}<div class="bad">Your log is full. Hand in or abandon a quest to take a new one.</div>{/if}{/snippet}
   </ScreenHead>
   {#if game.me?.embers}<Embers />{/if}
 
-  {#if showPath}
-    <div class="panel stack path">
-      <div class="spread">
-        <h3>🌱 Hearthmoor Isle · the beginner's path<Info><p>Story quests (gold) carry the tale of the isle; errands (green) are a first try of one thing each. Do as many as you like before you sail: whatever you try here, you will know how to do over the water.</p><p>✓ done · ! ready to take · … in progress · ? hand it in · faded: later</p></Info></h3>
-        <span class="row"><span class="small">{triedCount}/{pathIds.length} done</span>
-          <button class="link small" onclick={() => (pathOpen = !pathOpen)}>{pathOpen ? 'Hide' : 'Show'}</button></span>
-      </div>
-      <div class="pbar" aria-hidden="true"><div style="width:{(triedCount / pathIds.length) * 100}%"></div></div>
-      {#if pathOpen}
-        {#each CHAPTERS as ch (ch.n)}
-          {@const ids = pathIds.filter((id) => STORY[id].chapter === ch.n)}
-          <div class="chap">
-            <div class="cname small"><strong>{ch.n}. {ch.name}</strong> <span class="muted">{ids.filter((id) => storyDone.has(id)).length}/{ids.length}</span></div>
-            <div class="steps">
-              {#each ids as id (id)}
-                {@const st = pathState(id)}
-                <span class="step {st}" class:main={STORY[id].main} title={STORY[id].tip}>
-                  <span class="si">{st === 'done' ? '✓' : st === 'ready' ? '?' : st === 'active' ? '…' : st === 'open' ? '!' : STORY[id].icon}</span>{STORY[id].learn}
-                </span>
-              {/each}
-            </div>
-          </div>
-        {/each}
-      {/if}
-    </div>
-  {/if}
-
   {#if !cs}
     <div class="panel"><LoadLine of="get_city_state" again={loadCity}>Reading your notes…</LoadLine></div>
-  {:else if quests.length === 0}
+  {:else if !mine.length}
+    {#if step}<NextStep strip tab="quests" />{/if}
     <div class="panel stack">
+      <h3>Nothing to do yet</h3>
       {#if c.side}
-        <p class="small">You have no quests. The steward in {capitalName} has the story of your banner, and the Bounty board of any city or village pays for wins in the lands around it.</p>
+        <p>You have no quests. The steward in {capitalName} has the story of your banner, and the Bounty board of any city or village pays for wins in the lands around it.</p>
       {:else}
-      <p class="small">You have no quests. The people of Hearthmoor always need something done: Captain Brannoc at the Watch house,
-        Old Mag in her Herb Garden, Sister Wren on the chapel steps, and the bounty board by the gate.</p>
+        <p>You have no quests. The people of Hearthmoor always need something done: Captain Brannoc at the Watch house, Old Mag in her Herb Garden, Sister Wren on the chapel steps, and the bounty board by the gate.</p>
       {/if}
       <div class="row">
-        {#if boardAt && !atTarget(boardAt)}<button class="primary" disabled={wayBlocked} onclick={() => goTo(boardAt)}>📌 To the Bounty board{secondsTo(boardAt) ? ` · ${fmtDur(secondsTo(boardAt) ?? 0)}` : ''}</button>
-        {:else}<button class="primary" onclick={() => (game.wantTab = 'city')}>{boardAt ? '📌 To the Bounty board' : 'Go to the city'}</button>{/if}
+        {#if boardAt && !atTarget(boardAt)}<button class:primary={!step && gold} disabled={wayBlocked} onclick={() => goTo(boardAt)}>📌 To the Bounty board{secondsTo(boardAt) ? ` · ${fmtDur(secondsTo(boardAt) ?? 0)}` : ''}</button>
+        {:else}<button class:primary={!step && gold} onclick={() => (game.wantTab = 'city')}>{boardAt ? '📌 To the Bounty board' : 'Go to the city'}</button>{/if}
       </div>
     </div>
   {/if}
 
-  {#if ready.length}
-    <h3 class="sect good">Ready to hand in</h3>
-    {#each ready as q (q.id)}{@render questCard(q)}{/each}
-  {/if}
-  {#if active.length}
-    <h3 class="sect">In progress</h3>
-    {#each active as q (q.id)}{@render questCard(q)}{/each}
-  {/if}
-  {#if royal.length}
-    <h3 class="sect">👑 Royal Court tasks<Info>Hand them in at the {court.state?.side === 'ashcross' ? 'Free Council' : 'Royal Court'} in {court.state?.city_name ?? capitalName}, or over the sea in any Envoys' hall. Unfinished tasks run out with their day or week.</Info></h3>
-    <div class="panel stack">
-      {#each royal as t (t.id)}
-        <div class="spread small">
-          <span><strong>{t.title}</strong></span>
-          <span class={t.status === 'ready' ? 'good' : 'muted'}>{t.status === 'ready' ? 'Ready to hand in' : `${t.progress}/${t.need}`}</span>
-        </div>
+  <div class="qw" class:two bind:clientWidth={w}>
+    <div class="list">
+      {#each sects as s (s.id)}
+        <section aria-label={s.title}>
+          <h3 class:good={s.id === 'ready'}>{s.title}{#if s.n}{' '}<span class="muted">{s.n}</span>{/if}{#if s.id === 'court'}<Info>Hand them in at the {court.state?.side === 'ashcross' ? 'Free Council' : 'Royal Court'} in {court.state?.city_name ?? capitalName}, or over the sea in any Envoys' hall. Unfinished tasks run out with their day or week.</Info>{:else if s.id === 'orders'}<Info>Craftsmen in city workshops asked you for these. Make the pieces and hand them in at the workshop that asked. You can fill {townOrders.state?.limit} a day, and today you filled {townOrders.state?.today}. An order waits until the end of the day after it was given.</Info>{/if}</h3>
+          {#each s.rows as r (r.key)}
+            <button class="qr" class:ready={r.ready} class:tale={r.story} class:on={two && shown?.key === r.key} aria-current={two && shown?.key === r.key ? 'true' : undefined} data-key={r.key}
+              onclick={() => (sel = r.key)} onkeydown={(e) => keys(e, r)}>
+              <span class="t">{r.title}</span>
+              <span class="p" class:new={r.q && !r.q.status}>{r.right}</span>
+              <span class="s">{#if r.story}<span class="tag">Your story</span>{' '}{/if}{r.sub}</span>
+              {#if r.pct && !r.ready}<i class="pr" style:width="{r.pct * 100}%"></i>{/if}
+            </button>
+          {/each}
+          {#if s.id === 'orders' && orderRows.filter((r) => !r.ready).length > 4}<button class="link small" onclick={() => (allOrders = !allOrders)}>{allOrders ? 'Show fewer orders' : __t('Show all {0} orders', [s.n ?? ''])}</button>{/if}
+        </section>
       {/each}
-      {#if courtAt && !atTarget(courtAt) && royal.some((t) => t.status === 'ready')}
-        <div class="row"><button class="primary" disabled={wayBlocked} onclick={() => goTo(courtAt)}>🚶 Take me there{secondsTo(courtAt) ? ` · ${fmtDur(secondsTo(courtAt) ?? 0)}` : ''}</button></div>
-      {/if}
     </div>
-  {/if}
-  {#if court.state?.side && court.state.tasks.length}
-    <!-- v0.40.0: today's tasks can be read anywhere, not only by whoever walks into the court. -->
-    <Fold id="quest-court" title={__t('👑 Tasks of the court')} note={offered ? __t('{0} to take', [offered]) : ''}>
-      {#if courtAt && !atTarget(courtAt)}<div class="row"><button disabled={wayBlocked} onclick={() => goTo(courtAt)}>🚶 Take me there{secondsTo(courtAt) ? ` · ${fmtDur(secondsTo(courtAt) ?? 0)}` : ''}</button></div>{/if}
-      <RoyalCourt />
-    </Fold>
-  {/if}
-  {#if orders.length}
-    <h3 class="sect">📜 Orders of the towns<Info>Craftsmen in city workshops asked you for these. Make the pieces and hand them in at the workshop that asked. You can fill {townOrders.state?.limit} a day, and today you filled {townOrders.state?.today}. An order waits until the end of the day after it was given.</Info></h3>
-    {#each allOrders ? orders : orders.slice(0, 5) as o (o.id)}
-      {@const t = { zone: o.city, spot: o.spot ?? undefined }}
-      <OrderCard {o} where={`${SHOP_KINDS[o.station].name} · ${trData(game.zones.find((z) => z.id === o.city)?.name ?? o.city)}`}>
-        {#snippet acts()}
-          {#if atTarget(t)}<button onclick={() => (game.wantTab = 'city')}>Go to the workshop</button>
-          {:else}<button class:primary={o.have >= o.qty} disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>{/if}
-        {/snippet}
-      </OrderCard>
-    {/each}
-    {#if orders.length > 5}<button class="link small" onclick={() => (allOrders = !allOrders)}>{allOrders ? 'Show the first 5' : `Show all ${orders.length} orders`}</button>{/if}
-  {/if}
+    {#if two && shown}<aside class="panel read" aria-label="The chosen quest">{@render body(shown, true)}{@render acts(shown)}</aside>{/if}
+  </div>
 </div>
 
-{#snippet questCard(q: Quest)}
-  {@const spot = handInAt(q)}
-  {@const tl = teller(q)}
-  <div class="panel quest" class:ready={q.status === 'ready'} class:beginner={q.id in STORY}>
-    <div class="spread">
-      <strong>{isInitiation(q) ? 'Initiation: ' : ''}{q.title}</strong>
-      <span class="muted small">{questGiver(q.npc)}</span>
-    </div>
-    <div class="small">
-      {questGoal(q)}<span class="muted">{questAt(q)}</span>
-      {#if q.status === 'active' && hereToo(q)}<span class="good">{' '}· you are here</span>{/if}
-    </div>
-    <div class="track"><div style="width:{(q.progress / q.need) * 100}%"></div></div>
-    <div class="spread small">
-      <span class="muted">{q.progress}/{q.need}</span>
-      <span class="muted">Reward: {rewardText(q)}</span>
-    </div>
-    {#if q.afar && q.status === 'ready'}
-      <p class="small good">{#if q.npc === 'steward'}Done. You hand this one in from where you stand: a letter goes to the steward.{:else}Done. You hand this one in from where you stand: {questGiver(q.npc)} gets a letter.{/if}</p>
-    {:else if q.afar}
-      <p class="small muted">When it is done, you hand it in right here, wherever you stand.</p>
-    {:else if q.status === 'ready'}
-      <p class="small good">{#if q.npc === 'board'}Done. Hand it in at any Bounty board, in a city or a village.{:else}Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : c.side && isInitiation(q) ? ' in any city that has one' : spot ? ` at ${spot} in Hearthmoor` : ''}.{/if}</p>
+{#if !two && shown}
+  {@const r = shown}
+  <PhoneSheet title={r.page === 'court' ? __t('Tasks of the court') : r.title} onclose={() => (sel = '')} at={r.key}>
+    {@render body(r, false)}
+    {#snippet foot()}{@render acts(r)}{/snippet}
+  </PhoneSheet>
+{/if}
+
+{#snippet body(r: Row, title: boolean)}
+  {#if r.q}<QuestView q={r.q} {title} />
+  {:else if r.o}<OrderCard o={r.o} where={shopOf(r.o)} />
+  {:else if r.page === 'path'}{#if title}<h2>{r.title}</h2>{/if}<IslePath />
+  {:else}{#if title}<h2>Tasks of the court</h2>{/if}<RoyalCourt />{/if}
+{/snippet}
+
+{#snippet acts(r: Row)}
+  {#if r.q}<QuestActs q={r.q} offer={r.q.status ? null : tale} {gold} bind:mainBtn />
+  {:else if r.o || r.page === 'court'}
+    {@const t = r.o ? orderAt(r.o) : courtAt}
+    {#if t}
+      <div class="row">
+        {#if !atTarget(t)}<button class:primary={gold && !!r.ready} disabled={wayBlocked} bind:this={mainBtn} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
+        {:else}<button class:primary={gold && !!r.ready} bind:this={mainBtn} onclick={() => (game.wantTab = 'city')}>{r.o ? 'Go to the workshop' : 'Go to the court'}</button>{/if}
+      </div>
     {/if}
-    <StoryTag id={q.id} tip={q.status === 'active'} />
-    <Story small>{said(q.intro)}</Story>
-    <div class="row">
-      {#if q.status === 'ready' && q.afar}
-        <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>
-      {:else if q.status === 'ready' && tl}
-        {@const t = giverTarget(q)}
-        {#if t && !atTarget(t)}
-          <button class="primary" disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
-          <button onclick={() => (dialogue.with = tl.id)}>💬 {tl.name}</button>
-        {:else}
-          <button class="primary" onclick={() => (dialogue.with = tl.id)}>💬 Talk to {tl.name}</button>
-        {/if}
-      {:else if q.status === 'ready' && giverTarget(q) && !atTarget(giverTarget(q)!)}
-        {@const t = giverTarget(q)!}
-        <button class="primary" disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
-      {:else if q.status === 'ready' && !isInitiation(q) && giverTarget(q)}
-        <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>
-      {:else if q.status === 'ready'}
-        <button class="primary" onclick={() => (game.wantTab = 'city')}>Go to the city</button>
-      {:else}
-        {@const s = stepFor(q)}
-        {#if s?.target && !atTarget(s.target)}
-          {@const t = s.target}
-          <button disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
-        {/if}
-      {/if}
-      <!-- v0.40.0: a finished one too, or a quest whose giver is out of reach would hold its place forever. -->
-      <button class="link small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
-    </div>
-  </div>
+  {/if}
 {/snippet}
 
 <style>
-  .slots { display: flex; gap: 0.3rem; }
-  .slots span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
-  .sect { margin: 0.4rem 0 -0.2rem; }
-  .quest { display: flex; flex-direction: column; gap: 0.35rem; border-left: 3px solid var(--accent); }
-  .quest.ready { border-left-color: var(--good); }
-  .quest.beginner { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); border-left: 4px solid var(--good);
-    background: linear-gradient(135deg, color-mix(in srgb, var(--good) 8%, var(--panel)), var(--panel) 55%); }
-  .path { border-color: color-mix(in srgb, var(--good) 40%, var(--line)); }
-  .path h3 { margin: 0; }
-  .pbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-  .pbar div { height: 100%; background: linear-gradient(90deg, var(--good), var(--accent)); }
-  .chap { display: grid; gap: 0.3rem; }
-  .steps { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .step { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem 0.15rem 0.2rem; border-radius: 999px; font-size: 0.8rem;
-    border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); color: var(--text); }
-  .step.main { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-  .si { width: 1.2rem; height: 1.2rem; border-radius: 50%; display: inline-grid; place-items: center; font-size: max(0.72rem, var(--fs-min)); font-weight: 800; background: var(--panel-2); }
-  .step.done { background: color-mix(in srgb, var(--good) 16%, transparent); }
-  .step.done .si { background: var(--good); color: #10200a; }
-  .step.open .si { background: var(--accent); color: #1a1408; }
-  .step.ready .si { background: var(--good); color: #10200a; }
-  .step.later, .step.later.main { color: var(--muted); border-color: var(--line); }
-  .step.later .si { opacity: 0.6; }
-  .legend { margin: 0; }
-  .quest p, .quest > :global(.tale) { margin: 0; }
-  .track { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
-  .track div { height: 100%; background: var(--good); }
+  .qw { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+  .two { grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); }
+  .list, section { display: grid; gap: var(--s-2); min-width: 0; }
+  .list { gap: var(--s-4); }
+  h3, h2, p { margin: 0; }
+  h3 .muted { font-weight: 400; }
+  .qr { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px var(--s-3); align-items: baseline; width: 100%; min-height: 54px; padding: 0.45rem var(--s-3); overflow: hidden; text-align: left;
+    border-left: 3px solid var(--line); border-radius: var(--r-2); font-size: var(--fs-3); line-height: 1.3; font-weight: 400; }
+  .tale { border-left-color: var(--accent); }
+  .ready { border-left-color: var(--good); }
+  .on, .on:hover:not(:disabled) { border-color: var(--accent); background: var(--chosen); }
+  .t { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p { font-size: var(--fs-2); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .ready .p { color: var(--good); }
+  .p.new, .tag { color: var(--accent); }
+  .s { grid-column: 1 / -1; font-size: var(--fs-2); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pr { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--good); }
+  .read { position: sticky; top: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; padding: var(--s-4); }
+  section > .link { justify-self: start; }
   .qmark { font-size: 0.85em; }
+  @media (max-width: 860px) {
+    .t { white-space: normal; }
+    .s { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  }
 </style>
