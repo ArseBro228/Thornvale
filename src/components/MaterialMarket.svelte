@@ -157,6 +157,7 @@
   <div class="panel stack">
     <form class="row filters" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
       <input type="search" bind:value={search} placeholder="Search materials by name" aria-label="Search materials by name" />
+      <button type="submit">Search</button>
       <select bind:value={kind} aria-label="Kind" onchange={() => doBrowse(0)}>
         <option value="">Every kind</option>
         {#each KINDS as [id, label] (id)}<option value={id}>{label}</option>{/each}
@@ -173,7 +174,6 @@
         <option value="tier">Highest tier</option>
         <option value="amount">Biggest stack</option>
       </select>
-      <button type="submit">Search</button>
       <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={matMarket.browsing} onclick={() => doBrowse(page)}>↻</button>
     </form>
     <p class="small muted">Prices are for one unit, and you can buy any part of a stack. Your Resource Bag has room for {room.toLocaleString()} more. Dishes and drinks go to your Larder.</p>
@@ -322,6 +322,7 @@
   .dim { opacity: 0.5; }
   .nmb { color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: none; min-height: 0; padding: 0; }
   .nmb:hover { text-decoration: underline; }
+  @media (pointer: coarse) { .nmb { margin-inline: -0.4rem; } }
   .filters { flex-wrap: wrap; gap: var(--s-1); }
   .filters input { flex: 1 1 8rem; min-width: 0; }
   .filters select { max-width: 10.4rem; }

@@ -6,7 +6,7 @@ import { __t } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 import { num } from './num';
 import { supabase } from './supabase';
-import type { AhScope } from './city.svelte';
+import { matMarket, type AhScope } from './city.svelte';
 
 export interface WantOrder {
   id: number;
@@ -39,8 +39,11 @@ export interface WantOrder {
 export interface WantQuery { search: string; kind: string; tier: number; sort: string; page: number }
 
 export const wanted = $state({ orders: [] as WantOrder[], mine: [] as WantOrder[], max: 5, days: 7, asking: false, ready: false });
-/** Orders that take one of the five places: open ones, and those with gold in them that no longer fitted into the purse. */
-export const wantOpen = () => wanted.mine.filter((o) => o.status === 'open' || o.kept > 0).length;
+/** Orders that take one of the five places: open ones, and those with gold in them that no longer fitted into the purse. Until the list has been asked
+ *  for, the number comes with your own stacks of materials. */
+export const wantOpen = () => (wanted.ready ? wanted.mine.filter((o) => o.status === 'open' || o.kept > 0).length : matMarket.wants.open);
+/** Orders that are over and still hold gold for you. */
+export const wantWaits = () => (wanted.ready ? wanted.mine.filter((o) => o.status !== 'open' && o.kept > 0).length : matMarket.wants.waits);
 
 let last: WantQuery = { search: '', kind: '', tier: 0, sort: 'have', page: 0 }, asked = 0;
 export async function loadWanted(q: WantQuery = last) {

@@ -18,7 +18,6 @@
   import ReqTag from './ReqTag.svelte';
   import TradeRow from './TradeRow.svelte';
   import Versus from './Versus.svelte';
-  import Wanted from './Wanted.svelte';
   import MaterialMarket from './MaterialMarket.svelte';
   import PhoneBar from './PhoneBar.svelte';
   import PhoneSheet from './PhoneSheet.svelte';
@@ -27,10 +26,12 @@
   import SlotIcon from './SlotIcon.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, AH_SCOPES, browse, buyListing, city, listItem, loadMyMats, matMarket, type Listing } from '../lib/city.svelte';
-  import { wantOpen, wanted } from '../lib/wanted.svelte';
+  import { wantOpen, wanted, wantWaits } from '../lib/wanted.svelte';
   import { ARMOR_INFO, SLOTS, SLOT_LABEL, itemTier, rarityName, wearLevel, type InventoryEntry, type Slot } from '../lib/types';
   import type { AhFilters, AhScope } from '../lib/city.svelte';
   import { sideOf } from '../lib/sides.svelte';
+  import { lazy } from '../lib/lazy';
+  const Wanted = lazy('Wanted');
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -214,7 +215,7 @@
   {#if open}
     <Tabs fill label="Auction house" value={tab} onpick={(v) => (tab = v as typeof tab)} tabs={[
       { id: 'buy', label: 'Buy' }, { id: 'sell', label: 'Sell' }, { id: 'want', label: __t('Wanted') },
-      { id: 'mine', label: __t('My own'), count: openListings + matOpen + wantOpen() || undefined, points: waiting + matWaiting || undefined, title: __t('{0} of {1} items and {2} of {3} materials listed, {4} of {5} orders', [openListings, cs.auction_max_listings, matOpen, matMarket.max, wantOpen(), wanted.max]) }]} />
+      { id: 'mine', label: __t('My own'), count: openListings + matOpen + wantOpen() || undefined, points: waiting + matWaiting + wantWaits() || undefined, title: __t('{0} of {1} items and {2} of {3} materials listed, {4} of {5} orders', [openListings, cs.auction_max_listings, matOpen, matMarket.max, wantOpen(), wanted.max]) }]} />
   {/if}
   {#if open && (tab === 'buy' || tab === 'sell')}
     <div class="what" role="radiogroup" aria-label="What to trade">
@@ -361,6 +362,7 @@
   /* a lot: its name opens everything about the piece, right under the row */
   .nmb { color: var(--rc); font: inherit; font-weight: 600; text-align: left; text-decoration: none; overflow-wrap: anywhere; min-height: 0; padding: 0; }
   .nmb:hover { text-decoration: underline; }
+  @media (pointer: coarse) { .nmb { margin-inline: -0.4rem; } }
   .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.6rem; }
   .open p { margin: 0 0 0.4rem; }
   .open { padding: 0.4rem 0.7rem 0.7rem; margin-bottom: 0.3rem; background: var(--panel-2); border-radius: var(--r-2); }

@@ -47,6 +47,7 @@ test('an order sets the gold aside at once, with a fee of two in a hundred, and 
   assert.deepEqual([found.left, found.price, found.buyer, found.city, found.mine, found.kept], [40, 50, 'Askera', 'crownwatch', false, 0]);
   assert.ok(!(await seen(a)).some((x) => x.id === o.id), 'the own order stands under "mine"');
   assert.deepEqual((await mine(a)).map((x) => [x.id, x.kept]), [[o.id, 2000]]);
+  assert.deepEqual((await a.call('auction_my_resources')).wants, { open: 1, waits: 0 });
   // what the seller carries comes first, whatever else pays more; and one material can be asked for alone
   await post(a, 1, 9000, 'global', 'ore_9');
   assert.equal((await seen(b))[0].resource_id, ORE);
@@ -175,6 +176,7 @@ test('a full purse: nothing is lost, neither for the one who sells nor for the o
   await sql(`select public.want_tick()`);
   assert.equal(await gold(a), 1999995000);
   assert.deepEqual((await mine(a)).map((o) => [o.status, o.kept]), [['expired', 10000]]);
+  assert.deepEqual((await a.call('auction_my_resources')).wants, { open: 1, waits: 1 }, 'it still takes a place, and says that gold waits');
   await sql(`select public.want_tick()`); await sql(`select public.retention_sweep()`);
   await sql(`update public.characters set gold = 5 where id = $1`, [a.heroId]);
   assert.equal((await a.call('want_cancel', { p_order: id })).back, 10000);

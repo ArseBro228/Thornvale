@@ -481,7 +481,7 @@ export interface MatListing {
   bonus?: Record<string, number>;
 }
 export interface MatQuery { search: string; kind: string; tier: number; sort: string; page: number }
-export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false });
+export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, wants: { open: 0, waits: 0 } });
 let lastMatQuery: MatQuery = { search: '', kind: '', tier: 0, sort: 'cheap', page: 0 };
 let browseMatsN = 0;
 export async function browseMats(q: MatQuery = lastMatQuery) {
@@ -504,6 +504,7 @@ export async function loadMyMats() {
   if (error || !data) return;
   matMarket.mine = (data.listings ?? []) as MatListing[];
   matMarket.max = data.max ?? 10;
+  matMarket.wants = data.wants ?? matMarket.wants;
 }
 export async function listMaterial(id: string, qty: number, unitPrice: number, scope: AhScope = 'global') {
   const ok = await call('auction_list_resource', { p_res: id, p_qty: qty, p_unit_price: unitPrice, p_scope: scope }, 'Listed on the auction house.');

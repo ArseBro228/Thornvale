@@ -117,10 +117,10 @@
       <form class="ask" onsubmit={(e) => { e.preventDefault(); void post(); }}>
         <h4>{__t('What do you need?')}</h4>
         <div class="two">
-          <label class="small">Kind
+          <label class="small long">Kind
             <select value={wKind} onchange={(e) => kindTo(e.currentTarget.value as ResourceKind)}>{#each KINDS as [id, label] (id)}<option value={id}>{label}</option>{/each}</select>
           </label>
-          <label class="small">Material
+          <label class="small long">Material
             <select value={wRes} onchange={(e) => take(e.currentTarget.value)}>{#each choices as r (r.id)}<option value={r.id}>{#if r.kind === 'heart'}{r.name}{:else}{r.name} (lv {TIER_LEVELS[r.tier - 1]}){/if}</option>{/each}</select>
           </label>
           <label class="small">How many<input type="number" min="1" max="999" inputmode="numeric" bind:value={wQty} /></label>
@@ -145,12 +145,12 @@
     {/if}
     <form class="row filters" onsubmit={(e) => { e.preventDefault(); look(); }}>
       <input type="search" bind:value={search} placeholder="Search materials by name" aria-label="Search materials by name" />
+      <button type="submit">Search</button>
       <select bind:value={kind} aria-label="Kind" onchange={() => look()}><option value="">Every kind</option>{#each KINDS as [id, label] (id)}<option value={id}>{label}</option>{/each}</select>
       <select bind:value={tier} aria-label="Tier" onchange={() => look()}><option value={0}>Every tier</option>{#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}</select>
       <select bind:value={sort} aria-label="Sort" onchange={() => look()}>
         <option value="have">{__t('What you carry')}</option><option value="dear">Most expensive each</option><option value="new">Newest</option><option value="tier">Highest tier</option>
       </select>
-      <button type="submit">Search</button>
     </form>
     <div class:dim={wanted.asking}>{@render list()}</div>
     {#if wanted.orders.length === 30 || page > 0}
@@ -182,5 +182,6 @@
   .two label { display: grid; gap: 0.15rem; color: var(--muted); min-width: 0; }
   .two input, .two select { width: 100%; min-width: 0; }
   .sum { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem var(--s-4); max-width: 22rem; }
+  @container (max-width: 430px) { .two .long { grid-column: 1 / -1; } }
   @container (min-width: 600px) { .two { grid-template-columns: 1fr 1.4fr 0.7fr 0.8fr; } }
 </style>
