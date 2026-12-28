@@ -813,7 +813,8 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
   `want_orders_kept` holds `kept` to exactly the price of what is still missing: whoever writes a new way to change an order cannot lose a coin without an error.
 - **Locks:** the order first, then its heroes with `heroes_lock()`. `want_tick()` (a part of the minute) closes what has run out and leaves out what somebody holds. `hero_leaves()` locks the
   orders of the hero who goes before the hero; the row goes with the hero, and so does the gold in it.
-- **The goods** travel as a parcel (`mail`) from the post of the seller to the city of the order, sent by "Auction house" without a `from_id`: it cannot be sent back to somebody who has been paid.
+- **The goods** travel as a parcel (`mail`) from the post of the seller to the city of the order, sent by "Auction house" without a `from_id`: it cannot be sent back to somebody who has been paid,
+  and waits until it is collected (like every parcel whose sender is gone).
   Sales of the same quarter of an hour go into one parcel. `mail_post_gone()` moves the city of open orders along with the parcels.
 - **A full purse** (2,000,000,000): a sale and "Take back" are refused; an order that runs out keeps its gold (`status` expired, `kept` > 0) and its place until the hero takes it.
 - Orders are posted in an auction house and filled there or at the board of a village (`want_place()`). Who may not see a lot does not see an order either: `auction_can_see()`.
