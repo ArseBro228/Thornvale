@@ -108,8 +108,8 @@
 {#if works}
   <div class="panel stack works">
     <ScreenHead title="🏗 City works" art="scene-city-works" flat>
-      {#snippet info()}<Info>{city.name} is built from nothing. An officer marks out a building, then any member standing in the city brings the gold and materials, from their own bag or (officers) from the guild's treasury and storehouse. When everything is delivered the builders need time to finish. Up to {works.max_builds} buildings go up at once. Land now: {works.population} people, stability {works.stability}.</Info>{/snippet}
-      {#snippet right()}<span class="small muted">Treasury <strong class="gold">{works.treasury.toLocaleString()}</strong></span>{/snippet}
+      {#snippet info()}<Info>{city.name} is built from nothing. An officer marks out a building, then any member standing in the city brings the gold and materials, from their own bag or (officers) from the guild's treasury and storehouse. When everything is delivered the builders need time to finish. Up to {works?.max_builds} buildings go up at once. Land now: {works?.population} people, stability {works?.stability}.</Info>{/snippet}
+      {#snippet right()}<span class="small muted">Treasury <strong class="gold">{works?.treasury.toLocaleString()}</strong></span>{/snippet}
     </ScreenHead>
     {#if !here}<p class="small muted">Stand in the city to start works or bring materials.</p>{/if}
 

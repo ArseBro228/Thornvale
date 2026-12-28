@@ -98,9 +98,6 @@
 
   // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
   let { area }: { area?: District } = $props();
-  type View = 'smith' | 'apothecary' | 'quests' | 'auction';
-  let view = $state<View>((store.get('tv-city-view') as View) || 'quests');
-  $effect(() => store.set('tv-city-view', view));
 
   onMount(() => {
     void loadCity();
@@ -122,7 +119,7 @@
   // v0.7.1: a guild's city (a settlement that is a town).
   const gcity = $derived(cityAt(c.location));
   const mineCity = $derived(!!gcity && gcity.guild_id === guild.mine?.guild?.id);
-  const inCity = $derived(!town || !!here?.city);
+  const inCity = $derived(!!here?.city);
   const spots = $derived(city.spots.filter((s) => s.city === c.location));
   /** v0.13.1: line icons per district (PlaceIcon keys). */
   const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer', masters: 'master', homes: 'home', port: 'harbour' };
@@ -159,7 +156,7 @@
   const EC_TABS = [{ id: 'upgrade', label: 'Upgrades & repairs' }, { id: 'enchant', label: 'Enchanting' }, { id: 'runes', label: 'Runes' }];
   $effect(() => store.set('tv-ec-tab', cityView.ec));
   type Shown = 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'gate' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour' | 'bank';
-  const shown = $derived<Shown>(town ? (walking ? 'gate' : (spot?.kind ?? 'gate')) : view);
+  const shown = $derived<Shown>(walking ? 'gate' : (spot?.kind ?? 'gate'));
   const spotNpc = (s: CitySpot) =>
     s.kind === 'craft' ? (({ brann: 'Brann Ironhand', ysolde: 'Ysolde Quill', orrin: 'Orrin Vael', linnea: 'Linnea Goldwright', herbalist: 'Alchemy bench' } as Record<string, string>)[s.npc ?? ''] ?? __t('Tilda Brandt'))
     : s.kind === 'master' ? (MASTER_NAME[(s.npc ?? '') as string] ?? null)
@@ -218,9 +215,7 @@
     __t('Take your time. That is what it is for, afterwards.'),
   ];
   let hut = $state(new Date().getMinutes() % 5);
-  const questNpcs = $derived<QuestNpc[]>(
-    town ? (spot?.kind === 'quests' && spot.npc ? [spot.npc as QuestNpc] : []) : ['captain', 'mag', 'wren', 'board'],
-  );
+  const questNpcs = $derived<QuestNpc[]>(spot?.kind === 'quests' && spot.npc ? [spot.npc as QuestNpc] : []);
   const npcName = (npc: string) => (npc in NPCS ? NPCS[npc as QuestNpc].name : npc in TRAINERS ? TRAINERS[npc as TrainerNpc].name : npc);
 
   // ---- class trainers ----
@@ -269,12 +264,6 @@
   // ---- quests ----
   const activeCount = $derived(cs ? cs.quests.filter((q) => q.status === 'active' || q.status === 'ready').length : 0);
   const readyCount = $derived(cs ? cs.quests.filter((q) => q.status === 'ready').length : 0);
-  const VIEWS: { id: View; label: string }[] = [
-    { id: 'quests', label: 'Quests' },
-    { id: 'apothecary', label: 'Apothecary' },
-    { id: 'smith', label: 'Enhancement Center' },
-    { id: 'auction', label: 'Auction house' },
-  ];
 </script>
 
 {#snippet spotButton(s: CitySpot)}
@@ -294,7 +283,9 @@
 {/snippet}
 
 <div class="stack">
-  {#if town && !inCity}
+  {#if !town || !city.spots.length}
+    <div class="panel"><LoadLine of="get_town" again={loadCity} /></div>
+  {:else if !inCity}
     <div class="panel stack">
       <h2>No city here</h2>
       <p class="small">
@@ -314,7 +305,7 @@
       <div class="row"><button class="primary" onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
     </div>
   {:else}
-  {#if area && town}
+  {#if area}
     {@const mineHere = spots.filter((s) => districtOf(s) === area)}
     {#if walking}
       <div class="wk">
@@ -348,41 +339,31 @@
         <p class="small law">⚖ {mineCity ? 'Your guild pays no taxes here.' : `Taxes on what you spend here: shops ${Math.round(gcity.policy.shop_tax * 1000) / 10}%, auctions ${Math.round(gcity.policy.auction_tax * 1000) / 10}%, crafting ${Math.round(gcity.policy.craft_tax * 1000) / 10}%. Road toll into the land: ${gcity.policy.toll} gold.`}</p>
       {/if}
     {:else}
-    <h2>{town ? (here?.name ?? 'Hearthmoor') : 'Hearthmoor'} <span class="muted small">· the Starting City</span><Info>The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.</Info></h2>
+    <h2>{here?.name}{#if c.location === 'hearthmoor'} <span class="muted small">· the Starting City</span>{/if}<Info>The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.</Info></h2>
     {/if}
-    {#if town}
-      {#if walking}
-        <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
-        <RunBar from={walkStart} to={walkEnd} high={10} />
-      {:else}
-        <p class="small">You stand at <strong>{spot ? __t(spot.name) : 'the gate'}</strong>. Walk to a place to use it.</p>
-      {/if}
-      <div class="districts" role="tablist" aria-label="Districts" use:tabKeys>
-        {#each DISTRICTS.filter((d) => spots.some((s) => districtOf(s) === d.id)) as d (d.id)}
-          {@const here_ = spot && !walking && districtOf(spot) === d.id}
-          {@const sells = (['items', 'goods', 'heroes'] as const).find((w) => spots.some((s) => districtOf(s) === d.id && sellsAt(s) === w))}
-          {@const ready = spots.some((s) => districtOf(s) === d.id && (cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')))}
-          <button role="tab" class="district" class:open={openDistrict === d.id} aria-selected={openDistrict === d.id} onclick={() => (district = d.id)}>
-            <span class="dicon"><PlaceIcon name={DGLYPH[d.id]} size={22} /></span><span class="dname">{d.name}</span>{#if sells}<SellTag what={sells} mark />{/if}{#if ready}<span class="dot"></span>{/if}
-            {#if here_}<span class="small good you">you</span>{/if}
-          </button>
-        {/each}
-      </div>
-      <p class="small muted dblurb">{DISTRICTS.find((d) => d.id === openDistrict)?.blurb}</p>
-      <div class="spots">{#each spots.filter((s) => districtOf(s) === openDistrict) as s (s.id)}{@render spotButton(s)}{/each}</div>
+    {#if walking}
+      <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
+      <RunBar from={walkStart} to={walkEnd} high={10} />
     {:else}
-      <div class="subnav">
-        {#each VIEWS as v (v.id)}
-          <button class:active={view === v.id} onclick={() => (view = v.id)}>
-            {v.label}{#if v.id === 'quests' && readyCount > 0}<span class="dot"></span>{/if}
-          </button>
-        {/each}
-      </div>
+      <p class="small">You stand at <strong>{spot ? __t(spot.name) : 'the gate'}</strong>. Walk to a place to use it.</p>
     {/if}
+    <div class="districts" role="tablist" aria-label="Districts" use:tabKeys>
+      {#each DISTRICTS.filter((d) => spots.some((s) => districtOf(s) === d.id)) as d (d.id)}
+        {@const here_ = spot && !walking && districtOf(spot) === d.id}
+        {@const sells = (['items', 'goods', 'heroes'] as const).find((w) => spots.some((s) => districtOf(s) === d.id && sellsAt(s) === w))}
+        {@const ready = spots.some((s) => districtOf(s) === d.id && (cs?.quests.some((q) => q.npc === s.npc && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')))}
+        <button role="tab" class="district" class:open={openDistrict === d.id} aria-selected={openDistrict === d.id} onclick={() => (district = d.id)}>
+          <span class="dicon"><PlaceIcon name={DGLYPH[d.id]} size={22} /></span><span class="dname">{d.name}</span>{#if sells}<SellTag what={sells} mark />{/if}{#if ready}<span class="dot"></span>{/if}
+          {#if here_}<span class="small good you">you</span>{/if}
+        </button>
+      {/each}
+    </div>
+    <p class="small muted dblurb">{DISTRICTS.find((d) => d.id === openDistrict)?.blurb}</p>
+    <div class="spots">{#each spots.filter((s) => districtOf(s) === openDistrict) as s (s.id)}{@render spotButton(s)}{/each}</div>
   </div>
   {/if}
 
-  {#if area && town && !serviceHere}
+  {#if area && !serviceHere}
     <p class="small muted away">{walking ? 'On your way…' : `You stand at ${spot ? __t(spot.name) : 'the gate'}, in ${DISTRICTS.find((d) => spot && d.id === districtOf(spot))?.name ?? 'another district'}. Pick a building above to walk there.`}</p>
   {:else if !cs}
     <div class="panel"><LoadLine of="get_city_state" again={loadCity} /></div>
@@ -726,9 +707,6 @@
   .cursed { color: var(--bad-text); }
   .cursed.bargain { color: #d99a4e; }
   .liftc { border-color: #d0644f; color: #e58a77; }
-  .subnav { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }
-  .subnav button { position: relative; }
-  .subnav button.active { border-color: var(--accent); color: var(--accent); }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .item:last-child { border-bottom: none; }

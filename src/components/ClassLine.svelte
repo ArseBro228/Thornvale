@@ -43,7 +43,7 @@
   button { min-height: 0; margin: 0; }
   .more { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 0.4rem; padding: 0 0.4rem; overflow: hidden; text-align: left; font-weight: 400; border-color: color-mix(in srgb, var(--c) 45%, var(--line)); background: color-mix(in srgb, var(--c) 9%, var(--panel-2)); }
   .sg { flex: none; width: 1.35rem; font-size: 1.2em; line-height: 1; text-align: center; color: var(--c); }
-  .tx { flex: 1; min-width: 0; display: grid; line-height: 1.2; }
+  .tx { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); line-height: 1.2; }
   .nm b, .nt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nm { display: flex; gap: 0.3em; font-size: 0.86em; color: var(--c); }
   .ct { flex: none; font-variant-numeric: tabular-nums; color: var(--text); font-weight: 700; }
@@ -55,5 +55,7 @@
   .act strong { max-width: 100%; line-height: 1.06; font-size: 0.8em; font-weight: 600; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .act span { font-size: 0.74em; color: var(--muted); width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .hot { border-color: var(--c); color: var(--c); }
+  /* On the narrowest phones the word matters more than the arrow. */
+  @media (max-width: 379px) { .caret { display: none; } }
   @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
 </style>

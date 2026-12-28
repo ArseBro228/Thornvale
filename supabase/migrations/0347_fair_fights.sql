@@ -1,7 +1,7 @@
 -- 0347: fair fights. Six changes of the balance.
 --   1. Duels above level 20 last longer.                            2. Rulers of level 19 to 74 are as strong as the creatures of their level.
 --   3. 53 blessings of attack or critical hits also strike.         4. A notice about a ruler pays 12 wins of its level.
---   5. The Junk Dealer pays a fifth of the old price for relics.    6. The embassy sells the Pack Mule only.
+--   5. The Junk Dealer pays less for the relics of companions.      6. The embassy sells the Pack Mule only.
 -- One transaction, may be run again (what is a step, and not a value, is taken once). No row of a player is touched.
 drop function if exists pg_temp.patch(regprocedure, text, text);
 create or replace function pg_temp.patch(fn regprocedure, a text, b text) returns void language plpgsql as $$
@@ -105,8 +105,8 @@ update public.quests q set reward_gold = greatest(5, round(q.reward_gold * 12 / 
 -- ------------------------------------------------------------------------------------------------
 -- 5. Oath relics at the Junk Dealer
 -- ------------------------------------------------------------------------------------------------
--- The Junk Dealer pays a fifth of the old price for Oath relics: a Fealty Shard 20, an Oathstone 30, a Heartbound Ember 100, a Kingsworn Seal
--- 300, a Thornfather's Tear 1,000. How many a companion needs to ascend stays the same, and so do the drops and the price on the dealer's cart.
+-- The Junk Dealer pays a fifth of the old price for Oath relics: an Oathstone 30, a Heartbound Ember 100, a Kingsworn Seal 300, a Thornfather's
+-- Tear 1,000; for a Fealty Shard, the smallest, half of it: 20. How many a companion needs to ascend stays the same, and so do the drops and the price on the dealer's cart.
 update public.resources r set value = n.v
   from (values ('oath_1', 20), ('oath_2', 30), ('oath_3', 100), ('oath_4', 300), ('oath_5', 1000)) n(id, v)
  where r.id = n.id and r.value > n.v;
