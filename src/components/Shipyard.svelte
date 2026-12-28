@@ -2,6 +2,7 @@
   // v0.37.2: the shipyard of a port. First the licence, then a ship of any materials: its picture and its numbers change with every choice. Below: the ships that lie here
   // (materials to bring, repairs, new parts, breaking up).
   import { onMount } from 'svelte';
+  import RunBar from './RunBar.svelte';
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import ShipArt from './ShipArt.svelte';
@@ -140,7 +141,8 @@
         {@render materials(s)}
         <div class="row small"><span class="muted">Your house in this city counts too, and friends can bring some.</span><button class="link small" disabled={game.busy} onclick={() => void scrap(s)}>Give it up</button></div>
       {:else if s.state === 'building' && s.ready_at}
-        <div class="bar thin"><div style="width:{Math.max(1, Math.min(100, 100 - ((new Date(s.ready_at).getTime() - now) / 10 / hullOf(s).secs)))}%;background:var(--good)"></div></div>
+        {@const end = Date.parse(s.ready_at)}
+        <RunBar from={end - hullOf(s).secs * 1000} to={end} tone="good" />
       {:else}
         <div class="row small">
           {#if s.repair}

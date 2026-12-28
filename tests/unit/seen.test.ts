@@ -84,3 +84,12 @@ test('nothing asks the server with a bare timer: a component\'s clock only moves
   }
   assert.deepEqual(bad, []);
 });
+
+test('a bar that runs with the clock moves by itself (RunBar): a width that grows every second lays the whole page out again and again', () => {
+  const dir = new URL('../../src/components/', import.meta.url), bad: string[] = [];
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith('.svelte')) continue;
+    for (const m of readFileSync(new URL(f, dir), 'utf8').matchAll(/class="bar[^>]*><\w+ [^>]*style="width:\{([^}]*)\}/g)) if (/\bnow\b|\b\w*[lL]eft\b|serverNow/.test(m[1])) bad.push(`${f}: ${m[1]}`);
+  }
+  assert.deepEqual(bad, []);
+});

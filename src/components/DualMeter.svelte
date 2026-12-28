@@ -77,8 +77,7 @@
       aria-valuemin={0}
       aria-valuemax={hpMax}
     >
-      <div class="trail" style="width:{hpPct}%"></div>
-      <div class="fill" style="width:{hpPct}%"></div>
+      <div class="run" style:--p="{hpPct}%"><div class="trail"></div><div class="fill"></div></div>
       {#if shieldPct > 0}<div class="shield" style="{hasMana ? 'right' : 'left'}:{hpPct}%; width:{shieldPct}%"></div>{/if}
       <div class="ticks"></div>
       <div class="txt">
@@ -96,8 +95,7 @@
         aria-valuemin={0}
         aria-valuemax={mpMax}
       >
-        <div class="trail" style="width:{mpPct}%"></div>
-        <div class="fill" style="width:{mpPct}%"></div>
+        <div class="run" style:--p="{mpPct}%"><div class="trail"></div><div class="fill"></div></div>
         <div class="ticks"></div>
         <div class="txt">
           <span class="num">{fmt(mana)}<span class="of">/{fmt(maxMana)}</span></span>
@@ -143,13 +141,14 @@
   .gap { flex: 0 0 2px; background: #0a0908; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.05); }
 
   /* HP is anchored at the middle (right edge of its half) and empties from the left. */
-  .fill, .trail, .shield { position: absolute; top: 0; bottom: 0; }
-  .hp .fill, .hp .trail { right: 0; }
-  .mp .fill, .mp .trail { left: 0; }
-  .solo .hp .fill, .solo .hp .trail { right: auto; left: 0; }
+  .shield { position: absolute; top: 0; bottom: 0; }
+  /* Moved, not resized: health that grows back every second would lay the page out again 50 times a second. */
+  .run { position: absolute; inset: 0; overflow: hidden; }
+  .fill, .trail { position: absolute; inset: 0; transform: translateX(calc(var(--p) - 100%)); }
+  .dm:not(.solo) .hp .fill, .dm:not(.solo) .hp .trail { transform: translateX(calc(100% - var(--p))); }
 
-  .fill { transition: width 0.22s ease-out; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
-  .trail { transition: width 0.55s ease-in 0.35s; }
+  .fill { transition: transform 0.22s ease-out; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.25); }
+  .trail { transition: transform 0.55s ease-in 0.35s; }
   .hp .fill { background: linear-gradient(180deg, var(--hp2), var(--hp1)); }
   .mp .fill { background: linear-gradient(180deg, var(--mp2), var(--mp1)); }
   .hp .trail { background: var(--trail-hp); }

@@ -8,6 +8,7 @@
   import Metal from './Metal.svelte';
   import { confirm } from '../lib/ask.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
+  import RunBar from './RunBar.svelte';
   import SellTag from './SellTag.svelte';
   const FallenBoard = lazy('FallenBoard');
   import { __t, fmtDur, U } from '../lib/i18n/index.svelte';
@@ -50,6 +51,7 @@
     DISTRICTS,
     districtOf,
     sellsAt,
+    standsAt,
     type District,
     type CitySpot,
     type Initiation,
@@ -129,7 +131,7 @@
   /** v0.13.1: line icons per district (PlaceIcon keys). */
   const DGLYPH: Record<string, string> = { square: 'gate', market: 'auction', crafts: 'workshop', hall: 'trainer', masters: 'master', homes: 'home', port: 'harbour' };
   let district = $state<District | null>(null);
-  const spot = $derived(spots.find((s) => s.id === (town?.spot ?? c.city_spot)) ?? spots.find((s) => s.kind === 'gate'));
+  const spot = $derived(spots.find((s) => s.id === standsAt()) ?? spots.find((s) => s.kind === 'gate'));
   const walking = $derived(c.action === 'walk');
   // v0.22.17: on phones, once you stand at a building its district shows one line (where you are) and the
   // building itself comes right under it; the other buildings open from that line.
@@ -149,13 +151,14 @@
 
   let now = $state(serverNow());
   $effect(() => {
+    if (!walking) return;
+    now = serverNow();
     const t = setInterval(() => (now = serverNow()), 250);
     return () => clearInterval(t);
   });
   const walkStart = $derived(walking && c.action_started_at ? new Date(c.action_started_at).getTime() : 0);
   const walkEnd = $derived(walking && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
   const walkLeft = $derived(Math.max(0, Math.ceil((walkEnd - now) / 1000)));
-  const walkProgress = $derived(walkEnd ? Math.min(1, (now - walkStart) / Math.max(1, walkEnd - walkStart)) : 0);
   // v0.10.7: the Smithy is the Enhancement Center: upgrades and repairs, enchanting and runes in one place.
   const EC_TABS = [{ id: 'upgrade', label: 'Upgrades & repairs' }, { id: 'enchant', label: 'Enchanting' }, { id: 'runes', label: 'Runes' }];
   $effect(() => store.set('tv-ec-tab', cityView.ec));
@@ -354,7 +357,7 @@
     {#if walking}
       <div class="wk">
         <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
-        <div class="bar thin"><div style="width:{walkProgress * 100}%; background: var(--accent)"></div></div>
+        <RunBar from={walkStart} to={walkEnd} />
       </div>
     {/if}
     {#if !walking && spot && districtOf(spot) === area && spot.kind !== 'gate' && !tilesOpen}
@@ -388,7 +391,7 @@
     {#if town}
       {#if walking}
         <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
-        <div class="bar"><div style="width:{walkProgress * 100}%; background: var(--accent)"></div></div>
+        <RunBar from={walkStart} to={walkEnd} high={10} />
       {:else}
         <p class="small">You stand at <strong>{spot ? __t(spot.name) : 'the gate'}</strong>. Walk to a place to use it.</p>
       {/if}

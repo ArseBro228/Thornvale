@@ -1,5 +1,6 @@
 <script lang="ts">
   import { lazy } from '../lib/lazy';
+  import RunBar from './RunBar.svelte';
   import LoadLine from './LoadLine.svelte';
   // v0.36.5: Craftsmen's Row: six building plots. A finished workshop is the same bench as the city's, without a fee and with the bonuses of its grade.
   // v0.37.3: it can be open to others for a part of the city's fee, and the hero can work in theirs.
@@ -140,7 +141,8 @@
       {#if grade}<div class="facts small"><span>Fee for the work: <strong class="good">none</strong></span>{@render facts(grade)}</div>{/if}
       {#if buildLeft > 0 && next}
         <div class="small">The builders are at work: {next.name} in {fmtDur(buildLeft)}.</div>
-        <div class="bar thin"><div style="width:{Math.min(100, 100 - (buildLeft / Math.max(1, next.secs)) * 100)}%;background:var(--good)"></div></div>
+        {@const end = Date.parse(shop!.ready_at!)}
+        <RunBar from={end - next.secs * 1000} to={end} tone="good" />
       {:else if next}
         <div class="next stack" class:first={!grade}>
           <div class="facts small"><strong>{next.name}</strong>{#if !grade}<span>Fee for the work: <strong class="good">none</strong></span>{/if}{@render facts(next)}<span>Building time {fmtDur(next.secs)}</span></div>

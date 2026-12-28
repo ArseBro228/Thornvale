@@ -52,8 +52,8 @@
 <div class="meter {kind} {size}" class:low class:empty={value <= 0}>
   {#if label && (size === 'sm' || !text)}<div class="label"><span>{label}</span></div>{/if}
   <div class="track" role="meter" aria-valuenow={value} aria-valuemin={0} aria-valuemax={safeMax} aria-label={label || SAYS[kind]}>
-    <div class="trail" style="width:{pct}%"></div>
-    <div class="fill" style="width:{pct}%"></div>
+    <div class="trail" style:--p="{pct}%"></div>
+    <div class="fill" style:--p="{pct}%"></div>
     {#if shieldPct > 0}<div class="shield" style="left:{pct}%; width:{shieldPct}%"></div>{/if}
     <div class="ticks"></div>
     {#if text}
@@ -90,11 +90,13 @@
     overflow: hidden;
   }
   .fill, .trail, .shield { position: absolute; top: 0; bottom: 0; left: 0; border-radius: inherit; }
-  .trail { background: var(--trail); transition: width 0.55s ease-in 0.35s; }
+  /* Moved, not resized: health that grows back every second would lay the page out again 50 times a second. */
+  .fill, .trail { right: 0; transform: translateX(calc(var(--p) - 100%)); }
+  .trail { background: var(--trail); transition: transform 0.55s ease-in 0.35s; }
   .fill {
     background: linear-gradient(180deg, var(--c2), var(--c1));
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.25);
-    transition: width 0.22s ease-out;
+    transition: transform 0.22s ease-out;
   }
   .shield {
     border-radius: 0 calc(var(--h) / 2) calc(var(--h) / 2) 0;
