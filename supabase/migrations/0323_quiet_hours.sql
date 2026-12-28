@@ -395,10 +395,28 @@ select pg_temp.patch('public.minute_run()', $a$  if not exists (select 1 from pu
 -- updated_at stays as it is, so nobody loads the dictionary again.
 update public.translations set source = null where source = key;
 
+-- From here on tables are locked until the end of the release, for well under a second. All at once or none: whoever plays holds one of them and asks for the next,
+-- so a release that has some and waits for another would stand in the way of a player who stands in its way. The heroes come first, as in every request that
+-- changes something (they can still be read). Between two tries nobody waits.
+do $do$
+declare had text := current_setting('lock_timeout');
+begin
+  for i in 1 .. 60 loop
+    begin
+      perform set_config('lock_timeout', '400ms', true);
+      lock table public.characters in share row exclusive mode;
+      lock table public.lab_bots, public.lab_switch, public.weather_now, public.adventure_log, public.hero_days in access exclusive mode;
+      perform set_config('lock_timeout', had, true);
+      return;
+    exception when lock_not_available or deadlock_detected then perform pg_sleep(0.3);
+    end;
+  end loop;
+  raise exception 'The tables of the heroes and their journal were busy for half a minute. Nothing has changed: try again.';
+end $do$;
+
 delete from public.adventure_log l using (select character_id, id, row_number() over (partition by character_id order by id desc) rn from public.adventure_log where kind in ('win', 'loss', 'loot')) x
  where l.character_id = x.character_id and l.id = x.id and x.rn > 30;
 
--- From here on tables are locked until the end of this file, for well under a second.
 alter table public.weather_now add column if not exists until timestamptz not null default '-infinity';
 -- The index only the job of the test heroes needed: at most 300 rows, and every turn had to write it. Room on the page for a turn's change.
 drop index if exists public.lab_bots_live;
