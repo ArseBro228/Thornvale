@@ -57,7 +57,7 @@
     {:else}<p class="small muted">Loading…</p>{/if}
   {:else}
     {#if l.last?.length}
-      <p class="small last"><span class="muted">Last week:</span> {#each l.last as r, i (i)}<span>{['🥇', '🥈', '🥉'][i]} <button class="hname" title="See the hero" onclick={() => lookAt(r.hero_name!)}><strong>{r.hero_name}</strong></button> <span class="muted">{plural(r.v ?? 0, 'win', 'wins')}</span></span>{/each}</p>
+      <p class="small last"><span class="muted">Last week:</span> {#each l.last as r, i (i)}<span>{['🥇', '🥈', '🥉'][i]} <button class="hname" title="See the hero" onclick={() => lookAt(r.hero_name!)}><strong>{r.hero_name}</strong></button> <span class="muted wins">{plural(r.v ?? 0, 'win', 'wins')}</span></span>{/each}</p>
     {/if}
     {#if !l.rows.length}
       <p>{#if kind === 'week'}Nobody has won a fight this week. The first line is yours.{:else if kind === 'duels'}Nobody has fought a live duel yet. Be the first: challenge a hero under “Here now”.{:else}No guild has won Glory yet.{/if}</p>
@@ -91,4 +91,6 @@
   .tag { padding: 0 var(--s-1); border-radius: var(--r-1); background: var(--gc, var(--accent)); color: var(--gi, #000); font-size: var(--fs-1); font-weight: 700; }
   .stars { color: var(--accent); }
   .last { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); align-items: baseline; }
+  /* A finger needs room: on phones the three names share one line instead of three low ones. */
+  @media (pointer: coarse) { .last { gap: 0 var(--s-3); } .last .hname { min-height: var(--h-3); } .last .wins { display: none; } }
 </style>
