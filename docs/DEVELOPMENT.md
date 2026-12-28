@@ -768,7 +768,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
   | map, sea chart, playing card | мапа, морська карта, карта |
   | Guide, party, banner, camp fire | Посібник, загін, стяг, табірне вогнище |
   | bounty, Bounty board, a price on a hero's head | винагорода, Дошка винагород, нагорода за голову |
-  | steward, governor | управитель, намісник |
+  | steward, governor, surveyor | управитель, намісник, землемірка |
 
   English endings have no place in a Ukrainian sentence: put a number or a name behind a colon («Солдатів: {0}», «Не для твого класу: {0}»), so that no word has to bend.
 - `<!-- i18n:rich -->` on a component's first line (the guide) keeps `<strong>`/`<em>`/`<br>` inside one sentence
@@ -806,6 +806,26 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - **Who hears of the king:** only the topic `tv:boss`, joined by `watchKing()` while the Boss page is open; `boss_tell()` sends at most one message in two seconds, and one at once when he
   falls. `boss_now()` is the whole page in one question, and `attack_boss()` answers with it.
 - To see a night on a local copy: `update combat_tune set val = <hour now> where key = 'king_from'` (and `king_dow`), then `call minute_run()`. In tests `king_mins` is 0 unless a test sets it.
+
+## The surveyor's story and the Hall of Names (migration 0338)
+
+- **"The Unfinished"** goes on where the steward stops: `first_<side>_16` to `_30`, levels 31 to 70, giver `surveyor` (Perpetua Thwaite). The name does most of the work: the offer in
+  `get_city_state_core()`, the card "Next step", the scene when a quest is taken and the Chronicle look for `first_<side>_`. No. 16 to 19 lie at home and differ by side, the others are the
+  same for everybody. Their list stands in the migration as two small tables; the pay is the steward's (20 or 33 fights and a tenth or 13% of the level), with the fare of the next ship on top.
+- Her tables have the kind `survey` in `city_spots`, because pages of older versions stop at a place with quests whose giver they do not know. `loadTown()` turns it into `quests`: nothing
+  else in the client knows the kind. They stand where a steward or the envoys have a hall. Every quest of hers is handed in from where the hero stands (`quest_afar()`).
+- `side_set()` takes her quests along to the new banner. What is under way at home begins again, the rest goes on.
+- `quest_do(hero, 'king')` is one strike at the Briar King; it tells the embers as well, so `attack_boss()` calls nothing else.
+- `story_ends` (hero, when) has a row for everybody who handed in no. 30. The end scene is `UNFINISHED` in `city.svelte.ts`.
+- **Experience past the last level** goes into `characters.xp_over`. It is counted and nothing is paid for it. `hero_days` keeps `level` and `xp` (the experience in the level, and `xp_over`)
+  of the first visit of a day: together they say where a hero stood, also after `xp_to_next()` has changed.
+- **`ladder('week' | 'level' | 'duels' | 'guilds')`** is one question per tab, asked when the tab opens (`ladders.svelte.ts`). `ladder_fill()` works a list out when it is older than ten
+  minutes and writes only the lines that changed; `ladder_rank()` says who stands where, `ladder_places` keeps all of them, not only the fifty that are shown, for the caller's own place.
+  Names, classes and banners are read when somebody looks. Test heroes and banned ones are on no list.
+- The week begins on Monday at 00:00 UTC, like the days of `hero_days`, and counts wins at the hero's own level: experience divided by what a win gives at the level it was won at
+  (`ladder_week_wins()`). It runs from the first visit in the week to now, for a week that is over to the first visit after it.
+- `ladder_week_turn()` (a part of the minute, and before anybody sees the list) writes the three first of a finished week into `ladder_firsts` (week, place, hero, wins). Whoever gives
+  something for it reads that table; this part gives nothing.
 
 ## What monsters leave, and cloth (v0.37.4)
 
@@ -914,7 +934,7 @@ the hero is the last of the guild (`e_leave_siege`), and for admins (`e_leave_ad
 
 | What | What happens |
 | --- | --- |
-| Hero, bags, skills, quests, journal, bank, homes, camps, own ships, own lots, court, deeds, days | go with the hero (cascade). A loan is written off |
+| Hero, bags, skills, quests, journal, bank, homes, camps, own ships, own lots, court, deeds, days, places on the ladders | go with the hero (cascade). A loan is written off |
 | Guild | led by the next in rank, then the longest in it; without anybody it ends like when its last member leaves. The galleon is handed on |
 | Party | goes on under another leader; `party_tidy` ends one of a single hero |
 | People aboard a ship of the hero | are brought to the nearest harbour, free |
@@ -956,7 +976,7 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 ## First steps (v0.40.9, migration 0316)
 
 - `isle_pace(hero, from, to)` is 0.5 for a hero without a side on the roads of the isle, else 1. `travel()`, `walk_leg_secs()` and `journey_leg_untolled()` multiply with it, the client with `isleMul()` (`src/lib/types.ts`): a new way to count a road needs both.
-- `quest_afar(quest)` says whether a steward's quest ends in another land than its capital. Such a quest is paid wherever the hero stands, only not in a fight; the town's state sends it as `afar`. Taking the next quest still needs the steward.
+- `quest_afar(quest)` says whether a steward's quest ends in another land than its capital. Such a quest is paid wherever the hero stands, only not in a fight; the town's state sends it as `afar`. Taking the next quest still needs the steward. Those of the surveyor (0338) are all paid that way.
 - The bounties `gate_<city>_1` (any win at the hunting ground by the capital) and `gate_<city>_2` (its level 8 monster) are paid by the formula of the `land_` bounties.
 - `while_away()` leaves defeats out, but not lines that begin with "While you were away": whoever writes such a line for a sleeping hero keeps that beginning.
 - The card "Next step" (`nextstep.svelte.ts`): what can be decided without the client's state (wounds, the open quest, the court) is in `nextpick.ts`, with `tests/unit/nextstep.test.ts`.

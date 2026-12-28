@@ -12,6 +12,8 @@ export const UI = [
   ['A white place', 'Біле місце'],
   ['Her answer comes with the next post. "Ten times, you write, and he still has not finished his sentence. Nor have I. I have rolled up the map. There is one white place left on it, about the size of a hand, and I am leaving it white. Somebody must have something to come back for." Under it, in smaller ink: "A thorn has come up between the stones of my doorstep. I step over it."',
     'Її відповідь приходить наступною поштою. «Пишеш, десять разів, а він так і не договорив свого речення. Я свого теж. Мапу я згорнула. На ній лишилося одне біле місце, завбільшки з долоню, і я лишаю його білим. Треба ж комусь мати по що вертатися». А нижче, дрібнішим чорнилом: «Між каменями мого порога зійшов терен. Я його переступаю».'],
+  ['<strong>The Unfinished.</strong> From level 31 the story goes on with Perpetua Thwaite, surveyor of the Accord. Her table stands in every capital and in every city where the envoys keep a hall. Fifteen quests, each after the one before, lead over Varrow Landing, Dustwater and Last Wharf to the Briar King at level 70. The fare for the next ship comes with the pay, and you hand every one of them in wherever you stand.',
+    '<strong>Недороблене.</strong> Від 31 рівня історію продовжує Перпетуа Твейт, землемірка Угоди. Її стіл стоїть у кожній столиці та в кожному місті, де є Зала посланців. П’ятнадцять завдань, одне за одним, ведуть через Варровську Пристань, Пилову Воду й Останню Пристань до Тернового короля на 70 рівні. Гроші на наступний корабель ідуть разом із платнею, а здати кожне завдання можна просто звідти, де ти стоїш.'],
 
   // the Hall of Names
   ['The Hall of Names', 'Зала імен'],
