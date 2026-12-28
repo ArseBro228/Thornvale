@@ -400,6 +400,19 @@
     </section>
 
     <section data-tab="start" class:off={tab !== 'start'}>
+      <h2>🔥 The Day's Embers</h2>
+      <ul>
+        <li>From the day you choose a banner, the <strong>Quests</strong> tab begins with the Day's Embers. There are ten kinds of deeds, and each counts once a day. <strong>Any three light the ember of the day</strong>: pick the ones you like.</li>
+        <li>The ten deeds: answer a bounty, hand in a court task, beat a boss or a floor guardian, make something, cook something, gather something, fill an order of a town, strike the Briar King, fight beside or against another hero, learn a passive or trade at the auction house.</li>
+        <li>The ember pays at once: gold and XP worth six fights at your level.</li>
+        <li><strong>Five embers in a week</strong> fill the hearth chest. It holds gold and XP worth forty fights, a piece of gear for your level and a Guild Cipher. You open it on the Quests tab. One that you forget opens by itself with your first deed of the next week.</li>
+        <li>A day you miss costs you nothing, and there is no prize for days in a row.</li>
+        <li>A new day begins at midnight in Kyiv, as at the royal courts, and a new week with Monday.</li>
+        <li>The little flame on the Next step card shows how far the day is. In the list, "Go" leads you to the nearest place for a deed.</li>
+      </ul>
+    </section>
+
+    <section data-tab="start" class:off={tab !== 'start'}>
       <h2>❓ Common questions</h2>
       <table class="where">
         <tbody>
@@ -1341,6 +1354,19 @@
         <li>When it falls, everyone who hit it gets XP and gold for their share of the damage. The higher your level, the more a share is worth.</li>
         <li>The top damage dealer always gets a <span class="rare">rare</span> item, and everyone else has a 25% chance of one. From level 10 on it is a piece for your own level.</li>
         <li>It wakes again with health for those who struck it in the last three days: many strong heroes meet a mightier king than a few new ones. When most of them stay away, it weakens day by day.</li>
+        <li>The Boss tab shows what your share would pay you if it fell now.</li>
+      </ul>
+    </section>
+
+    <section data-tab="combat" class:off={tab !== 'combat'}>
+      <h2>👑 The King's Night</h2>
+      <ul>
+        <li>Every <strong>Saturday from 20:00 to 21:00</strong> in Kyiv the Briar King does not stay down: he gets up again a moment after every fall. The Boss tab shows the hour on your own clock, and "Add to calendar" makes a file that reminds you every week.</li>
+        <li>You strike him from wherever you are, once every 30 seconds, with or without a skill. <strong>Ten strikes in the hour earn you a chest.</strong></li>
+        <li>The chest holds gold and XP worth ten fights at your level, and three fights more for every time he fell that night, forty at most. The chance of a rare piece for your level is 20%, and 10% more for every fall. From three falls on there is a Guild Cipher in it.</li>
+        <li>He rises with health for the heroes who are striking him, so a handful can fell him as well as a crowd. When nobody fells him for a few minutes, he tires.</li>
+        <li>Every fall also pays your share of his wounds, as on any other day. The rare piece that is certain for the hardest hitter goes to each hero only once a night.</li>
+        <li>When the hour is over, your chest opens by itself, also when you are not in the game. Your journal says what was in it.</li>
       </ul>
     </section>
 

@@ -238,7 +238,7 @@ Migration 0307. The rule everywhere: closed, until a migration opens it by name.
   The player's functions begin with `support_hero()`, not `my_character()`: a banned hero may write too. They never say which admin answered. `support_say` and `admin_support_say` nudge the other
   side (`tv:admin` event `support`; `poke(hero, 'support')`) without the words; the stamp in `pulse()` is the number of answers not seen. Client: `lib/support.svelte.ts`, `Support.svelte`, `AdminSupport.svelte`.
 - **Realtime.** Private topics only, sent by the database (`rt_send`), and `rt_can_listen()` says who may join: `tv:world`, `tv:me:<hero>`, `tv:guild:<id>`,
-  `tv:party:<id>`, `tv:place:<zone>`, `tv:admin`, `tv:pvp:<fight>` (fighters and who stands there), `tv:settlements`, `tv:sieges`. The client listens with
+  `tv:party:<id>`, `tv:place:<zone>`, `tv:admin`, `tv:pvp:<fight>` (fighters and who stands there), `tv:settlements`, `tv:sieges`, `tv:boss` (only while the Boss page is open). The client listens with
   `listen()` or `watchLands()`, never with `supabase.channel()`. Who is online is `online_now()`: whose game sent a batch in the last four minutes.
 - **Login by hero name** (`login_email`). Wrong passwords are counted for a name, for an address and for both together; an address the account has
   logged in from before answers only for its own. The numbers stand in the function. The address comes from `cf-connecting-ip` or the first `x-forwarded-for`,
@@ -695,6 +695,20 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - `town_order_goods(station, special)` says what can be asked for: no arrows, tomes or raw materials, and nothing above tier 15 (its materials come from the deepest guardians only). New finished materials must be added to its list of kinds.
 - Pay = 1.25 x `town_order_worth()` (what the Junk Dealer pays) + 24 / 36 / 54 x `fight_income()` of the tier's level (v0.39.2; before it 1 x and 8 / 12 / 18). The day's limit (6 to 10 orders) keeps it in bounds. Ranks: `town_rank()` in SQL and `RANKS` in `src/lib/townorders.svelte.ts` must agree.
 - `town_order_pick()` chooses the pieces. A new way to make a piece dear to its owner (like runes or enchantments) must be left out there too.
+
+## The Day's Embers and the King's Night (migration 0327)
+
+- **A deed** is one line, `perform public.ember_do(hero, 'gather');`, after the thing is done: it never refuses, and a deed that counts already costs one look by key. The ten kinds are
+  bits in `ember_bit()`; `src/lib/deeds.ts` names them and `embers.svelte.ts` knows the way to each (`tests/db/embers.test.mjs` compares). `quest_do()` hears of most deeds; whoever
+  writes a new way to do one of the ten calls `ember_do()` there.
+- One row per hero (`hero_embers`), for this day and this week. Day and week are those of the court: `court_day()`, `court_key('weekly')`. `embers` in `get_my_state()` carries all that the
+  panel, the sign on the "Next step" card and the dot need; `embers.ts` reads it for the moment somebody looks, so an answer from before midnight shows the new day.
+- What an ember, the hearth chest and the night's chest are worth is counted in fights of the hero's level: `fights_worth(level, fights)`, with the numbers in `combat_tune` (`ember_*`, `king_*`).
+- **The night** is `king_night(t)`: weekday, hour (20.5 is half past eight) and minutes from `combat_tune`, in Kyiv's time; `king_mins` 0 = no nights. A night that has begun keeps its hours
+  (`king_nights`). `king_night_tick()` in `tick_parts()` rings the bells, begins, tires the king, closes and pays; the first strike begins the night, too, when it comes before the minute.
+- **Who hears of the king:** only the topic `tv:boss`, joined by `watchKing()` while the Boss page is open; `boss_tell()` sends at most one message in two seconds, and one at once when he
+  falls. `boss_now()` is the whole page in one question, and `attack_boss()` answers with it.
+- To see a night on a local copy: `update combat_tune set val = <hour now> where key = 'king_from'` (and `king_dow`), then `call minute_run()`. In tests `king_mins` is 0 unless a test sets it.
 
 ## What monsters leave, and cloth (v0.37.4)
 
