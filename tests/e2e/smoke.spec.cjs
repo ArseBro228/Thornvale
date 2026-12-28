@@ -311,15 +311,15 @@ test('a hero makes a sword in the workshop and wears it', async ({ page, isMobil
   expect(bad).toEqual([]);
 });
 
-test('a hero shows a sword in the chat, and the line opens its card', async ({ page, isMobile }) => {
+test('a hero shows a mask in the chat, and the line opens its card', async ({ page, isMobile }) => {   // (a mask: other journeys look for a sword on the page)
   const bad = guard(page), name = await newHero(page);
-  await arrange(`insert into public.inventory (character_id, item_id) select id, 'shop_slash1_1' from public.characters where name = $1`, [name]);
+  await arrange(`insert into public.inventory (character_id, item_id) select id, 'shop_mask_1' from public.characters where name = $1`, [name]);
   await page.reload();
   await goTo(page, 'Hero');
-  await page.locator('main button[aria-label$="Copper Sword"]').filter({ visible: true }).first().click();
+  await page.locator('main button[aria-label$="Fox Mask"]').filter({ visible: true }).first().click();
   await page.getByRole('button', { name: 'Show it in the chat' }).click();
   const chat = page.locator('aside').filter({ has: page.getByRole('button', { name: 'Send' }) });
-  await expect(chat.locator('.waits')).toContainText('Copper Sword');
+  await expect(chat.locator('.waits')).toContainText('Fox Mask');
   await chat.locator('input').last().fill(`look, ${name}`);
   await chat.getByRole('button', { name: 'Send' }).click();
   await expect(chat.locator('.waits')).toHaveCount(0);
@@ -327,11 +327,11 @@ test('a hero shows a sword in the chat, and the line opens its card', async ({ p
   await page.waitForTimeout(1500);
   await page.reload();
   if (isMobile) { await goTo(page, 'More'); await page.locator('.more .tile', { hasText: 'Chat' }).click(); }
-  // The card is the picture of that moment: the sword itself may be gone.
-  await arrange(`delete from public.inventory i using public.characters c where c.id = i.character_id and c.name = $1 and i.item_id = 'shop_slash1_1'`, [name]);
-  await chat.locator('li').filter({ hasText: `look, ${name}` }).last().getByRole('button', { name: 'Copper Sword' }).click();
+  // The card is the picture of that moment: the mask itself may be gone.
+  await arrange(`delete from public.inventory i using public.characters c where c.id = i.character_id and c.name = $1 and i.item_id = 'shop_mask_1'`, [name]);
+  await chat.locator('li').filter({ hasText: `look, ${name}` }).last().getByRole('button', { name: 'Fox Mask' }).click();
   const card = page.getByRole('dialog', { name: `Shown by ${name}` });
-  await expect(card.getByText('Copper Sword').first()).toBeVisible();
+  await expect(card.getByText('Fox Mask').first()).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
   expect(bad).toEqual([]);
