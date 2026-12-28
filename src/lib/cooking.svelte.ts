@@ -1,5 +1,6 @@
 // v0.21.8: Cooking: the Larder (your dishes, what is active, the world's discoveries) and the pot.
 import { supabase } from './supabase';
+import { errText } from './errtext';
 import { act, game } from './game.svelte';
 import { __t, herbed, i18n, trData, trObj } from './i18n/index.svelte';
 
@@ -103,7 +104,7 @@ export async function loadLarder() {
 }
 export async function previewPot(items: Record<string, number>, method: Method): Promise<{ dish?: PotPreview; error?: string }> {
   const { data, error } = await supabase.rpc('cook_preview', { p_items: items, p_method: method });
-  if (error) return { error: error.message };
+  if (error) return { error: errText(error) };
   return { dish: data as PotPreview };
 }
 // v0.31.9: cooking is a job that takes a little time; the pots are cooked when it ends.

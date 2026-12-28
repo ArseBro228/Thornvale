@@ -1077,6 +1077,8 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `Info` `label?` | An explanation behind a small ⓘ, at the end of a title or a line |
 | `LoadLine` `of` `again` | Where a list will be while it loads, and "Try again" when it did not come |
 | `RunBar` `from` `to` `high?` `tone?` | A bar that runs with the clock: a walk, a rest, a building. Never a `width` that grows with a timer. |
+| `BenchDesk` `steps` `open` `color?` `light?` {`art` `about` `cost?` `odds?` `make` `body(id)`} | A workbench on a PC: the piece, what it takes and its one button stay in sight, the choices are lines beside it, one open at a time ("Workbenches on a PC"). |
+| `BenchCost` `mats` `gold?` `skill?` `above?` | What a piece of work takes, the same at every bench: green what you have, red what is missing. |
 | `ItemIcon` `e` or `of` `size?` | A piece of gear as it looks |
 | `NavIcon` `name` `size?` | The line icons. On a button they stand instead of an emoji: an emoji looks different on every system, keeps its colour when the button is off, and is read aloud. |
 
@@ -1149,6 +1151,15 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - `PhoneBar` is the foot of a bench: the button and what is missing. It must be the last thing inside a `PhoneSheet`. `CraftActs` brings its own.
 - `PhoneSheet` hangs on `document.body`, so a panel cannot cut it off. Back and Escape close the topmost window (`pwa.svelte.ts` sends Escape to the last `role="dialog"`).
 - Do not name a class `.bar` in a component: `app.css` has a global one (a 10 px progress bar that hides what is taller).
+
+## Workbenches on a PC (v0.43.0)
+
+- `BenchDesk.svelte` is the frame of the Forge, of brewing, tempering and reforging. It asks its own box: from 600 px the desk stands at the left and sticks, the choices stand at the right; in a narrow panel the piece comes first, then the choices, and cost and button stick to the lower edge. The odds are in both forms once (`.odds` is there twice, CSS shows one).
+- A bench gives it `steps` (`BenchStep` in `src/lib/benchsteps.ts`) and one snippet `body(id)`. `stepAfter()` says what opens after a choice: the first time the next choice nobody has made, later nothing changes, so that two metals can be compared. `quiet` steps are only to read.
+- There is one gold button. When it is off, the reason stands under it (`aria-describedby`) and the missing things are red in the cost above it. `Max` only sets the number.
+- Words on a coloured tile (`Swatches.svelte`) use its own `--quiet`, `--ok` and `--no`; `tests/unit/bench.test.ts` counts their contrast on every material. A stronger colour of a tile fails there first.
+- Recipes of materials (`Workshop.svelte`): one line each, in the two lists of `splitRecipes()` (`src/lib/recipelist.ts`); the chosen one stands beside them, or under its line where it is narrow. Do not sort "now" by the number that can be made: the lines would jump while the work runs.
+- The kitchen names what stands in the way before it asks the server: `src/lib/pot.ts` (`potTrouble()`, `fitsMethod()`, `lacking()`). Its limits mirror `pot_dish()`; `tests/db/kitchen_words.test.mjs` cooks every family in every way and compares.
 
 ## Reforging (v0.37.8)
 

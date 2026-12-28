@@ -8,10 +8,13 @@
   import { ownAt } from '../lib/homes.svelte';
   import { dressed, pictureFor } from '../lib/gearlook';
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText } from '../lib/hearts';
-  import { artColors, familyName, isJewel, isKit, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
+  import { artColors, isJewel, isKit, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperFee, temperOf, temperText, temperUnits } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
   import { itemTier, PROF_LABEL, profLevel, type InventoryEntry, type Station } from '../lib/types';
   import { screen } from '../lib/screen.svelte';
+  import { stepAfter, type BenchStep } from '../lib/benchsteps';
+  import BenchCost from './BenchCost.svelte';
+  import BenchDesk from './BenchDesk.svelte';
   import Dot from './Dot.svelte';
   import ForgeArt from './ForgeArt.svelte';
   import Metal from './Metal.svelte';
@@ -84,40 +87,42 @@
       heart: { value: q?.name ?? __t('No heart'), sub: q?.sub, right: h ? __t('new') : '', tone: 'good' },
     };
   });
+
+  // v0.43.0: a PC: the same lines beside the desk (BenchDesk.svelte). What was picked waits there with its price and its button.
+  const chosen = (s: Step) => (s === 'piece' ? pickedId !== null : s === 'temper' ? !!m : !!h);
+  const steps2 = $derived<BenchStep[]>(steps.map((s) => ({ id: s, label: STEP[s], ...lines[s], done: chosen(s) })));
+  let at = $state<string | null>('piece');
+  function choose(s: Step, x: () => void) {
+    const was = chosen(s);
+    x();
+    at = stepAfter(steps2, s, was);
+  }
 </script>
 
 <!-- The parts of the bench: under each other on a PC, each behind a line of its own on a phone (v0.39.3). -->
-{#snippet choose()}
+{#snippet all()}
   {#if wornN && wornN < pieces.length}
     <div class="row cats"><button class="chip" class:on={onlyWorn} aria-pressed={onlyWorn} onclick={() => (worn = true)}>Worn ({wornN})</button><button class="chip" class:on={!onlyWorn} aria-pressed={!onlyWorn} onclick={() => (worn = false)}>In the bag ({pieces.length - wornN})</button></div>
   {/if}
   <div class="list">
     {#each shown as x (x.id)}
-      <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => (pickedId = x.id)}>
+      <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => choose('piece', () => (pickedId = x.id))}>
         <ForgeArt picture={pictureFor(x.item)} body={art(x).body} temper={art(x).trim} heart={heartOf(x.heart)?.color} wood={art(x).wood} size={44} anvil={false} />
         <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted">{#if x.temper || x.heart}<TemperMark e={x} />{:else if jewel}no second stone{:else if x.item.slot === 'tool'}a plain handle{:else if kit}no lining{:else}no temper{/if}</span></span>
       </button>
     {/each}
   </div>
 {/snippet}
-{#snippet about(e: InventoryEntry)}<strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} of={e.item} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark e={{ temper: e.temper, temper_bonus: e.temper_bonus }} /></span>{/if}{#if h}<span class="small"><strong>{heartName(h)}</strong> {heartText(h, e.item, game.weaponTypes)}</span>{:else if e.heart}<span class="small"><TemperMark e={{ heart: e.heart, heart_bonus: e.heart_bonus }} /></span>{/if}{/snippet}
-{#snippet temperCost(e: InventoryEntry, fam: NonNullable<ReturnType<typeof temperFamily>>)}
-        <div class="small cost">
-          {#if m}<span class:bad={have(m.id) < units} class:good={have(m.id) >= units}>{units} × {game.resources[m.id]?.name ?? m.id} <span class="muted">({have(m.id).toLocaleString()})</span></span>
-          {:else}<span class="muted">{units} units of the material you pick</span>{/if}
-          {#if above}<span class="bad">needs a better workshop</span>{/if}
-          {#if fee}<span class:bad={me.character.gold < fee}>{fee.toLocaleString()} gold</span>{/if}
-          {#if m && skill < TIER_NEED[m.tier - 1]}<span class="bad">{PROF_LABEL[TEMPER_TRADE[fam]]} {TIER_NEED[m.tier - 1]} (you: {skill})</span>{/if}
-        </div>
-        {#if e.temper && m}<p class="small muted">{tool ? __t('The old handle goes; its wood does not come back.') : kit ? __t('The old lining goes; its leather does not come back.') : __t('The old temper goes; its material does not come back.')}</p>{/if}
+{#snippet facts(e: InventoryEntry)}<strong>{e.item.name}</strong><span class="small"><Metal t={itemTier(e.item)} of={e.item} /></span>{#if m}<span class="small"><strong>{natureName(m.word)}</strong> {temperText(m, e.item, game.weaponTypes)}</span>{:else if e.temper}<span class="small"><TemperMark e={{ temper: e.temper, temper_bonus: e.temper_bonus }} /></span>{/if}{#if h}<span class="small"><strong>{heartName(h)}</strong> {heartText(h, e.item, game.weaponTypes)}</span>{:else if e.heart}<span class="small"><TemperMark e={{ heart: e.heart, heart_bonus: e.heart_bonus }} /></span>{/if}{/snippet}
+{#snippet temperCost(e: InventoryEntry, fam: NonNullable<ReturnType<typeof temperFamily>>, m: NonNullable<ReturnType<typeof temperOf>>)}
+        <BenchCost mats={[{ id: m.id, n: units, color: matColor(m.family, m.tier) }]} gold={fee} {above} skill={skill < TIER_NEED[m.tier - 1] ? { name: PROF_LABEL[TEMPER_TRADE[fam]], need: TIER_NEED[m.tier - 1], have: skill } : null} />
+        {#if e.temper}<p class="small muted">{tool ? __t('The old handle goes; its wood does not come back.') : kit ? __t('The old lining goes; its leather does not come back.') : __t('The old temper goes; its material does not come back.')}</p>{/if}
+        <button class="primary go" disabled={game.busy || !able} onclick={go}>{__t('Give it the {0}', [natureName(m.word)])}</button>
 {/snippet}
-{#snippet heartCost(e: InventoryEntry)}
-        <div class="small cost">
-          {#if h}<span class:bad={have(h.id) < 1} class:good={have(h.id) >= 1}>1 × {heartName(h)} <span class="muted">({have(h.id).toLocaleString()})</span></span>{:else}<span class="muted">one heart, no skill needed</span>{/if}
-          {#if above}<span class="bad">needs a better workshop</span>{/if}
-          {#if fee}<span class:bad={me.character.gold < fee}>{fee.toLocaleString()} gold</span>{/if}
-        </div>
-        {#if e.heart && h}<p class="small muted">The old heart is lost.</p>{/if}
+{#snippet heartCost(e: InventoryEntry, h: NonNullable<ReturnType<typeof heartOf>>)}
+        <BenchCost mats={[{ id: h.id, n: 1, name: heartName(h), color: h.color }]} gold={fee} {above} />
+        {#if e.heart}<p class="small muted">The old heart is lost.</p>{/if}
+        <button class="go" class:primary={!m} disabled={game.busy || !hAble} onclick={setHeart}>{__t('Set the {0}', [heartName(h)])}</button>
 {/snippet}
 
 {#if !pieces.length}
@@ -127,7 +132,7 @@
 {:else if screen.phone && e && fam}
   {@const look = dressed({ ...e, temper: m?.id ?? e.temper, heart: h?.id ?? e.heart })}
   <div class="fp">
-    <div class="art"><ForgeArt picture={pictureFor(e.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} rich={look.rich} label={e.name} /><div class="about">{@render about(e)}</div></div>
+    <div class="art"><ForgeArt picture={pictureFor(e.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} rich={look.rich} label={e.name} /><div class="about">{@render facts(e)}</div></div>
     <div class="rows">
       {#each steps as s (s)}
         <PickRow label={STEP[s]} {...lines[s]} onclick={() => (sheet = s)}>
@@ -137,8 +142,8 @@
     </div>
     <PhoneBar>
       {#if !m && !h}<p class="small muted">{kit ? __t('Open the line above and pick what goes in.') : __t('Open a line above and pick what goes in.')}</p>{/if}
-      {#if m}{@render temperCost(e, fam)}<button class="primary go" disabled={game.busy || !able} onclick={go}>{__t('Give it the {0}', [natureName(m.word)])}</button>{/if}
-      {#if h}{@render heartCost(e)}<button class="primary go" disabled={game.busy || !hAble} onclick={setHeart}>{__t('Set the {0}', [heartName(h)])}</button>{/if}
+      {#if m}{@render temperCost(e, fam, m)}{/if}
+      {#if h}{@render heartCost(e, h)}{/if}
     </PhoneBar>
   </div>
   {#if sheet && steps.includes(sheet)}
@@ -146,57 +151,47 @@
     {#key sheet}
     <StepSheet title={STEP[sheet]} onclose={() => (sheet = null)} next={next && STEP[next]} onnext={() => (sheet = next)}>
       {#snippet art()}<ForgeArt picture={pictureFor(e.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} rich={look.rich} size={58} anvil={false} />{/snippet}
-      {#snippet now()}<div class="about">{@render about(e)}</div>{/snippet}
-      {#if sheet === 'piece'}{@render choose()}
+      {#snippet now()}<div class="about">{@render facts(e)}</div>{/snippet}
+      {#if sheet === 'piece'}{@render all()}
       {:else if sheet === 'temper'}<Swatches gem label={STEP.temper} {list} value={m?.id ?? e.temper ?? ''} onpick={(id) => (choice[fam] = id)} />
       {:else}<Swatches gem glow label="Heart" list={hearts} value={h?.id ?? e.heart ?? ''} onpick={(id) => (hpick = id)} />{/if}
     </StepSheet>
     {/key}
   {/if}
-{:else}
-  {@render choose()}
-  {#if e && fam}
-    {@const look = dressed({ ...e, temper: m?.id ?? e.temper, heart: h?.id ?? e.heart })}
-    <div class="wrap"><div class="bench">
-      <div class="art"><ForgeArt picture={pictureFor(e.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} rich={look.rich} label={e.name} /><div class="about">{@render about(e)}</div></div>
-      <div class="side">
-        <h5>{jewel ? __t('Set a second stone into it') : tool ? __t('Give it a new handle') : kit ? __t('Line it with leather') : __t('Temper it with {0}', [familyName(fam)])}</h5>
-        <Swatches gem label={jewel ? __t('Second stone') : tool ? __t('Handle') : kit ? __t('Lining') : __t('Temper')} {list} value={m?.id ?? e.temper ?? ''} onpick={(id) => (choice[fam!] = id)} />
-        {@render temperCost(e, fam)}
-        <button class="primary" disabled={game.busy || !able} onclick={go}>{m ? __t('Give it the {0}', [natureName(m.word)]) : jewel ? __t('Pick a stone') : tool ? __t('Pick a wood') : kit ? __t('Pick a leather') : __t('Pick a temper')}</button>
-        {#if !kit}
-        <h5>Set a heart into it</h5>
-        <Swatches gem glow label="Heart" list={hearts} value={h?.id ?? e.heart ?? ''} onpick={(id) => (hpick = id)} />
-        {@render heartCost(e)}
-        <button class="primary" disabled={game.busy || !hAble} onclick={setHeart}>{h ? __t('Set the {0}', [heartName(h)]) : __t('Pick a heart')}</button>
-        {/if}
-      </div>
-    </div></div>
-  {/if}
+{:else if e && fam}
+  {@const look = dressed({ ...e, temper: m?.id ?? e.temper, heart: h?.id ?? e.heart })}{@const own = art(e).body}
+  <BenchDesk steps={steps2} bind:open={at} color={own} light={look.heart ?? look.ink.t ?? own}>
+    {#snippet art()}<ForgeArt picture={pictureFor(e.item)} body={look.ink.b} temper={look.ink.t} heart={look.heart} wood={look.ink.w} rich={look.rich} label={e.name} />{/snippet}
+    {#snippet about()}{@render facts(e)}{/snippet}
+    {#snippet make()}
+      {#if !m && !h}<p class="small muted">{kit ? __t('Pick what goes in: its price and the button will stand here.') : __t('Pick a temper or a heart: the price and the button will stand here.')}</p>{/if}
+      {#if m}{@render temperCost(e, fam, m)}{/if}
+      {#if h}{@render heartCost(e, h)}{/if}
+    {/snippet}
+    {#snippet body(s)}
+      {#if s === 'piece'}{@render all()}
+      {:else if s === 'temper'}<Swatches gem label={STEP.temper} {list} value={m?.id ?? e.temper ?? ''} onpick={(id) => choose('temper', () => (choice[fam] = id))} />
+      {:else}<Swatches gem glow label="Heart" list={hearts} value={h?.id ?? e.heart ?? ''} onpick={(id) => choose('heart', () => (hpick = id))} />{/if}
+    {/snippet}
+  </BenchDesk>
 {/if}
 
 <style>
   .cats { gap: 0.35rem; }
-  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.35rem; max-height: 17rem; overflow-y: auto; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 0.35rem; margin-top: 0.4rem; }
   .list button { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; text-align: left; white-space: normal; line-height: 1.25; min-width: 0; }
-  .list button.on { border-color: var(--accent); background: var(--panel-2); }
+  .list button.on { border-color: var(--accent); background: var(--chosen); }
   .w { display: grid; min-width: 0; overflow-wrap: anywhere; }
-  .wrap { container-type: inline-size; }
-  .bench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.8rem 1.1rem; align-items: start; margin-top: 0.8rem; }
-  .art { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); align-items: center; gap: 0.25rem 0.7rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(circle at 3.6rem 45%, rgb(255 255 255 / 0.07), transparent 7rem), #120e0c; }
+  .art { display: grid; grid-template-columns: min(6.4rem, 32%) minmax(0, 1fr); align-items: center; gap: 0.25rem 0.7rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(circle at 3.6rem 45%, rgb(255 255 255 / 0.07), transparent 7rem), #120e0c; }
   .art :global(.fa) { width: 100%; height: auto; }
-  .about { display: grid; gap: 0.2rem; justify-items: start; }
-  @container (min-width: 720px) { .bench { grid-template-columns: 15rem minmax(0, 1fr); } .art { grid-template-columns: minmax(0, 1fr); text-align: center; } .about { justify-items: center; } }
-  .side { display: grid; gap: 0.55rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
-  .side h5, .side p { margin: 0; }
-  .side > button { justify-self: start; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-width: 0; justify-items: start; }
   /* v0.39.3: phones */
   .fp { display: flex; flex-direction: column; gap: 0.5rem; min-height: 100%; }
   .rows { display: grid; gap: 0.3rem; }
-  .go { min-height: 3.1rem; font-size: 1.05rem; }
+  .go { min-height: var(--h-3); }
   @media (max-width: 860px) {
-    .list { grid-template-columns: minmax(0, 1fr); max-height: none; overflow: visible; margin-top: 0.5rem; }
+    .go { min-height: 3.1rem; font-size: 1.05rem; }
+    .list { grid-template-columns: minmax(0, 1fr); margin-top: 0.5rem; }
     .list button { min-height: 3.6rem; }
   }
-  .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
 </style>
