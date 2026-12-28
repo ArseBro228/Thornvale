@@ -647,11 +647,17 @@ export async function signOut() {
 // Data
 // ---------------------------------------------------------------------------
 
-/** v0.6.1: places come and go with guild buildings; reload just the places and their paths. */
-export async function reloadPlaces() {
-  const [z, paths] = await Promise.all([fetchRows<Zone>('zones'), fetchRows<ZonePath>('zone_paths', ['a', 'b'])]);
-  if (z) game.zones = z;
-  if (paths) game.paths = paths;
+/** v0.6.1: places come and go with guild buildings: only theirs and the paths to them are fetched (all of them are 2 MB). False when they did not come. */
+export async function reloadPlaces(): Promise<boolean> {
+  const [z, paths] = await Promise.all([
+    allRows<Zone>(supabase, { ...WORLD.zones, where: (q) => q.not('settlement', 'is', null) }),
+    allRows<ZonePath>(supabase, { ...WORLD.zone_paths, where: (q) => q.or('a.like.stl_*,b.like.stl_*') }),
+  ]);
+  if (!z || !paths) return false;
+  const guilds = (id: string) => id.startsWith('stl_');
+  game.zones = [...game.zones.filter((x) => x.settlement == null), ...z].sort((a, b) => a.sort - b.sort);
+  game.paths = [...game.paths.filter((p) => !guilds(p.a) && !guilds(p.b)), ...paths];
+  return true;
 }
 
 /** v0.22.4: every row of a table (or the chosen columns), page by page. Null if any page failed: never a part. */

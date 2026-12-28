@@ -163,15 +163,20 @@ function takeSettlements(s: SettlementState) {
   s.settlements = s.settlements.map((x) => ({ ...x, x: Number(x.x), y: Number(x.y) }));
   // Building names and blurbs come from the server in English.
   s.types = s.types.map((t) => ({ ...t, name: trData(t.name, 'Settlement'), blurb: trData(t.blurb) }));
-  const placesOf = (list: Settlement[]) => new Set(list.map((x) => x.zone).filter((z): z is string => !!z));
-  const placesBefore = placesOf(settle.data?.settlements ?? []);
-  const placesNow = placesOf(s.settlements);
   settle.data = s;
-  // A building went up or came down: its place appears or disappears.
-  // v0.26.1: compared as sets of places. Counting buildings instead (works on a resource site share its place, and a
-  // building may have none) reloaded every place and road of the world on each settlement change, which also threw
-  // the open place panel back to its first tab.
-  if (placesNow.size !== placesBefore.size || [...placesNow].some((z) => !placesBefore.has(z))) void reloadPlaces();
+  fitPlaces(s.settlements);
+}
+let lookedFor = '';
+/**
+ * A building went up or came down: its place appears or disappears. Compared with the places the game knows (works on a resource
+ * site share its place, a building may have none). Compared with the last list instead, every start of the game counted as news.
+ */
+function fitPlaces(list: Settlement[]) {
+  if (!game.zones.length) return;   // the world is still on its way, with the places of today
+  const now = new Set(list.map((x) => x.zone).filter((z): z is string => !!z)), known = new Set(game.zones.map((z) => z.id));
+  const off = [...now].filter((z) => !known.has(z)).concat(game.zones.filter((z) => z.settlement != null && !now.has(z.id)).map((z) => z.id)).sort().join();
+  if (!off || off === lookedFor) return;
+  void reloadPlaces().then((came) => { if (came) lookedFor = off; });
 }
 
 let stopWatch: (() => void) | null = null;
