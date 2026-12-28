@@ -269,6 +269,11 @@ Migration 0307. The rule everywhere: closed, until a migration opens it by name.
   calls needs `grant execute on function public.x(...) to authenticated;` in its migration. **So does a plain helper (not `security definer`)
   that `play()` or another plain function calls**: it runs with the player's rights. Helpers of `security definer` functions need nothing.
   `create or replace` keeps the rights, `drop` and `create` loses them. `tests/db/client_calls.test.mjs` and `house_rules.test.mjs` notice.
+- **Only what the game calls can be run (0363).** A player keeps the right to run a function only when something asks for it in the player's name: the
+  client (also the Test lab, the admin screens and `/watch`), `play()` and `play_rules`, a plain function, a row rule, Realtime, `lab_try()`. So grant
+  nothing "just in case", and when the last caller goes, revoke. `tests/db/open_calls.test.mjs` checks both directions; a word of the client that is
+  spelt like a function and is no call stands in its `NOT_CALLS`. Run it with `CLIENT_SRC` against the released source before a release, as
+  `client_calls`. What 0363 took back is listed in `closed_calls`, and its head has the one statement that gives it back.
 - **Visitors** (no account) may call what `visitor_functions()` lists, seven functions, and the test holds the same list. One more is a decision:
   its cost is paid for everybody on the internet. The list is applied by the migration that changes it (revoke and grant), not by itself. They read no table:
   `world_page()` gives them the world, a page of 1,000 rows at a time (the tables of `content_changes`, with their row rules). The build of the site reads it so.
