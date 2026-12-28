@@ -87,7 +87,7 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | ARCH-09, 10 | Client formulas and calls are compared with the server by tests | P2 | S | done with v0.39.8 |
 | ARCH-11, 12 | Split `game.svelte.ts` and `types.ts`, two import cycles | P3 | M | open |
 | ARCH-13, 15 | Dead client code, outdated docs | P3 | S | done, v0.39.8 |
-| ARCH-14 | One translation generator instead of 99 copies | P3 | S | open |
+| ARCH-14 | One translation generator instead of 99 copies | P3 | S | done for every later release (`npm run l10n`); the old copies go in the clean-up |
 | ARCH-16 | Split `WorldMap.svelte` when the map changes next | P4 | L | open |
 
 ## Speed

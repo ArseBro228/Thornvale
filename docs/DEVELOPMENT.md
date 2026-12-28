@@ -754,7 +754,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
   (`Swear to {0}`, not `Swear to` and then the name): the Ukrainian row then puts it behind a colon or in brackets («Присягнути: {0}»).
   One English word with two meanings is two texts ("Keep as a friend", not "Keep", which is also the tower of a castle).
 - The make of a piece and its temper stand behind its name when the language has the rows "Fine make", "Superior make" and so on (`trServer()`): «Залізний меч +1 · добротна якість».
-- New Ukrainian texts come with a migration of the release: `scripts/l10n0328/uk.mjs` holds the pairs, `gen.mjs` checks every key and writes the SQL, which leaves an admin's own wording as it is.
+- New Ukrainian texts come with a migration of the release: `scripts/l10n<number>/uk.mjs` holds the pairs, `npm run l10n -- <number>` checks every key and writes them to the end of the migration (`scripts/l10n.mjs`; up to 0330 each release had a copy of the script). What an admin typed stays; what an admin loaded from a file, twenty texts and more in a second, is corrected like the texts of a migration.
 - **Ukrainian speaks to the player with "ти", and one thing has one name** (migration 0328 put the old texts right; `tests/unit/ukrainian-names.test.ts` finds an old name in new ones):
 
   | English | Ukrainian |
