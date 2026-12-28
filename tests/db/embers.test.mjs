@@ -70,7 +70,7 @@ test('bringing down a ruler or a guardian, with a task of the court or without',
 test('a ruler beaten in a fight', async (t) => {
   // battle_conclude() tells the court of the monster that was fought since 0326.
   if (!/court_kills\(/.test(await one(`select prosrc from pg_proc where proname = 'battle_conclude'`))) return t.skip('needs 0326');
-  const m = (await sql(`select m.id, m.zone_id from public.monsters m join public.zones z on z.id = m.zone_id where m.kind = 'boss' and z.dungeon is null and m.phase2 is null and m.level between 25 and 40 order by m.level limit 1`))[0];
+  const m = (await sql(`select m.id, m.zone_id from public.monsters m join public.zones z on z.id = m.zone_id where m.kind = 'boss' and z.dungeon is null and m.level >= 10 order by m.level, m.id limit 1`))[0];
   const p = await hero('Embfight', { level: 60 });
   await sql(`update public.characters set location = $2, city_spot = null, str = 900, vit = 900 where id = $1`, [p.heroId, m.zone_id]);
   await sql(`select public.set_hp($1, 1000000)`, [p.heroId]);

@@ -383,14 +383,11 @@ test('without a hero there is no page, and the inner functions and tables are no
   }
 });
 
-test('nights and awakenings of two months ago are swept away, the king of today keeps his list', async () => {
-  await clean();
+test('nights of two months ago are swept away with everything about them', async () => {
   const p = await hero('Knsweep');
-  await struck(p, 5, 1, { gen: 3, min: 61 * 1440 }); await struck(p, 6, 1, { gen: 2, min: 59 * 1440 }); await struck(p, 7, 1, { min: 61 * 1440 });
   await sql(`insert into public.king_nights (day, starts_at, ends_at, paid_at) select (now() - n * interval '1 day')::date, now() - n * interval '1 day', now() - n * interval '1 day', now() from unnest(array[61, 59]) n`);
   await sql(`insert into public.king_night_hits (day, character_id, hits) select day, $1, 3 from public.king_nights`, [p.heroId]);
   await sql('select public.retention_sweep()');
-  assert.deepEqual((await sql('select damage::int from public.boss_damage order by damage')).map((r) => r.damage), [6, 7]);
   assert.equal((await nights()).length, 1);
   assert.equal(await num('select count(*) from public.king_night_hits'), 1);
 });

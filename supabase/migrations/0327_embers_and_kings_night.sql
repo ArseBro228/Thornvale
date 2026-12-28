@@ -515,14 +515,11 @@ $b$  return (j || jsonb_build_object('king', public.king_when() /* v0327 */, 'be
 select pg_temp.patch('public.tick_parts()'::regprocedure,
 $a$['leviathan', 'select public.leviathan_tick()'],$a$,
 $b$['leviathan', 'select public.leviathan_tick()'], ['king', 'select public.king_night_tick()'],$b$);
--- The lists of old awakenings are of no use after three days (boss_health), and with ten falls in an evening there are more of them.
 select pg_temp.patch('public.retention_sweep(integer)'::regprocedure, $a$
   ] loop
     begin
       execute x[2] using p_max;$a$, $b$,
-    ['king_nights', $q$delete from public.king_nights where day in (select day from public.king_nights where ends_at < now() - interval '60 days' limit $1)$q$],
-    ['awakenings', $q$delete from public.boss_damage where (generation, character_id) in (select d.generation, d.character_id from public.boss_damage d
-        where d.last_at < now() - interval '60 days' and d.generation < (select w.generation from public.world_boss w where w.id = 1) limit $1)$q$]
+    ['king_nights', $q$delete from public.king_nights where day in (select day from public.king_nights where ends_at < now() - interval '60 days' limit $1)$q$]   /* v0327 */
   ] loop
     begin
       execute x[2] using p_max;$b$);
