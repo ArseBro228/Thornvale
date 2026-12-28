@@ -12,6 +12,8 @@ export const door = $state({
   error: null as string | null,
   /** v0.30.8: an email that still has to be confirmed (after signing up or a refused login). */
   unconfirmed: null as string | null,
+  /** v0.42.8: what a player has to know before going on: it stands over the form until another one is opened or sent. */
+  note: null as string | null,
   toast: null as { text: string; kind: 'error' | 'ok' } | null,
 });
 
@@ -65,7 +67,7 @@ export async function logIn(login: string, password: string): Promise<boolean> {
   login = login.trim();
   let email = login;
   if (!(await mayReplace())) return false;
-  door.error = null;
+  door.error = door.note = null;
   setBusy(true);
   try {
     if (!login.includes('@')) {
@@ -101,7 +103,7 @@ export async function signUp(email: string, password: string): Promise<boolean> 
     return false;
   }
   if (!(await mayReplace())) return false;
-  door.error = null;
+  door.error = door.note = null;
   setBusy(true);
   try {
     const { data, error } = await supabase.auth.signUp({
@@ -111,7 +113,10 @@ export async function signUp(email: string, password: string): Promise<boolean> 
     });
     if (error) throw error;
     if (!data.session) {
-      door.unconfirmed = email.trim();
+      // v0.42.8: with "Confirm email" on, the login service answers a taken address as if the account were new, only
+      // with no identities, and sends nothing. Players waited for a letter that was never written.
+      if (data.user?.identities?.length === 0) door.note = 'That email already has an account, so no letter was sent. Log in, or press “Forgot your password?”.';
+      else door.unconfirmed = email.trim();
       return false;
     }
     return true;
