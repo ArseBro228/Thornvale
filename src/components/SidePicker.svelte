@@ -1,19 +1,22 @@
 <script lang="ts">
-  import { holdFocus } from '../lib/modal';
   import { confirm as askConfirm } from '../lib/ask.svelte';
   // v0.20.0: choose a kingdom or the neutral Free City of Ashcross. Shown once to every hero after the race
   // picker; the Hero tab opens it again (mode 'change') to change sides for gold.
   import { onMount } from 'svelte';
   import { game, ISLE_REGIONS, onIsle } from '../lib/game.svelte';
-  import { sides, loadSides, openSides, chooseSide, changeSide, sideChangeCost, sideName, type Side } from '../lib/sides.svelte';
+  import { sides, loadSides, openSides, chooseSide, changeSide, sideChangeCost, sideName, capitalId, type Side } from '../lib/sides.svelte';
   import { kingdom, loadKingdom } from '../lib/kingdom.svelte';
   import { loadRaces, raceName } from '../lib/races.svelte';
-  import { fmtDur, trData, __t } from '../lib/i18n/index.svelte';
+  import { fmtDur, plural, trData, __t } from '../lib/i18n/index.svelte';
   import { myQuests, TRAINERS, type Quest } from '../lib/city.svelte';
+  import { artUrl } from '../lib/art';
+  import { num } from '../lib/num';
+  import { screen } from '../lib/screen.svelte';
+  import { supabase } from '../lib/supabase';
   import { POST_LEVEL } from '../lib/types';
-  import SaveCard from './SaveCard.svelte';
-  import ArtIcon from './ArtIcon.svelte';
   import ArtSlot from './ArtSlot.svelte';
+  import Chooser from './Chooser.svelte';
+  import SaveCard from './SaveCard.svelte';
 
   let { mode = 'first', onclose }: { mode?: 'first' | 'change'; onclose?: () => void } = $props();
 
@@ -27,7 +30,32 @@
   const full = (s: Side) => { const k = crownOf(s); return !!k && (k.citizens ?? 0) >= (k.citizens_max ?? Infinity); };
   const borderFee = $derived(game.me?.border_fee ?? Math.max(600, 100 * (me?.level ?? 1)));
 
-  onMount(() => { void loadSides().then(loadKingdom); void loadRaces(); });
+  /** Where the people are: heroes of each side who were here in the last two weeks, and its guilds with somebody of them in it. Asked once, when this opens; an older server has no answer. */
+  let people = $state.raw<Record<string, { heroes: number; guilds: number; open: number }> | null>(null);
+  const folk = (id: string) => people && (people[id] ?? { heroes: 0, guilds: 0, open: 0 });
+  const heroesSay = (n: number) => (n ? plural(n, 'hero was here in the last two weeks', 'heroes were here in the last two weeks') : __t('Nobody was here in the last two weeks'));
+  const guildsSay = (f: { guilds: number; open: number }) => (f.open ? plural(f.open, 'guild takes newcomers', 'guilds take newcomers') : f.guilds ? plural(f.guilds, 'guild you can ask to join', 'guilds you can ask to join') : __t('no guild yet'));
+
+  onMount(() => {
+    void loadSides().then(() => {
+      // On a PC the side of the hero's own people is open at first; on a phone the names come first.
+      if (mode === 'first' && !pick && !screen.phone) pick = openSides().find((s) => s.home_race && s.home_race === me?.race)?.id ?? null;
+      return loadKingdom();
+    });
+    void loadRaces();
+    void supabase.rpc('sides_people').then(({ data, error }) => { if (!error && data) people = data as typeof people; });
+  });
+
+  const rows = $derived(openSides().map((s) => {
+    const f = folk(s.id), mine = me?.side === s.id;
+    return {
+      id: s.id, name: trData(s.name), color: s.color, art: artUrl(`crest-${s.id}`), sign: s.crest,
+      line: full(s) ? __t('Full: it takes more heroes when it holds more lands.') : s.kind === 'crown' ? __t('A kingdom of players') : trData(s.suits),
+      tag: mine ? __t('your side') : s.home_race && s.home_race === me?.race ? __t('your people') : undefined,
+      count: f && { n: num(f.heroes), say: heroesSay(f.heroes) },
+      off: (mode === 'change' && mine) || full(s),
+    };
+  }));
 
   /** v0.40.0: what the ship does with the quests of the isle: the finished ones are paid, the others stay behind. */
   function goodbye(): string {
@@ -39,6 +67,20 @@
   const isleDeed = (q: Quest) => ISLE_REGIONS.has((q.kind === 'land' ? q.target : game.zones.find((z) => z.id === (q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id))?.region) ?? '');
   /** Minutes of road, one way, over the whole story of the steward: on the post as far as it goes, then on foot (tests/db/work_close_by.test.mjs counts them on the map). */
   const STORY_ROAD: Record<string, number> = { sunreach: 512, duskmere: 545, kaldmark: 423, sylvarran: 608, valdremar: 619, varnholt: 506, ashcross: 0 };
+
+  const sails = $derived(mode === 'first' && onIsle());
+  const sub = $derived(mode === 'first' ? __t('Your home, your guild and your enemies follow from this choice.') : __t('You belong to {0}. A guild of another side is left behind.', [sideName(me?.side)]));
+  const note = $derived((sails ? __t('No ship comes back to the isle.') + ' ' : '')
+    + (mode === 'first' ? __t('You can change sides later: at your level for {0} gold, once in 7 days.', [num(cost)])
+      : free ? __t('Your kingdom has fallen, so this change is free. It works only in a city, and the next one waits 7 days.')
+      : __t('Changing sides costs {0} gold (500 per level). It works only in a city, and the next one waits 7 days.', [num(cost)])));
+  const yes = $derived.by(() => {
+    if (!chosen) return __t('Choose a side');
+    const name = trData(chosen.name);
+    if (mode === 'change') return free ? __t('Join {0} for free', [name]) : __t('Join {0} for {1} gold', [name, num(cost)]);
+    if (chosen.kind === 'neutral') return sails ? __t('Sail to {0}', [name]) : __t('Stay free in {0}', [name]);
+    return sails ? __t('Swear to {0} and sail', [name]) : __t('Swear to {0}', [name]);
+  });
 
   async function confirm() {
     if (!chosen) return;
@@ -53,87 +95,46 @@
   }
 </script>
 
-<div class="backdrop">
-  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="side-title" tabindex="-1" data-stays={onclose ? undefined : true} {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && onclose?.()}>
+<Chooser kind="side" title={mode === 'first' ? __t('Choose your side') : __t('Change sides')} {sub} {rows} bind:pick {yes} {note} busy={game.busy} onyes={confirm} {onclose}>
+  {#snippet intro()}
     <ArtSlot slot="side-picker" />
-    <div class="spread">
-      <h2 id="side-title">{mode === 'first' ? 'Choose your side' : 'Change sides'}</h2>
-      {#if mode === 'change' || onclose}<button onclick={() => onclose?.()} aria-label="Close">✕</button>{/if}
-    </div>
-    {#if mode === 'first'}
-      <p class="small">Six kingdoms fight over the ruins of the Empire of Vael, and the Free City of Ashcross stands between them, bound to no crown.
-        Swear to a kingdom for its protection and its perks, or stay free in Ashcross. Your guild, your enemies and your home capital follow from this choice.
-        You can change sides later, but it costs {cost.toLocaleString()} gold at your level and then waits 7 days.</p>
-    {:else}
-      <p class="small">You belong to <strong>{sideName(me?.side)}</strong>. {#if free}Your kingdom has fallen, so this change is <strong>free</strong>. It works only in a city,{:else}Changing sides costs <strong>{cost.toLocaleString()} gold</strong> (500 per level), works only in a city,{/if} and you must then wait 7 days before changing again. You leave a kingdom guild of another side.</p>
-    {/if}
-    {#if !sides.loaded}
-      <p class="muted">Loading…</p>
-    {:else}
-      <div class="grid">
-        {#each openSides() as s (s.id)}
-          {@const k = crownOf(s)}
-          <button class="side" class:on={pick === s.id} class:mine={me?.side === s.id} disabled={(mode === 'change' && me?.side === s.id) || full(s)}
-            onclick={() => (pick = s.id)} aria-pressed={pick === s.id} style="--c:{s.color}">
-            <span class="head"><ArtIcon art={`crest-${s.id}`} size={56} round><span class="crest">{s.crest}</span></ArtIcon><strong>{trData(s.name)}</strong>
-              {#if s.kind === 'neutral'}<span class="tag">neutral</span>{/if}
-              {#if s.kind === 'crown'}<span class="tag">player kingdom</span>{/if}
-              {#if s.home_race && s.home_race === me?.race}<span class="tag kin" title="Home of your race">your people</span>{/if}</span>
-            {#if k}
-              <span class="small muted">Ruled by {k.guild_name} [{k.tag}] · heroes {k.citizens}/{k.citizens_max} {#if full(s)}· full{" "}{/if}{#if k.level}· its capital's land is level {k.level}{/if}</span>
-            {:else}
-              <span class="small muted">{trData(s.dir)}</span>
-              <span class="small">{trData(s.blurb)}</span>
-            {/if}
-            <span class="small good">＋ {trData(s.advantage)}</span>
-            <span class="small bad">－ {trData(s.drawback)}</span>
-            {#if s.suits}<span class="small muted">Suits: {trData(s.suits)}</span>{/if}
-          </button>
-        {/each}
-      </div>
-      {#if chosen}
-        <div class="lore small" style="--c:{chosen.color}">
-          {#if chosen.kind === 'crown'}<p>A kingdom of players: it lives as long as its guilds hold their lands. If it falls, its heroes choose a new side once for free.</p>{:else}<p>{trData(chosen.lore)}</p>{/if}
-          <p class="muted">Capital: {trData(chosen.capital)} {#if chosen.towns}· towns: {trData(chosen.towns)}{/if} {#if chosen.home_race}· home of the {raceName(chosen.home_race)}{/if}</p>
-          {#if chosen.later}<p class="muted">⏳ {trData(chosen.later)}</p>{/if}
-          {#if mode === 'first' && chosen.id in STORY_ROAD}
-            <p class="muted">🚶 {STORY_ROAD[chosen.id] ? __t("The steward's tasks lead far into the land: about {0} of road for all of them together. The crown's post carries you for free up to level {1}, and a horse of your own makes the rest shorter.", [fmtDur(STORY_ROAD[chosen.id] * 60), POST_LEVEL]) : __t("The steward's tasks all lie close to the city.")}</p>
-          {/if}
-          {#if mode === 'first' && onIsle()}
-            <p class="muted">⛵ The ship sails at once and lands you at the docks of {trData(chosen.capital)}. No ship comes back to the isle. The lands of the other crowns ask a border writ of {borderFee.toLocaleString()} gold at your level for each 24 hours you spend in them.</p>
-          {/if}
+    <p>Six kingdoms fight over the ruins of the Empire of Vael, and the Free City of Ashcross stands between them, bound to no crown. Swear to a kingdom for its protection and its perks, or stay free in Ashcross.</p>
+    {#if !sides.loaded}<p class="muted">Loading…</p>{/if}
+  {/snippet}
+  {#snippet detail()}
+    {#if chosen}
+      {@const k = crownOf(chosen)}
+      {@const f = folk(chosen.id)}
+      {@const city = artUrl(`city-${capitalId(chosen)}`)}
+      <div class="top" class:wide={!!city} class:bare={!city}>
+        {#if city}<img src={city} alt="" width="1200" height="677" decoding="async" />{/if}
+        <div class="say">
+          <h3>{trData(chosen.name)}</h3>
+          <p>{chosen.kind === 'crown' ? __t('A kingdom of players: it lives as long as its guilds hold their lands. If it falls, its heroes choose a new side once for free.') : trData(chosen.blurb)}</p>
         </div>
-      {/if}
-      <!-- Under the banners: above them it pushed every one of them off a phone's screen. -->
-      {#if mode === 'first' && onIsle()}<SaveCard sail />{/if}
-      <!-- v0.34.2: always in view, or a tap on a side seems to do nothing. -->
-      <button class="primary go" disabled={!chosen || game.busy} onclick={confirm}>
-        {#if !chosen}Pick a side
-        {:else if mode === 'change' && free}Join {trData(chosen.name)} for free
-        {:else if mode === 'change'}Join {trData(chosen.name)} for {cost.toLocaleString()} gold
-        {:else if chosen.kind === 'neutral'}{onIsle() ? 'Sail to' : 'Stay free in'} {trData(chosen.name)}
-        {:else}Swear to {trData(chosen.name)}{onIsle() ? ' and sail' : ''}{/if}
-      </button>
+        <dl class="pm">
+          <dt>Gives</dt><dd class="gives">{trData(chosen.advantage)}</dd>
+          <dt>Costs</dt><dd class="costs">{trData(chosen.drawback)}</dd>
+        </dl>
+      </div>
+      <dl class="facts">
+        {#if f}<dt>People</dt><dd>{heroesSay(f.heroes)} · {guildsSay(f)}</dd>{/if}
+        {#if k}<dt>Ruled by</dt><dd>{k.guild_name} [{k.tag}] · heroes {k.citizens}/{k.citizens_max}{#if k.level}{' '}· its capital's land is level {k.level}{/if}</dd>{/if}
+        {#if chosen.suits}<dt>Good for</dt><dd>{trData(chosen.suits)}</dd>{/if}
+        <dt>Capital</dt><dd>{trData(chosen.capital)}{#if chosen.dir && chosen.kind !== 'crown'}<span class="muted">{' '}· {trData(chosen.dir)}</span>{/if}{#if chosen.home_race}<span class="muted">{' '}· home of the {raceName(chosen.home_race)}</span>{/if}</dd>
+        {#if mode === 'first' && chosen.id in STORY_ROAD}
+          <dt>The way of the story</dt><dd>{STORY_ROAD[chosen.id] ? __t("About {0} of road for all of the steward's tasks together. Up to level {1} the crown's post carries you for free.", [fmtDur(STORY_ROAD[chosen.id] * 60), POST_LEVEL]) : __t("The steward's tasks all lie close to the city.")}</dd>
+        {/if}
+        {#if mode === 'first'}<dt>Lands of other crowns</dt><dd>{__t('A border writ of {0} gold at your level opens them for 24 hours.', [num(borderFee)])}</dd>{/if}
+      </dl>
+      {#if chosen.kind !== 'crown'}<p class="lore">{trData(chosen.lore)}</p>{/if}
+      {#if chosen.later}<p class="small muted">{trData(chosen.later)}</p>{/if}
+      {#if sails}<div class="save"><SaveCard sail /></div>{/if}
     {/if}
-  </div>
-</div>
+  {/snippet}
+</Chooser>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-start; justify-content: center; z-index: 90; overflow-y: auto; padding: 4vh 0.75rem 0; }
-  .sheet { width: min(960px, 100%); margin-bottom: 4vh; display: flex; flex-direction: column; gap: 0.75rem; }
-  h2 { margin: 0; }
-  .go { position: sticky; bottom: 0.75rem; z-index: 1; box-shadow: 0 0 0 0.75rem var(--panel); }
-  .go:disabled { opacity: 1; background: var(--panel-2, var(--panel)); color: var(--muted); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.5rem; }
-  .side { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
-  .side.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c) inset; }
-  .side.mine { opacity: 0.55; }
-  .head { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
-  .crest { font-size: 1.2em; }
-  .tag { font-size: 0.75em; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.45rem; }
-  .tag.kin { border-color: var(--good, #7fbf7f); color: var(--good, #7fbf7f); }
-  .good { color: var(--good, #7fbf7f); }
-  .bad { color: var(--bad-text); }
-  .lore { border-left: 3px solid var(--c); padding-left: 0.75rem; }
-  .lore p { margin: 0.2rem 0; }
+  .save:empty { display: none; }
+  .save :global(button.primary) { background: none; color: var(--accent); }   /* the gold one is the foot's */
 </style>

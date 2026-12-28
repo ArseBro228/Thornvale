@@ -16,8 +16,8 @@ test('every role="dialog" has the shared attachment', () => {
   assert.ok(n > 12, `found only ${n} windows: the pattern no longer fits`);
   // v0.41.0: most windows are the shared frame.
   assert.ok(files.filter((f) => /<Window\b/.test(f.src)).length > 12);
-  // PhoneSheet and Window move themselves into the page first and call it by hand.
-  const own = ['/PhoneSheet.svelte', '/Window.svelte'];
+  // PhoneSheet, Window and Chooser move themselves into the page first and call it by hand.
+  const own = ['/PhoneSheet.svelte', '/Window.svelte', '/Chooser.svelte'];
   assert.deepEqual(bad.filter((p) => !own.some((o) => p.endsWith(o))), []);
   for (const o of own) assert.match(files.find((f) => f.p.endsWith(o))!.src, /holdFocus\(/);
 });

@@ -1,18 +1,43 @@
 <script lang="ts">
   // v0.19.6: every hero picks a race once. New heroes see this right after naming their hero,
   // heroes from before the races see it on their next login.
-  import { holdFocus } from '../lib/modal';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { races, loadRaces, chooseRace } from '../lib/races.svelte';
-  import { __t, trData } from '../lib/i18n/index.svelte';
+  import { heroArt } from '../lib/art';
+  import { ATTR, CLASS_INFO } from '../lib/classinfo';
+  import { CLASSES, type ClassId } from '../lib/types';
+  import { __t, trData, trObj } from '../lib/i18n/index.svelte';
   import ArtSlot from './ArtSlot.svelte';
+  import Chooser from './Chooser.svelte';
+  import Fold from './Fold.svelte';
 
   let pick = $state<string | null>(null);
   const chosen = $derived(races.list.find((r) => r.id === pick) ?? null);
   const veteran = $derived((game.me?.character.level ?? 1) > 1);
 
   onMount(() => void loadRaces());
+
+  /** The classes that strike with what a race brings (its points, armor, dodge), the best first; the portrait of the row is the first one with this look. */
+  const FITS: Record<string, { cls: ClassId[]; look: 'm' | 'f' }> = {
+    human: { cls: ['warden', 'ranger', 'arcanist', 'priest'], look: 'f' },
+    sylvan: { cls: ['ranger', 'monk', 'bard'], look: 'f' },
+    stonekin: { cls: ['warden', 'oathsworn', 'marshal'], look: 'm' },
+    hrim: { cls: ['warden', 'marshal'], look: 'm' },
+    pell: { cls: ['ranger', 'monk', 'mimic'], look: 'm' },
+    thornblood: { cls: ['necromancer', 'arcanist', 'hourkeeper'], look: 'f' },
+  };
+  const LINE: Record<string, string> = trObj({
+    human: 'Any class. Levels up a little faster.',
+    sylvan: 'Archers, monks and bards.',
+    stonekin: 'Heavy fighters who take the blows.',
+    hrim: 'Heavy fighters who strike hard.',
+    pell: 'Quick fighters who dodge the blows.',
+    thornblood: 'Mages and necromancers.',
+  });
+  const rows = $derived(races.list.map((r) => ({
+    id: r.id, name: trData(r.name), line: LINE[r.id] ?? trData(r.blurb), art: heroArt(r.id, FITS[r.id]?.cls[0], FITS[r.id]?.look), sign: '👤',
+  })));
 
   // v0.22.8: a short stats guide right where the race bonuses are read (Arsen's ask).
   const STATS = [
@@ -24,77 +49,79 @@
     { name: 'Vitality', does: '+10 max HP a point, some armor, a little healing each turn and poison resistance. Attack with a grave spade.', who: __t('everyone') },
     { name: 'Resolve', does: 'Resistance to fire, frost, lightning, shadow and arcane, and shaking off bleeds, burns, seals and dazes. Attack with a vowblade.', who: 'Oathsworn; everyone else a little, more against bosses' },
   ];
-  let statsOpen = $state(false);
 </script>
 
-<div class="backdrop">
-  <div class="panel sheet" role="dialog" aria-modal="true" aria-labelledby="race-title" data-stays {@attach holdFocus}>
-    <ArtSlot slot="race-picker" />
-    <h2 id="race-title">Choose your race</h2>
-    {#if veteran}
-      <p class="small">The world of Thornvale is growing: its peoples now differ. Choose the race of {game.me?.character.name}. You choose once, and it cannot be changed later.</p>
-    {:else}
-      <p class="small">Who are you? Each race has a few strengths and a few weaknesses. You choose once, and it cannot be changed later.</p>
-    {/if}
+{#snippet stats()}
+  <Fold id="race-stats" title="What do the stats mean?" plain>
     <div class="stats small">
-      <button class="link small" onclick={() => (statsOpen = !statsOpen)} aria-expanded={statsOpen}>
-        {statsOpen ? '▾' : '▸'} What do the stats mean?
-      </button>
-      {#if statsOpen}
-        <p class="muted">Every level gives you 5 attribute points to spend on the Hero tab. A race adds a few points and a perk on top, so pick the one whose bonus helps the way you want to fight. Any race can take any class.</p>
-        <table>
-          <tbody>
-            {#each STATS as st}
-              <tr><th>{st.name}</th><td>{st.does} <span class="muted">Best for: {st.who}.</span></td></tr>
-            {/each}
-          </tbody>
-        </table>
-        <p class="muted">Resistances (fire, frost, lightning, poison, shadow) cut damage of that type. Max HP, armor and dodge keep you alive; XP and gold bonuses speed up your growth. The guide's Hero &amp; build tab has the full numbers.</p>
-      {/if}
+      <p class="muted">Every level gives you 5 attribute points to spend on the Hero tab. A race adds a few points and a perk on top, so pick the one whose bonus helps the way you want to fight. Any race can take any class.</p>
+      <dl>
+        {#each STATS as st}<dt>{st.name}</dt><dd>{st.does} <span class="muted">Best for: {st.who}.</span></dd>{/each}
+      </dl>
+      <p class="muted">Resistances (fire, frost, lightning, poison, shadow) cut damage of that type. Max HP, armor and dodge keep you alive; XP and gold bonuses speed up your growth. The guide's Hero &amp; build tab has the full numbers.</p>
     </div>
-    {#if !races.loaded}
-      <p class="muted">Loading…</p>
-    {:else}
-      <div class="grid">
-        {#each races.list as r (r.id)}
-          <button class="race" class:on={pick === r.id} onclick={() => (pick = r.id)} aria-pressed={pick === r.id}>
-            <strong>{trData(r.name)}</strong>
-            <span class="small">{trData(r.blurb)}</span>
-            <span class="small good">{trData(r.bonus)}</span>
-            <span class="small bad">{trData(r.drawback)}</span>
-          </button>
-        {/each}
+  </Fold>
+{/snippet}
+
+<Chooser kind="race" title="Choose your race" sub="Who are you? Any race can take any class." {rows} bind:pick busy={game.busy}
+  yes={chosen ? __t('Become {0}', [trData(chosen.name)]) : __t('Choose a race')} note={__t('You choose once: your race cannot be changed later.')} onyes={() => chosen && chooseRace(chosen.id)}>
+  {#snippet intro()}
+    <ArtSlot slot="race-picker" />
+    {#if veteran}<p>The world of Thornvale is growing: its peoples now differ. Choose the race of {game.me?.character.name}.</p>{/if}
+    <p>Each race has a few strengths and a few weaknesses. Click one to see what it gives, what it costs and which classes it fits best.</p>
+    {#if !races.loaded}<p class="muted">Loading…</p>{/if}
+    {@render stats()}
+  {/snippet}
+  {#snippet detail()}
+    {#if chosen}
+      {@const fit = FITS[chosen.id]}
+      <div class="top">
+        <img src={heroArt(chosen.id, fit?.cls[0], fit?.look)} alt="" width="256" height="256" decoding="async" />
+        <div class="say">
+          <h3>{trData(chosen.name)}</h3>
+          <p>{trData(chosen.blurb)}</p>
+        </div>
+        <dl class="pm">
+          <dt>Gives</dt><dd class="gives">{trData(chosen.bonus)}</dd>
+          <dt>Costs</dt><dd class="costs">{trData(chosen.drawback)}</dd>
+        </dl>
       </div>
-      {#if chosen}
-        <div class="lore small">
-          <p>{trData(chosen.lore)}</p>
-          {#if chosen.home}<p class="muted">Homeland: {trData(chosen.home)}</p>{/if}
+      {#if fit}
+        <div class="fits">
+          <p class="muted small">{chosen.id === 'human' ? 'Fits every class, for example:' : 'Fits these classes best:'}</p>
+          <ul>
+            {#each fit.cls as cls, i (cls)}
+              {@const art = heroArt(chosen.id, cls, i % 2 ? (fit.look === 'm' ? 'f' : 'm') : fit.look)}
+              <li>{#if art}<img src={art} alt="" width="56" height="56" loading="lazy" decoding="async" />{:else}<span class="ph" aria-hidden="true">{CLASS_INFO[cls].icon}</span>{/if}
+                <span><strong>{CLASSES[cls].name}</strong><span class="small muted">{ATTR[CLASSES[cls].primary]}</span></span></li>
+            {/each}
+          </ul>
         </div>
       {/if}
-      <!-- v0.40.3: stays under the thumb: at the end of the list it was a screen and a half away. -->
-      <button class="primary go" disabled={!chosen || game.busy} onclick={() => chosen && chooseRace(chosen.id)}>
-        {#if chosen}Become {trData(chosen.name)}{:else}Pick a race{/if}
-      </button>
+      <p class="lore">{trData(chosen.lore)}</p>
+      {#if chosen.home}<p class="small muted">Homeland: {trData(chosen.home)}</p>{/if}
+      {@render stats()}
     {/if}
-  </div>
-</div>
+  {/snippet}
+</Chooser>
 
 <style>
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: flex; align-items: flex-start; justify-content: center; z-index: 90; overflow-y: auto; padding: 4vh 0.75rem 0; }
-  .sheet { width: min(860px, 100%); margin-bottom: 4vh; display: flex; flex-direction: column; gap: 0.75rem; }
-  h2 { margin: 0; }
-  .go { position: sticky; bottom: 0.75rem; z-index: 1; box-shadow: 0 0 0 0.75rem var(--panel); }
-  .go:disabled { opacity: 1; background: var(--panel-2); color: var(--muted); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.5rem; }
-  .race { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
-  .race.on { border-color: var(--accent, #c9a14a); box-shadow: 0 0 0 1px var(--accent, #c9a14a) inset; }
-  .good { color: var(--good, #7fbf7f); }
-  .bad { color: var(--bad-text); }
-  .stats { border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.75rem; }
-  .stats table { width: 100%; border-collapse: collapse; margin: 0.3rem 0; }
-  .stats th { text-align: left; vertical-align: top; padding: 0.2rem 0.6rem 0.2rem 0; white-space: nowrap; }
-  .stats td { padding: 0.2rem 0; }
-  .stats p { margin: 0.3rem 0; }
-  .lore { border-left: 3px solid var(--line); padding-left: 0.75rem; }
-  .lore p { margin: 0.2rem 0; }
+  .fits { display: grid; gap: 0.4rem; }
+  .fits p { margin: 0; }
+  .fits ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+  .fits li { display: flex; align-items: center; gap: 0.6rem; min-width: 10.5rem; padding: 0.35rem 0.9rem 0.35rem 0.35rem; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel-2); }
+  .fits img, .ph { flex: none; width: 56px; height: 56px; border-radius: 6px; object-fit: cover; }
+  .ph { display: grid; place-items: center; font-size: 1.6rem; background: var(--panel); }
+  .fits li > span:last-child { display: grid; line-height: 1.3; }
+  .stats { display: grid; gap: 0.6rem; }
+  .stats p { margin: 0; }
+  .stats dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.9rem; margin: 0; }
+  .stats dt { font-weight: 600; }
+  .stats dd { margin: 0; }
+  @media (max-width: 860px) {
+    .fits li { min-width: 0; flex: 1 1 8.5rem; padding-right: 0.5rem; }
+    .fits img, .ph { width: 48px; height: 48px; }
+    .stats dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .stats dd { margin-bottom: 0.5rem; }
+  }
 </style>
