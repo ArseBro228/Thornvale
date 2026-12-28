@@ -6,12 +6,14 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 
 - Duels between high heroes last as long as others again. Above level 20 a blow between heroes counts a little less with every level, so at level 50 or 70 a duel takes five or six rounds, not three.
 - Rulers of lands and dungeons from level 19 to 74 are as strong as the creatures around them: take bandages and tonics along. A Wanted notice now pays about half: as much as twelve fights of its level, in the lands above level 72 more.
-- 53 blessings also strike: they raise your attack or your critical hits and hit for 70% in the same turn. They are ready from the first turn, and you can still give them to an ally.
+- 53 blessings also strike: they raise your attack or your critical hits and hit for 70% in the same turn, if your weapon reaches the foe. They are ready from the first turn, and you can still give them to an ally.
 - On ordinary days the Briar King measures himself by the heroes who strike him: from level 7 on a hero alone brings him down with about forty strikes, and ten heroes together need about as many each.
 - The Merchant Embassy sells the Pack Mule alone until the trade posts can take bigger loads. A wagon you own stays yours. The Junk Dealer pays only a fifth of the old price for most of the relics companions ascend with.
-- Stop a Group Auto-Battle or leave it after hours away, and every fight up to that moment still counts, also when the server is busy.
+- Stop a Group Auto-Battle or leave it after hours away, and every fight up to that moment still counts, also when the server is busy. When its leader leaves, the next hero leads on.
 - A fight by hand costs the server a third less work, one of Auto-Battle a quarter less. That leaves more room in the busy hours. Your blows and the dice are what they were.
-- (Developers) Migrations `0345_clean_up.sql` (the king of ordinary days, a minute that saves each land by itself, ten functions nothing called are gone, and every server function has a test now: `tests/db/untested.json` is empty), `0346_lighter_blows.sql` (a blow is worked out in one pass; docs/DEVELOPMENT.md, "What a blow costs"), `0347_fair_fights.sql` (six balance changes) and `0348_groups_get_there.sql`.
+- The card with your next step puts the story first, with one gold button, and on a phone it scrolls away with the place. When the connection breaks in the middle of something, the game says so and looks what went through.
+- Old faults repaired: every hero gets the file with their own data, the inbox shows first what you can still take out, and a quest that asks you to spend a point counts the points you spent before.
+- (Developers) Migrations `0345_clean_up.sql` (the king of ordinary days, a minute that saves each land by itself, ten functions nothing called are gone, and every server function has a test now: `tests/db/untested.json` is empty), `0346_lighter_blows.sql` (a blow is worked out in one pass; docs/DEVELOPMENT.md, "What a blow costs"), `0347_fair_fights.sql` (six balance changes), `0348_groups_get_there.sql` and `0350_second_look.sql` (what a second look at v0.42.1 to v0.42.5 found; docs/DEVELOPMENT.md has the rules in the chapters they belong to).
 
 ## v0.42.4 — True Faces (2026-12-28)
 
@@ -23,8 +25,8 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 ## v0.42.3 — Wanted Goods (2026-12-28)
 
 - Wanted goods: at the auction house you can now ask for a material. Say how many and what you pay for one, and the gold is set aside. Whoever carries it sells it to you, in part too, at any auction house or village board, and is paid at once. A cart brings the goods to your city.
-- The quartermaster of your capital asks for three materials every day, those the market offers least of, and pays 1.6 times what the Junk Dealer does. Look at the tab Wanted, or under the board of a village.
-- The auction house is a list now, a line for each lot, and the line says whether the piece is better than yours. Everything of your own, lots, stacks and orders, stands behind one tab, My own. Materials are found by the name you read, in Ukrainian too.
+- The quartermaster of your capital asks for three materials every day, those the market offers least of, and pays up to 1.6 times what the Junk Dealer does. Look at the tab Wanted, or under the board of a village.
+- The auction house is a list now, a line for each lot, and the line says whether the piece is better than yours. Everything of your own, lots, stacks and orders, stands behind one tab, My own. Gear and materials are found by the name you read, in Ukrainian too.
 - Show what you found: the card of every piece you own has a button that puts it into the chat. Whoever taps its name sees the piece as it was at that moment, beside what they wear.
 - Whoever comes back sees the bar and the menu at once, and the skill tree opens about five times faster on a phone.
 - On a PC the keys 1 to 7 open the screens, Enter goes to the chat and Escape comes back. "Save your hero" and the other lines of the bar stand side by side and cover nothing.

@@ -1931,6 +1931,10 @@
    "attack_label"
   ],
   [
+   "Bought {0} {1} for {2} gold.",
+   "buy_consumable_core"
+  ],
+  [
    "Bound Wraith",
    "summon_shape"
   ],
@@ -2891,6 +2895,10 @@
    "battle_monster_strike_v0170"
   ],
   [
+   "Sold {0} × {1} for {2} gold.",
+   "want_sell"
+  ],
+  [
    "Sold {0} to the Junk Dealer for {1} gold.",
    "sell_item_v0206"
   ],
@@ -3171,6 +3179,10 @@
   [
    "The charter",
    "charter_unlock"
+  ],
+  [
+   "The city took less tax than you set aside for your order: {0} gold is back in your purse.",
+   "want_sell"
   ],
   [
    "The coronation of {0} has failed: {1}. {2} [{3}] will not wear a crown.",
@@ -3997,6 +4009,10 @@
   ],
   [
    "You ask for {0} × {1} at {2} gold each. Set aside: {3} gold (fee {4}).",
+   "want_post"
+  ],
+  [
+   "You ask for {0} × {1} at {2} gold each. Set aside: {3} gold, {4} of it for the city tax (fee {5}).",
    "want_post"
   ],
   [

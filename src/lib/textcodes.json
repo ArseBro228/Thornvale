@@ -4081,6 +4081,10 @@
    "kind": "err",
    "text": "That order is closed"
   },
+  "e_want_dear": {
+   "kind": "err",
+   "text": "Offer 10,000,000 gold for one at most"
+  },
   "e_want_gold": {
    "kind": "err",
    "text": "That takes {0} gold: {1} for the goods and a fee of {2}"

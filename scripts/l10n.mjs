@@ -33,8 +33,9 @@ const MARK = `-- ---- Ukrainian (written by npm run l10n -- ${no}) ----`;
 const cut = (s) => s.replace(/\{\{[^}]+\}\}/g, '');
 const ph = (s) => (cut(s).match(/\{\d\}/g) ?? []).sort().join();
 const tags = (s) => (s.match(/<\/?\w+>/g) ?? []).sort().join();
-// "{0} win{1}!": the English ending has no place in Ukrainian.
-const LOOSE = new Set(['{0} win{1}!{2}']);
+// "{0} win{1}!": the English ending has no place in Ukrainian, nor has "soldier" or "soldiers" behind a number that stands elsewhere.
+const LOOSE = new Set(['{0} win{1}!{2}', 'Send {0} {1} of {2} away? The gold paid for them does not come back. Left in the garrison: {3}.',
+  'Hire {0} {1} for {2}? {3} gold now, then {4} gold a day from the treasury for the whole garrison.']);
 const problems = [];
 const keys = new Set(buildCatalog(ROOT).ui.map((r) => r[0]));
 const UI = [...TEXTS, ...NOTES], late = new Set(NOTES.map((n) => n[0]));   // the patch notes are written when all parts are joined

@@ -16,7 +16,7 @@ const NAMES: { en?: RegExp; not?: RegExp; old: RegExp; say: string }[] = [
   { en: /\bstewards?\b/i, not: /\bgovernor/i, old: /намісник/iu, say: 'управитель' },
   { en: /\bsubclass/i, not: /\bspeciali[sz]/i, old: /спеціалізац/iu, say: 'підклас' },
   { en: /\bbanners?\b/i, not: /\bflag/i, old: /прапор/iu, say: 'стяг' },
-  { en: /\bparty\b/i, old: /(?<!\p{L})(груп|гурт)/iu, say: 'загін' },
+  { en: /\bparty\b/i, not: /\bGroup Auto/, old: /(?<!\p{L})(груп|гурт)/iu, say: 'загін' },
   { en: /\bbounty board/i, old: /дошк\p{L}* (нагород|оголошень)/iu, say: 'Дошка винагород' },
   { en: /\b(frost|shadow|arcane) damage/i, old: /мороз|тінню|чарами|таємної шкоди/iu, say: 'шкода холодом, темрявою, таємною магією' },
 ];
