@@ -214,7 +214,7 @@ begin
   if not found and r.scope = 'kit' and r.class = b.hero ->> 'class' then sg := '{}'; elsif not found then return null; end if;
   select c.level, public.skill_open(c, r) into hl, may from public.characters c where c.id = b.character_id;
   if may is not true or r.min_level > coalesce(lv, 1) then return null; end if;
-  -- step by step, as in battle_skills(): one statement with all steps side by side took a quarter of a megabyte in every connection
+  -- step by step, as in battle_skills(): one statement with all steps side by side kept 0.6 MB in every connection, this keeps half of it
   hl := coalesce(lv, hl); rules := public.hero_rules(b.character_id);
   r := public.skill_written(b.character_id, r, hl);
   r := public.skill_sigiled(r, sg, case when cardinality(sg) > 0 then public.sigils_owned(b.character_id) end, hl);
@@ -267,7 +267,7 @@ select pg_temp.patch('public.answer_after(public.battles, integer, integer)', $a
 -- 4. One way through a blow: whose class it is is asked once, in front
 -- ------------------------------------------------------------------------------------------------
 
--- What a hero does with a turn. Six classes do something of their own first; what all have in common begins with battle_act_v0354().
+-- What a hero does with a turn. Five classes do something of their own first; what all have in common begins with battle_act_v0354().
 create or replace function public.battle_act(b public.battles, act text) returns public.battles
  language plpgsql security definer set search_path to 'public' as $$
 declare k text := b.hero ->> 'class';
