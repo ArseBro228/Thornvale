@@ -46,6 +46,17 @@ test('a set is what is worn, the skills with their sigils and the belt, and it c
   assert.deepEqual(await skills(p), [['bash', 'swift']]);
   assert.equal(await one(`select consumable_id from public.character_belt where character_id = $1`, [p.heroId]), 'bandage');
   for (const id of [maul, cap, chain]) assert.equal(await one(`select equipped from public.inventory where id = $1`, [id]), false);
+
+  // what was worn before is not lost: it is set 0, and goes back and forth
+  assert.deepEqual((await p.call('gearset_state')).sets.map((s) => s.no), [0, 1]);
+  await p.call('gearset_wear', { p_no: 1 });
+  assert.equal((await p.call('gearset_state')).sets[0].gear.hand1.id, maul, 'the same set once more changes nothing');
+  await p.call('gearset_wear', { p_no: 0 });
+  assert.deepEqual(await worn(p), { hand1: maul, head: cap, necklace: chain, ring1: ringB, ring2: ringA, tool_axe: axe }, 'tools stay where a set has none');
+  assert.deepEqual(await skills(p), [['rally']]);
+  await p.call('gearset_wear', { p_no: 0 });
+  assert.deepEqual([(await worn(p)).hand1, await skills(p)], [sword, [['bash', 'swift']]]);
+  await assert.rejects(p.call('gearset_save', { p_no: 0 }), /You can keep 3 sets/);
 });
 
 test('never all or nothing: what is missing is named with the reason, and the rest goes on', async () => {

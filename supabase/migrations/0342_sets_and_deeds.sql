@@ -1,8 +1,9 @@
 -- The hero keeps sets of gear, and a page of deeds with the titles they bring.
 --
 --   1. Saved sets (hero_sets): what is worn, the skills with their sigils and the belt, three of them and five from level 40. gearset_wear() puts one
---      on as far as it goes: what is missing is named and the rest goes on. Not in a fight, nor with a trade, a challenge of one's own or a battle at
---      sea open. If the bag has no room for what comes off, nothing is changed at all.
+--      on as far as it goes: what is missing is named and the rest goes on. What was worn before is kept as set 0, so that nobody loses the order of
+--      their skills and sigils by a tap. Not in a fight, nor with a trade, a challenge of one's own or a battle at sea open. If the bag has no room
+--      for what comes off, nothing is changed at all.
 --   2. Deeds (deed_defs): 24 in six groups with three steps each, worked out from what the game counts anyway when somebody opens the page. Nothing
 --      is written while a hero plays. deeds_seal() writes down the steps that are reached, and from then on they stay (hero_titles). A deed brings a
 --      title, which the others see under the name. No power and no gold.
@@ -25,7 +26,7 @@ end $$;
 
 create table if not exists public.hero_sets (
   character_id uuid not null references public.characters(id) on delete cascade,
-  no integer not null check (no between 1 and 5),
+  no integer not null check (no between 0 and 5),   -- 0 = what was worn before the last set was put on
   tag text check (length(tag) <= 16),            -- the player's own name for it; without one it is called by its number
   gear jsonb not null default '{}'::jsonb,       -- {place: {"id": inventory id, "name": as it was called that day}}
   skills jsonb not null default '[]'::jsonb,     -- [{"id": skill, "name": …, "s": [sigils]}]
@@ -56,19 +57,27 @@ begin
 end $$;
 create or replace function public.gearset_word(p text) returns text language sql immutable as $$ select nullif(left(btrim(regexp_replace(coalesce(p, ''), '[[:space:][:cntrl:]]+', ' ', 'g')), 16), '') $$;
 
--- Writes what the hero wears now into set p_no. A name that is not given leaves the old one.
-create or replace function public.gearset_save(p_no integer, p_tag text default null) returns jsonb language plpgsql security definer set search_path to 'public' as $$
-declare c public.characters := public.my_hero(); g jsonb; k jsonb; b jsonb;
+-- What a hero wears now, as a set keeps it: {gear, skills, belt}. Camp gear has its own place and is not part of it.
+create or replace function public.gearset_outfit(cid uuid) returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
+declare g jsonb; k jsonb; b jsonb;
 begin
-  perform public.gearset_place(c, p_no);
   select coalesce(jsonb_object_agg(i.equip_slot, jsonb_build_object('id', i.id, 'name', public.inv_name(i, t))), '{}'::jsonb) into g
     from public.inventory i join public.item_templates t on t.id = i.item_id
-   where i.character_id = c.id and i.equip_slot is not null and i.equip_slot not like 'camp\_%';
+   where i.character_id = cid and i.equip_slot is not null and i.equip_slot not like 'camp\_%';
   select coalesce(jsonb_agg(jsonb_build_object('id', cs.skill_id, 'name', s.name, 's', to_jsonb(cs.sigils)) order by s.sort, s.id), '[]'::jsonb) into k
-    from public.character_skills cs join public.skills s on s.id = cs.skill_id where cs.character_id = c.id and cs.equipped;
-  if g = '{}'::jsonb and k = '[]'::jsonb then raise exception 'You wear nothing that could be saved' using detail = public.err_ev('e_set_empty', '[]'::jsonb); end if;
-  select jsonb_strip_nulls(jsonb_build_object('heal', x.consumable_id, 'mana', x.mana_id)) into b from public.character_belt x where x.character_id = c.id;
-  insert into public.hero_sets as h (character_id, no, tag, gear, skills, belt) values (c.id, p_no, public.gearset_word(p_tag), g, k, coalesce(b, '{}'::jsonb))
+    from public.character_skills cs join public.skills s on s.id = cs.skill_id where cs.character_id = cid and cs.equipped;
+  select jsonb_strip_nulls(jsonb_build_object('heal', x.consumable_id, 'mana', x.mana_id)) into b from public.character_belt x where x.character_id = cid;
+  return jsonb_build_object('gear', g, 'skills', k, 'belt', coalesce(b, '{}'::jsonb));
+end $$;
+
+-- Writes what the hero wears now into set p_no. A name that is not given leaves the old one.
+create or replace function public.gearset_save(p_no integer, p_tag text default null) returns jsonb language plpgsql security definer set search_path to 'public' as $$
+declare c public.characters := public.my_hero(); o jsonb;
+begin
+  perform public.gearset_place(c, p_no);
+  o := public.gearset_outfit(c.id);
+  if o -> 'gear' = '{}'::jsonb and o -> 'skills' = '[]'::jsonb then raise exception 'You wear nothing that could be saved' using detail = public.err_ev('e_set_empty', '[]'::jsonb); end if;
+  insert into public.hero_sets as h (character_id, no, tag, gear, skills, belt) values (c.id, p_no, public.gearset_word(p_tag), o -> 'gear', o -> 'skills', o -> 'belt')
     on conflict (character_id, no) do update set tag = coalesce(excluded.tag, h.tag), gear = excluded.gear, skills = excluded.skills, belt = excluded.belt, at = now();
   return public.gearset_state();
 end $$;
@@ -114,7 +123,7 @@ create or replace function public.gearset_wear(p_no integer) returns jsonb langu
 declare
   c public.characters := public.my_hero(); s public.hero_sets; busy boolean; before integer; now_in integer; room integer;
   todo bigint[]; later bigint[]; piece bigint; place text; r record; k jsonb; sig text; want text[]; good text[];
-  miss jsonb := '[]'::jsonb; n_on integer := 0; n_of integer := 0; k_on integer; hands boolean;
+  miss jsonb := '[]'::jsonb; n_on integer := 0; n_of integer := 0; k_on integer; hands boolean; was jsonb;
 begin
   if c.id is null then raise exception 'No hero' using detail = public.err_ev('e_no_hero', '[]'::jsonb); end if;
   select * into s from public.hero_sets h where h.character_id = c.id and h.no = p_no;
@@ -122,6 +131,7 @@ begin
   perform public.gearset_free(c);
   busy := c.action is not distinct from 'gather';
   before := public.bag_used(c.id);
+  was := public.gearset_outfit(c.id);
   perform public.set_hp(c.id, public.current_hp(c.id));
 
   -- The pieces, by the same rules as one by one. In rounds, because one may give the strength that another one asks for.
@@ -202,6 +212,11 @@ begin
       when exists (select 1 from public.home_items h join public.homes o on o.id = h.home_id where h.id = r.id and o.owner_id = c.id) then 'home'
       else 'gone' end);
   end loop;
+  -- What was worn until now stays as set 0, unless nothing has changed.
+  if public.gearset_outfit(c.id) is distinct from was then
+    insert into public.hero_sets as h (character_id, no, gear, skills, belt) values (c.id, 0, was -> 'gear', was -> 'skills', was -> 'belt')
+      on conflict (character_id, no) do update set gear = excluded.gear, skills = excluded.skills, belt = excluded.belt, at = now();
+  end if;
   perform public.quest_do(c.id, 'equip');
   perform public.quest_state_check(c.id);
   return jsonb_build_object('no', p_no, 'on', n_on, 'of', n_of, 'skills', k_on, 'skills_of', jsonb_array_length(s.skills), 'missing', miss);
@@ -242,7 +257,7 @@ insert into public.deed_defs (id, grp, sort, title, name, steps, title_at) value
   ('miles',    'road',   18, 'Salt in the Boots',       'Miles sailed',                                 '{100,1000,10000}', 1),
   ('seawins',  'road',   19, 'Nobody''s Admiral',       'Battles at sea won',                           '{3,25,100}', 1),
   ('story',    'road',   20, 'Finished the Unfinished', 'Tasks done for Perpetua Thwaite',              '{5,10,15}', 3),
-  ('embers',   'days',   21, 'Keeper of the Embers',    'Embers of the day gathered',                   '{7,50,200}', 1),
+  ('embers',   'days',   21, 'Keeper of the Embers',    'Embers of the day lit',                   '{7,50,200}', 1),
   ('nights',   'days',   22, 'Kept the King Awake',     'King''s Nights you stood in',                  '{1,10,40}', 1),
   ('dark',     'days',   23, 'Home After Midnight',     'Fights won after dark',                        '{50,500,5000}', 1),
   ('past',     'days',   24, 'Further Than the Map',    'Experience won past the last level',           '{500000,3000000,12000000}', 1)
@@ -344,7 +359,7 @@ begin
   return public.deeds_state();
 end $$;
 
-revoke all on function public.gearset_max(integer), public.gearset_state(), public.gearset_place(public.characters, integer), public.gearset_word(text), public.gearset_save(integer, text),
+revoke all on function public.gearset_max(integer), public.gearset_state(), public.gearset_place(public.characters, integer), public.gearset_word(text), public.gearset_outfit(uuid), public.gearset_save(integer, text),
   public.gearset_name(integer, text), public.gearset_drop(integer), public.gearset_free(public.characters), public.gearset_wear(integer), public.deed_counts(uuid),
   public.deeds_state(), public.deeds_seal(), public.title_wear(text) from public, anon, authenticated;
 grant execute on function public.gearset_state(), public.gearset_save(integer, text), public.gearset_name(integer, text), public.gearset_drop(integer), public.gearset_wear(integer),
