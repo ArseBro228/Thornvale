@@ -19,6 +19,7 @@
   import { resTint } from '../lib/hearts';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game, sell, sellBulk, sellResource, serverNow } from '../lib/game.svelte';
+  import { whileSeen } from '../lib/seen';
   import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList } from '../lib/itemtext';
   import { precious } from '../lib/precious';
@@ -32,8 +33,7 @@
   // v0.12.4: lots are auctioned, so keep the cart fresh while it is open.
   onMount(() => {
     void loadJunk();
-    const t = setInterval(() => { if (!game.busy) void loadJunk(); }, 15000);
-    return () => clearInterval(t);
+    return whileSeen(() => { if (!game.busy) return loadJunk(); }, 15_000);
   });
 
   // v0.31.3: two sides of the stall, each a tab: what he buys from you (first: that is what most come for) and

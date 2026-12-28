@@ -15,6 +15,7 @@ import { listen, unlisten } from './realtime';
 import { errorCode, lineTrouble, noFunction } from './textcodes';
 import { CHAIN_HEADER, chainHeader, keepRules, net, type Rules } from './net';
 import { askPulse, onBeat, onPulse, pokePulse, setHot, startPulse } from './pulse';
+import { onceSeen } from './seen';
 import { __t, trData } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { setMagic, type Grand, type RuneWord } from './magic';
@@ -1370,7 +1371,8 @@ export async function sendChat(body: string) {
 // Parties. The server owns everything; the client polls party_state (faster during a party fight).
 // ---------------------------------------------------------------------------
 
-let partyTimer: ReturnType<typeof setTimeout> | undefined;
+/** Calls off the next look at a party fight. */
+let laterParty = () => {};
 
 /** Fetches party, invites and the party fight, and keeps `me.battle` in step with it. */
 export async function refreshParty() {
@@ -1429,13 +1431,12 @@ export async function refreshParty() {
 let offParty: (() => void) | null = null;
 /**
  * v0.31.1: the party is fetched when its stamp in the heartbeat changes or the server nudges us (an invite, a
- * member, a fight). Only during a party fight it is still asked every 2 s, as before.
+ * member, a fight). Only during a party fight it is still asked every 2 s, while the page is in view.
  */
 function startPartyPoll() {
   stopPartyPoll();
   const look = async () => {
-    clearTimeout(partyTimer);
-    partyTimer = undefined;
+    laterParty();
     const ok = await refreshParty();
     const fighting = game.party?.fight?.status === 'active' || !!game.me?.battle?.group_id;
     const grouped = !!game.party?.party || (game.party?.invites.length ?? 0) > 0;
@@ -1443,15 +1444,15 @@ function startPartyPoll() {
     setHot('party', grouped ? 10 : 0);
     // v0.38.4: a big party looks a little less often, every hero of it is looking.
     const pause = (game.party?.fight?.heroes.length ?? 0) > 8 ? 3000 : 2000;
-    if (fighting && offParty && !partyTimer) partyTimer = setTimeout(() => void look(), pause);
+    laterParty();
+    if (fighting && offParty) laterParty = onceSeen(look, pause);
     return ok;
   };
   offParty = onPulse('party', look);
 }
 
 function stopPartyPoll() {
-  clearTimeout(partyTimer);
-  partyTimer = undefined;
+  laterParty();
   offParty?.();
   offParty = null;
   setHot('party', 0);

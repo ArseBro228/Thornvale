@@ -5,6 +5,7 @@
   import Info from './Info.svelte';
   import SeaScene, { type SeaFx } from './SeaScene.svelte';
   import { game, serverNow } from '../lib/game.svelte';
+  import { whileSeen } from '../lib/seen';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { screen } from '../lib/screen.svelte';
   import { logLine } from '../lib/logtext.svelte';
@@ -39,11 +40,11 @@
   $effect(() => { if (b?.status !== 'active') return; now = serverNow(); const t = setInterval(() => (now = serverNow()), 500); return () => clearInterval(t); });
   const left = $derived(b ? secsLeft(b, now) : 0);
   let late = 0;
-  $effect(() => { if (b?.status === 'active' && b.turn_ends_at && left <= 0 && now - late > 2500) { late = now; void loadSea(); } });
+  $effect(() => { if (b?.status === 'active' && b.turn_ends_at && left <= 0 && now - late > 2500 && !document.hidden) { late = now; void loadSea(); } });
 
   // Two crews wait for each other: whoever has spoken looks often whether the others have, too. (The nudge from the server is quicker, but it can get lost.)
   const waits = $derived(!duel || b?.status !== 'active' ? 0 : b.ready ? 3000 : 8000);
-  $effect(() => { if (!waits) return; const t = setInterval(() => void loadSea(), waits); return () => clearInterval(t); });
+  $effect(() => { if (waits) return whileSeen(loadSea, waits); });
 
   // ---- the fight on their deck has its own window ----
   const deckFight = $derived(game.lastBattle?.mode === 'manual' && game.monsters.find((m) => m.id === game.lastBattle?.monster_id)?.zone_id === 'corsair_deck');
@@ -53,7 +54,7 @@
   const fightOn = $derived(!!game.me?.battle || c.action === 'pvp');
   // Whoever only watches looks every few seconds how it goes. (Two plain yes-or-no values: asking on every new answer would never stop asking.)
   const boarding = $derived(b?.status === 'boarding');
-  $effect(() => { if (!boarding || fightOn) return; void loadSea(); const t = setInterval(() => void loadSea(), 4000); return () => clearInterval(t); });
+  $effect(() => { if (!boarding || fightOn) return; void loadSea(); return whileSeen(loadSea, 4000); });
 
   // ---- what the last turn took ----
   let was: { id: number; turn: number; end: unknown; mh: number; ms: number; mc: number; fh: number; fs: number; fc: number } | null = null;

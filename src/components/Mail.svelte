@@ -8,6 +8,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, trData, U } from '../lib/i18n/index.svelte';
   import { friends } from '../lib/friends.svelte';
+  import { onBeat } from '../lib/pulse';
   import { rarityName } from '../lib/types';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -38,8 +39,8 @@
     void loadMail();
     if (!cooking.larder) void loadLarder();
     const h = setInterval(() => (now = serverNow()), 1000);
-    const r = setInterval(() => void loadMail(), 60_000);
-    return () => { clearInterval(h); clearInterval(r); };
+    const off = onBeat(() => void loadMail());
+    return () => { clearInterval(h); off(); };
   });
 
   // Opened from the Friends list with a name.
