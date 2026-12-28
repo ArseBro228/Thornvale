@@ -70,7 +70,7 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | QA-06 | Two tests that failed by chance | P2 | XS | done with v0.39.8 |
 | QA-08 | A local backend with one command, docs that are true | P2 | S | done with v0.39.8 |
 | QA-09, 10, 12 | Edited migrations are noticed, Node version pinned, two static checks | P3 | XS | done with v0.39.8 |
-| QA-11 | Test on the same Postgres version as the hosted databases | P3 | S | the tests run on 15.8; all migrations and five journeys also ran on 17.12 (`npm run db:local`); which one the hosted projects have is to be looked up |
+| QA-11 | Test on the same Postgres version as the hosted databases | P3 | S | the tests run on 15.8; all migrations and five journeys also ran on 17.12 (`npm run db:local`); the hosted test database has 17.12, the live one is to be looked up |
 | QA-13 | Unit tests for risky client logic | P3 | M | mostly done, v0.42.5 (heartbeat, trade window, start, words, comparisons, saved sets, search, step card); open: chat, map |
 
 ## Architecture
@@ -331,4 +331,4 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | STY-01 | In a kingdom of players the steward has no quests of the story's first part (1 to 15): whoever swears to one early goes on with the surveyor at level 31 | P3 | M | open |
 | LAD-01 | A fight of Sunday night that is worked out on Monday counts for the week it took place in; fights in the hours between two visits over midnight on Sunday count in neither week | P4 | XS | open |
 | DEB-01 | A hero who comes back late with a debt gets half of returned gold taken by the bank, and the message names all of it | P4 | XS | open |
-| SEE-01 | Nobody has looked at these in a browser yet: a siege, a battle at sea, the King's Night in play, a tablet, a page of v0.42.0 against the new server | P2 | M | open |
+| SEE-01 | Nobody has looked at these in a browser yet: a siege, a battle at sea, the King's Night in play, a tablet | P2 | M | open |

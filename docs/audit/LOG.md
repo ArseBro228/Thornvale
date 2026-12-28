@@ -196,3 +196,17 @@ A blow by hand costs the server 4.2 ms instead of 7.1, a whole automatic fight 4
 high heroes, rulers, notices, blessings that strike, relics at the Junk Dealer, pack animals. The king of ordinary days follows what heroes really strike. Each land of the minute is saved by itself: somebody who
 acts on a land waited up to 12 s behind 80 others, now 0.3 s. Every server function has a test. 0350 is what the second look found. Tests: `everyday_king`,
 `lighter_blows`, `lands_one_by_one`, `fair_fights`, `groups_away_queue`, `auction_search`, `kingdom_story`, `ladder_group_week`, `own_data`, `spend_a_point`.
+
+## Checks (with v0.42.5)
+
+205 server test files with 1,672 tests, 393 unit tests, `svelte-check` 0 errors, journeys on a PC (14), a phone (9) and a phone in Ukrainian (2). The golden comparison:
+5,202 calls of 48 heroes on the same world with and without 0333 to 0350, with the same dice. With the numbers of the new balance taken back only new fields differ.
+The pages of v0.41.6 and v0.42.0 were played against the new server: every screen, fights with skills, a trade, a fight of two.
+
+Since 28 December the hosted test database has all of it (Postgres 17.12). It was tried first, then run in one transaction; every hero and every item is still there, and
+the minute takes 34 ms.
+
+Two tests failed on the slower machines of GitHub and were put right at the root: one took the same sum of gold for two heroes as a fault, one expected a group that was away
+to arrive with a single request, where a slow server needs several.
+
+Not tried: a siege and a battle at sea played by hand, Safari, real phones and tablets, the hosted server under load.
