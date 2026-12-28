@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DISCORD } from './lib/contact';
+  import { screen } from './lib/screen.svelte';
   import { store, visit } from './lib/store';
   import { holdFocus, revealed } from './lib/modal';
   import Safe from './components/Safe.svelte';
@@ -92,6 +93,7 @@
   /** v0.26.4: true once the Adventure tab was opened; from then on the map stays mounted (hidden on other tabs). */
   let advSeen = $state(true);
   $effect(() => { if (tab === 'adventure' || tab === 'chat') advSeen = true; });
+  $effect.pre(() => { screen.map = tab === 'adventure' || (tab === 'chat' && !narrow); });
   let notesOpen = $state(false);
   let guideOldRu = $state(false);
   // v0.14.3: the skill tree is a workspace, so like the map it takes the whole window.

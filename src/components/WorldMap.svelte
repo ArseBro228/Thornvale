@@ -5,6 +5,7 @@
 
 <script lang="ts">
   import { num } from '../lib/num';
+  import { screen } from '../lib/screen.svelte';
   import { lazy } from '../lib/lazy';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
@@ -1313,7 +1314,7 @@
   // Your portrait moves along the road while you travel (once a second is plenty: roads take many minutes).
   let clock = $state(serverNow());
   $effect(() => {
-    if (!headingTo) return;
+    if (!headingTo || !screen.map) return;
     clock = serverNow();
     const t = setInterval(() => (clock = serverNow()), 1000);
     return () => clearInterval(t);
@@ -1331,7 +1332,7 @@
   let pace = 16, drawnAt = 0, moved = false;
   $effect(() => {
     const el = canvas;
-    if (!el || !cam.w || !cam.h) return;
+    if (!el || !cam.w || !cam.h || !screen.map) return;   // behind another tab nobody sees it
     const [s, now, moving, chartNow] = [scene, cam.at, cam.moving, seaChart];
     // A device that cannot keep up draws fewer pixels while the map moves, and all of them once it rests.
     const t = performance.now(), gap = t - drawnAt;
