@@ -5,6 +5,7 @@
   import AskWindow from './components/AskWindow.svelte';
   import Login from './components/Login.svelte';
   import Toasts from './components/Toasts.svelte';
+  import { i18n, leaveGate } from './lib/i18n/index.svelte';
   import { onKept } from './lib/login.svelte';
   import { supabase } from './lib/supabase';
 
@@ -13,6 +14,7 @@
   function go() {
     if (going) return;
     going = true;
+    leaveGate();
     enter();
   }
   onKept(go);   // logged in from another tab meanwhile
@@ -25,7 +27,8 @@
 {#if going}
   <p class="lanterns muted">Lighting the lanterns…</p>
 {:else}
-  <Login />
+  <!-- Another language: every word is read anew. -->
+  {#key i18n.turn}<Login />{/key}
 {/if}
-<AskWindow />
+{#key i18n.turn}<AskWindow />{/key}
 <Toasts />

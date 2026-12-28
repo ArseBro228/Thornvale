@@ -33,6 +33,8 @@
       #hall { position: fixed; inset: 22vh 0 auto; margin: 0; text-align: center; color: #c9a14a; font: 600 1.6rem/1.45 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; letter-spacing: 0.02em; }
       #app:not(:empty) ~ #hall { display: none; }
       #app:has(> .lanterns) ~ #hall { display: block; }
+      /* v0.43.0: the frame of the game as it stood when the page was left (lib/frame.ts), paler than the real one, which takes its place. */
+      #hull { position: fixed; inset: 0; overflow: hidden; pointer-events: none; opacity: 0.55; }
       #hall[data-note]::after { content: attr(data-note); display: block; font-size: 1rem; }   /* how much of a language is here (lib/i18n) */
     </style>
     <!-- v0.42.0: the files of the game itself (the build writes their names here, vite.config.ts). A device with a login fetches them at once;
@@ -56,6 +58,8 @@
           }));
         };
         try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i))) known = true; } catch (e) {}
+        window.tvCss = files.filter(function (f) { return /\.css$/.test(f); });   // the looks of this release (lib/frame.ts)
+        window.tvKnown = known;
         if (known || /[#&?](type|error|error_code|access_token)=/.test(location.href)) window.tvFiles();
         else window.tvShelf = fetch('/shelf.json', { cache: 'no-cache' }).catch(function () { return null; });   // lib/shelf.ts: the languages of the start page
       })();
@@ -64,6 +68,37 @@
   <body>
     <div id="app"></div>
     <p id="hall" aria-hidden="true">Thornvale</p>
+    <!-- v0.43.0: whoever comes back sees the bar and the menu at once, as they were (lib/frame.ts), as soon as the looks of the game are here. The same
+         release, language and kind of screen only; without a login the picture goes. -->
+    <script>
+      (function () {
+        try {
+          var css = window.tvCss, f = JSON.parse(localStorage.getItem('tv-frame') || 'null');
+          if (!window.tvKnown) return localStorage.removeItem('tv-frame');
+          if (!f || f.css !== css.join() || f.lang !== (localStorage.getItem('tv-lang') || 'en') || f.phone !== matchMedia('(max-width: 860px)').matches) return;
+          var hull = document.createElement('div'), app = document.getElementById('app');
+          hull.id = 'hull';
+          hull.inert = true;
+          hull.setAttribute('aria-hidden', 'true');
+          hull.innerHTML = f.html;
+          window.tvLooks = Promise.all(css.map(function (name) {   // (main.ts waits for them too)
+            return new Promise(function (go) {
+              var l = document.createElement('link');
+              l.rel = 'stylesheet';
+              l.crossOrigin = '';
+              l.onload = go;
+              l.onerror = function () { l.remove(); go(); };
+              l.href = name;
+              document.head.appendChild(l);
+            });
+          })).then(function () {
+            if (app.childElementCount && !app.querySelector('.lanterns')) return;   // the game was faster
+            if (f.text) document.documentElement.dataset.text = f.text;
+            document.body.insertBefore(hull, app);
+          });
+        } catch (e) {}
+      })();
+    </script>
     <!-- v0.39.1: repairs a start that got stuck. In the seconds in which a new release spreads over Cloudflare's
          servers, a file of it can be missing on one of them, and then the start page comes back under the file's name.
          The browser keeps that wrong answer for a year (see public/_headers) and the game stays black. So when the
@@ -101,8 +136,10 @@
         }
         var ua = false;
         try { ua = (localStorage.getItem('tv-lang') || (/^uk/i.test(navigator.language) ? 'ua' : '')) === 'ua'; } catch (e) {}
+        function bareHull() { var h = document.getElementById('hull'); if (h) h.remove(); }
         function sorry() {
           if (app.childElementCount) return;
+          bareHull();
           // v0.39.9: the button gets its click from here: the site's rules (public/_headers) allow no handlers in the markup.
           app.innerHTML = '<p style="max-width:26rem;margin:20vh auto 1rem;padding:0 1rem;text-align:center;color:#e8dfcc;font:16px/1.5 system-ui,sans-serif">' +
             (ua ? 'Гра не завантажилася. Перевірте з’єднання та спробуйте ще раз.' : 'The game did not load. Check your connection and try again.') +
@@ -124,6 +161,7 @@
           try {
             var n = +(sessionStorage.getItem('tv-mend') || 0);
             if (n >= 3) return sorry();
+            bareHull();
             if (!app.childElementCount) app.textContent = ua ? 'Завантаження нової версії…' : 'Loading the new version…';
             sessionStorage.setItem('tv-mend', String(n + 1));
             await repair();

@@ -1,5 +1,8 @@
 <script lang="ts">
   import { num } from '../lib/num';
+  import { fmtDur } from '../lib/i18n/index.svelte';
+  import { goTo, secondsTo } from '../lib/nextstep.svelte';
+  import { screen } from '../lib/screen.svelte';
   import { store } from '../lib/store';
   import MatMark from './MatMark.svelte';
   import Info from './Info.svelte';
@@ -33,7 +36,22 @@
         : rsort === 'name' ? a.r.name.localeCompare(b.r.name)
         : a.r.sort - b.r.sort),
   );
-  const kinds = $derived([...new Set(held.map((x) => x.r.kind))] as ResourceKind[]);
+  // v0.43.0: a full bag is 170 pieces with their pictures: a phone draws the first forty at once.
+  const FIRST = 40;
+  let all = $state(false);
+  const drawn = $derived(screen.phone && !all && held.length > FIRST + 5 ? held.slice(0, FIRST) : held);
+  const kinds = $derived([...new Set(drawn.map((x) => x.r.kind))] as ResourceKind[]);
+  /** As the Junk Dealer's own list does: what is sold does not come back, so it asks. */
+  async function sellIt(r: { id: string; name: string; value: number }, n: number) {
+    if (await confirm(`Sell ${n} × ${r.name} for ${(n * r.value).toLocaleString()} gold?`, { yes: 'Sell' })) void sellResource(r.id, n);
+  }
+  /** Where a hero without anything begins: the mine, wood or glade of this land that is nearest and not above them. */
+  const first = $derived.by(() => {
+    if (total > 0) return null;
+    const land = game.zones.find((z) => z.id === c.location)?.region;
+    const near = game.zones.filter((z) => z.gather && z.region === land && (z.min_level ?? 1) <= c.level).map((z) => ({ z, secs: secondsTo({ zone: z.id }) ?? Infinity })).sort((a, b) => a.secs - b.secs)[0];
+    return near && near.z.id !== c.location ? near : null;
+  });
   const atCurios = $derived(atJunk());
   const parts = $derived(me.res_cap_parts ?? null);
   const total = $derived(Object.values(me.resources ?? {}).reduce((a, b) => a + b, 0));
@@ -52,6 +70,7 @@
     {#if full}<p class="small bad">Full: nothing more fits until you use or sell some.</p>{/if}
     {#if !held.length}
       <p class="small muted">Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).</p>
+      {#if first}<div class="row"><button onclick={() => { goTo({ zone: first.z.id }); game.wantTab = 'adventure'; }}>Go to {first.z.name}{#if first.secs < Infinity}{' '}· {fmtDur(Math.max(60, Math.round(first.secs / 60) * 60))}{/if}</button></div>{/if}
     {/if}
     {#if Object.keys(me.resources ?? {}).length}
       <div class="row small tools">
@@ -66,13 +85,13 @@
       <div class="kind">
         <span class="small muted label">{RESOURCE_KIND[k]}</span>
         <div class="items">
-          {#each held.filter((x) => x.r.kind === k) as x (x.id)}
+          {#each drawn.filter((x) => x.r.kind === k) as x (x.id)}
             <span class="res" title="{x.r.kind === 'heart' ? '' : `${tierFull(x.r.tier)} · `}{num(x.r.value)} gold each at the Junk Dealer">
               <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={22} />
               {x.r.name} <span class="small t"><MatMark r={x.r} /></span> <strong>{x.n}</strong>
               {#if atCurios}
-                <button class="link small" disabled={game.busy} onclick={() => sellResource(x.id, 1)}>sell 1</button>
-                {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={async () => { if (await confirm(`Sell ${x.n} × ${x.r.name} for ${(x.n * x.r.value).toLocaleString()} gold?`, { yes: 'Sell' })) void sellResource(x.id, x.n); }}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
+                <button class="link small" disabled={game.busy} onclick={() => sellIt(x.r, 1)}>sell 1</button>
+                {#if x.n > 1}<button class="link small" disabled={game.busy} onclick={() => sellIt(x.r, x.n)}>all ({(x.n * x.r.value).toLocaleString()}g)</button>{/if}
               {/if}
               {#if atWater && swims(x.id)}<button class="link small" disabled={game.busy || !!c.action || me.battle?.status === 'active'} onclick={() => throwBack(x.id)}>throw one back</button>{/if}
               {#if x.id === GOLD}<span class="small gold">{atWater ? 'It looks at the water.' : 'It clears its throat.'}</span>{/if}
@@ -81,6 +100,7 @@
         </div>
       </div>
     {/each}
+    {#if drawn.length < held.length}<button onclick={() => (all = true)}>Show all {held.length}</button>{/if}
 </div>
 
 <style>

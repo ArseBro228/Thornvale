@@ -1105,7 +1105,7 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `Window` `title` `onclose` `width?` `steady?` `book?` `at?` `z?` {`head` `info` `side` `tabs` `foot`} | A window: name and ✕, tabs, a middle that scrolls, a foot that stays. All hang at the same height; `steady` gives one whose content changes a least size (`tabs` does it by itself), `at` = which view is open: a new one begins at its top. On a phone a workbench or a choice is a `PhoneSheet` `title` `onclose` `full?` {`head` `foot`}. An `ArtSlot` right inside `Window` or `TradeRow` needs a `<div>` around it, because its property is called `slot`. |
 | `Chooser` `title` `kind` `rows` `pick` `yes` `onyes` `sub?` `note?` `busy?` `onclose?` `z?` {`detail` `heading` `intro` `tools`} | A choice that makes a hero: people, side, class, subclass, specialization. Names at the left, the one you look at on the right, and a foot with the only gold button and a line on what changing it later costs. On a phone the names come first and each opens as a page with a way back. `rows` are `Choice`s (`src/lib/choice.ts`): picture or sign, name, what it is good for in one line, a number at the end. The parts of a detail (`.top` `.say` `.pm` `.facts` `.lore`) are drawn by the frame. |
 | `confirm()` `alert()` `prompt()` | Questions, from `src/lib/ask.svelte.ts`: `await confirm('Sell it?', { yes: 'Sell', danger: true })`. `danger` = something is lost for good, so Enter says No. |
-| `OneLine` `tone?` `title?` `sub?` `role?` `onclose?` {`act`} | Something that goes on or waits, in one line with its button: the next step, a job that is done, what lies on the ground. `tone` is the edge: `accent` do this next, `good` done, `bad` something is wrong, `line` only to know. Several of them under each other instead of several cards. |
+| `OneLine` `tone?` `title?` `sub?` `role?` `whole?` `onclose?` {`act`} | Something that goes on or waits, in one line with its button: the next step, a job that is done, what lies on the ground. `tone` is the edge: `accent` do this next, `good` done, `bad` something is wrong, `line` only to know. `whole` cuts nothing: the button goes below the words where there is no room (an empty screen). Several of them under each other instead of several cards. |
 | `Fold` `id` `title` `note?` `start?` `plain?` {`info`} | A part of a screen that most visits do not need: one line with its main fact (`note`), opened by a tap and remembered. |
 | `TradeRow` `price?` `why?` `mine?` `two?` {`pic` `name` `sub` `left` `act`} | A row of a shop, one line per thing: picture, name, what it is (`sub`: tier, level, kind, numbers), then the price with its button at the end. Only an amount (`left`) or four buttons (`two`) take a foot of their own beside the map or on a phone. Requirements stand once, as chips; why nothing can be bought goes into `why`. How many: `QtyInput` `value` `max?` `onchange`. |
 | `Versus` `e?` `item?` | "Better or worse than yours" in one line: the two numbers that change the most, green or red, or that the place is free. For rows of a list; the whole table is `ItemCompare` on the card of a piece. |
@@ -1157,6 +1157,21 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 | `seen` | a timer that asks the server while nobody looks (`whileSeen()`), a bar moved by a timer (`RunBar`) |
 | `store` | `localStorage` (`src/lib/store.ts` works in browsers that forbid it) |
 | `screens` | a big screen imported in the plain way: it has its line in `src/lib/screens.ts` and loads when it is opened ("What a player downloads") |
+
+## The frame of the game, its keys and a piece in the chat (v0.43.0, migration 0340)
+
+- **The kept frame.** `lib/frame.ts` keeps a picture of the bar and the menu whenever the page goes out of sight; the script in `index.html` shows it (`#hull`, paler, `inert`) from the first moment of the next
+  start, and `App.svelte` takes it away when the real one stands. Only for the account this device is logged in as, and only in the same release, language and kind of screen. What tells a time is emptied: give it
+  the class `tm`, `rp` or `lt`. A server on your own machine that reads `_headers` once has to be started anew after a build: the hash of this script is in the policy.
+- **Messages.** `game.toast = {…}` or `toast()`, whoever writes: one clock (`toastClock()`, an effect of `Toasts.svelte`) takes them away after 3.5 seconds, an error after 6. Nobody sets a clock of their own.
+- **Labels.** The build makes the texts of a table that stands in a module into getters (`liveLabels()` in `scripts/i18n-preprocess.js`): they are read when they are shown. A list made from such a table while the
+  file loads (`TABLE.map((x) => x.name)`) is still read once: make it in a function or a `$derived`. The start page changes its language in place (`i18n.turn`, `Gate.svelte`); in the game the page starts anew,
+  because the names of things came from the server in the language of that moment. Words that come after the game has begun (ten seconds without one) turn it too: `App.svelte` draws what stands on the screen anew, as
+  soon as no window is open and nobody writes.
+- **Keys on a PC.** 1 to 7 are the screens in the order of `railTabs`, Enter goes to the chat, Esc out of it; not over a window (`topWindow()`) or a fight, and only while Settings allow single keys (`shortcut()`).
+- **A piece in the chat.** `showPiece(entry)` lays it beside the message box; the four ways to speak take it as `p_item`. The server keeps two things with the line: `shown` (name and rarity, which goes to everybody)
+  and `item` (the whole card of that moment, asked for by a tap through `chat_item()`). A line without a word says `[name]`, so a client that knows only words shows something.
+- **The skill tree** (`TreeCanvas.svelte`) puts a node on the sheet when the window comes near it. Whoever needs a node goes there first (`centreOn(id)`); looking for it in the page finds only what is drawn.
 
 ## The scene of a fight (v0.39.4)
 

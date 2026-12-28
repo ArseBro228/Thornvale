@@ -19,7 +19,7 @@ screens.list = SCREENS;
 void preloadGeo();
 
 const el = document.getElementById('app')!;
-const page = window as { tvFiles?: (soon?: boolean) => Promise<unknown>; tvMend?: () => void; tvSorry?: () => void };   // index.html
+const page = window as { tvFiles?: (soon?: boolean) => Promise<unknown>; tvLooks?: Promise<unknown>; tvMend?: () => void; tvSorry?: () => void };   // index.html
 let off: (() => unknown) | null = null;
 function show(what: Component<any>, props: Record<string, unknown> = {}) {
   void off?.();
@@ -30,7 +30,8 @@ function show(what: Component<any>, props: Record<string, unknown> = {}) {
 }
 
 async function game() {
-  await wordsFor('ui');   // many labels are read while the game's files start (from the start page they may still be on their way)
+  // The words: some labels are read while the game's files start (from the start page they may still be on their way). The looks: they are on their way for the kept frame.
+  await Promise.all([wordsFor('ui'), page.tvLooks]);
   show((await import('./App.svelte')).default);
   // v0.39.1: the game is there, so the repair in index.html may start counting afresh next time.
   setTimeout(() => { try { sessionStorage.removeItem('tv-mend'); } catch { /* no storage */ } }, 10_000);

@@ -1,10 +1,17 @@
+<script module lang="ts">
+  import type { TreeMap, TreePicture } from '../lib/treeart';
+  /** v0.43.0: working out a picture (where 1,100 nodes and their names go) takes longer than drawing it, and it is the same until the class, the
+      nodes or the language change: the last one of each tree is kept for the next visit. */
+  const drawn = new Map<string, { of: unknown[]; map: TreeMap; picture: TreePicture }>();
+</script>
+
 <script lang="ts">
   import { num } from '../lib/num';
   import { tick, untrack } from 'svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import TreeCanvas from './TreeCanvas.svelte';
-  import { __t, plural, trObj } from '../lib/i18n/index.svelte';
+  import { __t, i18n, plural, trObj } from '../lib/i18n/index.svelte';
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a small subclass
   // branch. v0.34.7: the wide web, with gates, forks, full circles, growing, cursed and combo nodes, drawn as a painting
   // (treeart.ts, TreeCanvas.svelte). This file knows the rules: what you can learn, the cheapest road, what it all adds up to.
@@ -164,8 +171,15 @@
   const nameOf = (p: Perk) => (p.kind === 'start' ? startName(p) : p.name);
   const color = (p: Perk) => nodeColor(p, cls);
   const closed = (p: Perk) => p.kind === 'start' && !!COMING_CLASSES[p.start_class ?? ''];
-  const map = $derived(mapTree(view, nodes, specIds, cls));
-  const picture = $derived(paintTree(map, { cls, specs, name: nameOf, closed }));
+  const drawing = $derived.by(() => {
+    const of = [game.perks, cls, c.role, JSON.stringify(specs), i18n.lang, i18n.rev], had = drawn.get(view);
+    if (had?.of.every((x, i) => x === of[i])) return had;
+    const map = mapTree(view, nodes, specIds, cls), now = { of, map, picture: paintTree(map, { cls, specs, name: nameOf, closed }) };
+    drawn.set(view, now);
+    return now;
+  });
+  const map = $derived(drawing.map);
+  const picture = $derived(drawing.picture);
   const wood = $derived(view === 'branch' && nodes.length ? woodOf(map, specIds, c.subclass ?? null) : null);
 
   const own = $derived(new Set(nodes.filter((p) => (me.perks[p.id] ?? 0) > 0).map((p) => p.id)));
@@ -541,6 +555,7 @@
   .totals li { margin: 0.05rem 0; }
   .totals.plain li { padding: 0.1rem 0.3rem; }
 
+  @media (pointer: coarse) { .sec-h, .fx, .chip { min-height: 40px; } .sec-h, .fx { align-items: center; } }
   @media (max-width: 860px) {
     .ws { display: flex; flex-direction: column; flex: none; min-height: 0; overflow: visible; }
     .ws.big { overflow-y: auto; }

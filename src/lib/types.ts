@@ -1393,6 +1393,8 @@ export interface ChatMessage {
   created_at: string;
   /** v0.20.1: who said it (for reports and moderation); null for system lines. */
   character_id?: string | null;
+  /** v0.43.0: a piece of the author's shown in this line: its name and rarity (the card itself is asked for by a tap: showpiece.svelte.ts). */
+  shown?: { n: string; r: Rarity } | null;
 }
 
 /** v0.20.1: your chat mute and moderation notices (warnings, mutes) not seen yet. */

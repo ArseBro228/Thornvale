@@ -30,7 +30,8 @@ const dictKey = (l: string) => `tv-dict-${l}`;
 /** Languages a player can pick (English first). Admins also get hidden ones, to preview them. */
 export const LANGS = $state<LangInfo[]>([ENGLISH, ...store.json<LangInfo[]>(LS_LANGS, []).filter((l) => l.code !== 'en')]);
 
-export const i18n = $state<{ lang: Lang; rev: number }>({ lang: store.get(LS_LANG) || 'en', rev: 0 });
+/** `turn` counts the times the words changed under what stands on the screen, which is drawn anew then (Gate.svelte, App.svelte). */
+export const i18n = $state<{ lang: Lang; rev: number; turn: number }>({ lang: store.get(LS_LANG) || 'en', rev: 0, turn: 0 });
 if (typeof document !== 'undefined') document.documentElement.lang = localeOf(i18n.lang);
 
 let UI: Dict | null = null;
@@ -124,8 +125,9 @@ function tell(share: number) {
  */
 async function firstWords(lang: string) {
   let late = false, on: Words | null = null;
-  const moved = () => wordsMove(() => { late = true; });
-  const all = (w: Words) => { if (w !== on) apply(w); on = w; wordsCame('start', 'ui', 'names'); };
+  const still = () => i18n.lang === lang;   // somebody may choose another one meanwhile
+  const moved = () => { if (still()) wordsMove(() => { late = true; }); };
+  const all = (w: Words) => { if (!still()) return; if (w !== on) apply(w); on = w; wordsCame('start', 'ui', 'names'); };
   expectWords('start', 'ui', 'names');
   setResponseHook(intoLanguage);
   moved();
@@ -139,7 +141,7 @@ async function firstWords(lang: string) {
         const w = await cut.read(n, (bytes) => { moved(); if (n < 2) tell((came += bytes) / (cut.bytes[0] + cut.bytes[1])); });
         if (n) await phrases;
         return w;
-      }, (piece, w) => { apply(w, piece); if (piece !== 'books') wordsCame(piece); });
+      }, (piece, w) => { if (!still()) return; apply(w, piece); if (piece !== 'books') wordsCame(piece); });
       if (on) return on;
     }
     await phrases;
@@ -150,14 +152,21 @@ async function firstWords(lang: string) {
     void keepAnywhere('data', dictKey(lang), got);
     all(got);
   }
+  if (!still()) return;
   wordsCame('start', 'ui', 'names');
   if (late && got) anewUnseen();
 }
 
-/** The words came after the game had begun without them, and many labels are read only once: the page starts anew while nobody looks at it, once per visit. */
+/**
+ * The words came after the game had begun without them. What stands on the screen is drawn anew as soon as nothing is open and nobody writes (App.svelte,
+ * Gate.svelte). What the server had told before that is in English: for it the page starts anew while nobody looks at it, once per visit.
+ */
 function anewUnseen() {
+  const busy = () => !!document.querySelector('[role="dialog"]') || !!document.activeElement?.matches('input, textarea, select');
+  const wait = setInterval(() => { if (!busy()) { clearInterval(wait); i18n.turn++; } }, 500);
+  if (atGate) return;
   const go = () => {
-    if (!document.hidden || document.querySelector('[role="dialog"]') || document.activeElement?.matches('input, textarea, select')) return;
+    if (!document.hidden || busy()) return;
     try {
       if (sessionStorage.getItem('tv-words-late')) return;
       sessionStorage.setItem('tv-words-late', '1');
@@ -177,8 +186,24 @@ function anewUnseen() {
  */
 export async function initLang(gate = false): Promise<void> {
   const langs = refreshLangs();
+  atGate = gate;
   if (gate) await offer();
-  const lang = i18n.lang;
+  return begin(i18n.lang, gate, langs);
+}
+
+/** v0.43.0: whether only the start page stands. There a change of the language needs no new page: it is drawn anew in its place. */
+let atGate = false;
+/** The game takes the place of the start page: names of things lie everywhere in it, in the language they came in. */
+export const leaveGate = () => { atGate = false; };
+async function changeHere(l: Lang) {
+  UI = CONTENT = null;
+  wordsCame('start', 'ui', 'names');   // nobody waits any more for the words of the language before
+  document.documentElement.lang = localeOf(l);
+  await begin(l, true, Promise.resolve());
+  if (i18n.lang === l) i18n.turn++;
+}
+
+async function begin(lang: Lang, gate: boolean, langs: Promise<void>): Promise<void> {
   if (lang === 'en') return;
   const cached = await keptAnywhere<Words>('data', dictKey(lang));
   if (!cached) {
@@ -186,15 +211,16 @@ export async function initLang(gate = false): Promise<void> {
     return wordsFor(gate ? 'start' : 'ui');
   }
   await loadPhrases();
+  if (i18n.lang !== lang) return;
   apply(cached);
   let known = false; // the server has told whether there are newer words
   void langs.then(() => { known = true; });
   let ready = false;
   // v0.41.6: the list of languages already says whether there are new words: mostly not, and then nothing more is asked.
-  const load = langs.then(() => (cached.at && LANGS.some((l) => l.code === lang && l.rev === cached.rev) ? 'same' as const : fetchDict(lang, cached, apply))).then((d) => {
+  const load = langs.then(() => (cached.at && LANGS.some((l) => l.code === lang && l.rev === cached.rev) ? 'same' as const : fetchDict(lang, cached, (w) => { if (i18n.lang === lang) apply(w); }))).then((d) => {
     if (d && d !== 'same') {
       void keepAnywhere('data', dictKey(lang), d);
-      apply(d);
+      if (i18n.lang === lang) apply(d);
     }
   }).catch(() => {}).then(() => { ready = true; });
   await Promise.race([load, pause(700)]);
@@ -204,9 +230,10 @@ export async function initLang(gate = false): Promise<void> {
 export function setLang(l: Lang) {
   i18n.lang = l;
   store.set(LS_LANG, l);
+  if (atGate) return void changeHere(l);
   // Admins editing a language want to see their newest words: drop the kept copy.
   store.del(dictKey(l));
-  // Some text is read once when a screen is built, so a reload puts every label in the new language.
+  // What the server told is here in the language it was told in (names of things, places, foes), so the page starts anew.
   void Promise.race([forget('data', dictKey(l)), pause(1000)]).then(() => location.reload());
 }
 

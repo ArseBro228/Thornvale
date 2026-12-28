@@ -82,7 +82,7 @@ test('a guest makes a hero and fights the first fight to its end; the hero is st
   await expect(fight.locator('button').last()).toBeVisible();
   expect(await fight.innerText()).not.toMatch(/undefined|NaN|\[object/);
   await page.reload();
-  await expect(page.getByText(name).first()).toBeVisible();
+  await expect(page.locator('#app').getByText(name).first()).toBeVisible();
   expect(bad).toEqual([]);
 });
 
@@ -132,6 +132,29 @@ test('every screen and every view in it opens', async ({ page, isMobile }) => {
   expect(bad).toEqual([]);
 });
 
+test('the keys 1 to 7 open the screens, Enter goes to the chat and Escape comes back', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a phone has no keys');
+  const bad = guard(page);
+  await newHero(page);
+  const tabs = page.locator('nav.rail .rg').first().locator('button'), n = Math.min(await tabs.count(), 7);
+  expect(n).toBeGreaterThan(3);
+  for (const i of [2, n - 1, 0, 1]) {
+    await page.keyboard.press(String(i + 1));
+    await expect(tabs.nth(i)).toHaveAttribute('aria-current', 'page');
+  }
+  await page.keyboard.press('Enter');
+  const box = page.locator('aside input').last();
+  await expect(box).toBeFocused();
+  await page.keyboard.type('3');                                       // in the chat a number is a word
+  await expect(box).toHaveValue('3');
+  await expect(tabs.nth(1)).toHaveAttribute('aria-current', 'page');
+  await page.keyboard.press('Escape');
+  await expect(box).not.toBeFocused();
+  await page.keyboard.press('3');
+  await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'page');
+  expect(bad).toEqual([]);
+});
+
 test('every window of the side menu opens and closes', async ({ page, isMobile }) => {
   test.skip(isMobile, 'on a phone these are the tiles of More');
   const bad = guard(page);
@@ -166,6 +189,22 @@ test('the start page stands there without the game, and the game comes behind it
   expect(bad).toEqual([]);
 });
 
+test('whoever comes back sees the bar and the menu at once, as a picture until the game stands', async ({ page, isMobile }) => {
+  const bad = guard(page), name = await newHero(page);
+  let open = () => {};
+  const until = new Promise((go) => { open = go; });
+  await page.route(/\/assets\/(map|state)-[\w-]+\.js$/, async (r) => { await until; await r.continue(); });   // a slow line: the game is not here yet
+  await page.reload({ waitUntil: 'commit' });
+  const hull = page.locator('#hull');
+  await expect(hull.locator(isMobile ? 'nav.tabbar' : 'nav.rail')).toBeVisible();
+  await expect(hull.getByText(name).first()).toBeVisible();
+  expect(await hull.evaluate((el) => el.inert && el.getAttribute('aria-hidden') === 'true')).toBe(true);
+  open();
+  await expect(page.locator('#app').getByText(name).first()).toBeVisible();
+  await expect(hull).toHaveCount(0);
+  expect(bad).toEqual([]);
+});
+
 test('a start page that stood open while a release came out starts the new one', async ({ page }) => {
   let gone = true;   // the file of the old release went away, and the start page comes back under its name
   await page.route(/\/assets\/App-[\w-]+\.js$/, (r) => (gone ? r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }) : r.continue()));
@@ -196,6 +235,26 @@ test('a browser that speaks Ukrainian is met in Ukrainian, and the game waits fo
   expect(bad).toEqual([]);
 });
 
+test('words that come after the game has begun: the bar and the menu say themselves anew, without a new page', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'the same code as on a PC');
+  test.skip(!(await arrange(`select 1 from public.languages where code = 'ua' and published`)).length, 'this backend has no Ukrainian');
+  const bad = guard(page);
+  await newHero(page);
+  await page.evaluate(() => { localStorage.setItem('tv-lang', 'ua'); });
+  let open = () => {};
+  const until = new Promise((go) => { open = go; });
+  await page.route(/\/rpc\/(tr_news|tr_dict)|\/shelf(\.json|\/)/, async (r) => { await until; await r.continue(); });
+  await page.reload({ waitUntil: 'commit' });
+  const menu = page.locator('#app nav.rail .rg').first();
+  await expect(menu).toContainText('Quests', { timeout: 40_000 });     // ten seconds in which no word came: the game begins in English
+  await page.evaluate(() => { window.stillHere = true; });
+  open();
+  await expect(menu).toContainText('Завдання', { timeout: 40_000 });
+  await expect(page.locator('#app header')).toContainText('Рів.');
+  expect(await page.evaluate(() => window.stillHere)).toBe(true);
+  expect(bad).toEqual([]);
+});
+
 test('the screens nobody opened yet come behind the game, and a slow one does not start it again', async ({ page }) => {
   const bad = guard(page), files = [];
   page.on('response', (r) => files.push(new URL(r.url()).pathname));
@@ -219,6 +278,16 @@ test('two players: one says a line, the other reads it at once', async ({ browse
   await a.page.locator('aside input[type=text], aside input:not([type])').last().fill(line);
   await a.page.getByRole('button', { name: 'Send' }).click();
   await expect(b.page.locator('aside').getByText(line)).toBeVisible({ timeout: 10_000 });
+  // A piece goes the same way: its name at once, its card when somebody taps it.
+  await arrange(`insert into public.inventory (character_id, item_id) select id, 'shop_mask_1' from public.characters where name = $1`, [a.name]);
+  await a.page.reload();
+  await a.page.locator('nav.rail button', { hasText: 'Hero' }).first().click();
+  await a.page.locator('main button[aria-label$="Fox Mask"]').filter({ visible: true }).first().click();
+  await a.page.getByRole('button', { name: 'Show it in the chat' }).click();
+  await a.page.waitForTimeout(2000);   // the chat takes a line every two seconds
+  await a.page.getByRole('button', { name: 'Send' }).click();
+  await b.page.locator('aside li').filter({ hasText: a.name }).getByRole('button', { name: 'Fox Mask' }).click({ timeout: 10_000 });
+  await expect(b.page.getByRole('dialog', { name: `Shown by ${a.name}` }).getByText('Fox Mask').first()).toBeVisible();
   expect([...a.bad, ...b.bad]).toEqual([]);
 });
 
@@ -252,6 +321,32 @@ test('a hero makes a sword in the workshop and wears it', async ({ page, isMobil
   await expect(page.locator('main button[aria-label^="Main hand"][aria-label$="Copper Sword"]').filter({ visible: true })).toBeVisible();
   const [worn] = await arrange(`select i.equip_slot from public.inventory i join public.characters c on c.id = i.character_id where c.name = $1 and i.item_id = 'shop_slash1_1'`, [name]);
   expect(worn.equip_slot).toBe('hand1');
+  expect(bad).toEqual([]);
+});
+
+test('a hero shows a mask in the chat, and the line opens its card', async ({ page, isMobile }) => {   // (a mask: other journeys look for a sword on the page)
+  const bad = guard(page), name = await newHero(page);
+  await arrange(`insert into public.inventory (character_id, item_id) select id, 'shop_mask_1' from public.characters where name = $1`, [name]);
+  await page.reload();
+  await goTo(page, 'Hero');
+  await page.locator('main button[aria-label$="Fox Mask"]').filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: 'Show it in the chat' }).click();
+  const chat = page.locator('aside').filter({ has: page.getByRole('button', { name: 'Send' }) });
+  await expect(chat.locator('.waits')).toContainText('Fox Mask');
+  await chat.locator('input').last().fill(`look, ${name}`);
+  await chat.getByRole('button', { name: 'Send' }).click();
+  await expect(chat.locator('.waits')).toHaveCount(0);
+  // Without the live line the chat hears of a new line only when it is loaded.
+  await page.waitForTimeout(1500);
+  await page.reload();
+  if (isMobile) { await goTo(page, 'More'); await page.locator('.more .tile', { hasText: 'Chat' }).click(); }
+  // The card is the picture of that moment: the mask itself may be gone.
+  await arrange(`delete from public.inventory i using public.characters c where c.id = i.character_id and c.name = $1 and i.item_id = 'shop_mask_1'`, [name]);
+  await chat.locator('li').filter({ hasText: `look, ${name}` }).last().getByRole('button', { name: 'Fox Mask' }).click();
+  const card = page.getByRole('dialog', { name: `Shown by ${name}` });
+  await expect(card.getByText('Fox Mask').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
   expect(bad).toEqual([]);
 });
 

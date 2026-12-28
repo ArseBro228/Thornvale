@@ -39,6 +39,7 @@ export const SCREENS = {
   SkyWindow: { get: () => import('../components/SkyWindow.svelte'), name: 'Sky', window: true },
   HeroLook: { get: () => import('../components/HeroLook.svelte'), name: 'Hero look', window: true },
   Deeds: { get: () => import('../components/Deeds.svelte'), name: 'Feats' },
+  ShownPiece: { get: () => import('../components/ShownPiece.svelte'), name: 'Shown piece', window: true },
   Ladders: { get: () => import('../components/Ladders.svelte'), name: 'Hall of Names', window: true },
   CompareCard: { get: () => import('../components/CompareCard.svelte'), name: 'Item card', window: true, quiet: true },
   AutoDismantleSheet: { get: () => import('../components/AutoDismantleSheet.svelte'), name: 'Auto-Dismantle', window: true },

@@ -9,6 +9,7 @@
   import { lookAt } from '../lib/herolook.svelte';
   import { guild, guildSay } from '../lib/guild.svelte';
   import ReportLine from './ReportLine.svelte';
+  import { openShown, show, wordsOf } from '../lib/showpiece.svelte';
   import { support } from '../lib/support.svelte';
   import { CHANNELS, MOD_CHANNEL, adminSay, chat, modDelete, modSanction, noticesSeen, openChannel, partySay, placeSay, watchAdmin, watchParty, watchPlace, type Channel } from '../lib/chat.svelte';
   import type { ChatMessage } from '../lib/types';
@@ -145,17 +146,20 @@
     : __t('You are muted until {0}.', [new Date(muted.muted_until!).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]),
   );
   const mutable = $derived(ch === 'global' || ch === 'guild' || ch === 'party' || ch === 'place');
+  /** v0.43.0: a piece of your own that goes with the next line (0340). The admins' channel takes words alone. */
+  const piece = $derived(MOD_CHANNEL[ch] ? show.waiting : null);
   const untilText = (iso: string | null) =>
     !iso ? '' : new Date(iso).getFullYear() > 9000 ? __t('for good') : __t('until {0}', [new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]);
 
   async function submit(e: SubmitEvent) {
     e.preventDefault();
-    const text = body.trim();
-    if (!text || blocked || (muted && mutable)) return;
+    const text = body.trim(), it = piece;
+    if ((!text && !it) || blocked || (muted && mutable)) return;
     body = '';
     const send = ch === 'guild' ? guildSay : ch === 'party' ? partySay : ch === 'place' ? placeSay : ch === 'admin' ? adminSay : sendChat;
     atEnd = true;
-    if (!(await send(text)) && !body) body = text;     // what you typed meanwhile stays
+    if (!(await send(text, it?.id))) { if (!body) body = text; }     // what you typed meanwhile stays
+    else if (it && show.waiting === it) show.waiting = null;
   }
 
   const time = (iso: string) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
@@ -175,17 +179,17 @@
   <div class="top">
     <h3>Chat</h3>
     <div class="right">
+      <button class="chan more" class:on={restShown} aria-expanded={restShown} title="News channels: System, your guild's news"
+        onclick={() => { if (restShown) { restOpen = false; if (!TALK.includes(ch)) openChannel('global'); } else restOpen = true; }}>
+        <span class="cl">News</span> <span aria-hidden="true">{restShown ? '▴' : '▾'}</span>{#if !restShown && restUnread > 0}<span class="unread">{restUnread > 99 ? '99+' : restUnread}</span>{/if}
+      </button>
       <button class="link small" onclick={() => (showOnline = !showOnline)}>{game.online.length} online</button>
       {#if onhide}<button class="hide" title="Hide the chat (the game gets the whole width)" aria-label="Hide chat" onclick={onhide}>⟩</button>{/if}
     </div>
   </div>
   <div class="channels">
-    <!-- v0.40.3: only the channels are tabs; "News" opens a second row of them. -->
+    <!-- v0.40.3: only the channels are tabs; "News" (v0.43.0: beside the title, so that they fit in one row) opens a second row of them. -->
     <div class="list" role="tablist" aria-label="Chat channels" use:tabKeys>{#each talk as c (c.id)}{@render chan(c)}{/each}</div>
-    <button class="chan more" class:on={restShown} aria-expanded={restShown} title="News channels: System, your guild's news"
-      onclick={() => { if (restShown) { restOpen = false; if (!TALK.includes(ch)) openChannel('global'); } else restOpen = true; }}>
-      <span class="cl">News</span> <span aria-hidden="true">{restShown ? '▴' : '▾'}</span>{#if !restShown && restUnread > 0}<span class="unread">{restUnread > 99 ? '99+' : restUnread}</span>{/if}
-    </button>
   </div>
   {#if restShown}
     <div class="channels" role="tablist" aria-label="News channels" use:tabKeys>{#each rest as c (c.id)}{@render chan(c)}{/each}</div>
@@ -212,18 +216,19 @@
       <li class="empty muted small">{blocked && ch !== 'system' && ch !== 'adminsys' ? blocked : ch === 'place' ? 'Nobody has spoken in this place lately. Only heroes who stand here hear what you say.' : 'Nothing here yet.'}</li>
     {/if}
     {#each msgs as m (m.id)}
-      <li class={m.kind} class:pick={pickable(m)} class:picked={picked?.id === m.id}>
+      <li class={m.kind} class:pick={pickable(m)} class:picked={picked?.id === m.id} class:has={!!m.shown}>
         {#if pickable(m)}
           <button class="line" title="Report, block or moderate" onclick={() => pick(m)}>
             <span class="t">{time(m.created_at)}</span>
             <strong class="who">{m.author}:</strong>
-            {m.body}
+            {wordsOf(m)}
           </button>
         {:else}
           <span class="t">{time(m.created_at)}</span>
           {#if m.kind === 'player'}<strong class="who">{m.author}:</strong>{/if}
-          {m.kind === 'system' ? trServer(m.body) : m.body}
+          {m.kind === 'system' ? trServer(m.body) : wordsOf(m)}
         {/if}
+        {#if m.shown}<button class="piece {m.shown.r}" aria-busy={show.busy === m.id} title="See this piece" onclick={() => void openShown(ch, m)}>{trServer(m.shown.n)}</button>{/if}
       </li>
     {/each}
   </ul>
@@ -264,9 +269,12 @@
   {:else if muted && mutable}
     <p class="ro small muted">🔇 {mutedText}{#if muted.mute_reason}{' ' + __t('Reason: {0}', [muted.mute_reason])}{/if}{' '}<button class="link small" onclick={() => (support.open = true)}>Write to support</button></p>
   {:else}
+    {#if piece}
+      <div class="waits small"><span class="muted">You show</span> <strong class={piece.rarity}>{piece.name}</strong><button class="link" title="Do not show it" aria-label="Do not show it" onclick={() => (show.waiting = null)}>✕</button></div>
+    {/if}
     <form class="row" onsubmit={submit}>
       <span class="tag" aria-hidden="true">{info.icon}</span>
-      <input bind:value={body} maxlength={ch === 'admin' ? 500 : 280} {placeholder} aria-label="Message to {info.label}" style="flex:1;min-width:0" />
+      <input bind:value={body} maxlength={ch === 'admin' ? 500 : 280} placeholder={piece ? 'Add a word, if you like' : placeholder} aria-label="Message to {info.label}" style="flex:1;min-width:0" />
       <button type="submit">Send</button>
     </form>
   {/if}
@@ -285,9 +293,14 @@
     font-size: 0.8rem; border-radius: 999px; border-color: color-mix(in srgb, var(--c) 25%, var(--line)); }
   .chan.on { color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--panel-2)); border-color: var(--c); font-weight: 600; }
   .chan.off:not(.on) { opacity: 0.72; }
-  .chan.more { margin-left: auto; color: var(--muted); }
+  .chan.more { color: var(--muted); }
   .chan.more.on { background: none; color: var(--text); border-color: var(--line); font-weight: 400; }
-  @media (pointer: coarse) { .chan { min-height: 36px; } }
+  /* v0.43.0: under a finger a line is as high as a button (a tap opens its menu), and so are the channels. */
+  @media (pointer: coarse) {
+    .chan, .piece { min-height: 40px; }
+    li.pick { padding: 0; }
+    li.pick .line { min-height: 24px; padding: 8px 0; }
+  }
   .unread { background: var(--c); color: #16130e; border-radius: 8px; padding: 0 0.35rem; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; }
   .msgs { list-style: none; margin: 0; padding: 0.3rem 0.5rem; overflow-y: auto; flex: 1; min-height: 0; word-wrap: break-word;
     border-left: 3px solid var(--cc); background: color-mix(in srgb, var(--cc) 4%, transparent); border-radius: 0 6px 6px 0; }
@@ -301,6 +314,14 @@
   .line { all: unset; cursor: pointer; display: block; width: 100%; border-radius: 4px; }
   .line:hover, .line:focus-visible { background: color-mix(in srgb, var(--cc) 10%, transparent); outline: none; }
   li.picked .line { background: color-mix(in srgb, var(--cc) 18%, transparent); }
+  /* A piece somebody shows: its name in the colour of its rarity, a button of its own behind the words. */
+  li.has { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.35rem; }
+  li.has .line { width: auto; }
+  .piece { min-height: 28px; max-width: 100%; padding: 0 var(--s-2); background: var(--panel); border-color: color-mix(in srgb, currentColor 45%, var(--line)); border-radius: var(--r-1);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-1); font-weight: 600; }
+  .waits { display: flex; align-items: center; gap: 0.35rem; }
+  .waits strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .waits .link { min-width: var(--h-1); min-height: var(--h-1); text-decoration: none; }
   .acts { display: flex; flex-direction: column; gap: 0.3rem; padding: 0.4rem 0.5rem; border: 1px solid var(--line); border-radius: 6px;
     flex-shrink: 0; max-height: 55%; overflow-y: auto; }
   .acts .row { gap: 0.25rem; }

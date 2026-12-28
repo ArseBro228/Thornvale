@@ -1,7 +1,8 @@
 <script lang="ts">
   // The short messages of login.svelte.ts (toast), over everything else. `top`: how tall the bar at the top of the screen is.
-  import { door } from '../lib/login.svelte';
+  import { door, toastClock } from '../lib/login.svelte';
   let { top = 0 }: { top?: number } = $props();
+  $effect(toastClock);
 </script>
 
 <!-- v0.40.3: the two places that are read out stand here from the start; one that comes together with its text is often not read. -->
