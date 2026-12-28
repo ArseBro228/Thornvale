@@ -17,7 +17,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (34)
+-- Interface, patch notes and journal lines (47)
 with t(k, uk, src) as (values
   ('No winner', 'Без переможця', 'No winner'),
   ('You got away', 'Втеча вдалася', 'You got away'),
@@ -52,7 +52,20 @@ with t(k, uk, src) as (values
   ('Give up this fight?', 'Здатися в цьому бою?', 'Give up this fight?'),
   ('click to aim', 'клацни, щоб прицілитися', 'click to aim'),
   ('click to help with heals and shields', 'клацни, щоб лікувати й прикривати', 'click to help with heals and shields'),
-  ('Fight on instinct: the server plays your hero until you take command again', 'Бій на чутті: сервер веде твого героя, доки ти знову не візьмеш його', 'Fight on instinct: the server plays your hero until you take command again')
+  ('Fight on instinct: the server plays your hero until you take command again', 'Бій на чутті: сервер веде твого героя, доки ти знову не візьмеш його', 'Fight on instinct: the server plays your hero until you take command again'),
+  ('Auto-Battle: {0}', 'Автобій: {0}', 'Auto-Battle: {0}'),
+  ('Auto-Battle so far: {0}', 'Автобій триває: {0}', 'Auto-Battle so far: {0}'),
+  ('{0} of {1}', '{0} з {1}', '{0} of {1}'),
+  ('fights won', 'боїв виграно', 'fights won'),
+  ('finds', 'знахідки', 'finds'),
+  ('Better than what you wear', 'Краще за те, що на тобі', 'Better than what you wear'),
+  ('More in your bag', 'Ще в сумці', 'More in your bag'),
+  ('In your bag', 'У сумці', 'In your bag'),
+  ('Left behind', 'Залишено', 'Left behind'),
+  ('Your bag was full. On the ground where you fought: {0}, for {1} more min at most', 'Сумка була повна. На землі, де ти бився, лежить: {0}, ще щонайбільше {1} хв', 'Your bag was full. On the ground where you fought: {0}, for {1} more min at most'),
+  ('Your bag was full. Left on the ground, and gone by now: {0}', 'Сумка була повна. Лишилося на землі, і вже зникло: {0}', 'Your bag was full. Left on the ground, and gone by now: {0}'),
+  ('Open the bag', 'Відкрити сумку', 'Open the bag'),
+  ('Fight on', 'Битися далі', 'Fight on')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'

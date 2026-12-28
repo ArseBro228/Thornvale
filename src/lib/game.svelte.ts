@@ -944,10 +944,6 @@ export async function createHero(name: string) {
   }
 }
 
-function lootName(b: Battle) {
-  return b.loot_item ? game.lootNames[b.loot_item] : null;
-}
-
 /** 0333: no message about the find: the end of the fight shows it (FightEnd.svelte), and the message lay over it. */
 function endFight(b: Battle) {
   game.lastBattle = b;
@@ -1244,9 +1240,7 @@ export async function refreshParty() {
     // v0.40.8: I fell or got away. Said once, and it stays on the screen while the others fight on.
     if (mine?.id === f.mine.id && !game.busy) {
       game.lastBattle = f.mine;
-      await refresh();
-      const loot = lootName(f.mine);
-      if (loot) toast(`Loot: ${loot}`);
+      await refresh();   // what it brought stands in the frame of the result (FightEnd.svelte)
     } else if (f.status !== 'active' && had?.id === f.id && had.status === 'active') {
       // It is over for them too: whoever lay there has been brought home.
       if (game.lastBattle?.id === f.mine.id) game.lastBattle = f.mine;

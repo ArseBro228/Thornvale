@@ -1,8 +1,10 @@
 <script lang="ts">
   // v0.13.0: the summary of an Auto-Battle run. v0.40.0: the same window also tells what happened while the player was away.
   import Window from './Window.svelte';
-  import { fmtDur, trData } from '../lib/i18n/index.svelte';
-  import { game } from '../lib/game.svelte';
+  import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
+  import { game, serverNow, startAuto } from '../lib/game.svelte';
+  import { betterFinds } from '../lib/autofinds';
+  import { isBetter, wornOf } from '../lib/gearslots';
   import { ago } from '../lib/ago';
   import { autoS, closeSummary } from '../lib/auto.svelte';
   import AutoReport from './AutoReport.svelte';
@@ -15,9 +17,17 @@
   let all = $state(false);
   const ICON: Record<string, string> = { trade: '🪙', work: '🔨', debt: '🏦', level: '⭐', pvp: '⚔', boss: '👑', quest: '📜', loss: '🌙' };
   const to = (tab: string) => { game.wantTab = tab; closeSummary(); };
+  const secs = $derived(s ? Math.max(0, Math.round(((s.ended_at ? new Date(s.ended_at).getTime() : serverNow()) - new Date(s.started_at).getTime()) / 1000)) : 0);
+  /** What beats the gear that is worn now: it stands first in the report and gives the window its gold button. */
+  const best = $derived.by(() => { const bag = game.me?.inventory ?? [], worn = wornOf(bag); return s ? betterFinds(s.items, bag, (p) => isBetter(worn, p)) : []; });
+  const bag = () => { game.heroView = 'gear'; to('hero'); };
+  /** The same run again: only where the hero still stands before that monster, with nothing else in hand. */
+  const again = $derived(!!s?.ended_at && !s.group_run && !game.me?.battle && !game.me?.character.action && !game.me?.character.auto_monster
+    && game.monsters.find((m) => m.id === s.monster_id)?.zone_id === game.me?.character.location);
+  const fightOn = () => { const id = s!.monster_id; closeSummary(); void startAuto(id); };
 </script>
 
-<Window title={a ? 'While you were away' : live ? 'Auto-Battle so far' : 'Auto-Battle summary'} onclose={closeSummary} width={560} z={60}>
+<Window title={a ? 'While you were away' : live ? __t('Auto-Battle so far: {0}', [fmtDur(secs)]) : __t('Auto-Battle: {0}', [fmtDur(secs)])} onclose={closeSummary} width={560} z={60}>
     {#if a}
       <p class="small muted">You were gone for {fmtDur(Math.round((new Date(a.back).getTime() - new Date(a.since).getTime()) / 1000))}.</p>
       {#if a.loan}<p class="note" class:bad={a.loan.late}>🏦 {#if a.loan.late}Your loan is overdue: you owe {a.loan.owed.toLocaleString()} gold.{:else}Your loan of {a.loan.owed.toLocaleString()} gold is due soon.{/if}</p>{/if}
@@ -40,11 +50,16 @@
       {/if}
     {/if}
     {#if s && a}
-      <Fold id="away-auto" plain start title="⟳ Auto-Battle"><AutoReport {s} /></Fold>
+      <Fold id="away-auto" plain start title={__t('Auto-Battle: {0}', [fmtDur(secs)])}><AutoReport {s} {best} /></Fold>
     {:else if s}
-      <AutoReport {s} />
+      <AutoReport {s} {best} />
     {/if}
-  {#snippet foot()}<button class="primary" onclick={closeSummary}>{live ? 'Back to the map' : 'Done'}</button>{/snippet}
+  {#snippet foot()}
+    {#if best.length}<button class="primary" onclick={bag}>Open the bag</button>{/if}
+    {#if again}<button class:primary={!best.length && !a} disabled={game.busy} onclick={fightOn}>Fight on</button>{/if}
+    <span class="gap"></span>
+    <button class:primary={!best.length && (!again || !!a)} onclick={closeSummary}>{live ? 'Back to the map' : 'Done'}</button>
+  {/snippet}
 </Window>
 
 <style>
@@ -54,4 +69,5 @@
   .news { list-style: none; margin: 0; padding: 0; }
   .news li { display: grid; grid-template-columns: 1.3rem minmax(0, 1fr) auto; gap: 0.4rem; padding: 0.3rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.9rem; overflow-wrap: anywhere; }
   .t { white-space: nowrap; }
+  .gap { flex: 1; }
 </style>

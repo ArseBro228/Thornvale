@@ -21,6 +21,7 @@
   import OathCrack from './OathCrack.svelte';
   import ClassLine from './ClassLine.svelte';
   import PhoneSheet from './PhoneSheet.svelte';
+  import KitWords from './KitWords.svelte';
   import { classLine } from '../lib/classline';
   import { bodyDown, bodyHp, candles, ghostNote, hasGhost, isCross, isTear, outside, stepRefuse } from '../lib/ghosts';
   import { hasSouls, isProvoke, isSide, isAlone, soulLocked, soulNote, soulOf, soulOther, soulRefuse } from '../lib/soul';
@@ -628,6 +629,7 @@
 
   <div class="foe">
     <Meter value={monHp} max={monMax} kind="enemy" size="lg" label={battle.monster_name} floaters={false} />
+    <div class="facts">
     {#if active}
       <!-- v0.34.5: Poise, and what is open on it for a combo. -->
       <div class="combo small">
@@ -693,6 +695,7 @@
       {#if active && (ms.rage ?? 0) > 0}<span class="chip danger" title="It hits harder every turn">🔥 enraged +{pct(ms.rage)}%</span>{/if}
       {#if active && (ms.stolen ?? 0) > 0}<span class="chip danger" title="Win the fight to get it back">💰 it holds {ms.stolen} of your gold</span>{/if}
       {#if active && ms.adapt && ms.adapt.n > 0}<span class="chip state" title="Switch damage type to clear it">{DMG_INFO[ms.adapt.t as DmgType]?.icon ?? ''} hardened +{Math.min(40, ms.adapt.n * 8)}%</span>{/if}
+    </div>
     </div>
     {#if pack.length}
       <div class="pack small">
@@ -853,7 +856,7 @@
 {#if sheet && active}
   <PhoneSheet title={sheet === 'items' ? __t('Items') : sheet === 'skills' ? __t('Skills') : (line?.name ?? '')} z="var(--z-win)" onclose={() => (sheet = null)}>
     {#snippet head()}{#if turnStart !== null}<TurnClock start={turnStart} {now} waiting={myTurnDone} />{/if}{/snippet}
-    {#if sheet === 'items'}{@render itemList()}{:else if sheet === 'skills'}{@render skillList()}{:else}<div class="whole">{@render classCard()}</div>{/if}
+    {#if sheet === 'items'}{@render itemList()}{:else if sheet === 'skills'}{@render skillList()}{:else}{@render classCard()}<KitWords kit={kitList} known={me.character.mixes ?? []} />{/if}
   </PhoneSheet>
 {/if}
 
@@ -875,7 +878,7 @@
   .mychips:empty { display: none; }
   .mychips > .chips { display: contents; }
   .qtag { font-size: max(0.75rem, var(--fs-min)); font-weight: normal; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0.05rem 0.45rem; vertical-align: middle; }
-  .foe, .you { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
+  .foe, .facts, .you { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.45rem; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .turns { white-space: nowrap; }   /* v0.22.23: "Turn 1 of 80" no longer breaks before the number on phones */
   .chip { --c: var(--muted); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); color: var(--c); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: max(0.75rem, var(--fs-min)); background: color-mix(in srgb, var(--c) 10%, transparent); }
@@ -1005,7 +1008,7 @@
     .pack .tgt { padding: 0.25rem 0.6rem; }
     /* Classes with a card of their own need the room more than the scene does. */
     .fight.carded > :global(.stage) { --h: 108px; }
-    .foe { gap: 0.35rem; }
+    .foe, .facts { gap: 0.35rem; }
     /* v0.40.3: one line under the foe's bar; it slides when a lot is open on it. */
     .foe .combo { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
     .foe .combo > :global(*) { flex: none; }
@@ -1015,7 +1018,7 @@
     .fight.over > .foe, .fight.over > :global(.mates), .fight.over > .you { order: 1; }
     .fight.party > :global(.stage) { --h: 132px; }
     :global(html[data-text='xlarge']) .fight.party > :global(.stage) { --h: 84px; }
-    .fight.party > .side > :global(.blog) { flex-basis: 4rem; min-height: 4rem; }
+    .fight.party > .side > :global(.blog) { flex-basis: 3.2rem; min-height: 3.2rem; }
     /* However much stands above, the buttons stay in sight. */
     .fight > .dock { position: sticky; bottom: calc(-0.7rem - env(safe-area-inset-bottom)); z-index: 8; margin-inline: -0.75rem; padding: 0.35rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom)); margin-bottom: calc(-0.7rem - env(safe-area-inset-bottom)); background: var(--panel); }
     .dock { gap: 0.4rem; }
@@ -1048,14 +1051,17 @@
     .fight:not(.over) > .top { top: -0.3rem; margin-top: 0; padding-block: 0.1rem; }
     .fight:not(.over) > :global(* + *) { margin-top: 0.3rem; }
     .fight:not(.over) .dock { gap: 0.25rem; padding-top: 0.15rem; padding-bottom: calc(0.45rem + env(safe-area-inset-bottom)); }
-    .fight:not(.over) .foe { gap: 0.25rem; }
+    .fight:not(.over) :is(.foe, .facts) { gap: 0.25rem; }
     .fight:not(.over) .actions .big, .fight:not(.over) .actions .guard { min-height: calc(2.8rem / var(--fs-scale)); }
     .fight:not(.over) .actions button { min-height: calc(2.5rem / var(--fs-scale)); padding-block: 0.25rem; }
     .fight:not(.party, .over, .carded) > :global(.stage) { --h: 118px; }
     .fight.carded:not(.over) > :global(.stage) { --h: 92px; }
     .fight:not(.over) > .side > :global(.blog) { flex-basis: 2.7rem; min-height: 2.7rem; }
-    :global(html:not([data-text='xlarge'])) .fight.party > :global(.stage) { --h: 116px; }
-    .fight.party > .side > :global(.blog) { flex-basis: 2.8rem; min-height: 2.8rem; }
+    .fight.party:not(.over) > :global(.stage) { --h: 84px; }
+    /* A party needs its tiles and its buttons in sight: what is known of the foe shares one line that slides, and the log gives way first. */
+    .fight.party:not(.over) .facts { display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; margin-inline: -0.75rem; padding: 0 0.75rem; }
+    .fight.party:not(.over) .facts > * { flex: none; overflow: visible; margin: 0; padding: 0; }
+    .fight.party:not(.over) > .side > :global(.blog) { flex-basis: 1.7rem; min-height: 1.7rem; }
   }
   .range:empty { display: none; }
 </style>

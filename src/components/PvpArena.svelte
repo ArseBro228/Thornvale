@@ -4,6 +4,7 @@
   import SkillBar, { type Tile } from './SkillBar.svelte';
   import ClassLine from './ClassLine.svelte';
   import PhoneSheet from './PhoneSheet.svelte';
+  import KitWords from './KitWords.svelte';
   import { classLine } from '../lib/classline';
   import { confirm } from '../lib/ask.svelte';
   import { store } from '../lib/store';
@@ -549,7 +550,7 @@
   {#if sheet && docked && mine}
     <PhoneSheet title={sheet === 'items' ? __t('Items') : sheet === 'skills' ? __t('Skills') : (line?.name ?? '')} z="67" onclose={() => (sheet = null)}>
       {#snippet head()}{@render clockRow(f)}{/snippet}
-      {#if sheet === 'items'}{@render itemList()}{:else if sheet === 'skills'}{@render skillList(f)}{:else}{@render classCard(mine)}{/if}
+      {#if sheet === 'items'}{@render itemList()}{:else if sheet === 'skills'}{@render skillList(f)}{:else}{@render classCard(mine)}<KitWords kit={bench.map((s) => s.sk)} known={game.me?.character.mixes ?? []} />{/if}
     </PhoneSheet>
   {/if}
 {/if}
