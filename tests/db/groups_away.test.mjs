@@ -554,6 +554,36 @@ test('a party of two parts while it is far behind: the job of the minute writes 
   assert.equal(await errors(), '');
 });
 
+test('a group that falls far behind: the job of the minute works out the rest, up to half an hour before now', async () => {
+  const g = await away('Laggard', 3);
+  const r = await run(g), each = pace(r);
+  await tune('group_min_sample', 1000);      // only real fights would do, and the server does not get through with those
+  await pass(g, 180);
+  let looks = 0, behind = 180;
+  for (; looks < 8 && behind > 30; looks++) {
+    await sql('update public.party_autos set look_at = null where id = $1', [g.id]);
+    await minute();
+    behind = Number(await one('select extract(epoch from now() - next_at) / 60 from public.party_autos where id = $1', [g.id]));
+  }
+  const r1 = await agree(g), left = Math.max(0, behind) * 60;
+  assert.ok(behind <= 30, `${Math.round(behind)} minutes behind after ${looks} looks`);
+  assert.ok(Math.abs((r1.fights - r.fights) * each / (10800 - left) - 1) < 0.15, `${r1.fights - r.fights} fights of ${each} s`);
+  assert.equal(r1.status, 'active');
+  assert.equal(await errors(), '');
+});
+
+test('the rest of a group that falls again and again: a real fight follows every defeat', async () => {
+  const g = await away('Toppled', 2, { keep: true });
+  for (const i of [0, 1]) await doctored(g, i, LOST);
+  const n = await real(g);
+  await pass(g, 15);
+  await slow(() => g.ps[0].call('party_auto_stop'), { wait: 60 });
+  const r1 = await agree(g), fell = Number(await one(`select count(*) from public.party_fights where party_id = $1 and status = 'lost' and m_state ? 'ff'`, [g.party]));
+  assert.equal(r1.end_reason, 'stopped');
+  assert.ok(fell >= 1 && fell <= await real(g) - n + 1, `${fell} defeats worked out, ${await real(g) - n} real fights`);
+  assert.equal(await errors(), '');
+});
+
 test('two in a party and one leaves: the run ends for both, after the fights up to that moment', async () => {
   const g = await away('Parting', 2);
   const r0 = await run(g);
