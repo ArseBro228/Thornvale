@@ -52,7 +52,7 @@
 
 <section class="panel em">
   <div class="hd">
-    <h4>The Day's Embers<Info>There are ten kinds of deeds, and each counts once a day. Any three light the ember of the day: {pay}. Five embers in a week open the hearth chest: {chest}. A day you miss costs you nothing. A new day begins at {hour(Date.parse(e.day_ends))} on your clock, a new week with Monday.</Info></h4>
+    <h4>The Day's Embers<Info>There are ten kinds of deeds, and each counts once a day. Any three light the ember of the day: {pay}. Five embers in a week open the hearth chest: {chest}. A day you miss costs you nothing. A new day begins at {hour(Date.parse(e.day_ends))} on your clock, and every Monday a new week.</Info></h4>
     <div class="three" role="img" aria-label={__t('{0} of {1} deeds', [v.n, v.need])}>{#each { length: v.need }, i (i)}<Flame lit={i < v.n} size={24} />{/each}</div>
   </div>
 
@@ -63,7 +63,9 @@
   {:else}
     <p>Three deeds light an ember: {pay}. Five embers in a week open the hearth chest.</p>
   {/if}
-  {#if did.length}<p class="small muted">Done today: {did.map((d) => d.name).join(', ')}.</p>{/if}
+  {#if did.length}
+    <ul class="did small muted" aria-label={__t('Done today')}>{#each did as d (d.id)}<li><i aria-hidden="true">✓</i> {d.name}</li>{/each}</ul>
+  {/if}
 
   {#if v.waits}
     <div class="chest">
@@ -95,29 +97,31 @@
     <ol aria-label={__t('{0} of {1} embers this week', [v.burning, v.week])}>
       {#each v.days as d, i (i)}<li class={d}><span>{names[i]}</span><Flame lit={d === 'lit'} size={18} /></li>{/each}
     </ol>
-    <span class="small muted">{#if v.opened && !v.waits}The hearth chest of this week is open.{:else}{Math.min(v.burning, v.week)} of {v.week} embers for the hearth chest{/if}</span>
+    <span class="small muted">{#if v.opened && !v.waits}You opened the hearth chest of this week.{:else}{Math.min(v.burning, v.week)} of {v.week} embers for the hearth chest{/if}</span>
   </div>
   {#if later.length}<p class="small muted">Later: {later.join(' · ')}</p>{/if}
 </section>
 
 <style>
-  .em { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); padding: 0.75rem 1rem; }
+  .em { display: grid; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); padding: var(--s-3) var(--s-4); }
   p, h4 { margin: 0; }
-  h4 { font-size: 1.15rem; }
-  .hd { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .three { flex: none; display: flex; gap: 0.15rem; }
-  .chest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0.75rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 8px; background: var(--chosen); }
+  h4 { font-size: var(--fs-5); }
+  .hd { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+  .three { flex: none; display: flex; gap: var(--s-1); }
+  .chest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); padding: var(--s-2) var(--s-3); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--r-2); background: var(--chosen); }
   .chest p { flex: 1 1 16rem; }
-  .ways { list-style: none; margin: 0; padding: 0; }
-  .ways li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--line); }
+  .ways, .did { list-style: none; margin: 0; padding: 0; }
+  .did { display: flex; flex-wrap: wrap; gap: 0 var(--s-3); }
+  .did i { color: var(--good); font-style: normal; }
+  .ways li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; border-top: 1px solid var(--line); }
   .ic { text-align: center; }
-  .tx { display: grid; gap: 0.05rem; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+  .tx { display: grid; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
   .ways button { min-width: 4.2rem; }
   .more { justify-self: start; }
-  .week { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
-  ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.75rem; }
-  ol li { display: grid; justify-items: center; gap: 0.1rem; font-size: max(0.75rem, var(--fs-min)); color: var(--muted); }
+  .week { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); padding-top: var(--s-2); border-top: 1px solid var(--line); }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--s-3); }
+  ol li { display: grid; justify-items: center; font-size: var(--fs-1); color: var(--muted); }
   ol .lit span { color: var(--text); }
   ol .today span { color: var(--accent); font-weight: 600; }
-  @media (max-width: 860px) { ol { flex: 1 1 100%; justify-content: space-between; gap: 0.2rem; } }
+  @media (max-width: 860px) { ol { flex: 1 1 100%; justify-content: space-between; gap: var(--s-1); } }
 </style>

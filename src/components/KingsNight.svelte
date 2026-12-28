@@ -41,7 +41,7 @@
     <div class="hd">
       <h4>King's Night<Info>For one hour a week the Briar King gets up again after every fall. His health is measured by the heroes who strike him, so a few can fell him, too. {night.need} strikes earn you a chest. It holds gold and XP even if he never falls, and every fall adds to it: more gold and XP, and a better chance of a rare piece. From {plural(night.cipher_from, 'fall', 'falls')} on a Guild Cipher is in it. After the hour it opens by itself, wherever you are, and your journal says what was in it.</Info></h4>
       <div class="mid">
-        {#if phase === 'before'}<strong>{when}</strong> <span class="muted nb">{__t('in {0}', [longTime((starts - now) / 1000)])}</span>
+        {#if phase === 'before'}<strong>{when}</strong> <span class="muted nb">{__t('begins in {0}', [longTime((starts - now) / 1000)])}</span>
         {:else if phase === 'on'}<span class="nb">{__t('Your strikes: {0} of {1}', [night.hits, night.need])}</span><div class="bar thin"><div class:full={earned} style:width="{Math.min(100, (100 * night.hits) / night.need)}%"></div></div>
         {:else}This night is over. The chests are on their way.{/if}
       </div>
@@ -60,15 +60,15 @@
 {/if}
 
 <style>
-  .kn { display: grid; gap: 0.3rem; grid-template-columns: minmax(0, 1fr); padding: 0.6rem 1rem 0.7rem; }
+  .kn { display: grid; gap: var(--s-1); grid-template-columns: minmax(0, 1fr); padding: var(--s-2) var(--s-4) var(--s-3); }
   .kn.on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
   p, h4 { margin: 0; }
-  h4 { font-size: 1.15rem; }
-  .hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 1rem; min-height: 2rem; }
+  h4 { font-size: var(--fs-5); }
+  .hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-1) var(--s-4); min-height: var(--h-2); }
   .left { color: var(--accent); }
   .nb { white-space: nowrap; }
   .mid { order: 1; flex: 1 1 100%; }
-  .on .mid { display: flex; align-items: center; gap: 0.75rem; }
+  .on .mid { display: flex; align-items: center; gap: var(--s-3); }
   .mid .bar { flex: 1; }
   .mid .bar div { background: var(--accent); }
   .mid .bar .full { background: var(--good); }

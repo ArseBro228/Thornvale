@@ -554,3 +554,150 @@ revoke all on function public.fights_worth(integer, numeric), public.ember_bit(t
   public.king_night_strike(uuid, integer, bigint, boolean), public.boss_top(integer), public.king_chest(integer, integer), public.king_chest_pay(date, uuid), public.boss_tell(boolean), public.king_night_tick(),
   public.boss_now() from public, anon, authenticated;
 grant execute on function public.ember_chest(), public.boss_now() to authenticated;
+-- ---- Ukrainian (written by scripts/l10n0327/gen.mjs) ----
+drop function if exists pg_temp.names(text, text);
+create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
+declare m text;
+begin
+  for m in select distinct x[1] from regexp_matches(t, '\{\{([^}]+)\}\}', 'g') x loop
+    t := replace(t, '{{' || m || '}}', coalesce((select tr.text from public.translations tr
+           where tr.lang = p_lang and tr.section = 'content' and tr.key = m and tr.text <> ''), m));
+  end loop;
+  return t;
+end $$;
+
+-- Interface, patch notes and journal lines (99)
+with t(k, uk, src) as (values
+  ('The Day''s Embers', 'Жарини дня', 'The Day''s Embers'),
+  ('🔥 The Day''s Embers', '🔥 Жарини дня', '🔥 The Day''s Embers'),
+  ('The Day''s Ember is lit', 'Жарину дня запалено', 'The Day''s Ember is lit'),
+  ('The Day''s Ember: {0} of {1} deeds', 'Жарина дня: {0} з {1} справ', 'The Day''s Ember: {0} of {1} deeds'),
+  ('{0} of {1} deeds', '{0} з {1} справ', '{0} of {1} deeds'),
+  ('{0} of {1} embers this week', '{0} з {1} жарин цього тижня', '{0} of {1} embers this week'),
+  ('{0} of {1} embers for the hearth chest', '{0} з {1} жарин для скрині вогнища', '{0} of {1} embers for the hearth chest'),
+  ('There are ten kinds of deeds, and each counts once a day. Any three light the ember of the day: {0}. Five embers in a week open the hearth chest: {1}. A day you miss costs you nothing. A new day begins at {2} on your clock, and every Monday a new week.', 'Є десять видів справ, і кожен рахується раз на день. Будь-які три запалюють жарину дня: {0}. П’ять жарин за тиждень відчиняють скриню вогнища: {1}. Пропущений день нічого не коштує. Новий день починається о {2} за твоїм годинником, а новий тиждень щопонеділка.', 'There are ten kinds of deeds, and each counts once a day. Any three light the ember of the day: {0}. Five embers in a week open the hearth chest: {1}. A day you miss costs you nothing. A new day begins at {2} on your clock, and every Monday a new week.'),
+  ('Three deeds light an ember: {0}. Five embers in a week open the hearth chest.', 'Три справи запалюють жарину: {0}. П’ять жарин за тиждень відчиняють скриню вогнища.', 'Three deeds light an ember: {0}. Five embers in a week open the hearth chest.'),
+  ('more deed lights the ember|more deeds light the ember', 'справа лишилася до жарини|справи лишилися до жарини|справ лишилося до жарини', 'more deed lights the ember|more deeds light the ember'),
+  ('Ember lit. Tomorrow brings a new one.', 'Жарину запалено. Завтра буде нова.', 'Ember lit. Tomorrow brings a new one.'),
+  ('Done today', 'Сьогодні вже зроблено', 'Done today'),
+  ('All {0} deeds that are left', 'Усі справи, що лишилися: {0}', 'All {0} deeds that are left'),
+  ('Only the nearest', 'Лише найближчі', 'Only the nearest'),
+  ('Go', 'Іти', 'Go'),
+  ('Go: {0}', 'Іти: {0}', 'Go: {0}'),
+  ('The hearth chest is full.', 'Скриня вогнища повна.', 'The hearth chest is full.'),
+  ('Open the hearth chest', 'Відчинити скриню вогнища', 'Open the hearth chest'),
+  ('In the chest: {0}.', 'У скрині: {0}.', 'In the chest: {0}.'),
+  ('You opened the hearth chest of this week.', 'Скриню вогнища цього тижня вже відчинено.', 'You opened the hearth chest of this week.'),
+  ('a Guild Cipher', 'Цеховий шифр', 'a Guild Cipher'),
+  ('{0} gold and {1} XP', '{0} золота й {1} досвіду', '{0} gold and {1} XP'),
+  ('{0} gold, {1} XP, a piece for your level and a Guild Cipher', '{0} золота, {1} досвіду, річ для твого рівня й Цеховий шифр', '{0} gold, {1} XP, a piece for your level and a Guild Cipher'),
+  ('new deeds in {0}', 'нові справи через {0}', 'new deeds in {0}'),
+  ('the King''s Night, {0}', 'Ніч Короля, {0}', 'the King''s Night, {0}'),
+  ('the Leviathan, {0}', 'Левіафан, {0}', 'the Leviathan, {0}'),
+  ('Strike the Briar King', 'Вдар Тернового короля', 'Strike the Briar King'),
+  ('One strike is enough, from wherever you are.', 'Досить одного удару, звідки завгодно.', 'One strike is enough, from wherever you are.'),
+  ('Answer a bounty', 'Виконай замовлення з дошки нагород', 'Answer a bounty'),
+  ('Take one from a Bounty board, do it and hand it in.', 'Візьми його на дошці, виконай і здай.', 'Take one from a Bounty board, do it and hand it in.'),
+  ('Gather something', 'Збери щось', 'Gather something'),
+  ('Ore, wood, herbs or fish. A try counts, too.', 'Руду, деревину, трави чи рибу. Спроба теж рахується.', 'Ore, wood, herbs or fish. A try counts, too.'),
+  ('Make something', 'Виготов щось', 'Make something'),
+  ('Anything, at any workbench.', 'Що завгодно, за будь-яким верстатом.', 'Anything, at any workbench.'),
+  ('Cook something', 'Приготуй щось', 'Cook something'),
+  ('One pot, from wherever you are.', 'Досить одного казана, де завгодно.', 'One pot, from wherever you are.'),
+  ('Fill an order of a town', 'Виконай замовлення міста', 'Fill an order of a town'),
+  ('Every workshop has two orders for you.', 'У кожній майстерні на тебе чекають два.', 'Every workshop has two orders for you.'),
+  ('Hand in a court task', 'Здай завдання двору', 'Hand in a court task'),
+  ('The court of your banner always has some.', 'Двір твоєї сторони завжди має кілька для тебе.', 'The court of your banner always has some.'),
+  ('Learn a passive or trade', 'Вивчи пасивне вміння або торгуй', 'Learn a passive or trade'),
+  ('A node of the skill tree, or one thing bought or sold at the auction house.', 'Вузол на дереві вмінь або одна річ, куплена чи продана на аукціоні.', 'A node of the skill tree, or one thing bought or sold at the auction house.'),
+  ('Beat a boss or a floor guardian', 'Здолай боса або сторожа ярусу', 'Beat a boss or a floor guardian'),
+  ('Many places have a boss, and every floor of a dungeon its guardian. Any level counts.', 'Боси є в багатьох місцях, а сторож на кожному ярусі підземелля. Рівень не важить.', 'Many places have a boss, and every floor of a dungeon its guardian. Any level counts.'),
+  ('Fight beside or against another hero', 'Бийся поруч з іншим героєм або проти нього', 'Fight beside or against another hero'),
+  ('In a party, or in a friendly duel.', 'У загоні або в дружній дуелі.', 'In a party, or in a friendly duel.'),
+  ('Ember lit: {0} gold and {1} XP. Tomorrow brings a new one.', 'Жарину запалено: {0} золота й {1} досвіду. Завтра буде нова.', 'Ember lit: {0} gold and {1} XP. Tomorrow brings a new one.'),
+  ('Ember lit, and the hearth chest is full. Open it on the Quests tab.', 'Жарину запалено, і скриня вогнища повна. Відчини її на вкладці «Завдання».', 'Ember lit, and the hearth chest is full. Open it on the Quests tab.'),
+  ('The King''s Night has begun', 'Ніч Короля почалася', 'The King''s Night has begun'),
+  ('The Briar King does not stay down tonight. Strike him from wherever you are: every fall makes the chest bigger.', 'Цієї ночі Терновий король підводиться після кожного падіння. Бий його звідки завгодно: що частіше він падає, то повніша скриня.', 'The Briar King does not stay down tonight. Strike him from wherever you are: every fall makes the chest bigger.'),
+  ('King''s Night', 'Ніч Короля', 'King''s Night'),
+  ('For one hour a week the Briar King gets up again after every fall. His health is measured by the heroes who strike him, so a few can fell him, too. {0} strikes earn you a chest. It holds gold and XP even if he never falls, and every fall adds to it: more gold and XP, and a better chance of a rare piece. From {1} on a Guild Cipher is in it. After the hour it opens by itself, wherever you are, and your journal says what was in it.', 'Одну годину на тиждень Терновий король підводиться після кожного падіння. Його здоров’я залежить від тих, хто його б’є, тож здолати його може й кілька героїв. За {0} ударів ти дістанеш скриню. Золото й досвід у ній є, навіть якщо він не впаде жодного разу, а кожне падіння додає ще: більше золота й досвіду та кращий шанс на рідкісну річ. Коли набереться {1}, у ній буде й Цеховий шифр. Після цієї години вона відчиниться сама, байдуже, де ти, а журнал розповість, що в ній лежало.', 'For one hour a week the Briar King gets up again after every fall. His health is measured by the heroes who strike him, so a few can fell him, too. {0} strikes earn you a chest. It holds gold and XP even if he never falls, and every fall adds to it: more gold and XP, and a better chance of a rare piece. From {1} on a Guild Cipher is in it. After the hour it opens by itself, wherever you are, and your journal says what was in it.'),
+  ('fall|falls', 'падіння|падіння|падінь', 'fall|falls'),
+  ('time|times', 'раз|рази|разів', 'time|times'),
+  ('{0}, {1} to {2}', '{0}, з {1} до {2}', '{0}, {1} to {2}'),
+  ('Your strikes: {0} of {1}', 'Твої удари: {0} з {1}', 'Your strikes: {0} of {1}'),
+  ('Add to calendar', 'До календаря', 'Add to calendar'),
+  ('begins in {0}', 'почнеться через {0}', 'begins in {0}'),
+  ('Open the file, and your calendar reminds you of every King''s Night.', 'Відкрий файл, і календар нагадуватиме тобі про кожну Ніч Короля.', 'Open the file, and your calendar reminds you of every King''s Night.'),
+  ('Thornvale: the King''s Night', 'Торнвейл: Ніч Короля', 'Thornvale: the King''s Night'),
+  ('The Briar King does not stay down for one hour. Strike him ten times and carry a chest home.', 'Цілу годину Терновий король підводиться після кожного падіння. Вдар його десять разів і забери додому скриню.', 'The Briar King does not stay down for one hour. Strike him ten times and carry a chest home.'),
+  ('He gets up again after every fall. Strike him {0} and carry a chest home.', 'Він підводиться після кожного падіння. Вдар його {0} і забери додому скриню.', 'He gets up again after every fall. Strike him {0} and carry a chest home.'),
+  ('The King has fallen {0} tonight.', 'Цієї ночі Король падав {0}.', 'The King has fallen {0} tonight.'),
+  ('The chest holds now:', 'Зараз у скрині:', 'The chest holds now:'),
+  ('Your chest is earned. It holds now:', 'Скриня твоя. Зараз у ній:', 'Your chest is earned. It holds now:'),
+  ('a rare piece: {0}%', 'рідкісна річ: {0}%', 'a rare piece: {0}%'),
+  ('This night is over. The chests are on their way.', 'Ця ніч скінчилася. Скрині вже в дорозі.', 'This night is over. The chests are on their way.'),
+  ('Last time he fell {0}.', 'Минулого разу він падав {0}.', 'Last time he fell {0}.'),
+  ('Last time he did not fall.', 'Минулого разу він не впав.', 'Last time he did not fall.'),
+  ('Your chest: {0}.', 'Твоя скриня: {0}.', 'Your chest: {0}.'),
+  ('Your chest is on its way.', 'Твоя скриня вже в дорозі.', 'Your chest is on its way.'),
+  ('The heart of the thorns. Every hero in Thornvale strikes the same king. When he falls, everyone who drew blood shares the spoils. He wakes again with health for those who struck him lately.', 'Серце терну. Усі герої Торнвейлу б’ють того самого короля. Коли він падає, здобич ділять усі, хто пустив йому кров. Прокидається він знову зі здоров’ям, розрахованим на тих, хто бив його останнім часом.', 'The heart of the thorns. Every hero in Thornvale strikes the same king. When he falls, everyone who drew blood shares the spoils. He wakes again with health for those who struck him lately.'),
+  ('What the King leaves', 'Що лишає по собі Король', 'What the King leaves'),
+  ('When he falls, everybody who struck him since he woke is paid, wherever they are: gold and XP by their share of his wounds. In a King''s Night a hero gets the piece that is certain only once.', 'Коли він падає, нагороду дістають усі, хто бив його від самого пробудження, хоч би де вони були: золото й досвід за свою частку його ран. У Ніч Короля гарантовану річ кожен герой дістає лише раз.', 'When he falls, everybody who struck him since he woke is paid, wherever they are: gold and XP by their share of his wounds. In a King''s Night a hero gets the piece that is certain only once.'),
+  ('Your share now', 'Твоя частка зараз', 'Your share now'),
+  ('For a single strike', 'За один удар', 'For a single strike'),
+  ('For all his wounds', 'За всі його рани', 'For all his wounds'),
+  ('One time in four a rare piece for your level comes with it, and always for whoever wounded him most.', 'Один раз із чотирьох до цього додається рідкісна річ для твого рівня. Хто завдав йому найбільше ран, дістає її завжди.', 'One time in four a rare piece for your level comes with it, and always for whoever wounded him most.'),
+  ('From the day you choose a banner, the <strong>Quests</strong> tab begins with the Day''s Embers. There are ten kinds of deeds, and each counts once a day. <strong>Any three light the ember of the day</strong>: pick the ones you like.', 'Щойно ти обереш сторону, вкладка <strong>«Завдання»</strong> починатиметься з Жарин дня. Є десять видів справ, і кожен рахується раз на день. <strong>Будь-які три запалюють жарину дня</strong>: бери ті, що до душі.', 'From the day you choose a banner, the <strong>Quests</strong> tab begins with the Day''s Embers. There are ten kinds of deeds, and each counts once a day. <strong>Any three light the ember of the day</strong>: pick the ones you like.'),
+  ('The ten deeds: answer a bounty, hand in a court task, beat a boss or a floor guardian, make something, cook something, gather something, fill an order of a town, strike the Briar King, fight beside or against another hero, learn a passive or trade at the auction house.', 'Десять справ: виконати замовлення з дошки нагород, здати завдання двору, здолати боса або сторожа ярусу, щось виготовити, щось приготувати, щось зібрати, виконати замовлення міста, вдарити Тернового короля, битися поруч з іншим героєм або проти нього, вивчити пасивне вміння чи торгувати на аукціоні.', 'The ten deeds: answer a bounty, hand in a court task, beat a boss or a floor guardian, make something, cook something, gather something, fill an order of a town, strike the Briar King, fight beside or against another hero, learn a passive or trade at the auction house.'),
+  ('The ember pays at once: gold worth six fights at your level, and XP worth four.', 'Жарина платить одразу: золото, варте шести боїв на твоєму рівні, і досвід, вартий чотирьох.', 'The ember pays at once: gold worth six fights at your level, and XP worth four.'),
+  ('<strong>Five embers in a week</strong> fill the hearth chest. It holds gold worth forty fights and XP worth twenty-seven, a piece of gear for your level and a Guild Cipher. You open it on the Quests tab. One that you forget opens by itself with your first deed of the next week.', '<strong>П’ять жарин за тиждень</strong> наповнюють скриню вогнища. У ній золото, варте сорока боїв, досвід, вартий двадцяти семи, річ для твого рівня й Цеховий шифр. Відчиняй її на вкладці «Завдання». Якщо забудеш, вона відчиниться сама з першою твоєю справою наступного тижня.', '<strong>Five embers in a week</strong> fill the hearth chest. It holds gold worth forty fights and XP worth twenty-seven, a piece of gear for your level and a Guild Cipher. You open it on the Quests tab. One that you forget opens by itself with your first deed of the next week.'),
+  ('A day you miss costs you nothing, and there is no prize for days in a row.', 'Пропущений день нічого не коштує, а за дні поспіль нагороди немає.', 'A day you miss costs you nothing, and there is no prize for days in a row.'),
+  ('A new day begins at midnight in Kyiv, as at the royal courts, and every Monday a new week.', 'Новий день починається опівночі за київським часом, як і при королівських дворах, а новий тиждень щопонеділка.', 'A new day begins at midnight in Kyiv, as at the royal courts, and every Monday a new week.'),
+  ('The little flame on the Next step card shows how far the day is. In the list, "Go" leads you to the nearest place for a deed.', 'Маленьке полум’я на картці «Наступний крок» показує, скільки справ уже зроблено. У списку кнопка «Іти» веде до найближчого місця, де можна зробити справу.', 'The little flame on the Next step card shows how far the day is. In the list, "Go" leads you to the nearest place for a deed.'),
+  ('The Boss tab shows what your share would pay you if it fell now.', 'На вкладці «Бос» видно, скільки принесла б твоя частка, якби він упав зараз.', 'The Boss tab shows what your share would pay you if it fell now.'),
+  ('👑 The King''s Night', '👑 Ніч Короля', '👑 The King''s Night'),
+  ('Every <strong>Saturday from 20:00 to 21:00</strong> in Kyiv the Briar King does not stay down: he gets up again a moment after every fall. The Boss tab shows the hour on your own clock, and "Add to calendar" makes a file that reminds you every week.', '<strong>Щосуботи з 20:00 до 21:00</strong> за київським часом Терновий король не лишається лежати: щойно впавши, він підводиться знову. На вкладці «Бос» ця година показана за твоїм годинником, а кнопка «До календаря» створює файл, який нагадуватиме тобі щотижня.', 'Every <strong>Saturday from 20:00 to 21:00</strong> in Kyiv the Briar King does not stay down: he gets up again a moment after every fall. The Boss tab shows the hour on your own clock, and "Add to calendar" makes a file that reminds you every week.'),
+  ('You strike him from wherever you are, once every 30 seconds, with or without a skill. <strong>Ten strikes in the hour earn you a chest.</strong>', 'Бий його звідки завгодно, раз на 30 секунд, умінням або без нього. <strong>Десять ударів за цю годину приносять скриню.</strong>', 'You strike him from wherever you are, once every 30 seconds, with or without a skill. <strong>Ten strikes in the hour earn you a chest.</strong>'),
+  ('The chest holds gold worth ten fights at your level, and three fights more for every time he fell that night, forty at most. XP is in it, too. The chance of a rare piece for your level is 20%, and 10% more for every fall. From three falls on there is a Guild Cipher in it.', 'У скрині золото, варте десяти боїв на твоєму рівні, і ще трьох за кожне його падіння тієї ночі, але не більш як сорока. Є в ній і досвід. Шанс на рідкісну річ для твого рівня 20%, і ще 10% за кожне падіння. Після трьох падінь у ній лежить і Цеховий шифр.', 'The chest holds gold worth ten fights at your level, and three fights more for every time he fell that night, forty at most. XP is in it, too. The chance of a rare piece for your level is 20%, and 10% more for every fall. From three falls on there is a Guild Cipher in it.'),
+  ('He rises with health for the heroes who are striking him, so a handful can fell him as well as a crowd. When nobody fells him for a few minutes, he tires.', 'Він підводиться зі здоров’ям, розрахованим на тих, хто його б’є, тож кілька героїв упораються з ним так само, як і натовп. Якщо кілька хвилин його ніхто не здолає, він утомлюється.', 'He rises with health for the heroes who are striking him, so a handful can fell him as well as a crowd. When nobody fells him for a few minutes, he tires.'),
+  ('Every fall also pays your share of his wounds, as on any other day. The rare piece that is certain for the hardest hitter goes to each hero only once a night.', 'Кожне падіння ще й платить за твою частку його ран, як і будь-якого іншого дня. Гарантовану рідкісну річ за найбільшу шкоду кожен герой дістає лише раз за ніч.', 'Every fall also pays your share of his wounds, as on any other day. The rare piece that is certain for the hardest hitter goes to each hero only once a night.'),
+  ('When the hour is over, your chest opens by itself, also when you are not in the game. Your journal says what was in it.', 'Коли година мине, твоя скриня відчиниться сама, навіть якщо тебе немає в грі. Журнал розповість, що в ній лежало.', 'When the hour is over, your chest opens by itself, also when you are not in the game. Your journal says what was in it.'),
+  ('The bells of every city ring: in a quarter of an hour the Briar King wakes hungry.', 'У всіх містах б’ють дзвони: за чверть години Терновий король прокинеться голодний.', 'The bells of every city ring: in a quarter of an hour the Briar King wakes hungry.'),
+  ('The King''s Night has begun. Strike the Briar King: he will not stay down, so do not stop.', 'Ніч Короля почалася. Бийте Тернового короля: він підводитиметься знову й знову, тож не спиняйтеся.', 'The King''s Night has begun. Strike the Briar King: he will not stay down, so do not stop.'),
+  ('The King''s Night is over. Falls of the King: {0}. Chests carried home: {1}.', 'Ніч Короля скінчилася. Падінь Короля: {0}. Скринь забрано додому: {1}.', 'The King''s Night is over. Falls of the King: {0}. Chests carried home: {1}.'),
+  ('The King''s Night is over. Your chest: {0}.', 'Ніч Короля скінчилася. Твоя скриня: {0}.', 'The King''s Night is over. Your chest: {0}.'),
+  ('Three deeds, one ember. +{0} gold, +{1} XP. Embers this week: {2} of {3}.', 'Три справи, одна жарина. +{0} золота, +{1} досвіду. Жарин цього тижня: {2} з {3}.', 'Three deeds, one ember. +{0} gold, +{1} XP. Embers this week: {2} of {3}.'),
+  ('You open the hearth chest of the week: {0}.', 'Ти відчиняєш скриню вогнища: {0}.', 'You open the hearth chest of the week: {0}.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, 'v0.42.0 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+-- Error codes (1)
+with t(k, uk, src) as (values
+  ('e_ember_chest', 'Скриня вогнища відчиниться, коли за тиждень запалає {0} жарин', 'The hearth chest opens when {0} embers burn in one week')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'code', t.k, pg_temp.names(l.code, t.uk), t.src, 'v0.42.0 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+notify pgrst, 'reload schema';

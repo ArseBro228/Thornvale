@@ -167,11 +167,11 @@
   .skills { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
   .skills li { display: flex; gap: 0.6rem; align-items: flex-start; }
   .body { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
-  .low { display: grid; gap: 0.9rem; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+  .low { display: grid; gap: var(--s-4); align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
   .rank { padding: 0.7rem 0.9rem; }
-  table { width: 100%; border-collapse: collapse; margin: 0.35rem 0 0.5rem; font-variant-numeric: tabular-nums; }
-  td, th { padding: 0.3rem 0; font-weight: 400; text-align: right; }
-  thead th { padding: 0; font-size: max(0.85rem, var(--fs-min)); color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: var(--s-1) 0 var(--s-2); font-variant-numeric: tabular-nums; }
+  td, th { padding: var(--s-1) 0; font-weight: 400; text-align: right; }
+  thead th { padding: 0; font-size: var(--fs-2); color: var(--muted); }
   tbody th { text-align: left; color: var(--muted); }
   tbody tr { border-top: 1px solid var(--line); }
   .now th, .now td { color: var(--text); font-weight: 600; }
