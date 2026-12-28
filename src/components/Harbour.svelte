@@ -11,6 +11,8 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { softUp } from '../lib/softcap';
+  import { heldBy } from '../lib/held';
+  import Why from './Why.svelte';
   import { boardShip, buyRations, callRescue, chart, fetchShip, goAshore, hireSailors, loadCatalog, loadShips, loadWaters, ships, type Ship } from '../lib/ships.svelte';
 
   onMount(() => { void loadShips(); void loadCatalog(); void loadWaters(); });
@@ -66,7 +68,7 @@
         </div>
       </div>
       <div class="row">
-        <button class="primary" disabled={game.busy || !!c.action} onclick={() => plan(s)}>⛵ Open the chart and set sail</button>
+        <Why text={heldBy()}>{#snippet children(by)}<button class:primary={s.id === here[0].id && !c.action} disabled={game.busy || !!c.action} aria-describedby={by} onclick={() => plan(s)}>⛵ Open the chart and set sail</button>{/snippet}</Why>
         {#if s.aboard.length}<span class="small muted">Aboard: {s.aboard.map((a) => a.name).join(', ')}</span>{/if}
       </div>
       <GalleonActs ship={s} />
@@ -85,7 +87,7 @@
         <ShipHead ship={s} {now} width={96} />
         <div class="row">
           {#if on}<span class="small good">You are aboard and wait for {s.owner} to set sail.</span><button disabled={game.busy} onclick={() => void goAshore()}>Go ashore again</button>
-          {:else}<button class="primary" disabled={game.busy || !!c.action || s.aboard.length >= s.spec.heroes} onclick={() => void boardShip(s.id)}>Go aboard</button>{/if}
+          {:else}<Why text={s.aboard.length >= s.spec.heroes ? __t('Every place aboard is taken.') : heldBy()}>{#snippet children(by)}<button class:primary={!here.length && s.id === friends[0].id && !c.action} disabled={game.busy || !!c.action || s.aboard.length >= s.spec.heroes} aria-describedby={by} onclick={() => void boardShip(s.id)}>Go aboard</button>{/snippet}</Why>{/if}
           <span class="small muted">{s.aboard.length}/{s.spec.heroes} heroes{#if s.aboard.length}: {s.aboard.map((a) => a.name).join(', ')}{/if}</span>
         </div>
         <GalleonActs ship={s} />

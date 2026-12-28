@@ -103,7 +103,7 @@
   .node.key { border-radius: 2px; border-color: var(--legendary); }
   .node.on { color: var(--text); border-color: var(--good); background: rgba(122, 176, 98, 0.1); }
   .node.full { background: rgba(122, 176, 98, 0.2); }
-  .node.locked { opacity: 0.55; border-style: dashed; }
+  .node.locked { border-style: dashed; background: none; }
   .node.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
   .pips { display: flex; gap: 3px; }
   .pips i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--muted); }

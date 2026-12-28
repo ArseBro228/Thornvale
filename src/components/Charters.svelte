@@ -177,13 +177,13 @@
   .req li.ok { color: var(--good, #7ccf7c); }
   .relics { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .relics span { padding: 0.1rem 0.45rem; border-radius: 6px; background: rgba(255, 255, 255, 0.05); }
-  .relics .none { opacity: 0.55; }
+  .relics .none { color: var(--muted); background: none; }
   .tree { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 0.6rem; }
   .branch { display: grid; gap: 0.4rem; align-content: start; min-width: 0; }
   .node { display: grid; gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); border-left: 3px solid var(--bc, #888); min-width: 0; }
   .b-mastery { --bc: #4f9fd6; } .b-guild { --bc: #e2552f; } .b-workshop { --bc: #6fb36c; } .cap { --bc: #e9b949; }
   .node.lit { background: rgba(255, 255, 255, 0.04); }
-  .node.later { opacity: 0.6; }
+  .node.later { border-style: dashed; color: var(--muted); }
   .node p { overflow-wrap: anywhere; }
   .rank { font-variant-numeric: tabular-nums; }
   .cost .bad { color: var(--bad-text); }

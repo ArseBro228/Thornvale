@@ -1,6 +1,8 @@
 <script lang="ts">
   import { num } from '../lib/num';
   import Info from './Info.svelte';
+  import Why from './Why.svelte';
+  import { heldBy } from '../lib/held';
   import { confirm } from '../lib/ask.svelte';
   import ArtSlot from './ArtSlot.svelte';
   import { __t, U, dateLocale, fmtDur, plural } from '../lib/i18n/index.svelte';
@@ -125,6 +127,9 @@
     return m >= 60 ? U(Math.round(m / 60), 'h') : U(m, 'm');
   }
 
+  /** v0.43.0: why nobody strikes or mends right now, in words. The pause of a minute stands on the button itself. */
+  const noStrike = $derived(liveHp() < 1 ? __t('You have no health left.') : heldBy() ?? (ourSide === 'defend' && s && s.garrison_hp >= s.garrison_max ? __t('Nothing to mend: the walls are whole.') : null));
+
   async function doDeclare() {
     if (!d) return;
     const who = land.owner_name ?? 'its holders';
@@ -147,9 +152,9 @@
         {#if ph === 'assault'}
           {#if inLand}
             <div class="row">
-              <button class="primary" disabled={busy || cooldownLeft > 0 || liveHp() < 1 || (ourSide === 'defend' && s.garrison_hp >= s.garrison_max)} onclick={strike}>
+              <Why text={noStrike}>{#snippet children(by)}<button class="primary" disabled={busy || cooldownLeft > 0 || !!noStrike} aria-describedby={by} onclick={strike}>
                 {ourSide === 'attack' ? 'Assault the walls' : 'Repair the walls'}{cooldownLeft > 0 ? ` (${cooldownLeft}s)` : ''}
-              </button>
+              </button>{/snippet}</Why>
               <span class="muted small">Once a minute. {ourSide === 'attack' ? 'The walls hit back.' : 'Defenders mend 3/4 of what they would hit.'}</span>
             </div>
             {#if ourSide === 'attack' && ((arm.ram ?? 0) > 0 || (arm.fire_pot ?? 0) > 0)}

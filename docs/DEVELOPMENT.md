@@ -1222,6 +1222,13 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - One gold button: the main one of the chosen quest, unless the hearth chest of the embers waits. A new kind of quest needs a row there and its case in `QuestActs`, nothing else.
 - The next quest of the story that waits at its giver is a row as well (`storyStep()` in `nextstep.svelte.ts`), so the story never drops out of the list between two quests.
 
+## Buildings of a town on a PC (v0.43.0)
+
+- The panel asks its own box (container queries): about 820 px beside a city's map, about 410 px beside a land's. From 600 px on a screen has two columns: what you came for at the left, the rest at the right. One button is gold: the next thing that can be done. A button that is off says why (`Why`, `heldBy()`, `goldShort()`).
+- `SettlementActs.svelte` holds everything that is done with a building of a guild (collect, level, soldiers, improvements, laws, raid). The card of the building (`SettlementInside`, with `main`) and the list of a land (`SettlementsPanel`) both use it, so a new deed is written once. `src/lib/settleview.ts` says what waits there and what stands in the way, in the order the server asks.
+- Enchanting and the shipyard stand on `BenchDesk`. `ShipPart.svelte` picks the material of one part and shows first what the hero has (`src/lib/yard.ts`); the only gold button of the yard belongs to `job` in `Shipyard.svelte`: licence, bring, repair, build.
+- `countsFor()` in `court.svelte.ts` says in numbers which fights a task of the Royal Court counts. It mirrors `court_kills()`: change both.
+
 ## Reforging (v0.37.8)
 
 - `reforge_item(inv, station, keep)` takes a piece of the bag one tier up; `reforge_look(inv, keep)` says what comes out and what it costs. Both go through `reforge_plan()`, so the page and the work cannot disagree.

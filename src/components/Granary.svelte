@@ -62,7 +62,7 @@
         </select>
         {#if item}
           <input type="number" min="1" max={item.qty} bind:value={qty} style="width:4.5rem" aria-label="How many" />
-          <button class="small primary" disabled={busy || qty < 1} onclick={give}>🌾 Deliver</button>
+          <button class="small" disabled={busy || qty < 1} onclick={give}>🌾 Deliver</button>
         {/if}
       </div>
       {#if room <= 0}<div class="muted">The granary is full. Only a supply contract for this land still takes food.</div>{/if}

@@ -18,7 +18,7 @@
   const next = $derived(spec.water < 4 ? { kind: SEA_KIND[spec.water + 1], n: ROUGH_NEED[spec.water] } : null);
 </script>
 
-<dl class="stats small">
+<dl class="nums small">
   {#each rows as r}
     <dt>{r.t}</dt>
     <dd>{r.v}{#if r.d}{' '}<span class={r.d > 0 ? 'good' : 'bad'}>{(r.less ? r.d < 0 : r.d > 0) ? '+' : '−'}{Math.abs(r.d).toLocaleString()}</span>{/if}</dd>
@@ -33,7 +33,7 @@
 </dl>
 
 <style>
-  .stats { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; margin: 0; }
+  .nums { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; margin: 0; }
   dt { color: var(--muted); }
   dd { margin: 0; text-align: right; }
 </style>

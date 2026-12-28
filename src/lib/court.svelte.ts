@@ -45,6 +45,22 @@ export const court = $state<{ state: CourtState | null; /** The card's button le
 /** From this level on kills in lands without a crown count for the court too. Mirrors ct('court_free_from'). */
 export const COURT_FREE_FROM = 41;
 
+/**
+ * v0.43.0: which fights a task counts for a hero of this level, so that the card can say it in numbers: from which level on, and whether the land matters.
+ * Mirrors court_kills(): fights in the lands of the own side (from COURT_FREE_FROM on also where no crown rules) up to 5 levels below the hero, bosses out in the world up to 8 below.
+ */
+export function countsFor(act: string, level: number): { from: number; lands: boolean; free: boolean } | null {
+  if (act === 'hunt_home') return { from: Math.max(1, level - 5), lands: true, free: level >= COURT_FREE_FROM };
+  if (act === 'boss') return { from: Math.max(1, level - 8), lands: false, free: true };
+  return null;
+}
+
+/** The first sentence of a task tells why, the rest what to do: [tale, goal]. One sentence alone is the goal. */
+export function splitIntro(intro: string): [string, string] {
+  const at = intro.search(/[.!?…]\s/);
+  return at < 0 ? ['', intro] : [intro.slice(0, at + 1), intro.slice(at + 2).trim()];
+}
+
 export const PERIOD_LABEL: Record<CourtPeriod, string> = { daily: 'Daily tasks', hard: 'Hard task of the day', weekly: 'Weekly tasks' };
 
 let asked = 0;

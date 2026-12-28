@@ -1,5 +1,6 @@
 <script lang="ts">
   // "Battles at Sea": guns for a ship in the shipyard: what kind, and cast from what. How hard they hit at each distance is drawn beside the guns it has now.
+  // v0.43.0: only the metals you have, the others behind "Show all"; price, reason and button stay at the lower edge.
   import Info from './Info.svelte';
   import ShipArt from './ShipArt.svelte';
   import Swatches from './Swatches.svelte';
@@ -10,24 +11,29 @@
   import { partColor } from '../lib/shipart';
   import { gunBlow, gunCount, type ShipHull } from '../lib/ships';
   import { armShip, ships, type Ship } from '../lib/ships.svelte';
+  import { goldShort } from '../lib/held';
+  import { num } from '../lib/num';
   import { tierName } from '../lib/types';
+  import { bestOwned, shownFirst } from '../lib/yard';
+  import Why from './Why.svelte';
 
   let { ship, hull, have, gold }: { ship: Ship; hull: ShipHull; /** how much of a material the hero can bring */ have: (res: string) => number; gold: number } = $props();
   const cat = $derived(ships.catalog!);
-  let kind = $state(''), metal = $state(''), owned = $state(false);
+  let kind = $state(''), metal = $state(''), every = $state(false);
   const k = $derived(cat.guns.find((g) => g.id === (kind || ship.guns?.kind)) ?? cat.guns[0]);
-  const m = $derived(cat.gun_natures.find((n) => n.id === (metal || ship.guns?.metal)) ?? cat.gun_natures[0]);
-  const n = $derived(gunCount(hull, k)), bars = $derived(Math.ceil(n * (cat.tune.ship_gun_bars ?? 3))), cost = $derived(Math.ceil(hull.gold * (cat.tune.ship_gun_gold ?? 0.1)));
+  const n = $derived(gunCount(hull, k)), bars = $derived(Math.ceil(n * (cat.tune.ship_gun_bars ?? 3)));
+  const m = $derived(cat.gun_natures.find((x) => x.id === (metal || bestOwned(cat.gun_natures, have, bars, ship.guns?.metal))) ?? cat.gun_natures[0]);
+  const cost = $derived(Math.ceil(hull.gold * (cat.tune.ship_gun_gold ?? 0.1)));
   const blow = $derived(gunBlow(hull, k, m.pow));
   const same = $derived(ship.guns?.kind === k.id && ship.guns.metal === m.id);
   const back = $derived(ship.guns ? Math.floor((ship.guns.n * (cat.tune.ship_gun_bars ?? 3)) / 2) : 0);
-  const enough = $derived(cat.gun_natures.filter((x) => have(x.id) >= bars));
-  const list = $derived((owned && enough.length ? cat.gun_natures.filter((x) => have(x.id) >= bars || x.id === m.id) : cat.gun_natures).map((x) => ({
+  const mine = $derived(shownFirst(cat.gun_natures, have, m.id));
+  const list = $derived((every ? cat.gun_natures : mine).map((x) => ({
     id: x.id, color: partColor(x.id), name: x.name, sub: `${tierName(x.tier)} · ${x.word}`, note: `${have(x.id).toLocaleString()} / ${bars}`, ok: have(x.id) >= bars, title: x.does,
   })));
   const at = $derived([0, 1, 2, 3].map((d) => ({ d, v: Math.round(blow * k.far[d]), was: ship.guns ? Math.round(ship.guns.blow * ship.guns.far[d]) : 0 })));
   const top = $derived(Math.max(1, ...at.flatMap((x) => [x.v, x.was])));
-  const short = $derived(gold < cost || have(m.id) < bars);
+  const why = $derived(have(m.id) < bars ? __t('{0} more {1} needed.', [bars - have(m.id), m.name]) : gold < cost ? goldShort(cost) : null);
   async function cast() {
     if (ship.guns && !(await confirm(__t('Cast new guns for {0}? The old ones are melted down, and you get {1} × {2} back.', [ship.name, back, game.resources[ship.guns.metal]?.name ?? ''])))) return;
     await armShip(ship.id, k.id, m.id);
@@ -41,8 +47,8 @@
   </div>
   <p class="small">{k.blurb}</p>
   <p class="small"><strong>{bars} × {m.name}</strong>. {m.word}: {m.does} <span class="muted">A better tier hits harder, and every metal has its own nature.</span></p>
-  {#if enough.length && enough.length < cat.gun_natures.length}<label class="small own"><input type="checkbox" bind:checked={owned} /> Only what I have enough of ({enough.length})</label>{/if}
   <Swatches label="Metal of the guns" {list} value={m.id} onpick={(id) => (metal = id)} long />
+  {#if !every && mine.length < cat.gun_natures.length}<button class="link small all" onclick={() => (every = true)}>Show all {cat.gun_natures.length} metals</button>{/if}
   <div class="pair">
     <ShipArt hull={ship.hull} build={ship.build} parts={ship.parts} guns={n} width={132} />
     <div class="small">
@@ -52,8 +58,9 @@
     </div>
   </div>
   {#if same}<p class="small good">These are the guns it has.</p>
-  {:else}<div class="row"><button class="primary" disabled={game.busy || short} onclick={() => void cast()}>Cast them</button>
-    <span class="small"><span class:bad={gold < cost}>{cost.toLocaleString()} gold</span>, <span class:bad={have(m.id) < bars}>{bars} × {m.name}</span></span></div>{/if}
+  {:else}<div class="pay">
+    <span class="small"><span class:bad={gold < cost} class:good={gold >= cost}>{num(cost)} gold</span>, <span class:bad={have(m.id) < bars} class:good={have(m.id) >= bars}>{bars} × {m.name}</span> <span class="muted">({num(have(m.id))})</span></span>
+    <Why text={why} end>{#snippet children(by)}<button disabled={game.busy || !!why} aria-describedby={by} onclick={() => void cast()}>Cast them</button>{/snippet}</Why></div>{/if}
 </div>
 
 <style>
@@ -62,7 +69,10 @@
   .picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .picks button { flex: 1 1 5rem; display: grid; justify-items: center; padding: 0.35rem 0.5rem; }
   .picks button.on { border-color: var(--accent); background: var(--chosen); }
-  .own { display: flex; align-items: center; gap: 0.4rem; }
+  .all { min-height: var(--h-2); }
+  /* The button stays in sight under the tiles. */
+  .pay { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); align-items: center; justify-content: space-between; padding: var(--s-2) 0; background: var(--panel); border-top: 1px solid var(--line); }
+  .pay button { min-height: var(--h-3); }
   .pair { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.8rem; align-items: center; }
   .d { display: grid; grid-template-columns: 8.5em 1fr 3em; align-items: center; gap: 0.5rem; }
   .track { position: relative; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.09); }

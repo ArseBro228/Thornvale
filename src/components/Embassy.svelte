@@ -7,7 +7,11 @@
   import ArtIcon from './ArtIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import TradeRow from './TradeRow.svelte';
+  import Why from './Why.svelte';
+  import { goldShort } from '../lib/held';
+  import { num } from '../lib/num';
   import { METAL_COLOR, levelTier } from '../lib/types';
+  import { confirm } from '../lib/ask.svelte';
   import { act, game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
@@ -29,11 +33,14 @@
   const next = $derived(st ? st.ranks.find((r) => r.rank === st!.rank + 1) ?? null : null);
   const pct = (x: number) => `${Math.round(x * 100)}%`;
 
+  /** v0.43.0: the button is gold now, so it asks before it takes the gold, and so do the beasts. */
   async function register() {
+    if (!st || !await confirm(__t('Register as a merchant for {0} gold?', [num(st.fee)]))) return;
     if (await act('embassy_register')) game.toast = { text: 'You are now a Peddler of the merchants\' league.', kind: 'ok' };
     await load();
   }
-  async function buyMount(id: string, name: string) {
+  async function buyMount(id: string, name: string, price: number) {
+    if (!await confirm(`Buy ${name} for ${num(price)} gold?`, { yes: 'Buy' })) return;
     if (await act('embassy_buy_mount', { p_id: id })) game.toast = { text: `The ${name} is yours.`, kind: 'ok' };
     await load();
   }
@@ -52,18 +59,21 @@
   }
 </script>
 
-<div class="panel stack embassy">
+<div class="panel embassy">
   {#if !st}
     <LoadLine of="embassy_state" again={load} />
   {:else}
+  <!-- v0.43.0: where there is room the league stands at the left, its beasts at the right. -->
+  <div class="two">
+  <div class="stack">
     {#if !st.merchant}
       <div class="card">
         <div><strong>Sign the ledger</strong><Info>The merchants' league keeps its books here. Registered merchants trade at every post at a narrower margin, rise in rank as their trade grows, may buy pack beasts that carry thousands of units, and take delivery contracts.
       The price of a pack beast: every road is slower, and with more than {st.load_limit} units of trade goods in your bag you cannot use Auto-Battle or enter dungeons, and you earn 20% less XP from fights.</Info></div>
         <p class="small">Registration costs {st.fee.toLocaleString()} gold and needs level {st.min_level}. You start as a {rankName(1)} and trade at a {pct(st.spread - 0.01)} margin instead of {pct(st.spread)}.</p>
-        <button disabled={game.busy || level < st.min_level || gold < st.fee} onclick={register}>
-          {level < st.min_level ? `Needs level ${st.min_level}` : `Register (${st.fee.toLocaleString()} gold)`}
-        </button>
+        <Why text={level < st.min_level ? __t('Needs level {0}', [st.min_level]) : goldShort(st.fee)}>{#snippet children(by)}
+          <button class:primary={level >= st!.min_level && gold >= st!.fee} disabled={game.busy || level < st!.min_level || gold < st!.fee} aria-describedby={by} onclick={register}>Register for {num(st!.fee)} gold</button>
+        {/snippet}</Why>
       </div>
     {:else}
       <div class="card">
@@ -136,6 +146,8 @@
       </div>
     {/if}
 
+  </div>
+  <div class="beasts">
     <h5 class="sub">Pack beasts<Info>Worn in the Mount slot instead of a horse. They add to your Resource Bag, not your gear bag.</Info></h5>
     {#each st.mounts as m (m.id)}
       {@const locked = !st.merchant || st.rank < m.rank}
@@ -145,13 +157,19 @@
         {#snippet sub()}level {m.min_level} · {rankName(m.rank)}{/snippet}
         <div>Resource Bag +{m.units.toLocaleString()} · roads {Math.round((m.drag - 1) * 100)}% slower</div>
         <div class="muted">{trData(m.flavor)}</div>
-        {#snippet act()}{#if m.owned}<span class="small muted">owned</span>{:else}<button disabled={game.busy || locked || level < m.min_level || gold < m.price} onclick={() => buyMount(m.id, m.name)}>Buy</button>{/if}{/snippet}
+        {#snippet act()}{#if m.owned}<span class="small muted">owned</span>{:else}<button disabled={game.busy || locked || level < m.min_level || gold < m.price} onclick={() => buyMount(m.id, m.name, m.price)}>Buy</button>{/if}{/snippet}
       </TradeRow>
     {/each}
+  </div>
+  </div>
   {/if}
 </div>
 
 <style>
+  .embassy { container-type: inline-size; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-3) var(--s-4); align-items: start; }
+  .beasts { min-width: 0; }
+  @container (min-width: 700px) { .two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .card { display: grid; gap: 0.3rem; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(224, 192, 106, 0.08); border: 1px solid rgba(224, 192, 106, 0.2); }
   .card.open { background: rgba(127, 200, 184, 0.08); border-color: rgba(127, 200, 184, 0.25); }
   .card button { justify-self: start; }
@@ -163,7 +181,7 @@
   .rank.past { border-left-color: rgba(224, 192, 106, 0.45); }
   .rank.on { border-left-color: #e0c06a; background: rgba(224, 192, 106, 0.08); }
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); flex-wrap: wrap; }
-  .item.done { opacity: 0.55; }
+  .item.done strong { color: var(--muted); font-weight: 400; }
   .grow { flex: 1; min-width: 10rem; }
   .row { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
 </style>
