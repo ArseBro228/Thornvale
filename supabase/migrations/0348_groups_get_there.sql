@@ -19,7 +19,8 @@ alter table public.party_autos add column if not exists asks jsonb not null defa
 comment on column public.party_autos.asks is 'who has asked to go, and when, while fights up to that moment were still open: [{"who": hero, "at": time}], the first of them first';
 insert into public.combat_tune (key, val, note) values
   ('group_rest_secs', 3, 'Group Auto-Battle: seconds of real fights for whoever stops or leaves; after that the rest is worked out'),
-  ('group_wait_secs', 6, 'Group Auto-Battle: whoever stops or leaves waits no longer than this; what is open then follows with the next requests')
+  ('group_wait_secs', 6, 'Group Auto-Battle: whoever stops or leaves waits no longer than this; what is open then follows with the next requests'),
+  ('group_lag_mins', 30, 'Group Auto-Battle: a group whose heroes are all away and that is still further behind after a look has the rest worked out')
 on conflict (key) do nothing;
 
 -- ------------------------------------------------------------------------------------------------
@@ -119,8 +120,13 @@ $b$    stop_at := least(seen + public.offline_cap(), (ask ->> 'at')::timestamptz
       continue;
     end if;
     exit when p_wait and i > 1 and clock_timestamp() - t0 > make_interval(secs => public.ct('group_wait_secs'));   /* v0348: what is open now stays open */$b$);
+-- When the time for looking is over the rest is worked out for whoever waits, and for a group that nobody has seen when it is far behind all the same: gear that breaks piece by
+-- piece asks for real fights over and over. (At least one block after each real fight, more of them only up to 3.6 seconds: 240 times that is the longest rest between two looks.)
+-- After a block in which somebody fell or rose a real fight comes first: one bad fight must not stand for all that follow.
 select pg_temp.patch('public.party_auto_run(bigint, boolean, boolean)', $a$    rest := p_wait and clock_timestamp() - t0 > make_interval(secs => most);$a$,
-$b$    rest := ask is not null or p_wait and clock_timestamp() - t0 > make_interval(secs => most);$b$);
+$b$    rest := way is distinct from 'go' and (ask is not null or clock_timestamp() - t0 > make_interval(secs => most) and (p_wait
+              or p_job and quiet and r.next_at < now() - make_interval(mins => public.ct('group_lag_mins')::int) and (again = 0 or clock_timestamp() - t0 < interval '3.6 seconds')));$b$);
+select pg_temp.patch('public.party_auto_run(bigint, boolean, boolean)', $a$free := way = 'ok' or (way = 'go' and again < 12);$a$, $b$free := way = 'ok' or (way = 'go' and again < 12 and not rest);$b$);
 select pg_temp.patch('public.party_auto_run(bigint, boolean, boolean)', $a$    exit when big or (i > 1 and clock_timestamp() - t0 > make_interval(secs => most));$a$,
 $b$    -- What is not known a real fight shows; whoever waits for it has his limit above.
     exit when big or (i > 1 and not p_wait and clock_timestamp() - t0 > make_interval(secs => most));$b$);
