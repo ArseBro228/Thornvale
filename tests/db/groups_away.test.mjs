@@ -45,6 +45,8 @@ async function pass(g, min, at = []) {
   await sql(`update public.party_fights set created_at = created_at - $2::interval, ended_at = ended_at - $2::interval where party_id = $1`, [g.party, v[1]]);
 }
 const minute = () => one('select public.party_auto_tick()');
+/** One block of worked-out fights, up to now. */
+const block = (g) => one(`select public.party_auto_ff(r, r.next_at, now()) from public.party_autos r where id = $1`, [g.id]);
 /** The job of the minute until nothing is due any more. */
 async function settle(g, max = 40) {
   for (let i = 0; i < max; i++) {
@@ -182,7 +184,7 @@ test('worked-out fights pay what real ones pay: XP, practice, kills and the shar
   const practice = async () => (await sql(`select sum(x.xp)::int xp from unnest($1::uuid[]) with ordinality u(id, o) join public.character_proficiencies x on x.character_id = u.id join public.proficiencies p on p.id = x.prof_id where p.kind = 'weapon' group by u.o order by u.o`, [g.ids])).map((r) => r.xp);
   const [s0, p0, h0, n0] = [await sessions(g), await practice(), await heroes(g), await real(g)];
   await pass(g, 30);
-  await sql(`select public.party_auto_ff(r, r.next_at, now()) from public.party_autos r where id = $1`, [g.id]);
+  await block(g);
   const [s1, p1, h1, r1] = [await sessions(g), await practice(), await heroes(g), await run(g)];
   const n = s1[0].est - s0[0].est;
   assert.ok(n > 20 && s1[0].won - s0[0].won === n && await real(g) === n0, `${n} fights`);
@@ -298,7 +300,7 @@ test('one hero falls and the others win: the fight is won, the fallen pays', asy
   await doctored(g, 1, LOST);
   const [h0, s0, r0] = [await heroes(g), await sessions(g), await run(g)];
   await pass(g, 4);
-  await sql(`select public.party_auto_ff(r, r.next_at, now()) from public.party_autos r where id = $1`, [g.id]);
+  await block(g);
   const [h1, s1, r1] = [await heroes(g), await sessions(g), await run(g)];
   assert.deepEqual([r1.fights - r0.fights, r1.won - r0.won, r1.lost, r1.last_fight], [1, 1, 0, r0.last_fight]);
   assert.deepEqual(s1.map((s, i) => [s.won - s0[i].won, s.lost, s.est - s0[i].est]), [[1, 0, 1], [0, 1, 1], [1, 0, 1]]);
@@ -331,7 +333,7 @@ test('a level more pays by the new level from the next fight on, and after one l
   await sql(`update public.auto_sessions set sample = (select jsonb_agg(e || '{"lv": 12}' order by o) from jsonb_array_elements(sample) with ordinality q(e, o)) where group_run = $1`, [g.id]);
   await sql(`update public.characters set level = 12, xp = 0 where id = $1`, [g.ids[1]]);
   await pass(g, 12);
-  const step = () => one(`select public.party_auto_ff(r, r.next_at, now()) from public.party_autos r where id = $1`, [g.id]);
+  const step = () => block(g);
   assert.equal(await step(), 'go');
   let h = (await heroes(g))[0];
   assert.deepEqual([h.level, h.xp < xp * 2], [13, true]);
@@ -354,19 +356,19 @@ test('no more is used up than there is', async () => {
   await sql(`update public.character_consumables set qty = 5 where character_id = $1 and consumable_id = $2`, [g.ids[0], belt]);
   const r0 = await run(g);
   await pass(g, 12);
-  assert.equal(await one(`select public.party_auto_ff(r, r.next_at, now()) from public.party_autos r where id = $1`, [g.id]), 'stop');
+  assert.equal(await block(g), 'stop');
   assert.equal((await run(g)).fights - r0.fights, 2);
   assert.equal(await one(`select qty from public.character_consumables where character_id = $1 and consumable_id = $2`, [g.ids[0], belt]), 1);
-  assert.equal(await one(`select public.party_auto_ff(r, r.next_at, now()) from public.party_autos r where id = $1`, [g.id]), null, 'then a real one shows how it goes without');
+  assert.equal(await block(g), null, 'then a real one shows how it goes without');
 });
 
-test('the block ends with the fight in which something breaks', async () => {
+test('the block ends with the fight in which something breaks, and a real fight has to show how it goes without', async () => {
   const g = await away('Threadbare', 2);
   await sql(`update public.inventory set durability = 1 where character_id = $1 and equipped`, [g.ids[0]]);
   const worn = Number(await one(`select count(*) from public.inventory where character_id = $1 and equipped`, [g.ids[0]]));
   assert.ok(worn > 0);
   await pass(g, 60);
-  assert.equal(await one(`select public.party_auto_ff(r, r.next_at, now()) from public.party_autos r where id = $1`, [g.id]), 'stop');
+  assert.equal(await block(g), 'stop');
   const broken = Number(await one(`select count(*) from public.inventory where character_id = $1 and equipped and durability = 0`, [g.ids[0]]));
   assert.ok(broken >= 1 && broken <= worn);
   assert.equal((await lines(g.ps[0], 'Your % broke!%')).length, broken);
@@ -380,7 +382,7 @@ test('night, weather and a meal: no block goes on past the edge, and a real figh
   await sql(`create or replace function public.clime_until(p_zone text, t timestamptz) returns timestamptz language sql stable as $$
     select case when t < '${edge.toISOString()}' then '${edge.toISOString()}' else t + interval '1 day' end::timestamptz $$`);
   const n = await real(g);
-  assert.equal(await one(`select public.party_auto_ff(r, r.next_at, now()) from public.party_autos r where id = $1`, [g.id]), 'stop');
+  assert.equal(await block(g), 'stop');
   const r = await run(g);
   assert.ok(r.next_at > edge && r.next_at - edge < 3 * 60_000, `${(r.next_at - edge) / 1000} s after the edge`);
   await settle(g);
@@ -413,7 +415,7 @@ for (const [what, act, why] of [
     assert.deepEqual([r1.status, r1.ahead], ['active', true]);
     const n = await real(g);
     await pass(g, 30); await settle(g);
-    assert.ok(await real(g) - n >= 8);
+    assert.ok(await real(g) - n >= 3);
     assert.deepEqual((await sessions(g)).map((x) => x.fights === s[0].fights), [false, true, false]);
   });
 }
@@ -488,11 +490,12 @@ test('changed circumstances start over: real fights until the new ones are known
   const n = await real(g);
   await sql(`update public.characters set str = str + 60 where id = $1`, [g.ids[0]]);
   await pass(g, 12); await settle(g);
-  assert.ok(await real(g) - n >= 8, `${await real(g) - n} real fights`);
+  assert.ok(await real(g) - n >= 3, `${await real(g) - n} real fights`);
+  assert.ok((await sessions(g))[0].sample.length < 24);
   const m = await real(g);
   await sql(`update public.characters set group_style = coalesce(group_style, '{}') || '{"role": "tank"}' where id = $1`, [g.ids[1]]);
   await pass(g, 12); await settle(g);
-  assert.ok(await real(g) - m >= 8);
+  assert.ok(await real(g) - m >= 3);
 });
 
 test('an augur who supports the group can heal the one who needs it', async () => {

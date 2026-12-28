@@ -24,7 +24,9 @@ end $$;
 alter table public.party_autos add column if not exists look_at timestamptz, add column if not exists known boolean not null default false;
 comment on column public.party_autos.look_at is 'when the job of the minute looks again at a group whose heroes are all away';
 comment on column public.party_autos.known is 'the latest real fights show how the next ones go: they may be worked out without another real one first';
-insert into public.combat_tune (key, val, note) values ('group_look_mins', 12, 'Group Auto-Battle: minutes between two looks at a group whose heroes are all away') on conflict (key) do nothing;
+insert into public.combat_tune (key, val, note) values
+  ('group_look_mins', 12, 'Group Auto-Battle: minutes between two looks at a group whose heroes are all away'),
+  ('group_min_sample', 3, 'Group Auto-Battle: real fights under the same circumstances before others are worked out from them') on conflict (key) do nothing;
 
 -- ------------------------------------------------------------------------------------------------
 -- 1. What a real fight leaves in the sample
@@ -307,7 +309,7 @@ begin
   select array_agg(q.f order by q.f) into fs from (
     select (x.e ->> 'f')::bigint f from public.auto_sessions s cross join lateral jsonb_array_elements(s.sample) x(e) where s.id = any (sid) and x.e ? 'f' group by 1 having count(*) = nh) q;
   m := coalesce(cardinality(fs), 0);
-  if m < public.auto_ff_min_sample() or exists (select 1 from unnest(sid, lv) u(id, lv) join public.auto_sessions s on s.id = u.id where u.lv > (s.sample -> -1 ->> 'lv')::int + 1) then return null; end if;
+  if m < public.ct('group_min_sample') or exists (select 1 from unnest(sid, lv) u(id, lv) join public.auto_sessions s on s.id = u.id where u.lv > (s.sample -> -1 ->> 'lv')::int + 1) then return null; end if;
   -- Per hero the fights all remember, in one order, with the pay of the hero's level now (xp_gap).
   select array_agg(q.s order by q.o) into smp from (
     select u.o, jsonb_agg(case when g.x = 1 then x.e else x.e || jsonb_build_object('xp', round((x.e ->> 'xp')::numeric * g.x), 'px', round((x.e ->> 'px')::numeric * g.x),
@@ -320,7 +322,7 @@ begin
   win := extract(epoch from least(upto, edge) - t);
   select avg((x.e ->> 'secs')::numeric) into mean from jsonb_array_elements(smp[1]) x(e);
   if win < 2 * mean then return null; end if;
-  -- A small sample is trusted for a short block only.
+  -- A small sample is trusted for a short block only: 9 fights after 3, 16 after 4. (Three are enough here: in a group something breaks or runs out much more often than alone, and a real fight costs more.)
   cap := least(public.auto_ff_max_block(), m * m, ceil(1.5 * win / mean)::int + 10);
 
   select array_agg(coalesce((select sum(q.qty) from public.character_consumables q where q.character_id = u.id and q.consumable_id = u.c ->> 'belt'), 0)::int order by u.o),
