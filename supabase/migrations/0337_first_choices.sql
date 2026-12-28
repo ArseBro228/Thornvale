@@ -42,7 +42,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (223)
+-- Interface, patch notes and journal lines (235)
 with t(k, uk, src) as (values
   ('Who are you? Any race can take any class.', 'Хто ти? Кожна раса може взяти будь-який клас.', 'Who are you? Any race can take any class.'),
   ('The world of Thornvale is growing: its peoples now differ. Choose the race of {0}.', 'Світ Торнвейлу росте: його народи тепер різняться. Обери расу героя: {0}.', 'The world of Thornvale is growing: its peoples now differ. Choose the race of {0}.'),
@@ -96,7 +96,6 @@ with t(k, uk, src) as (values
   ('At level 10', 'На 10 рівні', 'At level 10'),
   ('You choose a path: {0}.', 'Ти обереш шлях: {0}.', 'You choose a path: {0}.'),
   ('To join', 'Щоб вступити', 'To join'),
-  ('{0}: {1} easy fights in Mossy Hollow.', '{0}: легких боїв у Моховій Улоговині {1}.', '{0}: {1} easy fights in Mossy Hollow.'),
   ('What is your hero called?', 'Як звати твого героя?', 'What is your hero called?'),
   ('3 to 16 letters from A to Z. You also log in with this name.', 'Від 3 до 16 латинських літер, A–Z. З цим іменем ти й входиш у гру.', '3 to 16 letters from A to Z. You also log in with this name.'),
   ('Only the letters A to Z, digits and _ can stand in a name.', 'В імені можуть бути лише латинські літери A–Z, цифри й _.', 'Only the letters A to Z, digits and _ can stand in a name.'),
@@ -117,8 +116,7 @@ with t(k, uk, src) as (values
   ('Without a password you cannot log in on another device.', 'Без пароля не вийде увійти з іншого пристрою.', 'Without a password you cannot log in on another device.'),
   ('You play as a guest, and Safari forgets a guest who stays away for a week: {0} would be gone. An email and a password keep your hero.', 'Ти граєш гостем, а Safari забуває гостя, якого не було тиждень: {0} зникне. Пошта й пароль збережуть твого героя.', 'You play as a guest, and Safari forgets a guest who stays away for a week: {0} would be gone. An email and a password keep your hero.'),
   ('You play as a guest: if this browser is cleared or the device is lost, {0} is gone. An email and a password keep your hero.', 'Ти граєш гостем: якщо очистити цей браузер або втратити пристрій, {0} зникне. Пошта й пароль збережуть твого героя.', 'You play as a guest: if this browser is cleared or the device is lost, {0} is gone. An email and a password keep your hero.'),
-  ('From level {0} you can follow a second family of skills next to your first. Its skills and its crown on the branch open too. Your class trainer can switch either one later ({1} gold), and you keep every skill you learned.', 'З рівня {0} можна розвивати другу родину вмінь поруч із першою. Відкриваються її вміння та її крона на гілці. Наставник класу згодом може змінити будь-яку з них ({1} золота), а всі вивчені вміння лишаються з тобою.', 'From level {0} you can follow a second family of skills next to your first. Its skills and its crown on the branch open too. Your class trainer can switch either one later ({1} gold), and you keep every skill you learned.'),
-  ('Pick the one you want to learn: it opens its 8 skills on the Skills tab (you still buy and equip each one), and its own crown on your subclass branch, with its masteries and two keystones. The Thornweb stays open to everyone.', 'Обери ту, яку хочеш вивчати. Вона відкриває свої 8 умінь на вкладці «Уміння» (кожне все одно треба купити й спорядити) та власну крону на гілці підкласу, з майстерностями й двома ключовими каменями. Тернова Мережа лишається відкритою для всіх.', 'Pick the one you want to learn: it opens its 8 skills on the Skills tab (you still buy and equip each one), and its own crown on your subclass branch, with its masteries and two keystones. The Thornweb stays open to everyone.'),
+  ('Pick the one you want to learn: it opens its 8 skills on the Skills tab (you still buy and equip each one), and its own crown on your subclass branch, with its masteries and two keystones. The Thornweb stays open to everyone. {0}', 'Обери ту, яку хочеш вивчати. Вона відкриває свої 8 умінь на вкладці «Уміння» (кожне все одно треба купити й спорядити) та власну крону на гілці підкласу, з майстерностями й двома ключовими каменями. Тернова Мережа лишається відкритою для всіх. {0}', 'Pick the one you want to learn: it opens its 8 skills on the Skills tab (you still buy and equip each one), and its own crown on your subclass branch, with its masteries and two keystones. The Thornweb stays open to everyone. {0}'),
   ('You finish this leg and stop there', 'Ти дійдеш цей відтинок і зупинишся', 'You finish this leg and stop there'),
   ('You are hurt ({0}% HP), and the dark lets no wound close here.', 'Тебе поранено ({0}% здоров’я), а в темряві тут рани не гояться.', 'You are hurt ({0}% HP), and the dark lets no wound close here.'),
   ('Use a bandage or go back to town.', 'Наклади бинт або повернися до міста.', 'Use a bandage or go back to town.'),
@@ -193,6 +191,20 @@ with t(k, uk, src) as (values
   ('Your answer', 'Твоя відповідь', 'Your answer'),
   ('Skill tree: drag to move, wheel or pinch to zoom, + and − keys', 'Дерево умінь: тягни, щоб рухати; коліщатко, щипок або клавіші + та − змінюють масштаб', 'Skill tree: drag to move, wheel or pinch to zoom, + and − keys'),
   ('{0} ({1}, at your trainer)', '{0} ({1}, у твого наставника)', '{0} ({1}, at your trainer)'),
+  ('Choose a banner at the harbour and board your ship', 'Обери стяг у гавані й сідай на свій корабель', 'Choose a banner at the harbour and board your ship'),
+  ('Win {0} fights', 'Виграй боїв: {0}', 'Win {0} fights'),
+  ('Win {0} fights against monsters of level {1} or higher, anywhere', 'Виграй боїв: {0}, з монстрами рівня {1} чи вище, будь-де', 'Win {0} fights against monsters of level {1} or higher, anywhere'),
+  ('Craft something at a bench or a workshop', 'Виготов щось на верстаті чи в майстерні', 'Craft something at a bench or a workshop'),
+  ('Hear the steward out', 'Вислухай управителя', 'Hear the steward out'),
+  ('You can carry up to {0} quests at once, class initiations included. Finished quests keep their slot until you hand them in.', 'Водночас можна мати до {0} завдань, разом із посвятами в клас. Виконане завдання займає місце, доки ти його не здаси.', 'You can carry up to {0} quests at once, class initiations included. Finished quests keep their slot until you hand them in.'),
+  ('When it is done, you hand it in right here, wherever you stand.', 'Коли його виконано, здати його можна просто тут, з будь-якого місця.', 'When it is done, you hand it in right here, wherever you stand.'),
+  ('your capital', 'твоя столиця', 'your capital'),
+  ('{0} Tap a recipe''s name to see everything about what it makes.', '{0} Торкнися назви рецепта, щоб побачити все про те, що він дає.', '{0} Tap a recipe''s name to see everything about what it makes.'),
+  ('She has already said good evening to you, some time last week. She is right about most things, and very calm about the others.', 'Вона вже казала тобі «добрий вечір», десь минулого тижня. Здебільшого вона має рацію, а щодо решти дуже спокійна.', 'She has already said good evening to you, some time last week. She is right about most things, and very calm about the others.'),
+  ('She waves before you are close enough to be waved at. Something behind her is hissing. She says it is meant to do that.', 'Вона махає тобі ще здалеку. Позаду неї щось сичить. Вона каже, що так і має бути.', 'She waves before you are close enough to be waved at. Something behind her is hissing. She says it is meant to do that.'),
+  ('Home Street, where you can buy a house of your own (a chest and a bed), and Craftsmen''s Row, where you build a workshop of your own: no fee for the work.', 'Вулиця осель, де можна купити власний дім (скриня й ліжко), і Ряд ремісників, де будують власну майстерню: без плати за роботу.', 'Home Street, where you can buy a house of your own (a chest and a bed), and Craftsmen''s Row, where you build a workshop of your own: no fee for the work.'),
+  ('{0}: {1} in Mossy Hollow.', '{0}: {1} в Моховій Улоговині.', '{0}: {1} in Mossy Hollow.'),
+  ('easy fight|easy fights', 'легкий бій|легкі бої|легких боїв', 'easy fight|easy fights'),
   ('It finds you, you can''t hunt it', 'Воно знаходить тебе саме, полювати на нього не можна', 'It finds you, you can''t hunt it'),
   ('Pick a building below to walk over.', 'Вибери будівлю нижче, щоб піти туди.', 'Pick a building below to walk over.'),
   ('To leave, pick a place on the map, or open the world map for the long roads.', 'Щоб піти, вибери місце на мапі або відкрий мапу світу з далекими дорогами.', 'To leave, pick a place on the map, or open the world map for the long roads.'),

@@ -1,9 +1,9 @@
 <script lang="ts">
   // The two choices that follow a class: the subclass (level 10, v0.13.8) and the specialization under it (level 20). A server without that
-  // ladder has a specialization at level 5 and a second one at 25. The panel on the Skills page and at the tree names the paths; the choice
-  // itself stands in the frame of the first choices (Chooser): one path at a time with everything it opens, and what it costs to change it.
+  // ladder has a specialization at level 5. The panel on the Skills page and at the tree names the paths; the choice itself stands in the
+  // frame of the first choices (Chooser): one path at a time with everything it opens, and what it costs to change it.
   import { num } from '../lib/num';
-  import { chooseRole, chooseSecondSpec, chooseSubclass, game } from '../lib/game.svelte';
+  import { chooseRole, chooseSubclass, game } from '../lib/game.svelte';
   import { DMG_INFO, className, roleEffects } from '../lib/types';
   import { ROLE_MECH } from '../lib/classmech';
   import { crownColor } from '../lib/crowns';
@@ -14,16 +14,14 @@
   import Info from './Info.svelte';
   import SkillFacts from './SkillFacts.svelte';
 
-  let { second = false }: { second?: boolean } = $props();
-
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const ladder = $derived(me.spec_level !== undefined);
   const asRole = $derived(ladder && !c.role);
   const myRole = $derived(game.roles.find((r) => r.id === c.role));
   const roles = $derived(asRole ? game.roles.filter((r) => r.class === c.class).sort((a, b) => a.sort - b.sort) : []);
-  const specs = $derived(asRole ? [] : game.subclasses.filter((s) => s.class === c.class && (ladder ? s.role === c.role : !second || s.id !== c.subclass)));
-  const at = $derived(asRole ? (me.role_level ?? 10) : second ? (me.second_spec_level ?? 25) : (me.spec_level ?? 5));
+  const specs = $derived(asRole ? [] : game.subclasses.filter((s) => s.class === c.class && (!ladder || s.role === c.role)));
+  const at = $derived(asRole ? (me.role_level ?? 10) : (me.spec_level ?? 5));
   const ready = $derived(c.level >= at);
   const cost = $derived(num(me.switch_spec_cost ?? c.level * 10));
 
@@ -44,7 +42,6 @@
   const name = $derived(rows.find((r) => r.id === pick)?.name);
   const fx = $derived(role ? roleEffects(role) : []);
   const title = $derived(asRole ? (ready ? __t('Choose your subclass') : __t('Subclasses open at level {0}', [at]))
-    : second ? (ready ? __t('Choose a second specialization') : __t('A second specialization opens at level {0}', [at]))
     : ready ? __t('Which skills do you want to master?') : __t('Specializations open at level {0}', [at]));
   const yes = $derived(!ready ? __t('From level {0}', [at]) : asRole ? (name ? __t('Become a {0}', [name]) : __t('Choose a subclass')) : name ? __t('Specialize in {0}', [name]) : __t('Choose a specialization'));
   const note = $derived(!ready ? __t('You are level {0}.', [c.level]) : asRole ? __t('Your class trainer can change it later ({0} gold).', [cost])
@@ -55,16 +52,15 @@
   async function take() {
     const id = pick;
     if (!id) return;
-    await (asRole ? chooseRole(id) : second ? chooseSecondSpec(id) : chooseSubclass(id));
+    await (asRole ? chooseRole(id) : chooseSubclass(id));
     const now = game.me!.character;   // a refusal is said in a toast, and the window stays
-    if ([now.role, now.subclass, now.subclass2].includes(id)) open = false;
+    if (now.role === id || now.subclass === id) open = false;
   }
 </script>
 
 <div class="panel stack">
   <h3>{title}{#if asRole}<Info>Every {className(c.class)} takes one of two paths at level {at}. A subclass is a role: it changes your stat sheet for good or ill, opens four skills of its own, and decides which specializations you can pick at level {me.spec_level}. {ready ? `Your class trainer can change it later (${cost} gold).` : `You are level ${c.level}.`}</Info>
-    {:else if second}<Info>From level {at} you can follow a second family of skills next to your first. Its skills and its crown on the branch open too. Your class trainer can switch either one later ({cost} gold), and you keep every skill you learned.</Info>
-    {:else}<Info>{#if ladder && myRole}As a <strong>{myRole.name}</strong> you can specialize in one of these families of skills.{:else}Every {className(c.class)} can specialize in a family of skills.{/if} Pick the one you want to learn: it opens its 8 skills on the Skills tab (you still buy and equip each one), and its own crown on your subclass branch, with its masteries and two keystones. The Thornweb stays open to everyone.{#if !ladder}{' '}At level {me.second_spec_level ?? 25} you add a second specialization.{/if} {ready ? `Your class trainer in the city can switch it later (${cost} gold); skills you learned stay yours.` : `You are level ${c.level}.`}</Info>{/if}</h3>
+    {:else}<Info>{#if ladder && myRole}As a <strong>{myRole.name}</strong> you can specialize in one of these families of skills.{:else}Every {className(c.class)} can specialize in a family of skills.{/if} Pick the one you want to learn: it opens its 8 skills on the Skills tab (you still buy and equip each one), and its own crown on your subclass branch, with its masteries and two keystones. The Thornweb stays open to everyone. {ready ? `Your class trainer in the city can switch it later (${cost} gold); skills you learned stay yours.` : `You are level ${c.level}.`}</Info>{/if}</h3>
   <div class="paths">
     {#each rows as r (r.id)}
       <button class="path" style:--c={r.color} onclick={() => show(r.id)}><span class="sign" aria-hidden="true">{r.sign}</span><span><strong>{r.name}</strong><span class="small muted">{r.line}</span></span></button>
@@ -86,8 +82,8 @@
           </div>
           {#if fx.length}
             <dl class="pm">
-              {#if fx.some((e) => e.good)}<dt>Gives</dt>{#each fx.filter((e) => e.good) as e (e.text)}<dd class="gives">{e.text}</dd>{/each}{/if}
-              {#if fx.some((e) => !e.good)}<dt>Costs</dt>{#each fx.filter((e) => !e.good) as e (e.text)}<dd class="costs">{e.text}</dd>{/each}{/if}
+              {#if fx.some((e) => e.good)}<dt>Gives</dt>{#each fx.filter((e) => e.good) as e}<dd class="gives">{e.text}</dd>{/each}{/if}
+              {#if fx.some((e) => !e.good)}<dt>Costs</dt>{#each fx.filter((e) => !e.good) as e}<dd class="costs">{e.text}</dd>{/each}{/if}
             </dl>
           {/if}
         </div>

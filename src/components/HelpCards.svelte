@@ -79,5 +79,6 @@
   .guild > .link { margin-left: auto; }
   .grow { flex: 1 1 12rem; min-width: 0; }
   .call button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
-  @media (max-width: 860px) { .calls { top: 6.3rem; } .call button { min-width: 2.6rem; min-height: 2.6rem; } }
+  .call .link { min-width: 2rem; min-height: 2rem; }
+  @media (max-width: 860px) { .calls { top: 6.3rem; } .call button, .call .link { min-width: 2.6rem; min-height: 2.6rem; } }
 </style>

@@ -36,8 +36,8 @@ test('every choice that makes a hero stands in one frame, and the journeys find 
 
 test('a subclass or a specialization is taken in the window only, and not before its level', () => {
   const s = src('components/SpecChooser.svelte');
-  assert.equal(s.match(/choose(Role|Subclass|SecondSpec)\(/g)?.length, 3);
-  assert.match(/async function take\(\)[\s\S]*?\n {2}\}/.exec(s)![0], /chooseRole\(id\)[\s\S]*chooseSecondSpec\(id\)[\s\S]*chooseSubclass\(id\)/);
+  assert.equal(s.match(/choose(Role|Subclass)\(/g)?.length, 2);
+  assert.match(/async function take\(\)[\s\S]*?\n {2}\}/.exec(s)![0], /chooseRole\(id\) : chooseSubclass\(id\)/);
   assert.match(s, /busy=\{game\.busy \|\| !ready\}/);
 });
 

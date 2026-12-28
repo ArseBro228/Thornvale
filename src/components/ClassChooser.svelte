@@ -9,7 +9,7 @@
   import { goTo, secondsTo } from '../lib/nextstep.svelte';
   import { heroArt } from '../lib/art';
   import { screen } from '../lib/screen.svelte';
-  import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, plural, trData } from '../lib/i18n/index.svelte';
   import type { Choice } from '../lib/choice';
   import Chooser from './Chooser.svelte';
 
@@ -67,7 +67,7 @@
         <dt>Gear</dt><dd>{CLASS_INFO[cls].gear}</dd>
         {#if firstSkill}<dt>First skill</dt><dd>{__t(firstSkill.name)}: {__t(firstSkill.description)}</dd>{/if}
         {#if paths}<dt>At level 10</dt><dd>You choose a path: {paths}.</dd>{/if}
-        {#if trial}<dt>To join</dt><dd>{trial.title}: {trial.need} easy fights in Mossy Hollow.</dd>{/if}
+        {#if trial}<dt>To join</dt><dd>{trial.title}: {plural(trial.need, 'easy fight', 'easy fights')} in Mossy Hollow.</dd>{/if}
       </dl>
     {/if}
   {/snippet}
