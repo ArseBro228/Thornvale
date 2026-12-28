@@ -259,12 +259,12 @@ insert into public.deed_defs (id, grp, sort, title, name, steps, title_at) value
   ('seawins',  'road',   19, 'Nobody''s Admiral',       'Battles at sea won',                           '{3,25,100}', 1),
   ('story',    'road',   20, 'Finished the Unfinished', 'Tasks done for Perpetua Thwaite',              '{5,10,15}', 3),
   ('embers',   'days',   21, 'Keeper of the Embers',    'Embers of the day lit',                   '{7,50,200}', 1),
-  ('nights',   'days',   22, 'Kept the King Awake',     'King''s Nights you stood in',                  '{1,10,40}', 1),
+  ('nights',   'days',   22, 'Kept the King Awake',     'Chests carried home from the King''s Night',    '{1,10,40}', 1),
   ('dark',     'days',   23, 'Home After Midnight',     'Fights won after dark',                        '{50,500,5000}', 1),
   ('past',     'days',   24, 'Further Than the Map',    'Experience won past the last level',           '{500000,3000000,12000000}', 1)
 on conflict (id) do update set grp = excluded.grp, sort = excluded.sort, title = excluded.title, name = excluded.name, steps = excluded.steps, title_at = excluded.title_at;
 
--- What a hero has sealed: it stays, also when the number falls later (a trophy taken down, an old evening that is swept away).
+-- What a hero has sealed: it stays, also when the number falls later (a trophy taken down).
 create table if not exists public.hero_titles (
   character_id uuid not null references public.characters(id) on delete cascade,
   deed text not null references public.deed_defs(id) on delete cascade,
@@ -274,6 +274,17 @@ create table if not exists public.hero_titles (
 );
 alter table public.hero_titles enable row level security;
 create index if not exists hero_titles_deed on public.hero_titles (deed);
+
+-- A bare number for a deed whose rows do not stay: who struck the King on which evening is swept away after 60 days, how many chests a hero carried home is not.
+create table if not exists public.deed_tally (
+  character_id uuid not null references public.characters(id) on delete cascade,
+  deed text not null references public.deed_defs(id) on delete cascade,
+  n bigint not null default 0 check (n >= 0),
+  primary key (character_id, deed)
+);
+alter table public.deed_tally enable row level security;
+create index if not exists deed_tally_deed on public.deed_tally (deed);
+insert into public.deed_tally (character_id, deed, n) select h.character_id, 'nights', count(*) from public.king_night_hits h where h.paid is not null group by 1 on conflict do nothing;
 
 -- The title a hero wears, in English as every name of the game: answers that carry it are translated like the others.
 alter table public.characters add column if not exists title text;
@@ -315,7 +326,7 @@ begin
     ('story', case when exists (select 1 from public.story_ends e where e.character_id = cid) then 15
                    else (select least(14, count(*)) from public.character_quests q where q.character_id = cid and q.claimed_at is not null and q.quest_id ~ '^first_[a-z]+_(1[6-9]|2[0-9]|30)$') end),
     ('embers', coalesce((select e.total from public.hero_embers e where e.character_id = cid), 0)::bigint),
-    ('nights', (select count(*) from public.king_night_hits k where k.character_id = cid and k.hits > 0)),
+    ('nights', coalesce((select t.n from public.deed_tally t where t.character_id = cid and t.deed = 'nights'), 0)),
     ('dark', coalesce((d ->> 'night')::bigint, 0)),
     ('past', c.xp_over);
 end $$;
@@ -384,12 +395,11 @@ select pg_temp.patch('public.tr_content_rows()'::regprocedure, 'public.deed_defs
     union all select 'Hero & races', name, 'Deed: ' || title from public.deed_defs
     union all select 'Items', name, 'Keepsake: ' || id from public.story_relics$b$);
 -- The copy of one's own data has both.
-select pg_temp.patch('public.export_tables()'::regprocedure, 'hero_sets', $a$['deeds', 'hero_deeds', 'character_id'],$a$, $b$['deeds', 'hero_deeds', 'character_id'], ['titles', 'hero_titles', 'character_id'], ['sets', 'hero_sets', 'character_id'],$b$);
+select pg_temp.patch('public.export_tables()'::regprocedure, 'hero_sets', $a$['deeds', 'hero_deeds', 'character_id'],$a$, $b$['deeds', 'hero_deeds', 'character_id'], ['titles', 'hero_titles', 'character_id'], ['sets', 'hero_sets', 'character_id'], ['deed_counts', 'deed_tally', 'character_id'],$b$);
+-- A chest from the King's Night is counted when it is paid, once.
+select pg_temp.patch('public.king_chest_pay(date, uuid)'::regprocedure, 'deed_tally', $a$'cipher', got) where day = p_day and character_id = cid;$a$, $b$'cipher', got) where day = p_day and character_id = cid;
+  insert into public.deed_tally as t (character_id, deed, n) values (cid, 'nights', 1) on conflict (character_id, deed) do update set n = t.n + 1;   /* v0342 */$b$);
 
--- ------------------------------------------------------------------------------------------------
--- 3. The evenings of the King's Night stay for two years
--- ------------------------------------------------------------------------------------------------
-select pg_temp.patch('public.retention_sweep(integer)'::regprocedure, '800 days', $a$where ends_at < now() - interval '60 days'$a$, $b$where ends_at < now() - interval '800 days'$b$);
 -- ---- Ukrainian (written by npm run l10n -- 0342) ----
 drop function if exists pg_temp.names(text, text);
 create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
@@ -562,7 +572,7 @@ with t(k, uk, src) as (values
   ('Battles at sea won', 'Виграні морські битви', 'Battles at sea won'),
   ('Tasks done for Perpetua Thwaite', 'Виконані завдання Перпетуї Твейт', 'Tasks done for Perpetua Thwaite'),
   ('Embers of the day lit', 'Запалені жарини дня', 'Embers of the day lit'),
-  ('King''s Nights you stood in', 'Ночі Короля за твоєю участю', 'King''s Nights you stood in'),
+  ('Chests carried home from the King''s Night', 'Скрині, принесені з Ночі Короля', 'Chests carried home from the King''s Night'),
   ('Fights won after dark', 'Бої, виграні вночі', 'Fights won after dark'),
   ('Experience won past the last level', 'Досвід понад останній рівень', 'Experience won past the last level')
 ), langs(code) as (

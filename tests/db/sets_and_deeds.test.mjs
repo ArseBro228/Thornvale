@@ -177,8 +177,11 @@ test('every deed counts its own source', async () => {
   await sql(`insert into public.character_reputation (character_id, side, rep, earned) values ($1, 'kaldmark', 10, 300), ($1, 'sunreach', 0, 40) on conflict (character_id, side) do update set earned = excluded.earned`, [id]);
   await sql(`insert into public.ladder_firsts (week, place, character_id, wins) values ('2026-01-05', 2, $1, 7)`, [id]);
   await sql(`insert into public.hero_embers (character_id, day, week, total) values ($1, current_date, current_date, 21) on conflict (character_id) do update set total = 21`, [id]);
-  await sql(`insert into public.king_nights (day, starts_at, ends_at) values ('2026-01-03', now(), now())`);
-  await sql(`insert into public.king_night_hits (day, character_id, hits) values ('2026-01-03', $1, 3)`, [id]);
+  // a chest of the King's Night counts once, three strikes earn none, and the number stays when the evening itself is swept away
+  await sql(`insert into public.king_nights (day, starts_at, ends_at, begun_at, paid_at, falls) select d::date, now(), now(), now(), now(), 2 from unnest(array['2026-01-03', '2026-01-10']) d`);
+  await sql(`insert into public.king_night_hits (day, character_id, hits) values ('2026-01-03', $1, 500), ('2026-01-10', $1, 3)`, [id]);
+  for (const day of ['2026-01-03', '2026-01-03', '2026-01-10']) await sql(`select public.king_chest_pay($1::date, $2)`, [day, id]);
+  await sql(`delete from public.king_nights where day = '2026-01-03'`);
   await sql(`insert into public.sea_log (character_id, miles, wins) values ($1, 120.7, 4) on conflict (character_id) do update set miles = 120.7, wins = 4`, [id]);
   await sql(`insert into public.character_quests (character_id, quest_id, status, claimed_at) select $1, id, 'claimed', now() from public.quests where id in ('first_kaldmark_15', 'first_kaldmark_16', 'first_kaldmark_17') on conflict do nothing`, [id]);
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, 'mining', 4500), ($1, (select id from public.proficiencies where kind = 'weapon' order by id limit 1), 45000) on conflict (character_id, prof_id) do update set xp = excluded.xp`, [id]);

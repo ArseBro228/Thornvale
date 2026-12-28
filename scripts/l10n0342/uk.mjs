@@ -129,7 +129,7 @@ export const CONTENT = [
   ['Battles at sea won', 'Виграні морські битви'],
   ['Tasks done for Perpetua Thwaite', 'Виконані завдання Перпетуї Твейт'],
   ['Embers of the day lit', 'Запалені жарини дня'],
-  ['King\'s Nights you stood in', 'Ночі Короля за твоєю участю'],
+  ['Chests carried home from the King\'s Night', 'Скрині, принесені з Ночі Короля'],
   ['Fights won after dark', 'Бої, виграні вночі'],
   ['Experience won past the last level', 'Досвід понад останній рівень'],
 ];

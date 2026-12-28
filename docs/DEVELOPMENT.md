@@ -1158,7 +1158,8 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
   must not change gear gets its line there.
 - **Feats** (`deed_defs`, 24 rows in six groups; in the code and the database they are deeds, to players "deeds" are the tasks of the Day's Embers): `deed_counts(hero)` works every number out of what is counted anyway, only when the page is
   opened. Nothing is written while somebody plays. A step that is reached waits until the player takes its seal (`deeds_seal`); what is sealed (`hero_titles`) stays, also when the number falls later. A new feat = a row in `deed_defs`, a line in
-  `deed_counts`, its texts in the l10n file. If its number comes from a table that is swept, look at `retention_sweep()` first (King's Nights are kept 800 days for this).
+  `deed_counts`, its texts in the l10n file. If its rows are swept (`retention_sweep()`), a bare number goes into `deed_tally` where it happens,
+  as `king_chest_pay` does with the chests of the King's Night: the privacy page says how long the rows themselves stay.
 - A **title** is the text `characters.title`, a key into `deed_defs(title)`: it travels in the state by itself, and in `hero_look`, `nearby` and the party beside the name. Titles give no power, and there is no gold for feats.
 - On a phone "Gear" and "Bag" are two views of the Hero tab (`GearView part="gear" | "bag"`); on a PC they stand side by side in one. Whoever sends the player there with `game.heroView = 'gear'` means the bag.
 
