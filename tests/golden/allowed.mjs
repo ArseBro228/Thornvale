@@ -1,5 +1,5 @@
 // What the next release changes on purpose: npm run test:golden does not count these differences. Every rule says why.
-//   { in: 'get_my_state' (the function or the table, or a list, or a RegExp), path: /^stats\.crit/ (where in the answer), kind: 'new' (or gone, order, refused, other), scenario: 'fights', why: '…' }
+//   { in: 'get_my_state' (the function or the table, or a list, or a RegExp), path: /^stats\.crit/ (where in the answer), kind: 'new' (or gone, order, refused, other), scenario: 'fights' (or a list), why: '…' }
 // All parts but `why` may be left out. Empty the list when the release is out: then "before" has these changes too.
 export default [
   // 0322 and 0325
@@ -36,4 +36,28 @@ export default [
   { in: 'get_city_state', path: /^king$/, kind: 'new', why: "0327: when the next King's Night is" },
   { in: 'play_info', path: /^act(\.length|\[\*\])$/, why: '0327: ember_chest may be a part of a request' },
   { in: 'tick_log', path: /^$/, kind: 'new', why: "0327: the King's Night is a part of the server's minute" },
+
+  // ---- part two: 0333 to 0350 ----
+  // New fields and rows
+  { in: ['quests', 'story_relics', 'city_spots', 'combat_tune', 'content_changes', 'play_rules'], path: /^$/, scenario: 'the change itself', why: '0337 to 0343: fifteen quests after level 30 with their keepsakes, the surveyor and her table in sixteen cities, the numbers of the orders, and what may travel in a batch' },
+  { path: /(^|\.)(title|title_step)$/, kind: 'new', why: '0342: the title a hero wears' },
+  { path: /(^|\.)xp_over$/, kind: 'new', why: '0338: experience beyond the last level' },
+  { path: /(^|\.)pets\[\*\]\.(id|merc)$/, kind: 'new', why: '0344: which companion it is, for its picture' },
+  { in: 'settlement_state', path: /^hire$/, kind: 'new', why: '0350: what a soldier costs' },
+  { in: 'auction_my_resources', path: /^(haggle|wants)$/, kind: 'new', why: '0343 and 0350: open orders, and by how much talking lowers a price' },
+  { in: 'my_guild', path: /seen_at$/, kind: 'new', why: '0339: when a member was here last, by the day' },
+  { in: 'guild_list', path: /\.(seen|leader_name)$/, kind: 'new', why: '0339: who leads a guild and when somebody of it was here' },
+  { in: 'play_info', path: /^(act|read)(\.length|\[\*\])$/, why: '0337 to 0343, 0345: new questions, and three doors of old times are gone' },
+  { in: 'tick_log', path: /^$/, kind: 'new', why: "0338 and 0343: the ladders and the orders are a part of the server's minute" },
+  { in: 'enchant_info', path: /^items$/, kind: 'order', why: 'pieces that are alike stand in the order of the disk' },
+  // The words of a language are made with each migration
+  { in: ['languages', 'translations', 'translations_gone', 'tr_languages'], why: '0333 to 0350: Ukrainian texts' },
+  { in: ['world_boss', 'content_changes', 'play_done'], scenario: ['the change itself', 'batches', 'group_auto', 'guilds', 'minutes'], why: '0345: when the king was measured last. 0338 to 0347: what changed in the content, and which state a request has already' },
+  // 0347: six changes of the balance. They change the numbers of nearly every fight. That nothing else in a fight is different was proved with these numbers taken back:
+  // then only `merc` above is left in fights, conditions, parties, giants and duels.
+  { in: ['monsters', 'skills', 'quests', 'resources'], scenario: 'the change itself', why: '0347: rulers, blessings that strike, notices about rulers, oath relics' },
+  { in: 'get_city_state', path: /^quests\[\*\]\.reward_gold$/, why: '0347: a notice about a ruler pays twelve wins' },
+  { in: 'embassy_state', path: /^mounts\.length$/, why: '0347: the embassy sells the Pack Mule only' },
+  { scenario: ['fights', 'conditions', 'parties', 'giants', 'duels'], why: '0347: the balance of fights, see above' },
+  { scenario: 'world_boss', why: '0345: the king measures himself by those who strike him' },
 ];

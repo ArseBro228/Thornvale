@@ -120,7 +120,7 @@ export class Compare {
   sort(rules) {
     const used = rules.map((rule) => ({ rule, n: 0 }));
     const rest = this.found.filter((d) => {
-      const u = used.find(({ rule: r }) => (!r.in || (r.in instanceof RegExp ? r.in.test(d.fn) : [r.in].flat().includes(d.fn))) && (!r.path || r.path.test(general(d.path))) && (!r.kind || [r.kind].flat().includes(d.kind)) && (!r.scenario || r.scenario === d.scenario));
+      const u = used.find(({ rule: r }) => (!r.in || (r.in instanceof RegExp ? r.in.test(d.fn) : [r.in].flat().includes(d.fn))) && (!r.path || r.path.test(general(d.path))) && (!r.kind || [r.kind].flat().includes(d.kind)) && (!r.scenario || [r.scenario].flat().includes(d.scenario)));
       if (u) u.n++;
       return !u;
     });

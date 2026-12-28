@@ -390,7 +390,7 @@ test('two heroes fight a monster together, one on a PC and one on a phone', asyn
   await a.page.getByRole('button', { name: /Invite to party/ }).click();
   await b.page.getByRole('button', { name: 'Join', exact: true }).first().click(NEWS);
   await a.page.getByRole('tab', { name: /Monsters/ }).click();
-  await a.page.locator('button.together').first().click(NEWS);
+  await a.page.getByRole('button', { name: /Fight together: 2/ }).first().click(NEWS);   // the button says how many stand together
   const windows = [a, b].map((p) => p.page.locator('.fight-window'));
   for (const w of windows) await expect(w.getByText('Your party of 2 faces')).toBeVisible(NEWS);
   // Both attack whenever it is their move, until the fight is over for both.
