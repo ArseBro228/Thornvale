@@ -80,11 +80,21 @@ revoke all on public.hero_embers, public.king_nights, public.king_night_hits fro
 alter table public.world_boss add column if not exists told_at timestamptz not null default 'epoch';   -- when those who look at him were told last
 alter table public.boss_damage add column if not exists night integer not null default 0;               -- how many of the hits fell in a King's Night
 
--- What so many fights of a level are worth: as gold with everything they bring, and two thirds of the wins' XP.
+-- What so many fights of a level are worth: as gold with everything they bring, and two thirds of the wins' XP. (plpgsql: with every answer of the
+-- hero's state this is asked twice, and a function in sql that gives a row is planned anew each time: 90 microseconds instead of 9.)
 create or replace function public.fights_worth(p_level integer, p_fights numeric, out gold integer, out xp integer) returns record
-language sql immutable as $function$
-  select round(public.fight_income(p_level) * p_fights)::int, round((12 * p_level + 6) * p_fights * 2 / 3)::int
-$function$;
+language plpgsql immutable set search_path to 'public' as $function$
+begin
+  gold := round(public.fight_income(p_level) * p_fights);
+  xp := round((12 * p_level + 6) * p_fights * 2 / 3);
+end $function$;
+-- The same for what a fall of the king pays: the numbers of 0308, asked three times for his page.
+create or replace function public.boss_pay(p_level integer, p_share numeric, out xp integer, out gold integer) returns record
+language plpgsql immutable set search_path to 'public' as $function$
+begin
+  xp := greatest(40 + round(p_share * 2000), round((12 * p_level + 6) * (1 + 9 * p_share)));
+  gold := greatest(20 + round(p_share * 800), round((1.5 * p_level + 2) * (1 + 9 * p_share)));
+end $function$;
 
 -- ------------------------------------------------------------------------------------------------
 -- 1. The Day's Embers
@@ -121,7 +131,7 @@ begin
 end $function$;
 
 -- Pays the hearth chest of a week. The caller holds the hero and the row, and has seen that it is due. By itself (nobody opened it in time)
--- it opens also when the bag is full: then the piece is paid in gold.
+-- it opens also when the bags are full: what finds no room is paid in gold.
 create or replace function public.ember_chest_pay(cid uuid, lv integer, w date) returns jsonb
 language plpgsql security definer set search_path to 'public' as $function$
 declare p record; it public.item_templates; tid text; inv public.inventory; id_ bigint; g int; bits text[]; got int; piece text;
@@ -139,6 +149,7 @@ begin
     g := g + it.value;
   end if;
   got := public.res_add(cid, 'charter_1', 1);
+  if got = 0 then g := g + (select value from public.resources where id = 'charter_1'); end if;
   update public.characters set gold = least(2000000000, gold::bigint + g)::int where id = cid;
   bits := array[format('%s gold', g), format('%s XP', p.xp)];
   if piece is not null then bits := bits || piece; end if;
@@ -274,14 +285,22 @@ begin
   return case when k.starts_at is not null then jsonb_build_object('starts_at', k.starts_at, 'ends_at', k.ends_at) end;
 end $function$;
 
--- What one strike of everybody who struck him lately does, added up. Each hero counts with what they really did in the last three days.
+-- What one strike of each hero does who struck him lately. All strikes of this night count, and what the hero did to him in the three days
+-- before like five more: so he is made for what those who are here really do tonight.
+create or replace function public.king_strike_each(p_since interval) returns setof numeric
+language plpgsql stable set search_path to 'public' as $function$
+declare n date := (public.king_tonight()).day;
+begin
+  return query select (coalesce(h.damage, 0) + x.dmg * least(5, x.hits) / greatest(1, x.hits)) / greatest(1, coalesce(h.hits, 0) + least(5, x.hits))
+    from (select d.character_id, sum(d.damage) as dmg, sum(d.hits) as hits from public.boss_damage d where d.last_at > now() - interval '3 days'
+           group by d.character_id having max(d.last_at) > now() - p_since) a
+    left join public.king_night_hits h on h.day = n and h.character_id = a.character_id
+    cross join lateral (select greatest(0, a.dmg - coalesce(h.damage, 0)) as dmg, greatest(0, a.hits - coalesce(h.hits, 0))::numeric as hits) x;
+end $function$;
 create or replace function public.king_strikes(p_since interval) returns numeric
 language plpgsql stable set search_path to 'public' as $function$
 begin
-  return (select coalesce(sum(x.one), 0) from (
-    select sum(d.damage)::numeric / greatest(1, sum(d.hits)) as one from public.boss_damage d
-     where d.last_at > now() - interval '3 days' and d.character_id in (select r.character_id from public.boss_damage r where r.last_at > now() - p_since)
-     group by d.character_id) x);
+  return (select coalesce(sum(x.one), 0) from public.king_strike_each(p_since) x(one));
 end $function$;
 
 -- The health he rises with in this night; nothing on any other day. When it begins nobody knows who will come: twelve strikes of the
@@ -292,10 +311,7 @@ declare n public.king_nights := public.king_tonight(); one numeric;
 begin
   if n.day is null then return null; end if;
   one := public.king_strikes(interval '10 minutes');
-  if n.falls = 0 then
-    one := greatest(one, (select max(x.one) from (select sum(d.damage)::numeric / greatest(1, sum(d.hits)) as one from public.boss_damage d
-                                                   where d.last_at > now() - interval '3 days' group by d.character_id) x));
-  end if;
+  if n.falls = 0 then one := greatest(one, (select max(x.one) from public.king_strike_each(interval '3 days') x(one))); end if;
   return greatest(public.ct('king_least'), round(coalesce(one, 0) * public.ct('king_strikes')))::bigint;
 end $function$;
 
@@ -349,7 +365,7 @@ begin
   cipher := p_falls >= public.ct('king_cipher');
 end $function$;
 
--- One hero's chest, once.
+-- One hero's chest, once. A cipher that finds no room is paid in gold.
 create or replace function public.king_chest_pay(p_day date, cid uuid) returns void
 language plpgsql security definer set search_path to 'public' as $function$
 declare c public.characters; h public.king_night_hits; x record; id_ bigint; bits text[]; piece text; got int := 0;
@@ -358,16 +374,17 @@ begin
   select * into h from public.king_night_hits where day = p_day and character_id = cid for update;
   if c.id is null or h.day is null or h.paid is not null or h.hits < public.ct('king_hits') then return; end if;
   select * into x from public.king_chest(c.level, (select falls from public.king_nights where day = p_day));
+  if x.cipher then
+    got := public.res_add(cid, 'charter_1', 1);
+    if got = 0 then x.gold := x.gold + (select value from public.resources where id = 'charter_1'); end if;
+  end if;
   bits := array[format('%s gold', x.gold), format('%s XP', x.xp)];
   if public.rnd() < x.piece then
     id_ := public.boss_drop(cid);
     select public.inv_name(i, t) into piece from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = id_;
     bits := bits || piece;
   end if;
-  if x.cipher then
-    got := public.res_add(cid, 'charter_1', 1);
-    if got > 0 then bits := bits || format('%s %s', got, (select name from public.resources where id = 'charter_1')); end if;
-  end if;
+  if got > 0 then bits := bits || format('%s %s', got, (select name from public.resources where id = 'charter_1')); end if;
   update public.king_night_hits set paid = jsonb_build_object('gold', x.gold, 'xp', x.xp, 'item', piece, 'cipher', got) where day = p_day and character_id = cid;
   update public.characters set gold = least(2000000000, gold::bigint + x.gold)::int where id = cid;
   perform public.write_log(cid, 'boss', format('The King''s Night is over. Your chest: %s.', array_to_string(bits, ', ')));
@@ -533,7 +550,7 @@ $b$['boss_damage', 'boss_damage', 'character_id'], ['king_nights', 'king_night_h
 insert into public.play_rules (fn, kind) values ('ember_chest', 'act'), ('boss_now', 'read') on conflict (fn) do update set kind = excluded.kind;
 
 revoke all on function public.fights_worth(integer, numeric), public.ember_bit(text), public.ember_waits(public.hero_embers), public.embers_json(public.characters), public.ember_chest_pay(uuid, integer, date),
-  public.ember_do(uuid, text), public.ember_chest(), public.king_night(timestamptz), public.king_tonight(), public.king_when(), public.king_strikes(interval), public.king_night_health(), public.king_night_begin(),
+  public.ember_do(uuid, text), public.ember_chest(), public.king_night(timestamptz), public.king_tonight(), public.king_when(), public.king_strike_each(interval), public.king_strikes(interval), public.king_night_health(), public.king_night_begin(),
   public.king_night_strike(uuid, integer, bigint, boolean), public.boss_top(integer), public.king_chest(integer, integer), public.king_chest_pay(date, uuid), public.boss_tell(boolean), public.king_night_tick(),
   public.boss_now() from public, anon, authenticated;
 grant execute on function public.ember_chest(), public.boss_now() to authenticated;

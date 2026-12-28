@@ -145,6 +145,23 @@ test('every strike and every fall of the night is counted, and he rises with a d
   assert.equal(await hits(gone), undefined);
 });
 
+test('the strikes of this night make him; what came in the days before weighs like five of them', async () => {
+  await clean(); await night(-1); await tick();
+  const [a, b] = [await hero('Knweigha', 40), await hero('Knweighb', 40)], strikes = async () => Math.round(await num(`select public.king_strikes('10 minutes')`));
+  const tonight = async (p, dmg, n) => {
+    await struck(p, dmg, n, { night: n });
+    await sql(`insert into public.king_night_hits (day, character_id, hits, damage) select day, $1, $2, $3 from public.king_nights on conflict (day, character_id) do update set hits = $2, damage = $3`, [p.heroId, n, dmg]);
+  };
+  await struck(a, 30000, 300, { gen: 1, min: 600 });                // for days 100 a strike
+  assert.equal(await strikes(), 0, 'who is not here does not count');
+  await tonight(a, 10000, 5);                                       // tonight 2000
+  assert.equal(await strikes(), (10000 + 500) / 10);
+  await tonight(a, 90000, 45);
+  assert.equal(await strikes(), (90000 + 500) / 50);
+  await struck(b, 6000, 2, { gen: 1, min: 600 }); await tonight(b, 1000, 1);
+  assert.equal(await strikes(), Math.round((90000 + 500) / 50 + (6000 + 1000) / 3), 'fewer than five weigh what they are');
+});
+
 test('a king who stood six minutes tires: what is left of him is cut, what was done to him is not', async () => {
   await clean(); await night(-20);
   const p = await hero('Kntired', 40);
@@ -237,6 +254,19 @@ test('ten strikes earn a chest, fuller with every fall; nine do not; it is given
   assert.deepEqual([(await b.call('boss_now')).past.hits, (await b.call('boss_now')).past.chest], [9, null]);
   await sql(`update public.king_nights set ends_at = now() - interval '7 days' where true`);
   assert.equal((await a.call('boss_now')).past, null, 'a week later it is old news');
+});
+
+test('a cipher that finds no room is paid in gold', async () => {
+  await clean(); await night(-1); await tune({ king_piece: 0, king_piece_fall: 0 });
+  const p = await hero('Knfull', 60);
+  await strike(p);
+  await sql('update public.king_nights set falls = 3 where true'); await sql('update public.king_night_hits set hits = 10 where true');
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'ore_1', public.res_cap($1)) on conflict (character_id, resource_id) do update set qty = excluded.qty`, [p.heroId]);
+  const before = await purse(p);
+  await over(); await tick();
+  assert.equal((await purse(p)).gold, before.gold + 6935 + 300);
+  assert.deepEqual((await hits(p)).paid, { gold: 7235, xp: 9196, item: null, cipher: 0 });
+  assert.deepEqual(await lines(p, `The King's Night is over%`), [`The King's Night is over. Your chest: 7235 gold, 9196 XP.`]);
 });
 
 test('after the hour a strike is one of any other day, even while the chests are not given out yet', async () => {

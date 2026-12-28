@@ -279,13 +279,15 @@ test('a chest that nobody opened opens by itself with the first deed of the next
   await sql(`insert into public.hero_embers (character_id, day, done, week, days, total) values ($1, '2026-12-20', 176, '2026-12-14', 124, 5)`, [p.heroId]);
   await clock('2026-12-23T12:00:00Z');
   assert.deepEqual([(await shown(p)).waits, (await shown(p)).days], [true, 0], 'it still waits on Wednesday');
-  // Not a slot left in the bag.
+  // Not a slot left in either bag.
   await sql(`insert into public.inventory (character_id, item_id) select $1, 'worn_belt' from generate_series(1, 400)`, [p.heroId]);
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'ore_1', public.res_cap($1)) on conflict (character_id, resource_id) do update set qty = excluded.qty`, [p.heroId]);
   await assert.rejects(p.call('ember_chest'), code('e_make_room_in_bag'));
   const before = await purse(p), n = await one('select count(*)::int from public.inventory where character_id = $1', [p.heroId]);
   await doIt(p, 'gather');
   const now = await purse(p);
-  assert.ok(now.gold > before.gold + 7400, 'the piece that found no room is paid in gold');
+  assert.ok(now.gold > before.gold + 7400 + 300, 'the piece and the cipher that found no room are paid in gold');
+  assert.equal(await one(`select count(*)::int from public.character_resources where character_id = $1 and resource_id = 'charter_1'`, [p.heroId]), 0);
   assert.equal(now.xp, before.xp + 9760);
   assert.equal(await one('select count(*)::int from public.inventory where character_id = $1', [p.heroId]), n);
   assert.deepEqual(await row(p), { day: '2026-12-23', done: 32, week: '2026-12-21', days: 0, chest: '2026-12-14', total: 5 });
@@ -294,13 +296,19 @@ test('a chest that nobody opened opens by itself with the first deed of the next
   await assert.rejects(p.call('ember_chest'), code('e_ember_chest'));
 });
 
-test('no room for the cipher: the chest stays shut until there is', async () => {
+test('no room for the cipher: the chest stays shut until there is, and the one that opens by itself pays it in gold', async () => {
   const p = await hero('Embfull');
   await sql(`insert into public.hero_embers (character_id, day, week, days, total) values ($1, public.court_day(), public.court_key('weekly'), 31, 5)`, [p.heroId]);
   await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'ore_1', public.res_cap($1)) on conflict (character_id, resource_id) do update set qty = excluded.qty`, [p.heroId]);
   await assert.rejects(p.call('ember_chest'), code('e_make_room_in_resource_2'));
   await sql(`delete from public.character_resources where character_id = $1`, [p.heroId]);
   assert.equal((await p.call('ember_chest')).cipher, 1);
+  await sql(`update public.character_resources set qty = public.res_cap($1) where character_id = $1`, [p.heroId]);
+  await sql(`update public.hero_embers set week = week - 7, days = 31, chest = null where character_id = $1`, [p.heroId]);
+  const { gold } = await purse(p);
+  await doIt(p, 'gather');
+  assert.equal((await purse(p)).gold, gold + 7400 + 300);
+  assert.match((await lines(p, 'You open the hearth chest%')).at(-1), /: 7700 gold, 9760 XP, [^,]+\.$/);
 });
 
 test('a request from before midnight that ends after it counts for the new day, and nothing goes back', async () => {

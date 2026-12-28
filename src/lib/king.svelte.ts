@@ -1,5 +1,5 @@
 // The Briar King, for whoever looks at him: his page asks boss_now() once, hears of strikes on the topic tv:boss as long as it is open, and asks
-// again with every heartbeat. Nobody else hears of him. The rules are on the server (migrations 0317 and 0327).
+// again with every heartbeat. Nobody else hears of him. The rules are on the server (migrations 0308 and 0327).
 import { untrack } from 'svelte';
 import { city } from './city.svelte';
 import { act, game, refresh, serverNow, toast } from './game.svelte';

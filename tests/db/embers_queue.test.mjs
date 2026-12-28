@@ -103,6 +103,21 @@ test('the third and the fourth deed at the same moment light one ember, and neit
   assert.deepEqual([(await embers(n)).done, (await embers(n)).total], [48, 0]);
 });
 
+test('a deed that counts already waits for nobody and writes nothing', async () => {
+  const h = await hero('Eqagain'), A = await conn(), B = await conn();
+  await run(A, ...deed(h, 'gather')); await A.query('commit');
+  const row = () => one('select xmin::text || ctid::text from public.hero_embers where character_id = $1', [h.id]), was = await row();
+  await run(A, null, 'select 1 from public.characters where id = $1 for update', [h.id]);      // somebody else holds the hero
+  await run(A, null, 'select 1 from public.hero_embers where character_id = $1 for update', [h.id]);
+  await B.query(`set statement_timeout = '2s'`);
+  const r = await run(B, ...deed(h, 'gather'));
+  assert.ok(r.ok, r.error);
+  assert.equal((await B.query('select pg_current_xact_id_if_assigned() as x')).rows[0].x, null, 'nothing was written');
+  await B.query('commit'); await A.query('rollback');
+  assert.equal(await row(), was);
+  await A.end(); await B.end();
+});
+
 test('the hearth chest opens once: pressed twice, or pressed while the first deed of a new week opens it', async () => {
   const chest = (h) => [h, 'select public.ember_chest() as r'];
   const h = await hero('Eqchest');
