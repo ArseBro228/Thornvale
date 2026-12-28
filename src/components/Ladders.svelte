@@ -78,7 +78,7 @@
 <style>
   ol { list-style: none; margin-bottom: 0; padding: 0; }
   li:nth-child(odd) { background: rgb(255 255 255 / 0.03); border-radius: var(--r-2); }
-  .ln { display: grid; grid-template-columns: 2.1rem minmax(0, 1fr) auto; gap: 0 var(--s-2); align-items: center; width: 100%; min-height: var(--h-3); padding: var(--s-1) var(--s-2); border: 1px solid transparent; border-radius: var(--r-2); background: none; color: inherit; font: inherit; text-align: left; }
+  .ln { display: grid; grid-template-columns: minmax(1.7rem, auto) minmax(4.9rem, 1fr) auto; gap: 0 var(--s-2); align-items: center; width: 100%; min-height: var(--h-3); padding: var(--s-1) var(--s-2); border: 1px solid transparent; border-radius: var(--r-2); background: none; color: inherit; font: inherit; text-align: left; }
   button.ln:hover { background: var(--panel-2); }
   li .ln.own { border-color: var(--accent); }
   .rank { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
