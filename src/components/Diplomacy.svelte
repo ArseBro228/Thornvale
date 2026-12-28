@@ -13,6 +13,8 @@
     type GuildWar, type Ladder, type WarQuote,
   } from '../lib/guildwar.svelte';
   import WarCard from './WarCard.svelte';
+  import { __t, dateLocale } from '../lib/i18n/index.svelte';
+  import { showLadder } from '../lib/ladders.svelte';
   import { errText } from '../lib/logtext.svelte';
 
   onMount(() => {
@@ -56,6 +58,9 @@
   const w = $derived(wars.data);
   const live = $derived((w?.wars ?? []).filter((x) => x.status !== 'ended'));
   const past = $derived((w?.wars ?? []).filter((x) => x.status === 'ended'));
+  // One gold button on the page: the first war that waits for our word, else the first offer.
+  const golden = $derived(leader ? live.find((x) => (x.status === 'mobilising' && !x.my_joined) || (x.peace_from && x.peace_from !== d?.guild && (x.attacker === d?.guild || x.defender === d?.guild)))?.id : undefined);
+  const day = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const gname = (war: GuildWar, id: string) => {
     const s = war.sides.find((x) => x.guild === id);
     return s ? `${s.name} [${s.tag}]` : '?';
@@ -98,7 +103,8 @@
   const cost = $derived(quote ? warCost(quote, claims) : 0);
   async function declare(x: DiploGuild) {
     if (!quote || !claims.length) return;
-    const msg = `Declare war on ${x.name} [${x.tag}]? It costs ${cost.toLocaleString()} gold from the treasury and opens in ${hours} hours.` +
+    const msg = `Declare war on ${x.name} [${x.tag}]? It costs ${num(cost)} gold from the treasury and opens in ${hours} hours.` +
+      __t(' While it is open it takes {0} gold a day from the treasury, for at most {1} days.', [num(w?.upkeep ?? 300), w?.days ?? 7]) +
       (quote.pact ? ' This breaks your pact: Standing -25 and you are marked Oathbreaker.' : '');
     if (!(await confirm(msg))) return;
     if ((await declareWar(x.id, claims, hours, breakPact)) !== null) warOn = null;
@@ -122,14 +128,14 @@
     </div>
 
 
-    {#if w?.oathbreaker_until}<p class="small bad">⚠ Oathbreaker until {new Date(w.oathbreaker_until).toLocaleString()}: we broke a pact.</p>{/if}
-    {#if w?.alliance_ban_until}<p class="small bad">⚠ We left our allies mid-war: no alliance until {new Date(w.alliance_ban_until).toLocaleString()}.</p>{/if}
+    {#if w?.oathbreaker_until}<p class="small bad">⚠ Oathbreaker until {day(w.oathbreaker_until)}: we broke a pact.</p>{/if}
+    {#if w?.alliance_ban_until}<p class="small bad">⚠ We left our allies mid-war: no alliance until {day(w.alliance_ban_until)}.</p>{/if}
 
     {#if live.length}
       <div class="stack">
-        <h4>⚔ Wars</h4>
+        <h4>Wars</h4>
         {#each live as war (war.id)}
-          <WarCard {war} guild={d.guild} {leader} ws={w} />
+          <WarCard {war} guild={d.guild} {leader} ws={w} gold={war.id === golden} />
         {/each}
       </div>
     {/if}
@@ -146,7 +152,8 @@
     {/if}
 
     <div class="stack">
-      <button class="link small" onclick={toggleLadder}>🏆 {ladderOpen ? 'Hide the guild ladder' : 'Guild ladder: Glory and war records'}</button>
+      <div class="row"><button class="link small" aria-expanded={ladderOpen} onclick={toggleLadder}>{ladderOpen ? 'Hide the guild ladder' : 'Guild ladder: Glory and war records'}</button>
+        <button class="link small" onclick={() => showLadder('guilds')}>All ladders: the Hall of Names</button></div>
       {#if ladderOpen}
         {#if !ladder}
           <span class="small muted">Loading…</span>
@@ -176,7 +183,7 @@
     {#if d.offers_in?.length}
       <div class="stack">
         <h4>Offers to us</h4>
-        {#each d.offers_in as o (o.id)}
+        {#each d.offers_in as o, i (o.id)}
           <div class="item" style={guildColors(o.color)}>
             <div class="grow small">
               <span class="tag">{o.tag}</span> <strong>{o.name}</strong>
@@ -184,8 +191,8 @@
               <span class="muted">· Standing {o.standing} · {left(o.expires_at)} left to answer</span>
             </div>
             {#if leader}
-              <button class="small primary" disabled={game.busy} onclick={() => answer(o, true)}>Accept</button>
-              <button class="small" disabled={game.busy} onclick={() => answer(o, false)}>Refuse</button>
+              <button class="small" class:primary={golden === undefined && !i} disabled={game.busy} aria-label={__t('Accept: {0}', [o.name])} onclick={() => answer(o, true)}>Accept</button>
+              <button class="small" disabled={game.busy} aria-label={__t('Refuse: {0}', [o.name])} onclick={() => answer(o, false)}>Refuse</button>
             {/if}
           </div>
         {/each}
@@ -195,7 +202,7 @@
     {#if al}
       <div class="stack ally" style="--ac:{al.color}">
         <div class="spread">
-          <h4>🤝 {al.name}</h4>
+          <h4>{al.name}</h4>
           <span class="small muted">ends in {left(al.ends_at)} · {al.members.length}/{d.alliance_max} guilds</span>
         </div>
         {#each al.members as m (m.id)}
@@ -208,9 +215,9 @@
         {#if leader}
           {#if naming}
             <div class="row small">
-              <input bind:value={aname} maxlength="40" placeholder="Alliance name (English letters)" />
+              <input bind:value={aname} maxlength="40" placeholder="Alliance name (English letters)" aria-label="Alliance name" />
               <input type="color" bind:value={acolor} aria-label="Alliance colour" />
-              <button class="small primary" disabled={game.busy} onclick={saveName}>Save</button>
+              <button class="small" disabled={game.busy} onclick={saveName}>Save</button>
               <button class="small" onclick={() => (naming = false)}>Cancel</button>
             </div>
           {/if}
@@ -262,6 +269,7 @@
           <label>Pact for <select bind:value={pactDays}><option value={3}>3 days</option><option value={7}>7 days</option></select></label>
         </div>
       {/if}
+      {#if leader && list.some((x) => x.same_crown)}<p class="small muted">Guilds of one kingdom cannot go to war with each other.</p>{/if}
       {#if !list.length}<p class="small muted">{search ? 'No guild by that name.' : 'No other guilds yet.'}</p>{/if}
       {#each shown as x (x.id)}
         <div class="item" style={guildColors(x.color)}>
@@ -272,15 +280,13 @@
               · members: {x.members} · lands: {x.lands} · Standing {x.standing} {#if x.alliance}· {x.alliance}{/if}
             </div>
           </div>
-          {#if leader && x.relation !== 'allied'}
-            <button class="small" disabled={game.busy || sentTo(x.id, 'alliance') || x.front_clash || x.relation === 'war'}
-              title={x.relation === 'war' ? 'You are at war with them' : x.front_clash ? 'Your kingdoms are at war on a front' : sentTo(x.id, 'alliance') ? 'Offer sent' : ''}
-              onclick={() => ally(x)}>🤝 Alliance</button>
-            <button class="small" disabled={game.busy || sentTo(x.id, 'pact') || x.relation === 'war'} title={sentTo(x.id, 'pact') ? 'Offer sent' : ''}
-              onclick={() => pact(x)}>📜 Pact</button>
-            {#if x.lands > 0 && x.relation !== 'war' && x.relation !== 'truce'}
-              <button class="small danger" disabled={game.busy || x.same_crown} title={x.same_crown ? 'Guilds of one kingdom cannot go to war with each other' : ''}
-                onclick={() => openWar(x)}>⚔ War</button>
+          {#if leader && x.relation !== 'allied' && x.relation !== 'war'}
+            {#if x.front_clash}<span class="small muted">Your kingdoms are at war on a front</span>
+            {:else if !sentTo(x.id, 'alliance')}<button class="small" disabled={game.busy} aria-label={__t('Offer an alliance: {0}', [x.name])} onclick={() => ally(x)}>Alliance</button>{/if}
+            {#if !sentTo(x.id, 'pact')}<button class="small" disabled={game.busy} aria-label={__t('Offer a pact: {0}', [x.name])} onclick={() => pact(x)}>Pact</button>{/if}
+            {#if sentTo(x.id, 'alliance') || sentTo(x.id, 'pact')}<span class="small muted">Offer sent</span>{/if}
+            {#if x.lands > 0 && x.relation !== 'truce' && !x.same_crown}
+              <button class="small danger" disabled={game.busy} aria-expanded={warOn === x.id} aria-label={__t('Declare war: {0}', [x.name])} onclick={() => openWar(x)}>War…</button>
             {/if}
           {/if}
         </div>
@@ -311,7 +317,7 @@
                 <label class="bad"><input type="checkbox" bind:checked={breakPact} /> Break our pact with them (Standing -25, Oathbreaker)</label>
               {/if}
               <div class="row">
-                <strong>Cost: {cost.toLocaleString()} gold</strong> <span class="muted">· treasury {quote.treasury.toLocaleString()}</span>
+                <strong>Cost: {num(cost)} gold</strong> <span class="muted">· treasury {num(quote.treasury)}</span>
                 <button class="small danger" disabled={game.busy || !claims.length || cost > quote.treasury || (quote.pact && !breakPact)}
                   onclick={() => declare(x)}>Declare war</button>
               </div>
@@ -328,7 +334,7 @@
 
 <style>
   .item { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
-  .grow { flex: 1; min-width: 10rem; }
+  .grow { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; }
   .tag {
     display: inline-block; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; letter-spacing: 0.05em; padding: 0.05rem 0.35rem;
     border-radius: 4px; background: var(--gc, var(--accent)); color: var(--gi, #14110a); vertical-align: middle;
@@ -350,7 +356,8 @@
   .declare { padding: 0.5rem 0.6rem; border: 1px dashed var(--bad); border-radius: 6px; }
   .bad { color: var(--bad-text); }
   .warn { color: var(--accent); }
-  button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  button.small { min-height: var(--h-2); padding: 0.3rem 0.6rem; font-size: var(--fs-2); }
+  @media (pointer: coarse) { button.small { min-height: var(--h-3); } .declare label { min-height: var(--h-3); } }
   button.danger { border-color: var(--bad); color: var(--bad-text); }
   label { display: flex; gap: 0.4rem; align-items: center; }
   input { min-width: 0; }

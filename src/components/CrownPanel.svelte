@@ -2,6 +2,7 @@
   // v0.33.6: the hero's player kingdom: treasury, tax and upkeep, crown lands, the Royal Council; the Monarch's powers.
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';
+  import { num } from '../lib/num';
   import { countdown } from '../lib/siege.svelte';
   import { abdicate, giveCrown, grantGold, setTax, type Crown } from '../lib/kingdom.svelte';
 
@@ -19,10 +20,14 @@
   const ok = (n: number | null) => !!n && Number.isInteger(n) && n > 0;
 
   async function give(fromGuild: boolean) {
-    if (ok(gift) && await giveCrown(gift!, fromGuild)) gift = null;
+    if (!ok(gift)) return;
+    if (!await confirm(fromGuild ? `Give ${num(gift!)} gold from the guild treasury to the crown of ${crown.name}? It does not come back.` : `Give ${num(gift!)} gold from your purse to the crown of ${crown.name}? It does not come back.`, { yes: 'Give' })) return;
+    if (await giveCrown(gift!, fromGuild)) gift = null;
   }
   async function doGrant() {
-    if (ok(grant) && grantTo && await grantGold(grantTo, grant!)) grant = null;
+    const to = crown.guilds.find((g) => g.id === grantTo);
+    if (!ok(grant) || !to || !await confirm(`Grant ${num(grant!)} gold from the crown treasury to ${to.name}? The crown treasury pays the upkeep of the kingdom.`, { yes: 'Grant' })) return;
+    if (await grantGold(grantTo, grant!)) grant = null;
   }
   async function quit() {
     if (await confirm(`Give up the crown of ${crown.name}? The kingdom ends for good, its guilds become independent and its heroes choose a new side. The crown treasury returns to your guild, and your guild must wait 30 days before it can found another kingdom.`, { yes: 'Give it up', danger: true })) await abdicate();
@@ -30,10 +35,10 @@
 </script>
 
 <div class="crown stack small">
-  <h4>👑 {crown.name}</h4>
+  <h4>{crown.name}</h4>
   <div class="muted">Capital {crown.capital} · Monarch {crown.monarch ?? '?'} · heroes {crown.citizens}/{crown.citizens_max}</div>
   <div>
-    Crown treasury: <strong>{crown.treasury.toLocaleString()} gold</strong>. Upkeep {crown.upkeep.toLocaleString()} gold a day, next in {countdown(crown.upkeep_at)}. {#if days > 0}Days of upkeep in the treasury: {days}.{" "}{/if}Crown tax {crown.tax}%.
+    Crown treasury: <strong>{num(crown.treasury)} gold</strong>. Upkeep {num(crown.upkeep)} gold a day, next in {countdown(crown.upkeep_at)}. {#if days > 0}Days of upkeep in the treasury: {days}.{" "}{/if}Crown tax {crown.tax}%.
   </div>
   {#if crown.unpaid > 0}
     <div class="bad">⚠ Unpaid days: {crown.unpaid}. From day {crown.unpaid_max} on, the outermost land leaves the crown every unpaid day.</div>
@@ -87,5 +92,8 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .row label { display: inline-flex; gap: 0.35rem; align-items: center; }
   input[type='number'] { width: 7rem; }
-  .off { opacity: 0.6; }
+  .off { color: var(--muted); }
+  summary { min-height: var(--h-2); align-content: center; }
+  button.tiny { min-height: var(--h-2); }
+  @media (pointer: coarse) { button.tiny, summary { min-height: var(--h-3); } }
 </style>

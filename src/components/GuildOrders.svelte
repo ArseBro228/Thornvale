@@ -3,6 +3,7 @@
   import Info from './Info.svelte';
   import { game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
+  import { num } from '../lib/num';
   import { PROF_LABEL, tierName } from '../lib/types';
   import {
     cancelOrder, fillOrder, loadOrders, orderCatalog, orders, ORDER_PROFS, postOrder, type OrderChoice,
@@ -44,7 +45,7 @@
 
 {#if s?.guild}
   <div class="panel stack">
-    <div class="spread"><h3>📋 Guild orders<Info>Order gear, potions, dishes or materials from your guild's specialists. The gold is put aside when you post; a specialist with Work Orders or Supply Contracts in that profession's charter fills the order by parcel to the post where you posted it, and is paid for each piece.</Info></h3>
+    <div class="spread"><h3>Guild orders<Info>Order gear, potions, dishes or materials from your guild's specialists. The gold is put aside when you post; a specialist with Work Orders or Supply Contracts in that profession's charter fills the order by parcel to the post where you posted it, and is paid for each piece.</Info></h3>
       <button class="small" onclick={() => (open = !open)}>{open ? 'Close' : 'Post an order'}</button></div>
     {#if open}
       <div class="form stack">
@@ -74,14 +75,14 @@
       <div class="item">
         <div class="grow">
           <strong>{trData(o.what_name)}</strong> <span class="muted small">× {left}{o.filled ? ` (${o.filled}/${o.qty})` : ''}</span>
-          <div class="muted small">{PROF_LABEL[o.prof] ?? o.prof} · {o.poster_name} · 💰 {o.gold.toLocaleString()} · 📮 {o.post_name ?? o.post}</div>
+          <div class="muted small">{PROF_LABEL[o.prof] ?? o.prof} · {o.poster_name} · {num(o.gold)} gold · {o.post_name ?? o.post}</div>
           {#if canFill}<div class="small">{__t('You have {0}', [o.have])}</div>{/if}
         </div>
         {#if o.poster === s.me}
           <button class="small" disabled={game.busy} onclick={() => cancelOrder(o.id)}>Call off</button>
         {:else if canFill}
           <input type="number" min="1" max={left} bind:value={fillQty[o.id]} placeholder={String(Math.min(left, Math.max(1, o.have)))} aria-label="How many to send" />
-          <button class="primary small" disabled={game.busy || !s.at_post || o.have < 1}
+          <button class="small" disabled={game.busy || !s.at_post || o.have < 1}
             onclick={() => fillOrder(o.id, Math.floor(fillQty[o.id] || Math.min(left, o.have)))}>Fill</button>
         {/if}
       </div>
@@ -95,5 +96,6 @@
   .form select[size] { width: 100%; }
   .item input[type='number'] { width: 4.5rem; }
   .warn { color: var(--accent); }
-  button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  button.small { min-height: var(--h-2); padding: 0.3rem 0.6rem; font-size: var(--fs-2); }
+  @media (pointer: coarse) { button.small { min-height: var(--h-3); } }
 </style>

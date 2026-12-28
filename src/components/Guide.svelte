@@ -281,7 +281,7 @@
           <tr><th>A house, a chest, a workshop of your own</th><td>Home Street and Craftsmen's Row, in the Homes section of every city beyond the isle</td></tr>
           <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
           <tr><th>Quests</th><td>Townsfolk with 📜, the Steward's hall in a capital, the Bounty board by the gate of every city and in every village; your Quests tab lists them all</td></tr>
-          <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
+          <tr><th>Guilds</th><td>The Guild tab, from anywhere; a Guild hall to found one</td></tr>
           <tr><th>Other heroes, parties, PvP, calls for help</th><td>The Here now tab of the place you stand in</td></tr>
           <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
           <tr><th>What a monster drops</th><td>Tap the monster's name in its area: the XP and gold a win pays you (with your level gap and bonuses), then the items: its own piece first, then what only its place drops, then the rest. Tap any drop in the list to see the whole item: tier, stats, requirements, value and a comparison with what you wear.</td></tr>
@@ -2431,9 +2431,9 @@
     <section data-tab="guilds" class:off={tab !== 'guilds'}>
       <h2>⚑ Founding and running a guild</h2>
       <ul>
-        <li>A <strong>guild</strong> is a company of adventurers. The <strong>Guild hall</strong> of any city is where you found one or ask to join one, once you have chosen your side: walk there first.</li>
+        <li>A <strong>guild</strong> is a company of adventurers. Once you have chosen your side you can ask any guild of it to take you, from wherever you are, on the Guild tab. To found one, walk to the <strong>Guild hall</strong> of any city.</li>
         <li><strong>Founding</strong> costs 500 gold and needs level 10. Choose a name (3-24 letters) and a tag of 2-4 letters or numbers. You become the leader.</li>
-        <li><strong>Joining:</strong> pick a guild at the Guild hall and ask. An officer or the leader accepts or refuses, from anywhere. You can have 3 requests out at once. Open guilds let anyone at a guild hall join without asking. A guild holds up to 30 members, and you can be in one guild at a time.</li>
+        <li><strong>Joining:</strong> pick a guild in the list and ask. The list says when somebody of a guild was last there, and those of the last week stand first. An officer or the leader accepts or refuses, from anywhere. You can have 3 requests out at once; one that nobody answers for 7 days falls away, and your journal tells you. Open guilds take you at once. A guild holds up to 30 members, and you can be in one guild at a time.</li>
         <li><strong>Ranks:</strong> the <strong>leader</strong> promotes members to officer and back, hands leadership to someone else, and can disband the guild. <strong>Officers</strong> answer requests, remove members, and change the motto, banner colour and whether joining is open. A leader must hand over leadership before leaving, unless they are the last member (then leaving disbands the guild).</li>
         <li>The <strong>Guild tab</strong> shows your guild from anywhere, on four pages: <strong>Members</strong>, <strong>Treasury</strong> (gold, storehouse, armoury and orders), <strong>Diplomacy</strong> (relations, wars, the ladder) and <strong>Kingdom</strong> (Guild Hall upgrades, founding and ruling a kingdom). The chat gets a <strong>Guild</strong> channel that only your guild can read, and the guild's notices stand under <strong>News</strong>.</li>
         <li><strong>Treasury:</strong> members give gold to their guild on the Treasury page of the Guild tab. It pays for buildings and garrisons.</li>

@@ -125,18 +125,6 @@
       <Diplomacy />
     {:else if guildView.tab === 'hall'}
       <GuildHall />
-      {#if !kingdom.data?.reqs?.charter && !kingdom.data?.crown}
-        <!-- v0.40.3: without land or charter this page was nearly empty and did not say why. -->
-        <div class="panel stack">
-          <h3>Kingdoms</h3>
-          {#if lands.length}
-            <p>Eight lands joined by roads and a Royal charter (a Guild Hall upgrade) can become a kingdom of your own.</p>
-          {:else}
-            <p>Your guild holds no land yet. Take one in a siege: eight lands joined by roads can become a kingdom of your own.</p>
-          {/if}
-          <div class="row"><button onclick={() => { game.mapOpen = true; game.wantTab = 'adventure'; }}>To the world map</button></div>
-        </div>
-      {/if}
       <KingdomPanel />
     {:else}
       {#each allAsk ? requests : requests.slice(0, 3) as r, i (r.id)}

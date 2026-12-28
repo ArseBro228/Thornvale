@@ -7,6 +7,7 @@
   import ItemIcon from './ItemIcon.svelte';
   import Price from './Price.svelte';
   import Window from './Window.svelte';
+  import { confirm } from '../lib/ask.svelte';
   import { act, game } from '../lib/game.svelte';
   import type { Guild, MyGuild } from '../lib/guild.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
@@ -36,6 +37,11 @@
   let gift = $state(100);
   const purse = $derived(Math.max(0, c.gold));
   const okGift = $derived(Number.isFinite(gift) && gift >= 1 && gift <= purse);
+  async function giveGold() {
+    const n = Math.floor(gift);   // a large part of the purse asks first
+    if (n > purse / 10 && !await confirm(`Give ${num(n)} gold to the treasury? It belongs to the guild then and does not come back to you.`, { yes: 'Give' })) return;
+    void donate(n);
+  }
   const ours = $derived(settle.data?.settlements.filter((x) => x.guild_id === g.id) ?? []);
   const upkeep = $derived(ours.reduce((a, x) => a + x.soldiers, 0) * (settle.data?.upkeep ?? 0));
   const lasts = $derived(upkeep ? Math.floor((g.treasury ?? 0) / upkeep) : 0);
@@ -67,7 +73,7 @@
     <div class="row">
       {#each [0.1, 0.5, 1] as part (part)}<button class="chip small" onclick={() => (gift = Math.floor(purse * part))}>{part === 1 ? __t('All') : part === 0.5 ? __t('Half') : '10%'}</button>{/each}
     </div>
-    <button disabled={game.busy || !okGift} onclick={() => donate(Math.floor(gift))}>Give</button>
+    <button disabled={game.busy || !okGift} onclick={giveGold}>Give</button>
     <span class="small muted">You have {num(purse)} gold.</span>
   </div>
   {#if toll}
