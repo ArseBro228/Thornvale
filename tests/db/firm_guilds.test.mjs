@@ -104,6 +104,21 @@ describe('orders and ranks keep their count', () => {
       assert.equal(b.ok, false, 'the second one is refused');
     }
   });
+
+  test('at the door of a guild one follows the other: the last place is given once, and nobody joins a guild that is gone', async () => {
+    const last = await hero('Fja'), late = await hero('Fjb');
+    const small = await guild(last);
+    await q('update public.guilds set open = true where id = $1', [small]);
+    const gone = await together([last, 'guild_leave', {}], [late, 'guild_request', { p_guild: small }]);
+    assert.match(gone.b.error, /No such guild/);
+    // One place is left and two want it.
+    const lead = await hero('Fjc'), one1 = await hero('Fjd'), two2 = await hero('Fje'), full = await guild(lead), max = await one('select public.guild_max_members()');
+    await q('update public.guilds set open = true where id = $1', [full]);
+    for (let i = 0; i < max - 2; i++) await join(full, await hero('Fjm'));
+    const { b } = await together([one1, 'guild_request', { p_guild: full }], [two2, 'guild_request', { p_guild: full }]);
+    assert.match(b.error, /That guild is full/);
+    assert.equal((await ranks(full)).length, max);
+  });
 });
 
 describe('ranks, taxes, sieges', () => {
