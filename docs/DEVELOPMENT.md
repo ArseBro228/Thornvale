@@ -882,12 +882,14 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 
 Read this before you draw or change a screen. Nearly everything is there already: the rules in `src/app.css`, the parts in `src/components`. Take a part, give it your words, and write only the rules that nobody else needs.
 
-**Phone or PC.** A phone is a window up to 860 px wide: `@media (max-width: 860px)`, in a script `screen.phone`. Above that is a PC, and there the width of the window says little: at 1280 px a shop beside the map has 386 px, the quest log 812. So a wide form asks its own box, never the window:
+**Phone or PC.** A phone is a window up to 860 px wide: `@media (max-width: 860px)`, in a script `screen.phone`. Above that is a PC, and there the width of the window says little: menu, map and chat take their part, and of 1280 px one screen gets 386 and another 812. So a wide form asks its own box, never the window:
 
 ```css
 .shop { container-type: inline-size; }
 @container (min-width: 600px) { .row { grid-template-columns: 40px 1fr auto; } }
 ```
+
+In some browsers such a box also holds whatever is `position: fixed` inside it. `Window` and `PhoneSheet` hang on the page itself and `Info` lies over it, so use them and no window of your own.
 
 **Sizes come from a scale.** The names stand at the top of `src/app.css`. A new rule takes the nearest one and brings no number of its own.
 
