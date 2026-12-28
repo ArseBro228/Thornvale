@@ -23,7 +23,7 @@ export const UI = [
   ['A letter costs a few coins and arrives in a minute.', 'Лист коштує кілька монет і приходить за хвилину.'],
   // the bag of materials
   ["Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).",
-    "Порожньо. Збирай у шахтах, лісах і на трав'яних галявинах (вони позначені на карті світу), бери шкури, ганчір'я та есенцію з монстрів або розбирай спорядження із сумки (🔨)."],
+    "Порожньо. Збирай у шахтах, лісах і на трав'яних галявинах (вони позначені на мапі світу), бери шкури, ганчір'я та есенцію з монстрів або розбирай спорядження із сумки (🔨)."],
   // companions
   ['No companions.', 'Супутників немає.'],
   ['Hire one in the tavern of any city.', 'Найняти можна в таверні будь-якого міста.'],

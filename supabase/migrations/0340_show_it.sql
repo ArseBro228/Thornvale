@@ -125,7 +125,7 @@ with t(k, uk, src) as (values
   ('Invite {0} to your party', 'Запросити {0} у твій загін', 'Invite {0} to your party'),
   ('Write to {0}', 'Написати: {0}', 'Write to {0}'),
   ('A letter costs a few coins and arrives in a minute.', 'Лист коштує кілька монет і приходить за хвилину.', 'A letter costs a few coins and arrives in a minute.'),
-  ('Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).', 'Порожньо. Збирай у шахтах, лісах і на трав''яних галявинах (вони позначені на карті світу), бери шкури, ганчір''я та есенцію з монстрів або розбирай спорядження із сумки (🔨).', 'Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).'),
+  ('Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).', 'Порожньо. Збирай у шахтах, лісах і на трав''яних галявинах (вони позначені на мапі світу), бери шкури, ганчір''я та есенцію з монстрів або розбирай спорядження із сумки (🔨).', 'Empty. Gather at mines, timberwoods and herb glades (marked on the World map), take hides, rags and essence from monsters, or dismantle gear from your bag (🔨).'),
   ('No companions.', 'Супутників немає.', 'No companions.'),
   ('Hire one in the tavern of any city.', 'Найняти можна в таверні будь-якого міста.', 'Hire one in the tavern of any city.'),
   ('Go to the tavern', 'Іти до таверни', 'Go to the tavern'),
