@@ -73,6 +73,7 @@ npm test                 # client unit tests in tests/unit (no Docker)
 npm run test:db          # needs Docker: starts Postgres, applies every migration, runs tests/db
 npm run test:db -- fight # only test files whose name contains "fight"
 KEEP_DB=1 npm run test:db   # keep the database running for faster re-runs (only new migrations are applied)
+npm run test:golden      # what do players get that is different? See below
 npm run test:e2e         # a few minutes in a real browser, see below
 ```
 
@@ -97,6 +98,11 @@ a test that needs one of them arranges it (`clime({ night: true })`, `steady()` 
 `TEST_DB_AT=2027-01-02T23:30Z npm run test:db -- weather` runs tests as if it were then, on the server and in the test, to find
 those that do not. How many milliseconds something takes says more about the machine than about the game: count
 statements, rows or calls instead.
+
+**The golden comparison.** `npm run test:golden` plays the same five thousand calls on the game before a change and after it,
+at the same frozen moment and with the same dice, and prints every answer and every table that is different. Run it for a
+rewrite that must not change anything (no difference may be left) and before a release (every difference is one you meant).
+[tests/golden/README.md](../tests/golden/README.md) says more.
 
 **In a browser.** `npm run test:e2e` plays the first minutes of the game (guest login, a new hero, a fight, the tabs) on a
 desktop and a phone screen, against the local backend of `npm run db:local`; it refuses any other. Playwright is not a
