@@ -270,7 +270,7 @@
   .box { padding: 0.6rem; border: 1px solid var(--accent); border-radius: 10px; gap: 0.5rem; }
   .act { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; }
   .items { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .bad { color: var(--bad, #e06c5a); }
+  .bad { color: var(--bad-text); }
   .good { color: var(--good, #7fbf6a); }
   .means { color: #c9b78a; }
   .seq { color: #e0c26a; letter-spacing: 0.08em; }

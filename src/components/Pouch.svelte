@@ -184,7 +184,7 @@
   .slot .row { gap: 0.45rem; align-items: center; flex-wrap: nowrap; min-width: 0; }
   .slot strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .chips .n { opacity: 0.7; font-size: max(0.78rem, var(--fs-min)); }
+  .chips .n { color: var(--muted); font-size: max(0.78rem, var(--fs-min)); }
   .list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
   .list li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem; border: 1px solid var(--line); border-radius: 10px; }
   .list li.belted { border-color: color-mix(in srgb, var(--good, #8cc06a) 55%, var(--line)); }

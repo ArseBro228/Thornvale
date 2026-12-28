@@ -491,7 +491,7 @@
   .fx { display: flex; gap: 0.35rem; align-items: baseline; width: 100%; min-height: 0; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 0.15rem 0.3rem; color: var(--text); cursor: pointer; font: inherit; line-height: 1.3; }
   .fx:hover { border-color: var(--line); }
   .fx.on { border-color: var(--accent); background: var(--chosen); }
-  .fx.bad, .totals li.bad, .fxl li.bad { color: var(--bad, #e07a6a); }
+  .fx.bad, .totals li.bad, .fxl li.bad { color: var(--bad-text); }
   .fx .src { font-size: max(0.72rem, var(--fs-min)); white-space: nowrap; }
   .grow { flex: 1; min-width: 0; }
   .find { width: 100%; margin: 0.35rem 0 0.1rem; }
@@ -522,7 +522,7 @@
   .fxl .g, .totals .g { color: var(--accent); display: inline-block; width: 1.3rem; flex: none; }
   .warn { color: var(--muted); }
   .fxl li, .totals.plain li { display: flex; gap: 0.15rem; align-items: baseline; }
-  .bad { color: var(--bad, #e07a6a); }
+  .bad { color: var(--bad-text); }
   /* v0.34.7: the other half of a fork, a circle, a growing node */
   .half { display: block; width: 100%; height: auto; text-align: left; margin: 0.5rem 0 0.2rem; padding: 0.45rem 0.6rem; border: 1px dashed color-mix(in srgb, var(--c) 60%, var(--line)); border-radius: 8px; background: var(--panel-2); color: var(--text); font: inherit; line-height: 1.35; white-space: normal; }
   .half b { display: block; color: var(--c); }

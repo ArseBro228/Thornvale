@@ -153,6 +153,7 @@
 
 <style>
   .last { padding-top: 0.8rem; border-top: 1px solid var(--line); }
+  @media (pointer: coarse) { .last a { display: inline-flex; align-items: center; min-height: var(--h-2); } }
   h3 { margin: 0; }
   form.stack input { width: 100%; }
   .bad { color: var(--bad-text); margin: 0; }

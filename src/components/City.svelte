@@ -698,7 +698,7 @@
 </div>
 
 <style>
-  .cursed { color: #d0644f; }
+  .cursed { color: var(--bad-text); }
   .cursed.bargain { color: #d99a4e; }
   .liftc { border-color: #d0644f; color: #e58a77; }
   .subnav { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }

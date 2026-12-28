@@ -2854,7 +2854,7 @@
   .chips .gchip, .found .gchip { display: inline-block; height: auto; width: auto; line-height: 1.4; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-size: max(0.76rem, var(--fs-min)); white-space: nowrap; }
   .gchip.sub { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   td .good { color: var(--good, #7fbf7f); }
-  td .bad { color: var(--bad, #d98a7a); }
+  td .bad { color: var(--bad-text); }
   .gchip.bad { color: var(--bad-text); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
   .gchip.ring { color: var(--muted); }
   button.gchip { min-height: 0; cursor: pointer; }

@@ -133,7 +133,7 @@
   .tag { font-size: 0.75em; border: 1px solid var(--line); border-radius: 999px; padding: 0 0.45rem; }
   .tag.kin { border-color: var(--good, #7fbf7f); color: var(--good, #7fbf7f); }
   .good { color: var(--good, #7fbf7f); }
-  .bad { color: var(--bad, #d98a7a); }
+  .bad { color: var(--bad-text); }
   .lore { border-left: 3px solid var(--c); padding-left: 0.75rem; }
   .lore p { margin: 0.2rem 0; }
 </style>

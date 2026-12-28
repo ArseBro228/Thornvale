@@ -505,6 +505,6 @@
   .store { display: grid; gap: 0.25rem; }
   .sres { display: flex; gap: 0.4rem; align-items: center; }
   .tiny { min-height: 28px; padding: 0.1rem 0.5rem; font-size: 0.8rem; }
-  .sideinfo .bad { color: var(--bad, #d98a7a); }
+  .sideinfo .bad { color: var(--bad-text); }
   .toll { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; justify-content: space-between; }
 </style>

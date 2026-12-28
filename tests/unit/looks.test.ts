@@ -25,7 +25,7 @@ test('words can be read on every background', () => {
 test('red words use --bad-text; --bad is for bars and borders', () => {
   const dir = new URL('components/', root), found: string[] = [];
   for (const f of [...readdirSync(dir).filter((n) => n.endsWith('.svelte')).map((n) => 'components/' + n), 'App.svelte', 'app.css']) {
-    readFileSync(new URL(f, root), 'utf8').split('\n').forEach((line, i) => { if (/(?<![\w-])color:\s*var\(--bad\)/.test(line)) found.push(`${f}:${i + 1}`); });
+    readFileSync(new URL(f, root), 'utf8').split('\n').forEach((line, i) => { if (/(?<![\w-])color:\s*(var\(--bad[,)]|#d0644f)/i.test(line)) found.push(`${f}:${i + 1}`); });
   }
   assert.deepEqual(found, []);
 });

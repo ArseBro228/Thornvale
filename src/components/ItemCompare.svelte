@@ -84,7 +84,7 @@
   .reqs { display: flex; flex-wrap: wrap; gap: 0.25rem 0.45rem; align-items: center; }
   .req { border-radius: 999px; padding: 0 0.45rem; border: 1px solid var(--line); }
   .req.ok { color: var(--good, #7fbf6a); border-color: color-mix(in srgb, #7fbf6a 40%, transparent); }
-  .req.no { color: var(--bad, #e06a5a); border-color: color-mix(in srgb, #e06a5a 50%, transparent); }
+  .req.no { color: var(--bad-text); border-color: color-mix(in srgb, #e06a5a 50%, transparent); }
   .cmp { border-top: 1px dashed var(--line); padding-top: 0.35rem; margin-top: 0.2rem; }
   .cols { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 0.15rem 0.6rem; font-size: 0.82rem; align-items: center; }
   .hd { font-size: max(0.72rem, var(--fs-min)); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; }

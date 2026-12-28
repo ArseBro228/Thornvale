@@ -145,7 +145,7 @@
 
 <style>
   .reqs { margin: 0; padding-left: 1rem; list-style: none; }
-  .reqs li { color: var(--bad, #d0463b); }
+  .reqs li { color: var(--bad-text); }
   .reqs li.ok { color: var(--good, #6fae5f); }
   .row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .grow { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }

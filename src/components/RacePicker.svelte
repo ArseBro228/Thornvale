@@ -89,7 +89,7 @@
   .race { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
   .race.on { border-color: var(--accent, #c9a14a); box-shadow: 0 0 0 1px var(--accent, #c9a14a) inset; }
   .good { color: var(--good, #7fbf7f); }
-  .bad { color: var(--bad, #d98a7a); }
+  .bad { color: var(--bad-text); }
   .stats { border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.75rem; }
   .stats table { width: 100%; border-collapse: collapse; margin: 0.3rem 0; }
   .stats th { text-align: left; vertical-align: top; padding: 0.2rem 0.6rem 0.2rem 0; white-space: nowrap; }
