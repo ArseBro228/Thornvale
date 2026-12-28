@@ -11,7 +11,7 @@ before(async () => {
   (globalThis as any).__game = game;
   const stubs: Record<string, string> = {
     words: `export const __t = (s, v = []) => String(s).replace(/\\{(\\d+)\\}/g, (_, i) => v[i] ?? ''), trObj = (x) => x, trData = (x) => x, plural = (n, a, b) => n + b, U = (n, u) => n + u, fmtDur = (x) => x, i18n = {}; __t.w = (n, a, b) => (n === 1 ? a : b);`,
-    game: 'export const game = globalThis.__game;', look: 'export const dressed = (e) => e, isDrawn = () => true;',
+    game: 'export const game = globalThis.__game;', look: 'export const dressed = (e) => e, isDrawn = () => true, lookKey = (t) => t.look, OVER_FACE = ["greathelm", "cowl"];',
   };
   const load = async (f: string) => {
     const r = await build({ entryPoints: [at(f)], bundle: true, format: 'esm', write: false, logLevel: 'error', plugins: [{ name: 'stubs', setup(b) {
@@ -102,4 +102,12 @@ test('why a piece cannot be worn is said in words', () => {
   assert.equal(G.whyNot(sword(5, {}, { min_level: 1 })), null);
   const w = G.whyNot(sword(5, {}, { min_level: 40, req_str: 120 }));
   assert.match(w, /level 40/); assert.match(w, /120 Strength/);
+});
+
+test('the face is hidden by a closed helmet on the head, not by one in the bag and not by an open one', () => {
+  const helmet = (look: string, equipped = true) => piece({ slot: 'head', look }, { equipped });
+  assert.equal(G.faceHidden([helmet('greathelm')]), true);
+  assert.equal(G.faceHidden([helmet('greathelm', false), helmet('crown')]), false);
+  assert.equal(G.faceHidden([piece({ slot: 'shoulders', look: 'cowl' }, { equipped: true })]), false);
+  assert.equal(G.faceHidden([]), false);
 });

@@ -31,7 +31,7 @@ const ANIMALS = {
   'lynx|cats?|panthers?': 'cat', 'rats?|voles?': 'rat', 'moles?': 'mole', 'bats?': 'bat', 'moths?': 'moth', 'wasps?|gnats?': 'swarm', 'hawks?|rocs?|falcons?|eagles?|harriers?': 'hawk', 'gulls?|petrels?|skuas?|fulmars?|cormorants?': 'gull',
   'crows?|ravens?|owls?|vultures?|magpies?|jackdaws?|parrots?|herons?|cranes?|rooks?': 'bird', 'harpy|harpies': 'harpy', 'gryphons?|griffons?|hippogriffs?': 'gryphon', 'wyverns?': 'wyvern', 'drakes?|dragons?': 'serpent wyvern', 'wyrms?': 'serpent wurm',
   'wurms?|worms?': 'wurm', 'serpents?|snakes?|vipers?|asps?|constrictors?': 'snake', 'eels?|lampreys?': 'eel', 'sharks?|pikes?|anglers?|fish': 'fish', 'seals?|walrus(es)?': 'seal', 'turtles?|tortoises?|snappers?': 'turtle', 'toads?|frogs?|croakers?': 'reptile',
-  'salamanders?|skinks?|iguanas?|crocodiles?': 'lizard', 'scarabs?|beetles?|weevils?|ticks?|fleas?|louse|mites?': 'beetle', 'spiders?|tarantulas?': 'spider', 'scorpions?': 'scorpion', 'centipedes?': 'centipede', 'leech(es)?|slugs?': 'leech', 'mammoths?': 'mammoth',
+  'salamanders?|skinks?|iguanas?|crocodiles?': 'lizard', 'scarabs?|beetles?|weevils?|ticks?|fleas?|louse|mites?': 'beetle', 'spiders?|tarantulas?': 'spider', 'scorpions?': 'scorpion', 'centipedes?': 'centipede', 'leech(es)?|slugs?': 'leech', 'mammoths?': 'mammoth', 'bulls?': 'beast mammoth seal',
   'yetis?|apes?': 'yeti', 'rabbits?': 'thorn-rabbit', 'owlbears?': 'owlbear', 'kobolds?': 'kobold', 'trolls?|ogres?': 'giant', 'selkies?|sirens?': 'siren', 'mumm(y|ies)': 'mummy', 'banshees?': 'banshee', 'djinns?': 'djinn', 'treants?': 'treant', 'dryads?': 'dryad', 'wisps?': 'wisp',
 };
 /** What a name says besides: people named after an animal, spirits of one, creatures of another kind that only sound like it. */
