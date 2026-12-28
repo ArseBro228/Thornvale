@@ -4,10 +4,13 @@
 -- 2. The weather map: a function that could not be written into the query was called 1,900 times.
 -- 3. Fights: the skills of a hero are worked out once per fight, not for every choice; the helpers that were planned anew by each statement are not any more.
 -- 4. The hero's things: what the player holds already is not built again.
+-- And new items are made faster, so a release that brings some holds the game up for a shorter time.
 -- Processor time per request on a warm connection, lower quartile, the same hero in the same place; developed (120 things) / middle (30) / young (11):
---   the hero's state, nothing new        -35 / -23 / -4 %        city        -45 / -45 / -45 %
---   after a fight (the gear has worn)    -45 / -28 / -4 %        weather map -70 %
---   something put on                     -42 / -31 / -6 %        a fight of Auto-Battle  -20 / -25 / 0 % (parts 3 and 4 together)
+--   the hero's state, nothing new        -36 / -21 / -1 %        the city's tab                 -42 / -42 / -38 %
+--   after a fight (the gear has worn)    -47 / -29 / -11 %       a fight of Auto-Battle         -20 / -17 / -14 %
+--   something put on                     -35 / -24 %             opening the game               -14 / -19 / -19 %
+--   a point spent                        -29 / -18 / -1 %        the weather map                -70 %
+--   a fight begun                        -25 / -18 / 0 %         a blow, a heartbeat            as before
 --
 -- Every answer is the same as before (tests/db/lighter_answers.test.mjs, light_travel.test.mjs, state_flat.test.mjs). Taking it back: the functions of 0324 and before; the
 -- indexes and the triggers do no harm.
@@ -27,6 +30,9 @@ end $$;
 create index if not exists quests_people on public.quests (id) where npc <> 'board';
 create index if not exists quests_board on public.quests (target_level, min_level) where npc = 'board';
 create index if not exists quests_class on public.quests (id) where reward_class is not null;
+-- A new item gets its numbers from the plain ones of its slot, thirteen questions each (named_item_fit()): 36 -> 5 ms an item. The items that come with a release are made
+-- while the tables of the game are locked.
+create index if not exists item_templates_plain on public.item_templates (slot, min_level) where rarity = 'trash';
 
 -- Only a steward sends a hero to another land. Everybody else is answered at once.
 create or replace function public.quest_afar(q public.quests)
@@ -143,7 +149,7 @@ select u /* v0349 */ from (select x.character_id, x.skill_id, x.sigils, x.equipp
   return query select * from unnest(l);
 end
 $function$;
-select pg_temp.patch('public.stats_forget_one(uuid)', $a$'rf', 'ts'] loop$a$, $b$'rf', 'ts', 'bs'] loop$b$);
+select pg_temp.patch('public.stats_forget_one(uuid)', $a$ in array array['cs', $a$, $b$ in array array['bs', 'cs', $b$);
 
 
 -- What a hero's own instinct says about a skill. As one line of SQL it was planned anew (a millisecond) by every choice of a skill; now once per connection.

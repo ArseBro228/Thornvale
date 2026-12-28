@@ -15,7 +15,10 @@
 -- Taking back the first point: the functions of 0321 for get_my_state(), lab_live_one(), pulse(), play_look() and party_start_fight_v0215(), and
 --   select cron.schedule('tv-lab-life', '*/3 * * * *', 'call public.lab_live_run()');
 -- Room that is freed is used again by new rows at once. To give it back to the disk, by hand at a quiet hour, each line on its own (each locks its table for
--- one or two seconds):  vacuum (full, analyze) public.translations;   and the same for public.battles, public.adventure_log and public.hero_days
+-- one or two seconds):
+--   update public.translations set source = null where source = key;     the second copies that are there already: 63,000 rows. Not in this file, because every
+--   vacuum (full, analyze) public.translations;                           trial of a release would leave 20 MB of old rows behind, and the game would wait a second longer
+--   and the second line for public.battles, public.adventure_log and public.hero_days
 --
 -- It runs in one transaction and may be run again. What locks a table comes last.
 drop function if exists pg_temp.patch(regprocedure, text, text);
@@ -307,7 +310,11 @@ create or replace function public.translations_touch()
  set search_path to 'public'
 as $function$
 begin
-  if new.source = new.key then new.source := null; end if;
+  -- A row from before says it twice until somebody tidies up (head of this file). A new one that meets it does the same, so that whoever compares the two finds them equal:
+  -- the same words again are nothing new, and a migration leaves an admin's own wording alone.
+  if new.source = new.key and (tg_op = 'UPDATE' or not exists (select 1 from public.translations t where t.lang = new.lang and t.section = new.section and t.key = new.key and t.source = t.key)) then
+    new.source := null;
+  end if;
   if tg_op = 'INSERT' or (new.text, coalesce(new.source, new.key)) is distinct from (old.text, coalesce(old.source, old.key)) then new.updated_at := clock_timestamp(); end if;
   return new;
 end $function$;
@@ -393,9 +400,6 @@ select pg_temp.patch('public.minute_run()', $a$  if not exists (select 1 from pu
 -- ------------------------------------------------------------------------------------------------
 -- 4. Once: what is there already
 -- ------------------------------------------------------------------------------------------------
--- updated_at stays as it is, so nobody loads the dictionary again.
-update public.translations set source = null where source = key;
-
 -- From here on tables are locked until the end of the release, for well under a second. All at once or none: whoever plays holds one of them and asks for the next,
 -- so a release that has some and waits for another would stand in the way of a player who stands in its way. The heroes come first, as in every request that
 -- changes something (they can still be read). Between two tries nobody waits. (Skills, pages and sigils are for 0325, which comes in the same release.)

@@ -63,6 +63,8 @@ therefore not break the calls the released client makes.
 - A file that changes tables players write to (`alter table`, an index, a trigger, a foreign key) takes all of them at once, the heroes first, before its first such line,
   and lets go and tries again when somebody uses one: copy the block "From here on tables are locked" of 0323. Taken one after the other they end in a deadlock with a player
   who holds the second and waits for the first. Slow lines that lock nothing (a dictionary, functions) stand before it.
+- What takes long while the locks are held shows with `\timing on` before the trial in `psql`. Of the ten files of v0.42.0 the making of 119 new items (`named_item_fit()`) took 4.5 seconds and
+  tidying the dictionary one more, together 6.6. Now it is 1.5: 0325 gave the plain items an index, the text plans every question once, and the tidying is done by hand ("Storage").
 - The SQL editor has limits for the length of a text and for time that have not been tried with these files. If it refuses,
   run the file with `psql "$DB" -v ON_ERROR_STOP=1 -f release.sql` and the connection string from **Connect**, or make
   smaller steps with `--to`.
@@ -169,7 +171,23 @@ organization together:
 - **Logs, 1 GB:** every request to the Data API writes 1.6 to 1.8 KB of logs, so this limit comes first. "Errors only" under Project Settings,
   Logs ("Log volume control", a feature preview) stops counting requests that went well; they are not shown either then.
 - **Realtime, 200 connections:** one per open game.
-- **Database, 500 MB.**
+- **Database, 500 MB**, see the next chapter.
+
+## Storage
+
+At 500 MB the database of the free plan only answers questions and takes nothing new. `select pg_size_pretty(pg_database_size(current_database()));` says where it stands, and
+`select relname, pg_size_pretty(pg_total_relation_size(relid)) from pg_statio_user_tables order by pg_total_relation_size(relid) desc limit 15;` where it goes.
+
+- A changed or deleted row keeps its room on the disk until a new one takes it; the file never gets smaller by itself. That holds for a **trial** as well: it undoes what it wrote, and
+  the room it took stays. So a migration does not change a whole big table. Such tidying is run by hand after the release, once, at a quiet hour.
+- **After 0323 (v0.42.0)**, each line on its own in the SQL editor. The table is locked for one or two seconds each time, and a world of 1,091 heroes went from 163 to 142 MB:
+  ```sql
+  update public.translations set source = null where source = key;   -- the English a second time, 63,000 rows; nobody loads the dictionary anew
+  vacuum (full, analyze) public.translations;
+  vacuum (full, analyze) public.battles;
+  vacuum (full, analyze) public.adventure_log;
+  vacuum (full, analyze) public.hero_days;
+  ```
 
 ## The shelf
 

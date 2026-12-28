@@ -1,6 +1,7 @@
 // v0.42.0 (migration 0323): what is kept, and what the minute looks at. The test heroes are in lab_heartbeat.test.mjs, the notes of the minute in minute_run.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { useDb, sql, Player, clime } from './helpers.mjs';
 
 useDb();
@@ -66,7 +67,6 @@ test('the English of a translation is stored only where it is not the key, and e
   assert.equal((await boss.call('admin_tr_set', { p_lang: 'xq', p_rows: JSON.stringify(rows) })).saved, 3);
   const stored = Object.fromEntries((await sql(`select key, source from public.translations where lang = 'xq'`)).map((r) => [r.key, r.source]));
   assert.deepEqual(stored, { 'Quiet hours': null, 'Old Mill': null, e_quiet: 'Quiet, {0}' });
-  assert.equal(await one('select count(*)::int from public.translations where source = key'), 0);
   assert.deepEqual((await boss.call('admin_tr_rows', { p_lang: 'xq' })).map((r) => [r.k, r.src]).sort(), [['Old Mill', 'Old Mill'], ['Quiet hours', 'Quiet hours'], ['e_quiet', 'Quiet, {0}']]);
   const d = await boss.call('tr_dict', { p_lang: 'xq' });
   assert.deepEqual([d.ui, d.content, d.code], [{ 'Quiet hours': 'Тихі години' }, { 'Old Mill': 'Старий млин' }, { e_quiet: ['Тихо, {0}', 'Quiet, {0}'] }]);
@@ -77,6 +77,30 @@ test('the English of a translation is stored only where it is not the key, and e
   assert.equal(await one(`select count(*)::int from public.translations where lang = 'xq' and updated_at > now() - interval '8 days'`), 0);
   await sql(`update public.translations set text = 'Година тиші' where lang = 'xq' and section = 'ui'`);
   assert.equal(await one(`select count(*)::int from public.translations where lang = 'xq' and updated_at > now() - interval '8 days'`), 1);
+});
+
+test('tidying up the second copies that are there already changes nothing for anybody (docs/RELEASES.md, Storage)', async () => {
+  const boss = await Player.create('Tidy');
+  await sql(`insert into public.admins (user_id, added_by) values ($1, 'test')`, [boss.userId]);
+  const lang = await one('select lang from public.translations where source = key group by lang order by count(*) desc limit 1');
+  assert.ok(lang, 'the old rows are still as they were');
+  const read = async () => ({ book: await boss.call('tr_dict', { p_lang: lang }), table: (await boss.call('admin_tr_rows', { p_lang: lang })).map((r) => JSON.stringify(r)).sort(),
+    stamps: await one(`select md5(string_agg(concat(lang, section, key, updated_at), '' order by lang, section, key)) from public.translations`) });
+  // until then the same words again are nothing new, and a migration (the block of scripts/l10n…/gen.mjs) leaves an admin's own wording alone
+  const [old] = await sql(`select section, key, text from public.translations where lang = $1 and source = key and section = 'ui' order by md5(key) limit 1`, [lang]);
+  assert.equal((await boss.call('admin_tr_set', { p_lang: lang, p_rows: JSON.stringify([{ s: old.section, k: old.key, t: old.text }]) })).saved, 0);
+  const block = (words) => sql(`insert into public.translations (lang, section, key, text, source, updated_by) values ($1, 'ui', $2, $3, $2, 'v0.42.0 migration') on conflict (lang, section, key) do update
+      set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+      where translations.source is distinct from excluded.source or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text) returning text`, [lang, old.key, words]);
+  await sql('alter table public.translations disable trigger translations_touch');
+  await sql(`update public.translations set updated_by = 'Wordy' where lang = $1 and section = 'ui' and key = $2`, [lang, old.key]);
+  await sql('alter table public.translations enable trigger translations_touch');
+  assert.deepEqual(await block('Something else'), []);
+  const before = await read(), line = /^ *(update public\.translations [^;]*;)/m.exec(readFileSync(new URL('../../docs/RELEASES.md', import.meta.url), 'utf8'))[1];
+  await sql(line);
+  assert.equal(await one('select count(*)::int from public.translations where source = key'), 0);
+  assert.deepEqual(await read(), before);
+  assert.deepEqual(await block('Something else'), [], 'the same after it');
 });
 
 test('lands are worked out every half an hour, and every five minutes while somebody who sees them is online', async () => {
