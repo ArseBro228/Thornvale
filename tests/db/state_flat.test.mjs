@@ -47,6 +47,12 @@ async function sameNearby(user, what) {
   const [{ o, n }] = await sql('select pg_temp.ref_nearby() o, public.nearby() n');
   assert.equal(n.here_n, o.here.length, `${what}: here_n`);
   delete n.here_n;
+  // 0342: the title is new in the answer. It is what the row of that hero says; everything else is as before.
+  const worn = new Map((await sql('select id, title from public.characters where id = any($1::uuid[])', [n.here.map((h) => h.id)])).map((r) => [r.id, r.title]));
+  for (const h of n.here) {
+    assert.ok('title' in h && h.title === worn.get(h.id), `${what}: the title of ${h.name}`);
+    delete h.title;
+  }
   assert.deepEqual(diff(o, n), [], `nearby of ${what}`);
   return n;
 }

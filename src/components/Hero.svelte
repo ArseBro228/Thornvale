@@ -1,6 +1,7 @@
 <script lang="ts">
   import { num } from '../lib/num';
   import { lazy } from '../lib/lazy';
+  import { screen } from '../lib/screen.svelte';
   import { store } from '../lib/store';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
@@ -20,6 +21,7 @@
   import { openWars, wars } from '../lib/wars.svelte';
   import WarBoard from './WarBoard.svelte';
   const SidePicker = lazy('SidePicker');
+  const Deeds = lazy('Deeds');
   import { trData } from '../lib/i18n/index.svelte';
   import { CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, gripKey, gearSpikes, STAT_NAMES, STAT_BLURB, type StatId } from '../lib/types';
 
@@ -34,14 +36,17 @@
   const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
 
   // v0.22.20: five views on one row (Professions used to hide behind a second row under Stats).
-  type View = 'gear' | 'stats' | 'prof' | 'materials' | 'companions';
-  const VIEW_IDS: View[] = ['gear', 'stats', 'prof', 'materials', 'companions'];
+  type View = 'gear' | 'bag' | 'stats' | 'prof' | 'materials' | 'companions' | 'feats';
+  const VIEW_IDS: View[] = ['gear', 'bag', 'stats', 'prof', 'materials', 'companions', 'feats'];
   function savedView(): View {
     const v = store.get('tv-hero-view') as View | null;
     if (v === 'stats' && store.get('tv-stat-tab') === 'prof') return 'prof';
     return v && VIEW_IDS.includes(v) ? v : 'gear';
   }
   let view = $state<View>(savedView());
+  // v0342: on a phone the figure and the bag are two views, so that what was found is on the first page; on a PC they stand side by side in one.
+  const shown = $derived<View>(view === 'bag' && !screen.phone ? 'gear' : view);
+  const room = $derived({ count: `${bagInfo.used}${bagInfo.capacity ? `/${bagInfo.capacity}` : ''}`, full: bagFull });
   $effect(() => {
     store.set('tv-hero-view', view);
     store.del('tv-stat-tab');
@@ -50,7 +55,7 @@
   $effect(() => {
     const v = game.heroView as View | null;
     if (!v) return;
-    view = v;
+    view = v === 'gear' && screen.phone ? 'bag' : v;   // whoever sends the player here means the bag
     game.heroView = null;
   });
   const statIds: StatId[] = ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'];
@@ -99,10 +104,11 @@
 
 <div class="stack hero-root">
   <div class="views">
-    <Tabs label="Hero" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
-      { id: 'gear', label: 'Gear & bag', count: `${bagInfo.used}${bagInfo.capacity ? `/${bagInfo.capacity}` : ''}`, full: bagFull },
+    <Tabs label="Hero" value={shown} onpick={(v) => (view = v as typeof view)} tabs={[
+      ...(screen.phone ? [{ id: 'gear', label: __t('Gear') }, { id: 'bag', label: __t('Bag'), ...room }] : [{ id: 'gear', label: __t('Gear & bag'), ...room }]),
       { id: 'stats', label: 'Stats', points: c.stat_points || undefined, dot: (me.relics ?? []).some((r) => !r.used_at), title: c.stat_points ? 'Attribute points to spend' : undefined },
       { id: 'prof', label: 'Professions' }, { id: 'materials', label: 'Materials' }, { id: 'companions', label: 'Companions' },
+      { id: 'feats', label: 'Feats' },
     ]} />
   </div>
 
@@ -112,6 +118,7 @@
       <HeroPortrait {c} size={56} />
       <div class="who">
         <h2>{c.name}</h2>
+        {#if c.title}<div class="ttl">{c.title}</div>{/if}
         <div class="muted small">Level {c.level}{" "}{#if c.race}{raceName(c.race)}{" "}{/if}{className(c.class)}{#if ladderLine}{' · '}{ladderLine}{/if}</div>
         {#if mySide}<div class="small side"><span class="crest">{mySide.crest}</span> {trData(mySide.name)}<Info><p><span class="good">＋ {trData(mySide.advantage)}</span></p><p><span class="bad">－ {trData(mySide.drawback)}</span></p></Info></div>{/if}
       </div>
@@ -134,7 +141,7 @@
     {#if sideOpen}<SidePicker mode="change" onclose={() => (sideOpen = false)} />{/if}
     {#if wars.open}<WarBoard />{/if}
     <h3>Attributes<Info><p>⚔ marks the attribute your weapon in hand strikes with{c.class ? ", ★ your class's usual main attribute" : ''}. The big number is your own points; <span class="gb">(+N bonus)</span> is what worn gear, the skill tree, your race and your side add (broken gear adds nothing). Past <strong>{cap}</strong> (20 + 4 per level) a point counts half for everything but health, mana and bag slots, so spreading points pays.</p>{#if newSheet}{#each statIds as s (s)}<p><strong>{STAT_NAMES[s]}</strong>: {STAT_BLURB[s]}</p>{/each}{/if}<p>You get 5 more with every level.</p></Info></h3>
-    <div class="attrs">
+    <div class="attrs" class:spend={c.stat_points > 0}>
       {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}
         {@const own = c[s] ?? 0}
         {@const tot = me.stats[s] ?? own}
@@ -261,8 +268,9 @@
   <Proficiencies />
   {/if}
 
-  {#if view === 'gear'}<GearView />{/if}
+  {#if shown === 'gear' || shown === 'bag'}<GearView part={screen.phone ? shown : 'both'} />{/if}
   {#if view === 'materials'}<ResourceBag />{/if}
+  {#if view === 'feats'}<Deeds />{/if}
   {#if view === 'companions'}
     <div class="panel stack">
       <h3>Companions<Info>Hired at a tavern. Call them to your side or send them back from anywhere; training happens at a tavern.</Info></h3>
@@ -276,10 +284,11 @@
   .who { flex: 1; min-width: 0; }
   .who h2 { margin: 0; }
   .who-b { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; flex: none; }
+  .ttl { color: var(--accent); font-style: italic; line-height: 1.25; }
   .bad { color: var(--bad-text); margin: 0; }
   /* The row of views stays in sight; on phones it covers the gap above it. */
   .views { position: sticky; top: 0; z-index: 2; background: var(--bg); }
-  @media (max-width: 860px) { .views { top: -0.75rem; padding-top: 0.4rem; } }
+  @media (max-width: 860px) { .views { top: -0.75rem; padding-top: 0.4rem; } .who-b button.small { min-height: 40px; } }
   /* v0.22.20: unspent attribute points, in sight all the way down the list. */
   .points { position: sticky; top: 3rem; z-index: 1; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 10px;
     border: 1px solid var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); }
@@ -287,7 +296,8 @@
     font-weight: 700; font-variant-numeric: tabular-nums; color: #10200c; background: var(--good); }
   .points strong { color: var(--good); }
   .attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.6rem; }
-  .attr { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; border-bottom: 1px solid var(--line); }
+  .attr { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; border-bottom: 1px solid var(--line); }
+  .spend .attr { min-height: 2.5rem; }   /* room for the + buttons only while there is something to spend */
   .attr .sl { flex: 1; min-width: 0; }
   .attr.main .sl { color: var(--accent); }
   .attr .parts { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -304,7 +314,7 @@
   .gb.neg { color: var(--bad-text); }
   .legend { margin: 0.2rem 0 0; }
   .bad { color: var(--bad-text); }
-  .res { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.35rem; margin-top: 0.5rem; }
+  .res { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.4rem), 1fr)); gap: 0.35rem; margin-top: 0.5rem; }
   .res .r { display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--panel-2); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); }
   .res .ic { color: var(--c); }
   .res strong { margin-left: auto; font-variant-numeric: tabular-nums; }

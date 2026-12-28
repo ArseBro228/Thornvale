@@ -21,7 +21,7 @@ test('anybody sees who a hero is and what they wear, and nothing else', async ()
   await give(b, tool, 'tool_pick');      // a tool is their own business
   const h = await a.call('hero_look', { p_name: '  dRESSED ' });
   assert.equal(h.name, 'Dressed');
-  assert.deepEqual(Object.keys(h).sort(), ['class', 'gear', 'guild', 'id', 'level', 'name', 'portrait', 'race', 'side', 'subclass']);
+  assert.deepEqual(Object.keys(h).sort(), ['class', 'gear', 'guild', 'id', 'level', 'name', 'portrait', 'race', 'side', 'subclass', 'title', 'title_step']);   // v0342: the title they wear
   assert.deepEqual(h.gear.map((e) => [e.id, e.equip_slot, e.item.id]), [[worn, 'hand1', sword]]);
   assert.equal(h.gear[0].locked, false, 'a lock is not told');
   assert.equal(h.guild, null);

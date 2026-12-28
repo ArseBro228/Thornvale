@@ -244,8 +244,11 @@ test('a hero makes a sword in the workshop and wears it', async ({ page, isMobil
   await expect(work).toHaveCount(0, { timeout: 45_000 }); // it takes twenty seconds
   if (isMobile) await page.keyboard.press('Escape'); // the workshop is a sheet over the city there
   await goTo(page, 'Hero');
+  const view = (name) => (isMobile ? page.getByRole('tab', { name }).click() : null);   // on a phone the bag is a view of its own
+  await view(/^Bag/);
   await page.locator('main button[aria-label$="Copper Sword"]').filter({ visible: true }).first().click();
   await page.getByRole('button', { name: 'Main hand', exact: true }).click();
+  await view(/^Gear/);
   await expect(page.locator('main button[aria-label^="Main hand"][aria-label$="Copper Sword"]').filter({ visible: true })).toBeVisible();
   const [worn] = await arrange(`select i.equip_slot from public.inventory i join public.characters c on c.id = i.character_id where c.name = $1 and i.item_id = 'shop_slash1_1'`, [name]);
   expect(worn.equip_slot).toBe('hand1');

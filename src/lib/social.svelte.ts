@@ -10,6 +10,8 @@ import { acceptLive, attackLive, pvpPollNow } from './pvp.svelte';
 export interface HeroHere {
   id: string;
   name: string;
+  /** v0342: the title they wear. */
+  title?: string | null;
   level: number;
   class: string | null;
   subclass: string | null;
