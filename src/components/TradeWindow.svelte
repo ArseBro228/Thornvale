@@ -12,6 +12,7 @@
   import { acceptTrade, answerTrade, cancelTrade, passTrade, setGoods, setOffer, trade, type Trade, type TradeGood } from '../lib/trade.svelte';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
+  import { emptyOffer, offerChanges, type OfferLook } from '../lib/tradechange';
   import { rarityName, SLOT_LABEL, type InventoryEntry } from '../lib/types';
   import ItemCompare from './ItemCompare.svelte';
   import ItemIcon from './ItemIcon.svelte';
@@ -107,9 +108,8 @@
     if (goodsDirty) await sendGoods();
   }
   // v0.42.1: what the other side changed since you last looked at their offer (or since you accepted it): in words, until you say you saw it.
-  interface Seen { id: number; gold: number; items: [number, string][]; goods: [string, string, number][] }
-  const snap = (x: Trade): Seen => ({ id: x.id, gold: x.their_gold, items: x.their_items.map((i) => [i.id, i.name ?? i.item.name]), goods: (x.their_goods ?? []).map((g) => [g.key, goodName(g), g.qty]) });
-  let seen = $state.raw<Seen | null>(null);
+  const snap = (x: Trade): OfferLook => ({ id: x.id, gold: x.their_gold, items: x.their_items.map((i) => [i.id, i.name ?? i.item.name]), goods: (x.their_goods ?? []).map((g) => [g.key, goodName(g), g.qty]) });
+  let seen = $state.raw<OfferLook | null>(null);
   /** Your last acceptance no longer counts because they changed something after it. */
   let undone = $state(false);
   let hadOk = false;
@@ -117,20 +117,14 @@
     if (!t?.joined) { seen = null; undone = false; hadOk = false; return; }
     const now = untrack(() => snap(t)), was = untrack(() => seen);
     // The first things they put in are no change; from then on every change is told.
-    if (!was || was.id !== t.id || (!was.gold && !was.items.length && !was.goods.length)) seen = now;
+    if (!was || was.id !== t.id || emptyOffer(was)) seen = now;
     if (hadOk && !t.my_ok && JSON.stringify(now) !== JSON.stringify(was)) undone = true;
     hadOk = t.my_ok;
   });
-  const changes = $derived.by(() => {
-    if (!t || !seen || seen.id !== t.id) return [];
-    const now = snap(t), out: string[] = [];
-    for (const [id, n] of now.items) if (!seen.items.some(([i]) => i === id)) out.push(__t('put in {0}', [n]));
-    for (const [id, n] of seen.items) if (!now.items.some(([i]) => i === id)) out.push(__t('took back {0}', [n]));
-    if (now.gold !== seen.gold) out.push(now.gold > seen.gold ? __t('gold up from {0} to {1}', [num(seen.gold), num(now.gold)]) : __t('gold down from {0} to {1}', [num(seen.gold), num(now.gold)]));
-    for (const [k, n, q] of now.goods) { const o = seen.goods.find(([i]) => i === k)?.[2] ?? 0; if (o !== q) out.push(o ? __t('{0}: {1} instead of {2}', [n, num(q), num(o)]) : __t('put in {0} × {1}', [num(q), n])); }
-    for (const [k, n, q] of seen.goods) if (!now.goods.some(([i]) => i === k)) out.push(__t('took back {0} × {1}', [num(q), n]));
-    return out;
-  });
+  /** Those changes in words. */
+  const changes = $derived(!t || !seen ? [] : offerChanges(seen, snap(t)).map((c) => c.k === 'in' ? __t('put in {0}', [c.name]) : c.k === 'out' ? __t('took back {0}', [c.name])
+    : c.k === 'gold' ? (c.to > c.from ? __t('gold up from {0} to {1}', [num(c.from), num(c.to)]) : __t('gold down from {0} to {1}', [num(c.from), num(c.to)]))
+      : !c.from ? __t('put in {0} × {1}', [num(c.to), c.name]) : !c.to ? __t('took back {0} × {1}', [num(c.from), c.name]) : __t('{0}: {1} instead of {2}', [c.name, num(c.to), num(c.from)])));
   function saw() { if (t) seen = snap(t); undone = false; }
   async function accept() { saw(); await acceptTrade(); }
   /** Who has agreed, in words, and why the gold button rests. */
