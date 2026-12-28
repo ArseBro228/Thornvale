@@ -257,15 +257,12 @@ select pg_temp.patch('public.party_start_fight_v0215(text)', $a$  return public.
    where group_id = g.id and character_id in (select x.character_id from public.lab_bots x where x.live is not null);
   return public.party_fight_json(g.id, c.id);$b$);
 
--- The job goes (where there is one), and so does the index only it needed: at most 300 rows, and every turn had to write it. Room on the page for a turn's change.
+-- The job goes (where there is one).
 do $do$ begin
   if to_regclass('cron.job') is not null then
     perform cron.unschedule(jobid) from cron.job where jobname = 'tv-lab-life';
   end if;
 end $do$;
-drop index if exists public.lab_bots_live;
-alter table public.lab_bots set (fillfactor = 70);
-alter table public.lab_switch set (fillfactor = 50);
 
 -- ------------------------------------------------------------------------------------------------
 -- 2. What is kept
@@ -328,7 +325,6 @@ select pg_temp.patch('public.lands_tick()', $a$or e.updated_at < now() - interva
 
 -- Weather: a row says how long it holds (to the end of its three hours, or to midnight when another season begins then). The lands change at 73 different minutes
 -- of the three hours; in the other minutes this is one look at a small table.
-alter table public.weather_now add column if not exists until timestamptz not null default '-infinity';
 create or replace function public.weather_holds(p_region text, t timestamptz)
  returns timestamptz
  language plpgsql
@@ -402,6 +398,12 @@ update public.translations set source = null where source = key;
 delete from public.adventure_log l using (select character_id, id, row_number() over (partition by character_id order by id desc) rn from public.adventure_log where kind in ('win', 'loss', 'loot')) x
  where l.character_id = x.character_id and l.id = x.id and x.rn > 30;
 
+-- From here on tables are locked until the end of this file, for well under a second.
+alter table public.weather_now add column if not exists until timestamptz not null default '-infinity';
+-- The index only the job of the test heroes needed: at most 300 rows, and every turn had to write it. Room on the page for a turn's change.
+drop index if exists public.lab_bots_live;
+alter table public.lab_bots set (fillfactor = 70);
+alter table public.lab_switch set (fillfactor = 50);
 -- Every line of the journal and every day a hero played stood in two indexes. (character_id, id) and (character_id, day) do the work of both; nothing looks a line
 -- up by its number alone, and the two questions "how many on this day" are asked once a day.
 do $do$ begin
