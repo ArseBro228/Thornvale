@@ -22,8 +22,8 @@ test('every people has one line, its classes and a portrait of its own', () => {
   }
 });
 
-test('the three first choices share one frame, and the journeys find their rows and the one button', () => {
-  for (const [f, kind] of [['RacePicker', 'race'], ['SidePicker', 'side'], ['ClassChooser', 'cls']]) {
+test('every choice that makes a hero stands in one frame, and the journeys find its rows and the one button', () => {
+  for (const [f, kind] of [['RacePicker', 'race'], ['SidePicker', 'side'], ['ClassChooser', 'cls'], ['SpecChooser', 'way']]) {
     const s = src(`components/${f}.svelte`);
     assert.match(s, new RegExp(`<Chooser kind="${kind}"`), f);
     assert.doesNotMatch(s, /role="dialog"|class="primary/, `${f}: the window and the gold button are the frame's`);
@@ -32,6 +32,13 @@ test('the three first choices share one frame, and the journeys find their rows 
   assert.equal(frame.match(/class="primary/g)?.length, 1);
   assert.match(frame, /class="opt \{kind\}"/);
   assert.match(frame, /loading="lazy"/);   // no portrait comes before its row is in sight
+});
+
+test('a subclass or a specialization is taken in the window only, and not before its level', () => {
+  const s = src('components/SpecChooser.svelte');
+  assert.equal(s.match(/choose(Role|Subclass|SecondSpec)\(/g)?.length, 3);
+  assert.match(/async function take\(\)[\s\S]*?\n {2}\}/.exec(s)![0], /chooseRole\(id\)[\s\S]*chooseSecondSpec\(id\)[\s\S]*chooseSubclass\(id\)/);
+  assert.match(s, /busy=\{game\.busy \|\| !ready\}/);
 });
 
 test('every capital has its painting', () => {

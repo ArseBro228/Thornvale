@@ -42,7 +42,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (205)
+-- Interface, patch notes and journal lines (223)
 with t(k, uk, src) as (values
   ('Who are you? Any race can take any class.', 'Хто ти? Кожна раса може взяти будь-який клас.', 'Who are you? Any race can take any class.'),
   ('The world of Thornvale is growing: its peoples now differ. Choose the race of {0}.', 'Світ Торнвейлу росте: його народи тепер різняться. Обери расу героя: {0}.', 'The world of Thornvale is growing: its peoples now differ. Choose the race of {0}.'),
@@ -171,10 +171,28 @@ with t(k, uk, src) as (values
   ('🚶 Take me there{0}', '🚶 Відведи мене туди{0}', '🚶 Take me there{0}'),
   ('🚶 Take me there · {0}{1}', '🚶 Відведи мене туди · {0}{1}', '🚶 Take me there · {0}{1}'),
   ('Spend your points: {0} are left.', 'Витрать свої очки, лишилося: {0}.', 'Spend your points: {0} are left.'),
-  ('Spend your {0} skill tree points', 'Витрать очки дерева вмінь: {0}', 'Spend your {0} skill tree points'),
+  ('Spend your {0} skill tree points', 'Витрать очки дерева умінь: {0}', 'Spend your {0} skill tree points'),
   ('Spend your {0} attribute points', 'Витрать очки атрибутів: {0}', 'Spend your {0} attribute points'),
   ('Confirm your email', 'Підтвердь пошту', 'Confirm your email'),
   ('Bring materials for the voyage', 'Принось матеріали для плавання', 'Bring materials for the voyage'),
+  ('Choose a subclass', 'Обери підклас', 'Choose a subclass'),
+  ('Choose a specialization', 'Обери спеціалізацію', 'Choose a specialization'),
+  ('Compare and choose', 'Порівняти й обрати', 'Compare and choose'),
+  ('Compare them', 'Порівняти', 'Compare them'),
+  ('From level {0}', 'З рівня {0}', 'From level {0}'),
+  ('The skills it opens', 'Які вміння відкриваються', 'The skills it opens'),
+  ('Two ways to play your class. Each changes your numbers and opens skills of its own.', 'Два способи грати своїм класом. Кожен змінює твої числа й відкриває власні вміння.', 'Two ways to play your class. Each changes your numbers and opens skills of its own.'),
+  ('Each opens 8 skills and a crown of its own on your branch of the tree.', 'Кожна відкриває 8 умінь і власну крону на твоїй гілці дерева.', 'Each opens 8 skills and a crown of its own on your branch of the tree.'),
+  ('Your class trainer can change it later ({0} gold).', 'Змінити його згодом може твій наставник класу ({0} золота).', 'Your class trainer can change it later ({0} gold).'),
+  ('Join fight', 'Приєднатися до бою', 'Join fight'),
+  ('Take me there · {0}', 'Відведи мене туди · {0}', 'Take me there · {0}'),
+  ('Build there', 'Будувати там', 'Build there'),
+  ('{0} invites you to join {1} [{2}]', '{0} запрошує тебе до гільдії {1} [{2}]', '{0} invites you to join {1} [{2}]'),
+  ('{0} belongs to your guild now', '{0}: тепер це земля твоєї гільдії', '{0} belongs to your guild now'),
+  ('Give gold to the treasury, then build there: buildings bring gold and goods, and soldiers guard the land.', 'Внеси золото до скарбниці, а тоді будуй там: будівлі дають золото й товари, а солдати стережуть землю.', 'Give gold to the treasury, then build there: buildings bring gold and goods, and soldiers guard the land.'),
+  ('Your answer', 'Твоя відповідь', 'Your answer'),
+  ('Skill tree: drag to move, wheel or pinch to zoom, + and − keys', 'Дерево умінь: тягни, щоб рухати; коліщатко, щипок або клавіші + та − змінюють масштаб', 'Skill tree: drag to move, wheel or pinch to zoom, + and − keys'),
+  ('{0} ({1}, at your trainer)', '{0} ({1}, у твого наставника)', '{0} ({1}, at your trainer)'),
   ('It finds you, you can''t hunt it', 'Воно знаходить тебе саме, полювати на нього не можна', 'It finds you, you can''t hunt it'),
   ('Pick a building below to walk over.', 'Вибери будівлю нижче, щоб піти туди.', 'Pick a building below to walk over.'),
   ('To leave, pick a place on the map, or open the world map for the long roads.', 'Щоб піти, вибери місце на мапі або відкрий мапу світу з далекими дорогами.', 'To leave, pick a place on the map, or open the world map for the long roads.'),
@@ -443,7 +461,7 @@ with t(k, uk, src) as (values
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
 
--- Game content (23)
+-- Game content (27)
 with t(k, uk, src) as (values
   ('"Breathing? Good. Up you get." The scarred man who dragged you out of the surf wears the grey cloak of the Hearthmoor Watch. "Captain Brannoc. You came off the Gull, then. Nobody else did." Rats are already picking through what the sea left, and gulls are fighting them for it. "Show me you can hold a blade, and I will show you a fire." Win two fights here at the wreck: attack, defend when a monster gathers itself for a heavy blow, and take what they drop. Then climb the cliff path to the town and find the captain at the Watch house.', '«Дихаєш? Добре. Вставай». Чоловік зі шрамами, що витяг тебе з прибою, носить сірий плащ Гартмурської Варти. «Капітан Браннок. Отже, ти з «Чайки». Більше ніхто не вцілів». Щури вже нишпорять у тому, що лишило море, а чайки б’ються з ними за здобич. «Покажи, що вмієш тримати клинок, і я покажу тобі вогонь». Виграй два бої тут, біля уламків: атакуй, захищайся, коли монстр готує важкий удар, і забирай здобич. Потім піднімися стежкою на скелю до міста й знайди капітана у Вартівні.', '"Breathing? Good. Up you get." The scarred man who dragged you out of the surf wears the grey cloak of the Hearthmoor Watch. "Captain Brannoc. You came off the Gull, then. Nobody else did." Rats are already picking through what the sea left, and gulls are fighting them for it. "Show me you can hold a blade, and I will show you a fire." Win two fights here at the wreck: attack, defend when a monster gathers itself for a heavy blow, and take what they drop. Then climb the cliff path to the town and find the captain at the Watch house.'),
   ('"You cannot face the Thorn in a wet shirt." A jerkin from the Gull''s cargo washed up with you. Open your bag on the Hero page and put it on, and keep your bandages on your belt: the belt is what you reach for in a fight.', '«З Терном не воюють у мокрій сорочці». Разом із тобою на берег винесло куртку з вантажу «Чайки». Відкрий сумку на сторінці «Герой» і вдягни її, а бинти тримай на поясі: саме до пояса тягнеться рука в бою.', '"You cannot face the Thorn in a wet shirt." A jerkin from the Gull''s cargo washed up with you. Open your bag on the Hero page and put it on, and keep your bandages on your belt: the belt is what you reach for in a fight.'),
@@ -467,6 +485,10 @@ with t(k, uk, src) as (values
   ('The wisps in Mossy Hollow are the dead who lost their way. Go and win three fights there, give any wisp you meet its rest, and listen to what the quiet sounds like afterwards. Then come back and kneel.', 'Вогники в Моховій Улоговині це мертві, що збилися з дороги. Іди й виграй там три бої, даруй спокій кожному вогнику, якого зустрінеш, і послухай, як потім звучить тиша. Тоді повернися і стань на коліна.', 'The wisps in Mossy Hollow are the dead who lost their way. Go and win three fights there, give any wisp you meet its rest, and listen to what the quiet sounds like afterwards. Then come back and kneel.'),
   ('There is one chair here, and we take turns in it. Otto has it until dark and leaves crumbs. I am Ilse. No, it is not a trick, and no, you cannot speak to both. There are moss beetles under the floor. Deal with two of them the way you would, and with two the way you never would. Then notice who did it. If it was the same person both times, come back and I will send you to the Wardens. They are always short of people.', 'Стілець тут один, і сидимо ми на ньому по черзі. До вечора його займає Отто й лишає крихти. А я Ільза. Ні, це не фокус, і ні, поговорити з обома не вийде. Під підлогою завелися мохові жуки. З двома впорайся так, як завжди. А ще з двома так, як тобі й на думку б не спало. А тоді зверни увагу, хто це зробив. Якщо обидва рази та сама душа, приходь, я відправлю тебе до Вартових. Їм завжди бракує людей.', 'There is one chair here, and we take turns in it. Otto has it until dark and leaves crumbs. I am Ilse. No, it is not a trick, and no, you cannot speak to both. There are moss beetles under the floor. Deal with two of them the way you would, and with two the way you never would. Then notice who did it. If it was the same person both times, come back and I will send you to the Wardens. They are always short of people.'),
   ('A Warden stands where others run. Go to Mossy Hollow and break three Moss Beetles. They are slow and hard, like the work. Come back with your arms aching.', 'Вартовий стоїть там, де інші тікають. Іди до Мохової Улоговини й розбий трьох мохових жуків. Вони повільні й тверді, як і ця робота. Повертайся, коли болітимуть руки.', 'A Warden stands where others run. Go to Mossy Hollow and break three Moss Beetles. They are slow and hard, like the work. Come back with your arms aching.'),
+  ('Farmer Thorne holds Eastmarch Farms. The Watch has put a price on that head. Look for the lair; do not go alone if you can help it.', 'Ворог: Фермер Торн, край «Хутори Східного Пограниччя». Варта призначила ціну за цю голову. Шукай лігво, і краще не йди туди наодинці.', 'Farmer Thorne holds Eastmarch Farms. The Watch has put a price on that head. Look for the lair; do not go alone if you can help it.'),
+  ('Old Hob Hollin holds Hollin Farm. The Watch has put a price on that head. Look for the lair; do not go alone if you can help it.', 'Ворог: Старий Гоб Голлін, край «Голлінський Хутір». Варта призначила ціну за цю голову. Шукай лігво, і краще не йди туди наодинці.', 'Old Hob Hollin holds Hollin Farm. The Watch has put a price on that head. Look for the lair; do not go alone if you can help it.'),
+  ('Quarry Boss Gresh holds The Old Quarry Road. The Watch has put a price on that head. Look for the lair; do not go alone if you can help it.', 'Ворог: Бригадир кар''єру Греш, край «Шлях Старого Кар''єру». Варта призначила ціну за цю голову. Шукай лігво, і краще не йди туди наодинці.', 'Quarry Boss Gresh holds The Old Quarry Road. The Watch has put a price on that head. Look for the lair; do not go alone if you can help it.'),
+  ('The Mill Wight holds Millbrook. The Watch has put a price on that head. Look for the lair; do not go alone if you can help it.', 'Ворог: Млиновий Упир, край «Млиновий Струмок». Варта призначила ціну за цю голову. Шукай лігво, і краще не йди туди наодинці.', 'The Mill Wight holds Millbrook. The Watch has put a price on that head. Look for the lair; do not go alone if you can help it.'),
   ('Nine Geese and You', 'Дев’ять гусей і ти', 'Nine Geese and You')
 ), langs(code) as (
   select code from public.languages

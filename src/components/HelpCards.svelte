@@ -13,6 +13,7 @@
   import { freshLands } from '../lib/siege.svelte';
   import { buildIn, settle, settlementsIn } from '../lib/settlement.svelte';
   import { store, visit } from '../lib/store';
+  import NavIcon from './NavIcon.svelte';
 
   const c = $derived(game.me!.character);
   const me = $derived(game.me!);
@@ -41,16 +42,16 @@
       {@const here = h.zone === c.location}
       {@const secs = here ? null : secondsTo({ zone: h.zone })}
       <div class="panel call">
-        <div class="grow"><strong>🆘 {h.by} calls for help</strong>
+        <div class="grow"><strong>{h.by} calls for help</strong>
           <div class="small">{h.monster} <span class="muted">lv {h.level}{h.kind === 'boss' ? ' · boss' : ''}</span> · 📍 {trData(game.zones.find((z) => z.id === h.zone)?.name ?? h.zone)}</div></div>
-        {#if here}<button class="primary small" disabled={stuck || h.n >= PARTY_MAX} onclick={() => join(h.id)}>⚔ Join fight</button>
-        {:else if secs !== null}<button class="small" disabled={stuck || trail.to?.zone === h.zone} onclick={() => goTo({ zone: h.zone })}>🚶 Take me there · {fmtDur(secs)}</button>{/if}
+        {#if here}<button class="primary small" disabled={stuck || h.n >= PARTY_MAX} onclick={() => join(h.id)}>Join fight</button>
+        {:else if secs !== null}<button class="small" disabled={stuck || trail.to?.zone === h.zone} onclick={() => goTo({ zone: h.zone })}><NavIcon name="walk" size={18} /> Take me there · {fmtDur(secs)}</button>{/if}
         <button class="link" onclick={() => hide(h.id)} aria-label="Close">✕</button>
       </div>
     {/each}
     {#each invites as g (g.guild_id)}
       <div class="panel call guild">
-        <div class="grow"><strong>🛡 {g.by} invites you to join {g.name} [{g.tag}]</strong>
+        <div class="grow"><strong>{g.by} invites you to join {g.name} [{g.tag}]</strong>
           <div class="small muted">{plural(g.members, 'member', 'members')}{g.motto ? ` · “${g.motto}”` : ''}</div></div>
         <button class="primary small" disabled={game.busy} onclick={() => answerGuild(g, true)}>Join</button>
         <button class="small" disabled={game.busy} onclick={() => answerGuild(g, false)}>No thanks</button>
@@ -60,10 +61,10 @@
     {#each taken as s (s.id)}
       {@const name = game.regions.find((r) => r.id === s.region)?.name ?? s.region}
       <div class="panel call guild">
-        <div class="grow"><strong>⚑ {name} belongs to your guild now</strong>
+        <div class="grow"><strong>{name} belongs to your guild now</strong>
           <div class="small muted">Give gold to the treasury, then build there: buildings bring gold and goods, and soldiers guard the land.</div></div>
         <button class="small" onclick={() => { guildView.tab = 'stores'; game.wantTab = 'guild'; read(s.id); }}>Give gold</button>
-        {#if officer}<button class="primary small" onclick={() => { buildIn(s.region); read(s.id); }}>🏗 Build there</button>{/if}
+        {#if officer}<button class="primary small" onclick={() => { buildIn(s.region); read(s.id); }}>Build there</button>{/if}
         <button class="link" onclick={() => read(s.id)} aria-label="Close">✕</button>
       </div>
     {/each}
@@ -77,5 +78,6 @@
   .guild > .grow { flex-basis: 100%; }
   .guild > .link { margin-left: auto; }
   .grow { flex: 1 1 12rem; min-width: 0; }
-  @media (max-width: 860px) { .calls { top: 6.3rem; } }
+  .call button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; }
+  @media (max-width: 860px) { .calls { top: 6.3rem; } .call button { min-width: 2.6rem; min-height: 2.6rem; } }
 </style>

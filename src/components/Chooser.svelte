@@ -17,8 +17,9 @@
     /** above a row: the title of a group */ heading?: Snippet<[T]>; /** on a PC, while nothing is chosen */ intro?: Snippet; /** about the chosen one */ detail: Snippet; /** in the head, before ✕ */ tools?: Snippet } = $props();
 
   let box = $state<HTMLElement>(), list = $state<HTMLElement>(), page = $state<HTMLElement>();
-  /** On a phone: the page of the chosen one lies over the names. */
-  let open = $state(false);
+  /** On a phone: the page of the chosen one lies over the names. Whoever comes with one chosen sees its page at once. */
+  // svelte-ignore state_referenced_locally
+  let open = $state(!!pick);
   const chosen = $derived(rows.find((r) => r.id === pick));
   const paged = $derived(screen.phone && open && !!chosen);
   const stop = $derived(chosen && !chosen.off ? chosen.id : rows.find((r) => !r.off)?.id);
@@ -124,7 +125,7 @@
   .detail :global(h3) { margin: 0; font-size: 1.5rem; text-transform: none; letter-spacing: 0; color: var(--text); }
   .detail :global(.pm) { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.35rem 0.9rem; margin: 0; }
   .detail :global(.pm dt) { color: var(--muted); }
-  .detail :global(.pm dd) { margin: 0; }
+  .detail :global(.pm dd) { grid-column: 2; margin: 0; }
   .detail :global(.gives) { color: var(--good); }
   .detail :global(.costs) { color: var(--bad-text); }
   .detail :global(.facts) { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.4rem 1rem; margin: 0; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel-2); font-size: var(--fs-3); }
