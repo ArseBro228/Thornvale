@@ -94,9 +94,9 @@
   @container (min-width: 600px) {
     .bench { display: grid; grid-template-columns: 16.5rem minmax(0, 1fr); gap: 0.9rem 1rem; }
     .desk { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-    .piece { grid-template-columns: 74px minmax(0, 1fr); padding: 0.25rem 0.6rem 0.25rem 0.35rem; position: sticky; top: 0; z-index: 1; box-shadow: 0 -0.7rem 0 0 var(--panel); }
+    .piece { grid-template-columns: 66px minmax(0, 1fr); padding: 0.2rem 0.6rem 0.2rem 0.35rem; position: sticky; top: 0; z-index: 1; box-shadow: 0 -0.7rem 0 0 var(--panel); }
     /* It stands under the piece. Where the window is too low for both it covers the lower end of the piece: the button is never out of sight. */
-    .make { top: calc(var(--high) + 0.5rem); }
+    .make { top: calc(var(--high) + 0.5rem); gap: 0.3rem; padding-block: 0.4rem 0.5rem; }
     .make .odds { display: block; }
     .piece .odds { display: none; }
     .steps { align-self: start; }

@@ -81,11 +81,12 @@
   .max { flex: 1 0 auto; min-width: 3.6rem; padding: 0 0.4rem; }
   .go { flex: 99 1 6rem; min-width: 6rem; padding: 0 0.4rem; font-size: 1.05rem; }
   .go .small { font-weight: 500; }
-  .acts { display: grid; gap: 0.4rem; grid-template-columns: minmax(0, 1fr); }
+  .acts { display: grid; gap: 0.35rem; grid-template-columns: minmax(0, 1fr); }
   .aim { display: flex; align-items: center; gap: 0.5rem; }
-  .aim select { flex: 1; min-width: 0; min-height: var(--h-2); padding: 0.2rem 0.35rem; }
-  .acts .line { gap: 0.4rem; }
-  .acts .line button { min-height: var(--h-3); }
+  .aim select { flex: 1; min-width: 0; min-height: 32px; padding: 0.2rem 0.35rem; }
+  .acts .line { gap: 0.35rem; }
+  .acts .line button { min-height: var(--h-2); }
+  .acts .line .go { min-height: var(--h-3); }
   .acts .step button { width: 2.2rem; font-size: 1.15rem; }
   .acts .step input { width: 3.2rem; }
   .acts .max { display: block; min-width: 0; padding: 0 0.7rem; }

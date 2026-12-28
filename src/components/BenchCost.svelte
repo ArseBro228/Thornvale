@@ -13,7 +13,7 @@
 <div class="bc">
   {#each mats as m (m.id)}<span class:short={have(m.id) < m.n}><i style:background={m.color ?? 'var(--muted)'}></i><strong>{num(m.n)}</strong> {m.name ?? game.resources[m.id]?.name ?? m.id} <span class="h">({num(have(m.id))})</span></span>{/each}
   {#if gold}<span class:short={game.me!.character.gold < gold}><i style:background="#e0b34c"></i>{num(gold)} gold</span>{/if}
-  {#if skill}<span class:short={skill.have < skill.need}>{skill.name} {skill.need}{skill.have < skill.need ? ` (you: ${skill.have})` : ''}</span>{/if}
+  {#if skill && skill.need > 0}<span class:short={skill.have < skill.need}>{skill.name} {skill.need}{skill.have < skill.need ? ` (you: ${skill.have})` : ''}</span>{/if}
   {#if above}<span class="short">needs a better workshop</span>{/if}
   {@render children?.()}
 </div>

@@ -159,13 +159,13 @@
   const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${r.name}` : r.name);
 </script>
 
+{#snippet stop()}<button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button>{/snippet}
 {#snippet jobBox()}{#if job}
     <div class="job stack">
-      <div class="jl"><strong>Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [fmtDur(jobLeft)]) : 'finishing…'}</span></div>
+      <div class="jl"><strong>Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span class="jt">{jobLeft > 0 ? __t('{0} left', [fmtDur(jobLeft)]) : 'finishing…'}{#if !screen.phone}{@render stop()}{/if}</span></div>
       <RunBar from={jobStart} to={jobEnd} high={9} />
-      <div class="jl small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {fmtDur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
-        <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>
-      {#if job.prof}<ProfProgress prof={job.prof} />{/if}
+      <div class="jl small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {fmtDur(job.secs)} each. Materials are used and results rolled when the work ends.</span>{#if screen.phone}{@render stop()}{/if}</div>
+      {#if job.prof && screen.phone}<ProfProgress prof={job.prof} />{/if}
     </div>
 {/if}{/snippet}
 {#snippet lastBox()}{#if last}{@const lost = !!last.error || ((last.ok ?? 0) === 0 && (last.failed ?? 0) > 0)}
@@ -339,6 +339,9 @@
   .aimed { color: #b58cff; }
   .job { border: 1px solid var(--accent); border-radius: 8px; padding: 0.55rem 0.7rem; background: var(--panel-2); }
   .jl { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .jt { flex: none; display: flex; align-items: center; gap: 0.7rem; }
+  /* On a PC the bench stands right under it, so it is two lines and the bar. */
+  @media (min-width: 861px) { .job { padding: 0.35rem 0.7rem 0.45rem; } .job > :global(* + *) { margin-top: 0.3rem; } }
   .last { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
   .last :global(.ol > p) { white-space: normal; line-height: 1.35; }
   @media (max-width: 860px) { .last :global(.ol > p) { display: block; } }

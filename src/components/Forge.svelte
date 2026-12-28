@@ -204,7 +204,7 @@
       <ForgeArt picture={pictureOf(b)} body={art.body} temper={art.trim} heart={heart?.color} wood={art.wood} label={name} rich={richOf(r.tier)} />
 {/snippet}
 {#snippet level(b: ItemTemplate)}
-      <div class="small"><Metal t={r.tier} of={b} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo'}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
+      <div class="small"><Metal t={r.tier} of={b} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo' && (screen.phone || !canAim(r))}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
 {/snippet}
 {#snippet about(b: ItemTemplate)}
       <h4>{name}</h4>
