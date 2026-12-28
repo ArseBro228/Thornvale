@@ -7,6 +7,7 @@ import { __t, trData } from './i18n/index.svelte';
 import { loadInto } from './loading.svelte';
 import { onBeat } from './pulse';
 import { listen, unlisten } from './realtime';
+import { whileSeen } from './seen';
 
 export interface KingRow { character_id: string; name: string; damage: number; hits: number }
 /** The King's Night that is on or comes next, and what its chest would hold for this hero now. */
@@ -62,9 +63,8 @@ export function kingsClock(): () => void {
     king.on = on;
     if (on) void untrack(loadKing);   // how many strikes this hero has made already
   };
-  const t = setInterval(look, 5000);
   look();
-  return () => clearInterval(t);
+  return whileSeen(look, 5000);
 }
 /** It is his hour, and this hero has not earned the chest of the night yet. */
 export const kingWaits = () => king.on && (game.me?.character.level ?? 0) >= KING_LEVEL && !(king.now?.night && king.now.night.hits >= king.now.night.need);

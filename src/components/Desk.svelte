@@ -53,7 +53,7 @@
   const suggest = () => { const used = Object.values(book.pages).map((p) => p.name), list = TITLES().filter((t) => !used.includes(t) && t !== name); name = list[Math.floor(Math.random() * list.length)] ?? name; };
   let asked = 0;
   $effect(() => {
-    const s = slot, x = a, y = b, i = ink; void me.written?.pages;
+    const s = slot, x = a, y = b, i = ink; void JSON.stringify(me.written);   // what is in it: the object itself stays the same (lib/share.ts)
     const at = ++asked;
     if (!s || !x || !y) { seen = null; return; }
     void deskPreview(s, x, y, i).then((r) => { if (at === asked) seen = r; });
