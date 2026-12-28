@@ -213,6 +213,24 @@ async function giants(game) {
   await together(game, five, 40);
 }
 
+/** The world boss: blows with and without a skill, the last one, and what everybody who struck gets for it. */
+async function worldBoss(game) {
+  const { H, call, wait, ask, arrange } = game;
+  const names = oneOfEach(H).slice(0, 8);
+  for (let round = 0; round < 3; round++) {
+    for (const h of names) {
+      const [skill] = await ask('select skill_id id from public.character_skills where character_id = $1 and equipped order by skill_id offset $2 limit 1', [H[h].id, round]);
+      await call(h, 'attack_boss', round && skill ? { p_skill: skill.id } : {});
+    }
+    wait(45);
+  }
+  await call(names[0], 'attack_boss');
+  await call(names[0], 'attack_boss'); // refused: too soon
+  await arrange('update public.world_boss set hp = 1 where id = 1');
+  await call(names[1], 'attack_boss');
+  for (const h of names) for (const fn of ['get_my_state', 'mail_state']) await call(h, fn);
+}
+
 // ---------------------------------------------------------------- heroes in every condition
 
 const PLACES = { head: ['head'], shoulders: ['shoulders'], chest: ['chest'], hands: ['hands'], legs: ['legs'], feet: ['feet'], belt: ['belt'], backpack: ['backpack'], ring: ['ring1', 'ring2'], necklace: ['necklace'], artifact: ['artifact'], mount: ['mount'], weapon: ['hand1', 'hand2'] };
@@ -329,6 +347,8 @@ async function work(game) {
       await put(game, h, 'rimeholt', { general: 'workshop', alchemy: 'herbs' }[r.station] ?? `workshop_${r.station}`);
       await arrange(`insert into public.character_resources (character_id, resource_id, qty) select '${H[h].id}', e.key, 50 from public.recipes r, jsonb_each_text(r.inputs) e where r.id = '${r.id}' on conflict (character_id, resource_id) do update set qty = 50`);
       await call(h, 'craft', { p_recipe: r.id, p_times: 2 });
+      wait(900);
+      await call(h, 'sync');
     }
     await call(h, 'profession_sheet');
   }
@@ -379,6 +399,7 @@ async function shops(game) {
     await call(h, 'repair_items', { p_inventory_id: worn[1] });
     await call(h, 'repair_items');
     await call(h, 'dismantle_items', { p_ids: [loose[0]] });
+    await call(h, 'dismantle_item', { p_inv: loose.at(-1) });
     await at('junk');
     await call(h, 'lock_item', { p_inventory_id: loose[1], p_locked: true });
     await call(h, 'sell_item', { p_inventory_id: loose[1] }); // refused: it is locked
@@ -386,7 +407,7 @@ async function shops(game) {
     await call(h, 'sell_item', { p_inventory_id: loose[1] });
     await call(h, 'sell_items', { p_ids: [loose[2]] });
     await call(h, 'sell_resource', { p_res: 'ore_1', p_qty: 7 });
-    await call(h, 'junk_sell_bulk', { p_items: loose.slice(3), p_res: { wood_1: 5 }, p_cons: { bandage: 1 } });
+    await call(h, 'junk_sell_bulk', { p_items: loose.slice(3, -1), p_res: { wood_1: 5 }, p_cons: { bandage: 1 } });
     await at('apothecary');
     await call(h, 'buy_consumable', { p_id: 'bandage', p_qty: 1 });
     await at('grocer');
@@ -630,6 +651,7 @@ export const SCENARIOS = [
   { name: 'conditions', what: 'heroes as chance makes them: any gear, curses, passives, meals, wounds; their sheets and a few blows', play: conditions },
   { name: 'parties', what: 'three heroes against one monster and against a pack, one of them left to instinct', play: parties },
   { name: 'giants', what: 'five heroes against a giant', play: giants },
+  { name: 'world_boss', what: 'eight heroes strike the world boss, with and without skills, until it falls', play: worldBoss },
   { name: 'auto_battle', what: 'Auto-Battle of five heroes: two minutes, an hour, and a night away for two of them', play: autoBattle },
   { name: 'group_auto', what: 'Group Auto-Battle: with somebody looking in, and twenty minutes without anybody', play: groupAuto },
   { name: 'work', what: 'gathering, crafting, cooking, a camp, a journey: started, left alone, finished', play: work },
