@@ -10,8 +10,7 @@
   import PlaceIcon from './PlaceIcon.svelte';
   import SellTag from './SellTag.svelte';
   const FallenBoard = lazy('FallenBoard');
-  import { __t, fmtDur, U } from '../lib/i18n/index.svelte';
-  import { noticeOrder, noticeSeconds } from '../lib/nextstep.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import BrewIcon from './BrewIcon.svelte';
@@ -30,15 +29,14 @@
     NPCS,
     TRAINERS,
     askAbandon,
+    questAt,
     questGoal,
-    questPlace,
     acceptQuest,
     buyConsumable,
     city,
     cityView,
     CHARTER_PROFS,
     story,
-    dialogue,
     claimQuest,
     equipBelt,
     loadCity,
@@ -53,15 +51,13 @@
     type District,
     type CitySpot,
     type Initiation,
-    type Quest,
     type QuestNpc,
     type TrainerNpc,
     spotArt,
   } from '../lib/city.svelte';
   import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
   import PeopleHere from './PeopleHere.svelte';
-  import StoryTag from './StoryTag.svelte';
-  import { STORY } from '../lib/storyline';
+  const BoardList = lazy('BoardList');
   const Guild = lazy('Guild');
   const Stable = lazy('Stable');
   const Tavern = lazy('Tavern');
@@ -175,7 +171,7 @@
     : s.kind === 'shipyard' ? __t('Bera Holt, the shipwright')
     : s.kind === 'harbour' ? __t('Ivo Marr, the harbour master')
     : s.kind === 'bank' ? __t('Wilmot Grice, who counts everything twice')
-    : s.kind === 'court' ? ((s.npc as string | null) === 'ashcross' ? __t('The Speaker of the Council') : __t('The Herald of the Crown'))
+    : s.kind === 'court' ? (s.npc === 'envoys' ? __t('The envoys of all crowns') : s.npc === 'ashcross' ? __t('The Speaker of the Council') : __t('The Herald of the Crown'))
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
     : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
@@ -260,35 +256,8 @@
   const manaItem = $derived(cs?.shop.find((k) => k.id === cs?.belt_mana) ?? null);
   const manaQty = $derived(cs && cs.belt_mana ? (cs.pouch[cs.belt_mana] ?? 0) : 0);
   // ---- quests ----
-  // v0.15.7: the goal and the place in the map's own words (land bounties, boss lairs, far lands).
-  const goal = (q: Pick<Quest, 'kind' | 'need' | 'target'> & { id?: string }) => {
-    const where = questPlace(q);
-    return questGoal(q) + (where && q.kind !== 'land' ? ` · ${q.kind === 'kill' ? 'at' : 'in'} ${where}` : '');
-  };
-  function rewards(q: Quest): string {
-    const r = [`${num(q.reward_gold)} gold`, `${num(q.reward_xp)} XP`];
-    if (q.reward_item) r.push(q.reward_item);
-    if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
-    if (q.reward_relic) r.push(__t('keepsake: {0}', [q.reward_relic]));
-    return r.join(' · ');
-  }
   const activeCount = $derived(cs ? cs.quests.filter((q) => q.status === 'active' || q.status === 'ready').length : 0);
   const readyCount = $derived(cs ? cs.quests.filter((q) => q.status === 'ready').length : 0);
-  // The board lists what you hold first, then the notices that suit you: near your level, and not too far a road.
-  const byNpc = (npc: QuestNpc) => {
-    const list = cs ? cs.quests.filter((q) => q.npc === npc) : [];
-    if (npc !== 'board') return list;
-    const held = (q: Quest) => (q.status === 'ready' ? 0 : q.status === 'active' ? 1 : 2);
-    return [...list].sort((x, y) => held(x) - held(y) || noticeOrder(x) - noticeOrder(y) || x.min_level - y.min_level);
-  };
-  let boardAll = $state(false);
-  const waitText = (iso: string) => {
-    const ms = new Date(iso).getTime() - serverNow();
-    if (ms <= 0) return null;
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
-  };
-
   const VIEWS: { id: View; label: string }[] = [
     { id: 'quests', label: 'Quests' },
     { id: 'apothecary', label: 'Apothecary' },
@@ -462,7 +431,7 @@
         <div class="quest" class:ready={q.status === 'ready'}>
           <strong>Initiation: {q.title}</strong>
           <p class="small story">{said(q.intro)}</p>
-          <div class="small">{goal(q)}</div>
+          <div class="small">{questGoal(q)}{questAt(q)}</div>
           {#if q.status}
             <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
             <div class="small muted">{q.progress}/{q.need}</div>
@@ -589,7 +558,8 @@
     <Harbour />
   {:else if shown === 'court'}
     <RoyalCourt />
-    <Fold id="charters" title="📜 Specialist Charters"><Charters /></Fold>
+    <!-- The Crown's seal is kept in the capital: the envoys unlock no charter. -->
+    {#if spot?.npc !== 'envoys'}<Fold id="charters" title="📜 Specialist Charters"><Charters /></Fold>{/if}
   {:else if shown === 'master' && spot?.npc}
     {@const pid = spot.npc as string}
     {@const lv = profLevel(game.me?.profs?.[pid])}
@@ -605,43 +575,8 @@
   {:else if shown === 'shop' && spot?.npc && spot.npc in SHOPKEEPERS}
     <Shop npc={spot.npc as ShopNpc} />
   {:else if shown === 'quests'}
-    <p class="muted small">Quests in progress: <button class="link small" title="Quests tab" onclick={() => (game.wantTab = 'quests')}>{activeCount}/{cs.quest_max_active}</button><Info>Wins count from the moment you accept, in manual and auto fights alike.</Info></p>
     {#each questNpcs as npc (npc)}
-      {@const list = byNpc(npc)}
-      {@const teller = TOWNSFOLK.find((p) => (p.gives ?? []).includes(npc))}
-      <div class="panel">
-        <div class="spread"><h3>{NPCS[npc].name}<Info>{NPCS[npc].role}. <em>{NPCS[npc].blurb}</em></Info></h3>{#if teller}<button class="small" onclick={() => (dialogue.with = teller.id)}>💬 Talk</button>{/if}</div>
-        {#if list.length === 0}
-          <p class="muted small">{npc === 'board' ? 'No bounties for your level right now.' : 'Nothing for you right now. Come back stronger.'}</p>
-        {/if}
-        {#each (npc === 'board' && !boardAll ? list.slice(0, 8) : list) as q (q.id)}
-          {@const wait = q.available_at ? waitText(q.available_at) : null}
-          <div class="quest" class:ready={q.status === 'ready'} class:beginner={q.id in STORY}>
-            <StoryTag id={q.id} />
-            <div class="spread">
-              <strong>{q.title}</strong>
-              {#if q.min_level > c.level}<span class="muted small">needs lv {q.min_level}</span>{/if}
-            </div>
-            <p class="small story">{said(q.intro)}</p>
-            <div class="small">{goal(q)}{#if npc === 'board'}{@const road = noticeSeconds(q)}{#if road}<span class="muted">{' '}· 🚶 {fmtDur(road)}</span>{/if}{/if}</div>
-            {#if q.status === 'active' || q.status === 'ready'}
-              <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
-              <div class="small muted">{q.progress}/{q.need}</div>
-            {/if}
-            <div class="small muted">Reward: {rewards(q)}</div>
-            <div class="row">
-              {#if q.status === 'ready'}
-                <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>
-              {:else if q.status === 'active'}
-                <button class="small" disabled={game.busy} onclick={() => askAbandon(q)}>Abandon</button>
-              {:else if wait}
-                <span class="muted small">Done{q.times_done > 1 ? ` ${q.times_done} times` : ''}. New bounty in {wait}.</span>
-              {:else}
-                <button disabled={game.busy || q.min_level > c.level || activeCount >= cs.quest_max_active} onclick={() => acceptQuest(q.id)}>Accept</button>
-              {/if}
-            </div>
-          </div>
-        {/each}
+      <BoardList {npc}>
         {#if npc === 'harbourmaster'}
           {@const mootDone = (cs?.quests ?? []).some((q) => q.id === 'story_banner') || c.level >= 10}
           <div class="board-ship">
@@ -655,10 +590,7 @@
             {/if}
           </div>
         {/if}
-        {#if npc === 'board' && list.length > 8}
-          <button class="link small" onclick={() => (boardAll = !boardAll)}>{boardAll ? 'Show the nearest 8' : `Show all ${list.length} notices`}</button>
-        {/if}
-      </div>
+      </BoardList>
       {#if npc === 'board'}<FallenBoard />{/if}
     {/each}
     {#if spot?.station && game.recipes.some((r) => r.station === spot.station)}
@@ -786,7 +718,6 @@
   .quest .row { margin-top: 0.4rem; }
   .quest.ready strong { color: var(--good); }
   .qmk { display: inline-grid; place-items: center; width: 1rem; height: 1rem; margin-left: 0.3rem; border-radius: 50%; background: var(--accent); color: #1a1408; font-size: max(0.7rem, var(--fs-min)); font-weight: 800; }
-  .quest.beginner { padding: 0.6rem 0.7rem; margin: 0.4rem 0; border: 1px solid color-mix(in srgb, var(--good) 40%, var(--line)); border-left: 4px solid var(--good); border-radius: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--good) 8%, transparent), transparent 60%); }
   .board-ship { margin-top: 0.5rem; padding: 0.5rem 0.6rem; border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 8px; display: grid; gap: 0.4rem; }
   .board-ship p { margin: 0; }
   .area { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }

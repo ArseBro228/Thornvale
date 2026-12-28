@@ -17,8 +17,9 @@
   import { chainFrom, chainPace, chainWait, rimOpen, windArrow, windAt, windsOf, windUntil } from '../lib/chains';
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
-  import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
-  import { DUNGEON_KIND, GATHER_INFO, isleMul, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
+  import { city, districtOf, DISTRICTS, myQuests, questZones, sellsAt } from '../lib/city.svelte';
+  import { hasVillageBoard, roadNote } from '../lib/nextstep.svelte';
+  import { DUNGEON_KIND, GATHER_INFO, isleMul, roadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
   const SiegePanel = lazy('SiegePanel');
   const SettlementsPanel = lazy('SettlementsPanel');
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
@@ -67,11 +68,15 @@
   const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount) * isleMul(c.side, hereRegion));
+  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * roadMul(me) * isleMul(c.side, hereRegion));
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   // Only a long road to another land counts; walking between areas of this land does not.
   const headingTo = $derived(c.action === 'travel' && zoneRegion(c.action_zone) !== hereRegion ? zoneRegion(c.action_zone) : null);
   const questZoneSet = $derived(questZones(game.monsters));
+  /** A bounty is done: every board that pays it is marked, by the gate of a city and in a village. */
+  const bountyDone = $derived(myQuests().some((q) => q.npc === 'board' && q.status === 'ready'));
+  const boardCities = $derived(new Set(city.spots.filter((s) => s.npc === 'board').map((s) => s.city)));
+  const paysHere = (x: AreaCell) => bountyDone && (x.area.district ? x.area.district === 'square' && boardCities.has(x.area.zone.id) : hasVillageBoard(x.area.zone) || boardCities.has(x.area.zone.id));
 
   // v0.21.0: lookups by id instead of scanning every place, road or discovery for each of 300+ lands.
   const discovered = $derived(new Set(c.discovered));
@@ -1583,7 +1588,7 @@
                 {#if st && st !== 'enterprise' && known}<text class="sitemark" x={-rr * 0.85} y={-rr * 0.55} style="font-size:{11 * k}px">{SITE_LABEL[st].icon}</text>{/if}
                 {#if you && myPic}<image class="youpic" href={myPic} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else if !you && (known || x.area.type !== 'hunt') && areaPic(x)}<image class="youpic" href={areaPic(x)} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{(narrow ? 13 : 17) * k}px">{you ? '🧝' : known || x.area.type !== 'hunt' ? areaIcon(x) : '?'}</text>{/if}
                 {#if myCamp && myCamp.zone === x.area.zone.id && !x.area.district && !x.area.dungeon}<text x={-rr * 0.95} y={rr * 0.95} style="font-size:{13 * k}px" class:campout={!myCamp.lit}><title>{myCamp.lit ? 'Your camp' : 'Your camp (the fire is out)'}</title>⛺</text>{/if}
-                {#if questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair'}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">📜</text>{/if}
+                {#if (questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair') || paysHere(x)}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">{#if paysHere(x)}<title>Hand in your bounty here</title>{/if}📜</text>{/if}
                 {#if sellsHere(x)}<g class="coin" transform="translate({rr * 0.86} {rr * 0.72})"><title>You can sell here</title><circle r={8.5 * k} style="stroke-width:{1.8 * k}px" /><circle class="in" r={4.4 * k} style="stroke-width:{1.5 * k}px" /></g>{/if}
                 {#if you && hereCount}
                   <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 99 ? 43 : hereCount > 9 ? 36 : 30) * k} height={17 * k} />
@@ -1592,7 +1597,7 @@
                 {#if !mutedNames.has(x.area.key)}<text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>{/if}
                 {#if !narrow}
                   <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
-                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · ${tierName(x.area.zone.gather_tier ?? 1)}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? __t(' · wild') : st === 'safe' ? __t(' · safe') : st === 'cleared' ? __t(' · cleared') : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : x.area.type === 'village' ? `${TRADE_SIZE[x.area.zone.trade ?? ''] ?? ''} · trade post` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
+                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · ${tierName(x.area.zone.gather_tier ?? 1)}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? __t(' · wild') : st === 'safe' ? __t(' · safe') : st === 'cleared' ? __t(' · cleared') : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : x.area.type === 'village' ? `${TRADE_SIZE[x.area.zone.trade ?? ''] ?? ''} · trade post, board` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
                   </text>
                 {/if}
               </g>
@@ -1608,6 +1613,7 @@
                     {@const yr = Math.max(11 * k, b.type === 'city' ? pr * 0.2 : 0)}
                     <circle r={yr} class="pyou" style="stroke-width:{2 * k}px" />{#if myPic}<image class="youpic" href={myPic} x={-yr} y={-yr} width={yr * 2} height={yr * 2} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{yr * 1.27}px">🧝</text>{/if}
                   {/if}
+                  {#if paysHere(x)}<text x={-pr * 0.9} y={-pr * 0.6} style="font-size:{12 * k}px"><title>Hand in your bounty here</title>📜</text>{/if}
                   {#if sellsHere(x)}<g class="coin" transform="translate({pr * 0.75} {-pr * 0.75})"><title>You can sell here</title><circle r={6 * k} style="stroke-width:{1.5 * k}px" /><circle class="in" r={3 * k} style="stroke-width:{1.2 * k}px" /></g>{/if}
                   <text class="aname pname" y={pr + 11 * k} style="text-anchor:middle;font-size:{(x.area.key === areaKey ? 13 : 11) * k}px;stroke-width:{3 * k}px">{typeOf(b.type)?.icon} {b.name}</text>
                   {#if !narrow && x.area.key === areaKey}
@@ -1810,6 +1816,7 @@
             {#if sel.entry}<p>The road arrives at {game.zones.find((z) => z.id === sel.entry)?.name}.</p>{/if}
           </Info>{/if}
         </div>
+        {#if path?.length && roadNote(sel.entry)}<p class="small muted">{roadNote(sel.entry)}</p>{/if}
       {:else if why && sel.id !== hereRegion}<p class="small warn">{why}.</p>{/if}
       {#if sel.open && !fogged(sel) && focus !== sel.id}
         <button class="open-region" onclick={() => openRegion(sel.id)}>🔍 Open the region map</button>

@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { careFor, courtLeads, offered } from '../../src/lib/nextpick.ts';
+import { careFor, courtLeads, nearestPlace, offered, villageTab } from '../../src/lib/nextpick.ts';
 
 test('a quest that can be taken now goes before one that waits for a level', () => {
   const four = { id: 'first_sunreach_4', min_level: 10 }, two = { id: 'first_sunreach_2', min_level: 6 };
@@ -28,6 +28,27 @@ test('the court leads in its own city; a finished task also from the field at th
   assert.equal(courtLeads(false, true, 50), true);
   assert.equal(courtLeads(false, true, 2280), false);
   assert.equal(courtLeads(false, true, null), false);
+});
+
+test('the nearest board: a village on the way goes before the city, own lands before a crown\'s, and the last steps count', () => {
+  type Place = { id: string; road: number | null; own: boolean; in: number };
+  const city: Place = { id: 'city', road: 2400, own: true, in: 60 }, village: Place = { id: 'village', road: 900, own: true, in: 200 };
+  const foreign: Place = { id: 'foreign', road: 300, own: false, in: 0 }, isle: Place = { id: 'isle', road: null, own: true, in: 0 };
+  const asked: string[] = [];
+  const pick = (...list: Place[]) => nearestPlace(list, (x) => x.road, (x) => x.own, (x) => { asked.push(x.id); return x.road! + x.in; })?.id;
+  assert.equal(pick(city, village, foreign, isle), 'village');
+  assert.deepEqual(asked, ['village'], 'the paths inside a land are asked for where the roads do not decide');
+  assert.equal(pick(foreign, isle), 'foreign', 'better a foreign one than none');
+  assert.equal(pick(isle), undefined);
+  assert.equal(pick(), undefined);
+  assert.equal(pick(village, { id: 'gate', road: 1000, own: true, in: 10 }), 'gate', 'a little further by road, but nearer in all');
+});
+
+test('a village opens with its board while there is something to do at it, and with the post for whoever brings goods', () => {
+  assert.equal(villageTab({ ready: false, goods: false, open: true }), 'board');
+  assert.equal(villageTab({ ready: false, goods: false, open: false }), 'main');
+  assert.equal(villageTab({ ready: false, goods: true, open: true }), 'main');
+  assert.equal(villageTab({ ready: true, goods: true, open: false }), 'board', 'a bounty that is done comes first');
 });
 
 test('Auto-Battle is a part of the story, right after Millbrook', () => {

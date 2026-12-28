@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { lazy } from '../lib/lazy';
   import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
   const TradePost = lazy('TradePost');
+  const BoardList = lazy('BoardList');
   import { TRADE_SIZE } from '../lib/trade';
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
@@ -34,6 +36,7 @@
   const MonsterInfo = lazy('MonsterInfo');
   import HeroesHere from './HeroesHere.svelte';
   import NextStep from './NextStep.svelte';
+  import { firstVillageTab, hasVillageBoard } from '../lib/nextstep.svelte';
   import Ground from './Ground.svelte';
   import { ground, loadGround } from '../lib/ground.svelte';
   import { onPulse } from '../lib/pulse';
@@ -140,7 +143,7 @@
   const viaNames = $derived(path ? path.zones.slice(0, -1).map((id) => game.zones.find((x) => x.id === id)?.name ?? id) : []);
   const walkingHere = $derived(c.action === 'travel' && (c.action_zone === z.id || (c.walk_route ?? []).at(-1) === z.id));
 
-  type Tab = 'main' | 'fish' | 'people' | 'here' | 'ground' | 'journal';
+  type Tab = 'main' | 'board' | 'fish' | 'people' | 'here' | 'ground' | 'journal';
   // Quest givers out on the isle need the quest list even far from a town.
   let askedCity = false;
   $effect(() => {
@@ -153,10 +156,18 @@
     return peopleIn(z.id, ids);
   });
   const peopleWork = $derived(people.some((p) => (city.state?.quests ?? []).some((q) => (p.gives ?? []).includes(q.npc) && (q.status === 'ready' || (!q.status && q.min_level <= c.level)))));
+  // Every village has the board of a city. It comes first while there is something to take or to hand in there.
+  const village = $derived(area.type === 'village');
+  const board = $derived(here && hasVillageBoard(z));
+  const known = $derived(!!city.state);
+  const boardReady = $derived(board && (city.state?.quests ?? []).some((q) => q.npc === 'board' && q.status === 'ready'));
   let tab = $state<Tab>('main');
+  let atPlace = '';
   $effect(() => {
-    void placeKey;
-    tab = 'main';
+    const came = !!atPlace && atPlace === placeKey;   // the hero walked in while this place was open: whoever reads another tab stays on it
+    const first = village && board && known;
+    atPlace = placeKey;
+    untrack(() => { if (!came || (first && tab === 'main')) tab = first ? firstVillageTab() : 'main'; });
   });
 
   let now = $state(serverNow());
@@ -265,7 +276,7 @@
     if (hadBattle && !fighting && area.type === 'gather') void loadSettlements();
     hadBattle = fighting;
   });
-  const mainLabel = $derived(area.type === 'sea' ? 'Ship' : area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : area.type === 'village' ? 'Trade' : 'Monsters');
+  const mainLabel = $derived(area.type === 'sea' ? 'Ship' : area.type === 'settlement' ? 'Inside' : area.type === 'city' ? 'Buildings' : area.type === 'gather' ? 'Gather' : area.type === 'dungeon' ? `Floor ${floorNo}` : village ? 'Trade' : 'Monsters');
 </script>
 
 {#snippet monsterList(list: Monster[])}
@@ -393,10 +404,12 @@
     </div>
     {/if}
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
-    {#if area.type !== 'sea'}<NextStep brief={huntHere && here} />{/if}
+    {#if area.type !== 'sea'}<NextStep brief={here} />{/if}
     <!-- Tabs with nothing behind them are not shown: People when nobody here talks, Ground when nothing lies there. -->
     <Tabs label="This place" value={tab} onpick={(v) => (tab = v as Tab)} tabs={[
+      ...(board && village ? [{ id: 'board', label: 'Board', dot: boardReady }] : []),
       { id: 'main', label: mainLabel, count: roaming.length || undefined },
+      ...(board && !village ? [{ id: 'board', label: 'Board', dot: boardReady }] : []),
       ...(area.type === 'sea' && here && c.action !== 'sail' ? [{ id: 'fish', label: 'Fishing', dot: c.action === 'gather' }] : []),
       ...(people.length || tab === 'people' ? [{ id: 'people', label: 'People', count: people.length, dot: peopleWork, title: peopleWork ? 'Someone here has a quest for you' : 'People you can talk to here' }] : []),
       ...(here ? [{ id: 'here', label: helpOpen ? '🆘 Here now' : 'Here now', count: hereCount || undefined, title: helpOpen ? 'Someone here calls for help' : 'Heroes who stand here' }] : []),
@@ -438,7 +451,7 @@
         {/if}
       {:else if area.type === 'village'}
         {#if here}<TradePost />
-        {:else}<p class="small muted"><SellTag what="goods" /> {TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post. Walk here to see its prices and trade.</p>{/if}
+        {:else}<p class="small muted"><SellTag what="goods" /> {TRADE_SIZE[z.trade ?? ''] ?? 'Village'} with a trade post and a Bounty board. Walk here to trade, and to take or hand in bounties.</p>{/if}
       {:else if area.type === 'gather' && z.gather}
         {#if site}
           <div class="row-card stack site {site}">
@@ -496,6 +509,7 @@
         {#if !mons.length}<p class="small muted">Nothing to hunt here.</p>{/if}
         {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
       {/if}
+    {:else if tab === 'board'}<BoardList village />
     {:else if tab === 'fish' && z.gather}{@render gatherCard(z.gather)}
     {:else if tab === 'people'}
       <PeopleHere {people} />

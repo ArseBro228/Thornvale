@@ -16,13 +16,13 @@
     questGiver,
     questGoal,
     questRewards,
-    questPlace,
+    questAt,
     questHere,
     type Quest,
     type TrainerNpc,
   } from '../lib/city.svelte';
   import { CLASSES } from '../lib/types';
-  import { atTarget, giverTarget, goTo, secondsTo, stepFor } from '../lib/nextstep.svelte';
+  import { atTarget, courtTarget, giverTarget, goTo, nearestBoard, secondsTo, stepFor } from '../lib/nextstep.svelte';
   import { sides, loadSides } from '../lib/sides.svelte';
   import { __t, fmtDur, plural, trData } from '../lib/i18n/index.svelte';
   import StoryTag from './StoryTag.svelte';
@@ -91,13 +91,14 @@
     questRewards(q, isInitiation(q) ? `a ${CLASSES[q.npc as TrainerNpc].name}` : undefined);
   const hereToo = (q: Quest) => questHere(q, here?.id);
 
-  const courtAt = $derived(court.state?.court && court.state.city ? { zone: court.state.city, spot: court.state.court } : null);
+  const courtAt = $derived(court.state?.side ? courtTarget() : undefined);
+  const boardAt = $derived(c.side && !quests.length ? nearestBoard() : undefined);
 
 </script>
 
 <div class="stack">
   <ScreenHead title="Quest log" art="scene-quest-log">
-    {#snippet info()}<Info>You can carry up to {max} quests at once, class initiations included. Finished quests keep their slot until you hand them in. {#if c.side}The steward of {capitalName} has the story of your banner, and every city has a Bounty board by the gate{:else}Quest givers live in Hearthmoor{/if}; monsters that count toward a quest are marked with <span class="qmark">📜</span> on the Adventure tab.</Info>{/snippet}
+    {#snippet info()}<Info>You can carry up to {max} quests at once, class initiations included. Finished quests keep their slot until you hand them in. {#if c.side}The steward of {capitalName} has the story of your banner, and every city and village has a Bounty board{:else}Quest givers live in Hearthmoor{/if}; monsters that count toward a quest are marked with <span class="qmark">📜</span> on the Adventure tab.</Info>{/snippet}
     {#snippet right()}<strong class:bad={quests.length >= max}>{quests.length}/{max}</strong>{/snippet}
     {#snippet sub()}{#if quests.length >= max}<span class="bad">Your log is full. Hand in or abandon a quest to take a new one.</span>{:else}{ready.length ? plural(ready.length, 'quest ready to hand in', 'quests ready to hand in') : plural(active.length, 'quest in progress', 'quests in progress')}{/if}{/snippet}
   </ScreenHead>
@@ -134,12 +135,15 @@
   {:else if quests.length === 0}
     <div class="panel stack">
       {#if c.side}
-        <p class="small">You have no quests. The steward in {capitalName} has the story of your banner, and the Bounty board by the gate of any city pays for wins in the lands around it.</p>
+        <p class="small">You have no quests. The steward in {capitalName} has the story of your banner, and the Bounty board of any city or village pays for wins in the lands around it.</p>
       {:else}
       <p class="small">You have no quests. The people of Hearthmoor always need something done: Captain Brannoc at the Watch house,
         Old Mag in her Herb Garden, Sister Wren on the chapel steps, and the bounty board by the gate.</p>
       {/if}
-      <div class="row"><button class="primary" onclick={() => (game.wantTab = 'city')}>Go to the city</button></div>
+      <div class="row">
+        {#if boardAt && !atTarget(boardAt)}<button class="primary" disabled={wayBlocked} onclick={() => goTo(boardAt)}>📌 To the Bounty board{secondsTo(boardAt) ? ` · ${fmtDur(secondsTo(boardAt) ?? 0)}` : ''}</button>
+        {:else}<button class="primary" onclick={() => (game.wantTab = 'city')}>{boardAt ? '📌 To the Bounty board' : 'Go to the city'}</button>{/if}
+      </div>
     </div>
   {/if}
 
@@ -152,7 +156,7 @@
     {#each active as q (q.id)}{@render questCard(q)}{/each}
   {/if}
   {#if royal.length}
-    <h3 class="sect">👑 Royal Court tasks<Info>Hand them in at the {court.state?.side === 'ashcross' ? 'Free Council' : 'Royal Court'} in {court.state?.city_name ?? capitalName}. Unfinished tasks run out with their day or week.</Info></h3>
+    <h3 class="sect">👑 Royal Court tasks<Info>Hand them in at the {court.state?.side === 'ashcross' ? 'Free Council' : 'Royal Court'} in {court.state?.city_name ?? capitalName}, or over the sea in any Envoys' hall. Unfinished tasks run out with their day or week.</Info></h3>
     <div class="panel stack">
       {#each royal as t (t.id)}
         <div class="spread small">
@@ -188,7 +192,6 @@
 </div>
 
 {#snippet questCard(q: Quest)}
-  {@const where = questPlace(q)}
   {@const spot = handInAt(q)}
   {@const tl = teller(q)}
   <div class="panel quest" class:ready={q.status === 'ready'} class:beginner={q.id in STORY}>
@@ -197,7 +200,7 @@
       <span class="muted small">{questGiver(q.npc)}</span>
     </div>
     <div class="small">
-      {questGoal(q)}{#if where && q.kind !== 'land'}<span class="muted">{' '}· {q.kind === 'kill' ? 'at' : 'in'} {where}</span>{/if}
+      {questGoal(q)}<span class="muted">{questAt(q)}</span>
       {#if q.status === 'active' && hereToo(q)}<span class="good">{' '}· you are here</span>{/if}
     </div>
     <div class="track"><div style="width:{(q.progress / q.need) * 100}%"></div></div>
@@ -210,7 +213,7 @@
     {:else if q.afar}
       <p class="small muted">When it is done, you hand it in right here, wherever you stand.</p>
     {:else if q.status === 'ready'}
-      <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : q.npc === 'board' ? ', in any city' : c.side && isInitiation(q) ? ' in any city that has one' : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
+      <p class="small good">{#if q.npc === 'board'}Done. Hand it in at any Bounty board, in a city or a village.{:else}Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : c.side && isInitiation(q) ? ' in any city that has one' : spot ? ` at ${spot} in Hearthmoor` : ''}.{/if}</p>
     {/if}
     <StoryTag id={q.id} tip={q.status === 'active'} />
     <p class="small story">{said(q.intro)}</p>
@@ -228,6 +231,8 @@
       {:else if q.status === 'ready' && giverTarget(q) && !atTarget(giverTarget(q)!)}
         {@const t = giverTarget(q)!}
         <button class="primary" disabled={wayBlocked} onclick={() => goTo(t)}>🚶 Take me there{secondsTo(t) ? ` · ${fmtDur(secondsTo(t) ?? 0)}` : ''}</button>
+      {:else if q.status === 'ready' && !isInitiation(q) && giverTarget(q)}
+        <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>
       {:else if q.status === 'ready'}
         <button class="primary" onclick={() => (game.wantTab = 'city')}>Go to the city</button>
       {:else}

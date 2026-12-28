@@ -6,7 +6,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { __t, fmtDur, trData, U } from '../lib/i18n/index.svelte';
   import { sideOf } from '../lib/sides.svelte';
-  import { claimTask, court, dropTask, loadCourt, PERIOD_LABEL, takeTask, type CourtPeriod, type CourtTask } from '../lib/court.svelte';
+  import { claimTask, court, COURT_FREE_FROM, dropTask, loadCourt, PERIOD_LABEL, takeTask, type CourtPeriod, type CourtTask } from '../lib/court.svelte';
 
   // Progress made elsewhere shows when you come back: reload when the hero's state changes.
   $effect(() => {
@@ -45,7 +45,7 @@
     <div class="head">
       <div class="rep">
         <ArtIcon art={`crest-${s.side}`} size={48} round><span class="crown" aria-hidden="true">👑</span></ArtIcon>
-        <span><strong>{s.rep.toLocaleString()}</strong> Royal Reputation<Info>The Herald keeps the ledger of who has served the realm. Take a task here, do it anywhere, and hand it in here. Kills count in your kingdom's lands against monsters no more than 5 levels below you. Royal Reputation is earned with the side you serve, and will open the profession Specialist Charters.</Info></span>
+        <span><strong>{s.rep.toLocaleString()}</strong> Royal Reputation<Info>The Herald keeps the ledger of who has served the realm. Take a task here, do it anywhere, and hand it in here, or over the sea in any Envoys' hall. Kills count against monsters no more than 5 levels below you, in your kingdom's lands and from level {COURT_FREE_FROM} on in lands without a crown too. Royal Reputation is earned with the side you serve, and a Specialist Charter asks for it.</Info></span>
         <span class="muted small">with {side?.crest ?? ''} {trData(side?.name ?? s.side)}</span>
       </div>
       <div class="relics small">
@@ -53,7 +53,7 @@
       </div>
     </div>
     {#if !s.here}
-      <p class="note small">{s.city_name ? `Your Court is in ${s.city_name}. You can see your tasks from anywhere, but take and hand them in there.` : 'Your side has no Court yet.'}</p>
+      <p class="note small">{s.city_name ? `Your Court is in ${s.city_name}, and over the sea every Envoys' hall serves you as well. You can see your tasks from anywhere, but take and hand them in there.` : "Your crown has no Court of its own, but every Envoys' hall over the sea serves you."}</p>
     {/if}
     {#each groups as g (g.p)}
       <section class="group">
