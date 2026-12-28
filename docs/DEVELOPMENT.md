@@ -509,8 +509,8 @@ A blow by hand takes the server 4 to 5 ms of processor time, the start of a figh
 
 ## Blows between heroes, blessings and rulers (migration 0347)
 
-- **A blow between heroes** counts `pvp_dmg_scale(level)` of what it would do to a creature: 45% from level 7 to 20, then less with the root of the level (28% at 50, 24% at 70), so that a duel lasts about five rounds at every level. Companies of a siege have a scale of their own (`pvp_scale_vs()`).
-- **A support skill stays one when it also strikes.** Ask `kind = 'support'`, not `mult = 0`: 53 blessings of attack and critical hits also hit for 70%. A blow of its own is `mult > 0 and kind <> 'support'`: only that opens a fight on half its waiting time, spends or gathers what a class saves up (Grit, Chi, Aim, Zeal, the tide), and closes a combo. A blessing can be given to an ally, a group's supporter keeps it up, and the Monk's harmony counts it. The client asks the same in `src/lib/targeting.ts`, `combos.ts` and `tides.ts`.
+- **A blow between heroes** counts `pvp_dmg_scale(level)` of what it would do to a creature: 45% from level 7 to 20, then less with the root of the level (28% at 50, 24% at 70), so that a duel lasts about five rounds at every level. Companies of a siege have a scale of their own: whatever a class adds to a blow asks `pvp_scale_vs(fight, target)`, which knows both.
+- **A support skill stays one when it also strikes.** Ask `kind = 'support'`, not `mult = 0`: 53 blessings of attack and critical hits also hit for 70%. A blow of its own is `mult > 0 and kind <> 'support'`: only that opens a fight on half its waiting time, spends or gathers what a class saves up (Grit, Chi, Aim, Zeal, the tide), and closes a combo. A blessing can be given to an ally, a group's supporter keeps it up, and the Monk's harmony counts it. It strikes what its hero's weapon reaches: from further away `skill_no_blow()` hands on the same skill without its blow (in a group's fight and in a siege nobody stands far away), and against the Briar King it raises the hero's own strike. Outside a fight it only blesses. For whoever watches (`skill_move()`, `plan_judge()`) it is a rally, not a blow. The client asks the same in `src/lib/targeting.ts`, `combos.ts` and `tides.ts`.
 - **Rulers** of level 19 to 74 took one step up (`combat_tune.rulers_step`); a ruler that is added later is written with its final numbers. A notice about one pays 12 `fight_income()` of its level (`quest_gold()`).
 - `pack_mounts.on_sale`: what the embassy sells. Whoever owns a beast that is not on sale sees it there and drives it.
 
@@ -523,10 +523,11 @@ A blow by hand takes the server 4 to 5 ms of processor time, the start of a figh
 ### A group whose heroes are all away (v0.42.0)
 
 - **When a fight may be worked out.** `party_auto_run()` fights every fight of a Group Auto-Battle for real while one of its players is at the game (`party_auto_seen()`: `seen_at` within five minutes; test heroes that live on the server do not count). It works fights out (`party_auto_ff()`) when nobody can have seen them: all players have been away for five minutes, or the fight is overdue by more than three (the server stood still, or a group of more than six cannot keep up).
-- **Looks.** For a group that nobody watches the job of the minute comes by every `group_look_mins` (`party_autos.look_at`), fights one fight for real and works out the rest since the last look. Three real fights under the same circumstances (`group_min_sample`) are enough for a block of nine, four for sixteen and so on; what starts the sample over is in `party_auto_sample()` and `auto_sample_add()`. A block also ends at a level, a defeat, a broken piece, an empty belt or quiver and at the next night, weather or meal, and a real fight follows. `party_autos.known` lets the first request of a hero who comes back settle everything without waiting for a real fight.
+- **Looks.** For a group that nobody watches the job of the minute comes by every `group_look_mins` (`party_autos.look_at`), fights one fight for real and works out the rest since the last look. Three real fights under the same circumstances (`group_min_sample`) are enough for a block of nine, four for sixteen and so on; what starts the sample over is in `party_auto_sample()` and `auto_sample_add()`. A block also ends at a level, a defeat, a broken piece, an empty belt or quiver, at the next night, weather or meal and where the week does (Monday 00:00 UTC, for the ladder), and a real fight follows. `party_autos.known` lets the first request of a hero who comes back settle everything without waiting for a real fight.
 - **Mana goes on through a block from fight to fight** (`ms` and `mp` in the sample, a tonic below 30%). Whatever takes many fights to settle has to be followed like this: taken from the fight that was drawn last, it would stay for hours where the first real fights had it. HP settles within a fight or two and comes from the draw.
 - **Between two looks the heroes are up to a quarter of an hour behind**, a group whose gear breaks piece by piece up to `group_lag_mins` and one look (every broken piece, like every change of weather, asks for three real fights, and a group gets at most 1/240 of the server; further behind than that the rest is worked out from what is known): do not judge them by `now()` (see above). Before a hero is taken out of a run (a siege) call `party_auto_settle(run)`, or the fights since the last look are missing.
-- **Whoever stops or leaves by himself goes through `party_auto_part(run, hero)`** (0348). For `group_rest_secs` the fights are looked at as always, then the rest is worked out; where nothing is known one real fight shows it. After `group_wait_secs` he has his answer in any case. What is open then stays open: `party_autos.asks` remembers who has asked to go and when, the next request of anybody in the group or the job of the minute goes on from `next_at` (up to there everything is booked) to that moment, and then he goes. Until then he is still in the run, also when his party has parted.
+- **Whoever stops or leaves by himself goes through `party_auto_part(run, hero)`** (0348). For `group_rest_secs` the fights are looked at as always, then the rest is worked out; where nothing is known one real fight shows it. After `group_wait_secs` he has his answer in any case. What is open then stays open: `party_autos.asks` remembers who has asked to go and when, the next request of anybody in the group or the job of the minute goes on from `next_at` (up to there everything is booked) to that moment, and then he goes. Until then he is still in the run, also when his party has parted, and `party_state()` shows it to him. Asking counts as a visit (`party_auto_seen()`).
+- **A run belongs to its leader, and it goes on without him.** Whoever goes for good (leaves, is kicked or banned, deletes the hero) hands it on with `party_auto_hand_on()`, to somebody who has not asked to go himself; the trigger `party_auto_on_death` catches a hero who is deleted by any other hand. `party_auto_heads()` says how many a run counts, with those who have left Thornvale while hours with them are still open.
 - **What a won fight gives stands in two places**: in `battle_conclude()` and the triggers of `battles` for real fights, in `auto_ff_wins()` (what is found and learned) and `auto_ff_book()` (records, deeds, gold, wear, XP, the session) for worked-out ones, alone and in a group. Something new belongs into both.
 - **Rare things come in clusters.** A worked-out fight repeats one of the latest real ones, and one fight in five to fifteen is real. On average everything is as often as in real fights, but what happens once in a thousand fights (somebody falls while the others win) comes less often and then several times. Finds are rolled anew for every fight. More looks (`group_look_mins`) make it smoother and cost more.
 - **Locks** are taken in the order party, run, heroes. The job goes past a group or a hero that is held; only a hero who stops or leaves waits (`party_auto_settle()` takes the party and the run also when there is nothing to do). Heroes are held `for no key update`, never `for update`: a request writes down the hero's visit, which refers to the hero, before it asks for the hero's row, and a stronger lock later on in the group's transaction would make the two wait for each other.
@@ -821,18 +822,23 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 
 - **An order** is a row of `want_orders`: a hero (`buyer_id`) or the quartermaster of a side (`crown`) asks for `qty` of one material at `unit_price`. `want_post()` takes the gold for all of
   it out of the purse at once, and a fee of 2% (`side_auction_fee()`, the same for every reach); `want_sell()` pays the seller out of `kept`, less the 5% of the auction house. The check
-  `want_orders_kept` holds `kept` to exactly the price of what is still missing: whoever writes a new way to change an order cannot lose a coin without an error.
-- **Locks:** the order first, then its heroes with `heroes_lock()`. `want_tick()` (a part of the minute) closes what has run out and leaves out what somebody holds. `hero_leaves()` locks the
+  `want_orders_kept` holds `kept` to exactly the price of what is still missing and the tax for it: whoever writes a new way to change an order cannot lose a coin without an error.
+- **The city's tax** (`auction_tax`, `city_rate(settlement, hero, kind)`: nothing where no guild owns the city, nothing from its members) lies with the order too: `tax` is all of it, `tax_left` what is
+  still there, inside `kept`. With every sale the guild gets the part of those goods, all parts together are the whole tax, and what is left at the end goes back to the buyer.
+- **Locks:** the order first, then its heroes with `heroes_lock()`. `want_tick()` (a part of the minute) closes what has run out and leaves out what somebody holds, order or buyer, until the next minute. `hero_leaves()` locks the
   orders of the hero who goes before the hero; the row goes with the hero, and so does the gold in it.
 - **The goods** travel as a parcel (`mail`) from the post of the seller to the city of the order, sent by "Auction house" without a `from_id`: it cannot be sent back to somebody who has been paid,
   and waits until it is collected (like every parcel whose sender is gone).
-  Sales of the same quarter of an hour go into one parcel. `mail_post_gone()` moves the city of open orders along with the parcels.
+  Sales of the same quarter of an hour go into one parcel. `mail_post_gone()` moves the city of open orders along with the parcels, to the nearest city; every settlement that goes calls it
+  (`settlement_post_on_delete()`). A hero who sails from Hearthmoor Isle takes orders and parcels along to the capital (`choose_side()`), because no ship goes back.
 - **A full purse** (2,000,000,000): a sale and "Take back" are refused; an order that runs out keeps its gold (`status` expired, `kept` > 0) and its place until the hero takes it.
 - Orders are posted in an auction house and filled there or at the board of a village (`want_place()`). Who may not see a lot does not see an order either: `auction_can_see()`.
 - **The quartermasters** (`want_crown_day()`) ask for `want_crown_n` raw materials a day, one of tiers 1 to 5, 6 to 10 and 11 to 15: the ones the auction houses were offered least of in seven
-  days. They pay `want_crown_pay` times the Junk Dealer's price with new gold, the goods are used up, and only their own kingdom sees them. `want_crown_n` 0 in `combat_tune` ends it.
+  days. They pay `want_crown_pay` times the Junk Dealer's price, but no more than the cheapest trade post asks for as much of it at that moment, so nobody carries goods from one counter to the next.
+  It is new gold, the goods are used up, and only their own kingdom sees them. `want_crown_n` 0 in `combat_tune` ends it.
 - `want_list()` is the only reading question; it is asked when the page opens and after a deal. Material searches (`want_list`, `auction_browse_resources`) take several names with `|`
-  between them (`name_marks()`): the client adds the English names that fit in the player's language (`src/lib/matsearch.ts`).
+  between them (`name_marks()`, 400 at most): the client adds the English names that fit in the player's language (`src/lib/matsearch.ts`). Gear has too many names for that: `auction_browse()` gets
+  the language among its filters (`lang`) and looks the names up itself.
 - In the auction house every lot is a `TradeRow`; your own lots, stacks and orders stand under "My own" (`MyTrades.svelte`) and are left out of the lists of the others.
 
 ## The Day's Embers and the King's Night (migration 0327)
@@ -856,21 +862,23 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 ## The surveyor's story and the Hall of Names (migration 0338)
 
 - **"The Unfinished"** goes on where the steward stops: `first_<side>_16` to `_30`, levels 31 to 70, giver `surveyor` (Perpetua Thwaite). The name does most of the work: the offer in
-  `get_city_state_core()`, the card "Next step", the scene when a quest is taken and the Chronicle look for `first_<side>_`. No. 16 to 19 lie at home and differ by side, the others are the
+  `get_city_state_core()`, the card "Next step", the scene when a quest is taken and the Chronicle look for `first_<side>_`. By whose name a hero has them says `story_side(hero, side)`: their own side's, and in
+  a kingdom of players, which has no quests of that kind, those they carry already (Ashcross for somebody who has not begun). No. 16 follows the fifteenth of any steward. No. 16 to 19 lie at home and differ by side, the others are the
   same for everybody. Their list stands in the migration as two small tables; the pay is the steward's (20 or 33 fights and a tenth or 13% of the level), with the fare of the next ship on top.
 - Her tables have the kind `survey` in `city_spots`, because pages of older versions stop at a place with quests whose giver they do not know. `loadTown()` turns it into `quests`: nothing
   else in the client knows the kind. They stand where a steward or the envoys have a hall. Every quest of hers is handed in from where the hero stands (`quest_afar()`).
-- `side_set()` takes her quests along to the new banner. What is under way at home begins again, the rest goes on.
+- The trigger `story_follow` takes her quests along, whatever way the banner changes: a choice, an admin, a crowning, a vassal's oath, the fall of a kingdom. What is under way at home begins again, the rest goes on.
 - `quest_do(hero, 'king')` is one strike at the Briar King; it tells the embers as well, so `attack_boss()` calls nothing else.
 - `story_ends` (hero, when) has a row for everybody who handed in no. 30. The end scene is `UNFINISHED` in `city.svelte.ts`.
 - **Experience past the last level** goes into `characters.xp_over`. It is counted and nothing is paid for it. `hero_days` keeps `level` and `xp` (the experience in the level, and `xp_over`)
-  of the first visit of a day: together they say where a hero stood, also after `xp_to_next()` has changed.
+  of the start of a day: together they say where a hero stood, also after `xp_to_next()` has changed. The first visit of the day opens the line (`hero_visit()`), `hero_day_start()` fills it before the first
+  fight of this week is worked out, or when nothing is left to catch up: what was won on Sunday night belongs to the old week, also when it is booked on Monday.
 - **`ladder('week' | 'level' | 'duels' | 'guilds')`** is one question per tab, asked when the tab opens (`ladders.svelte.ts`). `ladder_fill()` works a list out when it is older than ten
   minutes and writes only the lines that changed; `ladder_rank()` says who stands where, `ladder_places` keeps all of them, not only the fifty that are shown, for the caller's own place.
   Names, classes and banners are read when somebody looks. Test heroes and banned ones are on no list.
 - The week begins on Monday at 00:00 UTC, like the days of `hero_days`, and counts wins at the hero's own level: experience divided by what a win gives at the level it was won at
-  (`ladder_week_wins()`). It runs from the first visit in the week to now, for a week that is over to the first visit after it.
-- `ladder_week_turn()` (a part of the minute, and before anybody sees the list) writes the three first of a finished week into `ladder_firsts` (week, place, hero, wins). Whoever gives
+  (`ladder_week_wins()`). It runs from the first day in the week that has its numbers to now, for a week that is over to the first such day after it. A block of worked-out fights ends where the week does.
+- `ladder_week_turn()` (a part of the minute, and before anybody sees the list) writes the three first of a finished week into `ladder_firsts` (week, place, hero, wins); a banned hero is left out when somebody looks, and every line says its place. Whoever gives
   something for it reads that table; this part gives nothing.
 
 ## What monsters leave, and cloth (v0.37.4)
@@ -1129,7 +1137,7 @@ draws none. The box is wide on a PC: an inside that wants columns asks its own b
 each; the longer form is one tap away. At most one monster has the gold Fight button (`goldFight()` in `placeview.ts`): the one a quest asks for, otherwise the fair one for the level.
 
 **Why a button is off**, in words that exist already: `heldBy()` (a fight, Auto-Battle, a walk, gathering, a workbench, the sea) and `goldShort(price)` from `src/lib/held.ts`, both `null` when nothing is in the
-way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gives comes from `upgradeGain()` (`src/lib/upgradegain.ts`); `tests/db/upgrade_gain.test.mjs` holds it to what the server does.
+way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gives, tools too, comes from `upgradeGain()` (`src/lib/upgradegain.ts`); `tests/db/upgrade_gain.test.mjs` holds it to what the server does.
 
 **Titles in a panel** are `h4`/`h5` as they are; `class="sub"` makes the quiet line of capitals over a list. Links, checkboxes and sliders are gold by themselves. `class="sr"` = words only for a screen reader.
 
@@ -1199,14 +1207,15 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - Colors: body = tier, trim = temper (without one the rarity), glow = heart. `richOf()` adds engraving (tier 6), a gilded edge (11) and the shine (15); legendary and mythical finds have it earlier.
 - `ItemIcon` takes `e={entry}` or `of={template}` and draws the piece. Give `kind` only for things that are not items. `gearUrl()` caches the picture of a look as a data URI.
 - The mannequin is `figureArt()` in `src/lib/dollart.ts`: where each kind of drawing sits on the body, in which order. A new drawing that sits badly gets a line there.
-- What goes where, what is better and what a tried-on piece takes off: `src/lib/gearslots.ts`. Whatever compares two pieces asks `swapOf(worn, e)`: a free ring finger is a gain, a two-handed weapon stands against both hands together, everything else against the weaker one of its kind. The view is `GearView.svelte` with `GearTile` and `GearCard`.
+- What goes where, what is better and what a tried-on piece takes off: `src/lib/gearslots.ts`. Whatever compares two pieces asks `swapOf(worn, e)`: a free ring finger is a gain, a two-handed weapon stands against both hands together, everything else against the weaker one of its kind. `bestPlace(worn, e)` is the place where a piece gains most, `swapDiff()` the numbers of that change (with what goes off beside it), `isBetter()` the verdict. The view is `GearView.svelte` with `GearTile` and `GearCard`.
 - `hero_look(name)` is all that others may see of a hero: name, race, class, level, side, guild and the worn gear without tools.
 
 ## Saved sets, feats and titles (migration 0342)
 
 - A **set** (`hero_sets`) is a snapshot by id: pieces by their place, the skills with their Sigils, the belt. Three of them, five from level 40 (`gearset_max`). `gearset_wear(no)` puts it on and never fails for one piece: what cannot go on
-  is answered in `missing` with a reason (`w`, words in `src/lib/gearsets.svelte.ts`), the rest goes on. The places of gear and hands become exactly those of the set; tools, backpack and mount stay when the set has none. What was worn until then is
+  is answered in `missing` with a reason (`w`, words in `src/lib/gearsets.svelte.ts`), the rest goes on. The places of gear and hands become exactly those of the set, but the hands stay as they are when its weapon is not at hand (`gear_armed()`): nobody ends up with a shield and no weapon. Tools, backpack and mount stay when the set has none. What was worn until then is
   kept as **number 0** ("Before"), so a tap loses nothing. Pieces go on through `equip_item`, the same way as by hand, in up to four rounds, because one piece may lend the Strength for the next.
+- Whatever takes a piece away for good says so when it stands in a set: `inSets(id)` names the sets, `setLoss(list)` is the sentence for the question, `SetMark.svelte` the small hanger on the piece. Buttons that pick many pieces at once leave them out.
 - `gearset_free(c)` says when nobody changes their set: in a fight, in a battle at sea, in an open trade, while the own challenge waits for an answer. A set that would not fit into the bag stops before the first change. A new place where a hero
   must not change gear gets its line there.
 - **Feats** (`deed_defs`, 24 rows in six groups; in the code and the database they are deeds, to players "deeds" are the tasks of the Day's Embers): `deed_counts(hero)` works every number out of what is counted anyway, only when the page is
