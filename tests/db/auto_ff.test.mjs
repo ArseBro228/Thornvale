@@ -2,7 +2,7 @@
 // instead of being replayed fight by fight, with the same rewards a fight gives.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { useDb, Player, sql } from './helpers.mjs';
+import { counted, useDb, Player, sql } from './helpers.mjs';
 
 useDb();
 
@@ -171,11 +171,9 @@ test('a plain state refresh works the stat sheet out once', async () => {
   const p = await autoHero('Idler');
   await p.call('stop_auto');
   await p.call('sync');
-  const t0 = Date.now();
+  const sheets = await counted('char_stats_calc');
   for (let i = 0; i < 5; i++) await p.call('sync');
-  const ms = (Date.now() - t0) / 5;
-  console.log(`sync with nothing due: ${ms.toFixed(0)} ms`);
-  assert.ok(ms < 150, `${ms} ms`);
+  assert.ok((await sheets()) <= 5, `${await sheets()} times for 5 requests`);
   // The remembered numbers never leak into the next statement.
   const [{ on, val, sheet }] = await sql(`select current_setting('tv.cs_on', true) as on, public.stats_recall('pb', $1) as val, public.stats_recall('cs', $1) as sheet`, [p.heroId]);
   assert.equal(on, '0');

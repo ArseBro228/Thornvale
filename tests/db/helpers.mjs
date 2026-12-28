@@ -93,6 +93,19 @@ export async function sql(text, params = []) {
   return (await db.query(text, params)).rows;
 }
 
+/**
+ * How often a plpgsql function runs from here on in this test, whoever calls it: `const sheets = await counted('char_stats_calc')`,
+ * then `await sheets()`. Work is counted, not timed: a slow machine does the same work.
+ */
+export async function counted(fn) {
+  const key = `tv.count_${fn}`, value = `coalesce(nullif(current_setting('${key}', true), ''), '0')::int`;
+  const [{ def }] = await sql(`select pg_get_functiondef(oid) def from pg_proc where proname = $1 and pronamespace = 'public'::regnamespace`, [fn]);
+  const more = def.replace(/^\s*begin\b/im, (begin) => `${begin} perform set_config('${key}', (${value} + 1)::text, true);`);
+  if (more === def) throw new Error(`${fn} has no line that starts with "begin"`);
+  await sql(more);
+  return async () => (await sql(`select ${value} n`))[0].n;
+}
+
 /** An error raised by a game function: `message` and `details` as PostgREST would send them. */
 export class GameError extends Error {
   constructor(message, details) {
