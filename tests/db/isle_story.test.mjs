@@ -176,7 +176,7 @@ test('attributes, the skill tree, a bounty: the errands fill from the real actio
   await sql(`update public.quests set need = 9 where id = 'story_salvage'`);
   await take(p, 'story_salvage');
   const pieces = (await sql(`insert into public.inventory (character_id, item_id) select $1, 'pale_cleaver' from generate_series(1, 3) returning id`, [p.heroId])).map((r) => r.id);
-  await p.call('dismantle_item', { p_inv: pieces[0] });
+  await p.call('dismantle_items', { p_ids: [pieces[0]] });
   assert.equal((await cq(p, 'story_salvage')).progress, 1);
   await p.call('dismantle_items', { p_ids: pieces.slice(1) });
   assert.equal((await cq(p, 'story_salvage')).progress, 3);

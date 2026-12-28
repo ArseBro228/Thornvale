@@ -176,7 +176,7 @@ test('a robe taken apart gives cloth, a pack cloth and leather', async () => {
   for (const [item, want, rarity] of [['shop_robe_chest_7', ['cloth'], 'rare'], ['craft_pack_7', ['cloth', 'leather'], 'rare'], ['shop_robe_hands_2', ['rag'], 'common']]) {
     await empty(p);
     const id = await one(`insert into public.inventory (character_id, item_id, rarity, quality_mult, durability, max_durability) values ($1, $2, $3, 1, 60, 60) returning id`, [p.heroId, item, rarity]);
-    await p.call('dismantle_item', { p_inv: id });
+    await p.call('dismantle_items', { p_ids: [id] });
     const b = await bag(p);
     for (const k of want) assert.ok(Object.keys(b).some((x) => x.startsWith(k)), `${item}: ${JSON.stringify(b)}`);
     if (item.includes('robe')) assert.ok(!Object.keys(b).some((x) => x.startsWith('leather') || x.startsWith('hide')), JSON.stringify(b));
