@@ -817,7 +817,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - **The night** is `king_night(t)`: weekday, hour (20.5 is half past eight) and minutes from `combat_tune`, in Kyiv's time; `king_mins` 0 = no nights. A night that has begun keeps its hours
   (`king_nights`). `king_night_tick()` in `tick_parts()` rings the bells, begins, tires the king, closes and pays; the first strike begins the night, too, when it comes before the minute.
 - **His health in the night** is `king_strikes` strikes of everybody who struck him in the last ten minutes. `king_strike_each()` says what one strike of a hero does: all strikes of this
-  night count, those of the three days before weigh like five more. On other days it is `boss_health()` as before, which leaves the strikes of a night out (`boss_damage.night`).
+  night count, those of the three days before weigh like five more. On other days it is `boss_health()`, which leaves the strikes of a night out (`boss_damage.night`).
 - The device knows the hour from `king` in `get_city_state()` and the clock of the game (`serverNow()`, once a minute): there is no timer. Nobody asks for the king when the night begins.
 - **Who hears of the king:** only the topic `tv:boss`, joined by `watchKing()` while the Boss page is open; `boss_tell()` sends at most one message in two seconds, and one at once when he
   falls. `boss_now()` is the whole page in one question, and `attack_boss()` answers with it.
@@ -929,7 +929,9 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 
 - `isle_quests_settle(hero)` runs when a hero sails: it pays ready quests of the isle through `quest_pay()` and strikes out the others. A quest for the mainland must therefore have a giver there. `no_dead_ends.test.mjs` fails for a quest that is given on the isle and done beyond the sea.
 - Trials of a class: on the isle only Mossy Hollow counts, with a side every monster of `trial_level()` or higher. Three functions count wins (`battle_quest_progress`, `kill_credit`, `auto_ff_wins`): a new way to win has to ask there too.
-- The Briar King: `boss_strike()` is what a hero of a level does with one strike, `boss_health()` his health from the heroes of the last three days, `boss_pay()` and `boss_drop()` what he leaves. The numbers are guesses; change them there and nowhere else.
+- The Briar King of ordinary days (0345): `boss_health()` is made of real strikes. What one strike of a hero does is the average of theirs of three days, never less than `boss_strike(level)`; `boss_strikes(level)`
+  of them (40, `boss_strikes` in `combat_tune`; more below level 7, where his flat gold is worth most) make a fall for a hero alone, and as many of each when there are ten. Weak strikes count in the average, so
+  mixing them in makes no fall cheaper; `tests/db/everyday_king.test.mjs` holds that, and that an hour of strikes pays less than an hour of fights. `boss_pay()` and `boss_drop()` say what he leaves.
 - `while_away()` gives what happened since the last visit (`hero_visits`), from tables that exist anyway. The client shows it once, in the same window as the report of Auto-Battle (`AutoReport.svelte`): do not add a second window at the start.
 - The journal keeps 50 fights and finds and 50 of everything else. A new kind of log line falls under "News" unless the function that trims it says otherwise.
 - `help_send()` tells party, guild and friends (`help_circle()`), `help_far()` lists their calls with the way there. Joining needs what it always needed: to stand in the same place.
