@@ -162,3 +162,37 @@ thing (`ukrainian-names.test.ts`). `npm run test:golden` compares two versions o
 transaction beside 24 playing heroes on a copy: nobody waited longer than 1.8 s, no request failed.
 
 Not tried: the hosted server under load, Safari, real phones, a King's Night with many real heroes.
+
+# Third pass, part two (28 December 2026)
+
+Fifteen pieces on their own branches, each with its own files, its own migration and its own copy of the game; then one joined version,
+played through on a PC and a phone; then seven fresh readers who had built none of it; then 0350 with what they found.
+
+## v0.42.1 "Room to Work" (0333 to 0337, 0341)
+
+The screens rebuilt from the shared parts: the panel of a place, workbenches as desks (`BenchDesk`), shops and the Junk Dealer line by line, one window for
+every choice of race, side and class (`Chooser`), buildings of a guild on one card, the end of a fight (`FightEnd`), duels with the buttons of every other fight.
+On a 360x740 phone something lay under the fight buttons in 29 of 29 fights, now in none; the card of a class is one line (`ClassLine`). A side says how many heroes were there
+lately (`sides_people()`). Ukrainian: the isle, the towns and the fight log say "ти". Tests: `first_choices`, `place-view`, `classline`, `fightend`.
+
+## v0.42.2 "The Unfinished" (0338, 0339, 0342)
+
+A story for levels 31 to 70 in fifteen quests, the Hall of Names (four ladders, a week that counts wins at the hero's own level), 24 feats with titles, saved sets, the quest log as
+a list, asking any guild from anywhere. Tests: `unfinished`, `ladders`, `ask_to_join`, `sets_and_deeds`.
+
+## v0.42.3 "Wanted Goods" (0340, 0343)
+
+Orders for materials with the gold set aside, quartermasters who buy, the auction house as a list, pieces shown in the chat, the skill tree drawn only where one looks,
+the frame of the page before the hero is there. Tests: `show_it`, `wanted`, `wanted_two`.
+
+## v0.42.4 "True Faces" (0344)
+
+266 paintings made with ComfyUI on the owner's PC, chosen by eye from about a thousand; the lists and the settings stand in `scripts/art/`. The game needs none of it to run.
+Test: `pictures` (every monster's name against its picture, every picture against a place that shows it).
+
+## v0.42.5 "Fair Fights" (0345 to 0350)
+
+A blow by hand costs the server 4.2 ms instead of 7.1, a whole automatic fight 46 instead of 63, with the same dice and the same results. Six balance changes the owner chose: duels of
+high heroes, rulers, notices, blessings that strike, relics at the Junk Dealer, pack animals. The king of ordinary days follows what heroes really strike. Each land of the minute is saved by itself: somebody who
+acts on a land waited up to 12 s behind 80 others, now 0.3 s. Every server function has a test. 0350 is what the second look found. Tests: `everyday_king`,
+`lighter_blows`, `lands_one_by_one`, `fair_fights`, `groups_away_queue`, `auction_search`, `kingdom_story`, `ladder_group_week`, `own_data`, `spend_a_point`.

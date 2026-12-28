@@ -71,7 +71,7 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | QA-08 | A local backend with one command, docs that are true | P2 | S | done with v0.39.8 |
 | QA-09, 10, 12 | Edited migrations are noticed, Node version pinned, two static checks | P3 | XS | done with v0.39.8 |
 | QA-11 | Test on the same Postgres version as the hosted databases | P3 | S | the tests run on 15.8; all migrations and five journeys also ran on 17.12 (`npm run db:local`); which one the hosted projects have is to be looked up |
-| QA-13 | Unit tests for risky client logic | P3 | M | mostly done, v0.42.0 (heartbeat, trade window, start, words); open: chat, map |
+| QA-13 | Unit tests for risky client logic | P3 | M | mostly done, v0.42.5 (heartbeat, trade window, start, words, comparisons, saved sets, search, step card); open: chat, map |
 
 ## Architecture
 
@@ -80,14 +80,14 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | ARCH-01 | Checks run by themselves | P1 | S | done with v0.39.8 |
 | ARCH-02 | `npm run sql:current` writes the server as it is today | P1 | S | done with v0.39.8 |
 | ARCH-03, 04 | Failed requests are not taken for missing content | P2 | S | done, v0.39.8 |
-| ARCH-05 | Fight functions grew in layers: flatten before the next class | P2 | M | open |
-| ARCH-06 | One action wrapper instead of twelve | P2 | M | half done, v0.41.7 (`act(…, { ok, also })` for city, tavern, runes, enchanting); eight copies left |
-| ARCH-07 | Server functions that nothing calls | P3 | S | nearly done; 6 left |
+| ARCH-05 | Fight functions grew in layers: flatten before the next class | P2 | M | eased, v0.42.5: a blow is worked out in one pass, the class is asked once in front; the layers that are left cost nothing |
+| ARCH-06 | One action wrapper instead of twelve | P2 | M | done, v0.42.5; the trade window keeps its own, because a refusal stands inside the window |
+| ARCH-07 | Server functions that nothing calls | P3 | S | done, v0.42.5: ten more are gone; `pvp_ladder` stays until pages of v0.42.0 are gone |
 | ARCH-08 | Timers follow the clock of the server | P2 | S | done, v0.39.8 |
 | ARCH-09, 10 | Client formulas and calls are compared with the server by tests | P2 | S | done with v0.39.8 |
-| ARCH-11, 12 | Split `game.svelte.ts` and `types.ts`, two import cycles | P3 | M | open |
+| ARCH-11, 12 | Split `game.svelte.ts` and `types.ts`, two import cycles | P3 | M | open; the import cycles are three now, each inside functions only, so no order of loading can break them |
 | ARCH-13, 15 | Dead client code, outdated docs | P3 | S | done, v0.39.8 |
-| ARCH-14 | One translation generator instead of 99 copies | P3 | S | done for every later release (`npm run l10n`); the old copies go in the clean-up |
+| ARCH-14 | One translation generator instead of 99 copies | P3 | S | done, v0.42.5: 100 old folders are gone, `npm run l10n` writes all texts |
 | ARCH-16 | Split `WorldMap.svelte` when the map changes next | P4 | L | open |
 
 ## Speed
@@ -158,8 +158,8 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | UX-20 | Trades on phones: both offers first | P2 | S | done, v0.40.3 |
 | UX-21, 22 | Larger touch targets, announcements | P2 | XS | done, v0.40.3 |
 | UX-23 to 29 | Contrast, small numbers, smaller things | P3 | S | done, v0.40.3 |
-| UX-30 | Party fights: tighter rows on a 360 px phone | P3 | S | open |
-| UX-31 | Duels: keep the keyboard focus when the skill bar changes | P3 | XS | open |
+| UX-30 | Party fights: tighter rows on a 360 px phone | P3 | S | done, v0.42.1 |
+| UX-31 | Duels: keep the keyboard focus when the skill bar changes | P3 | XS | done, v0.42.1: the buttons of a duel stay where they are while the other one moves |
 | UX-32 | Windows that open by themselves wait until a fight is over | P2 | XS | done, v0.40.4 |
 
 # Second audit (24 December 2026, evening)
@@ -266,11 +266,11 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | LOK-08 | One TradeRow for grocer, market, shops, apothecary, stables and embassy; requirements stand once | P2 | M | done, v0.41.0 |
 | LOK-09 | Kitchen and Junk Dealer have no list that scrolls inside the page on a phone | P2 | XS | done, v0.41.0 |
 | LOK-10 | One look for what is chosen: .chip.on and --chosen | P3 | S | done, v0.41.0 |
-| LOK-11 | Rows of a list have plain buttons; gold is the one action or something ready to hand in | P3 | XS | done, v0.41.0; open: Craft in the workshop's list |
+| LOK-11 | Rows of a list have plain buttons; gold is the one action or something ready to hand in | P3 | XS | done, v0.42.1 |
 | LOK-12 | h4 and h5 have one style | P3 | XS | done, v0.41.0 |
 | LOK-13 | One Window for fifteen windows; it hangs on the page and holds ✕, tabs and foot in place | P3 | M | done, v0.41.0; left as they are: hero look, conversations, choosers, fights, trade |
-| LOK-14 | Horses stand in the frame of items | P3 | S | part, v0.41.0; open: art of their own |
-| LOK-15 | num(n) for numbers that pass a thousand; header figures of 12 px; small gaps and contrasts | P4 | S | done, v0.41.0; open: header buttons of 37 px, the grip of a sheet, double ids of patterns |
+| LOK-14 | Horses stand in the frame of items | P3 | S | done, v0.42.4: paintings of horses, carts and beasts |
+| LOK-15 | num(n) for numbers that pass a thousand; header figures of 12 px; small gaps and contrasts | P4 | S | done, v0.42.3 (header buttons of 40 px); open: the grip of a sheet, double ids of patterns |
 | BRW-04 | The ⓘ opens its card in browsers without popovers | P2 | S | done, v0.41.0 |
 | BRW-07 | Skill tiles go to one column where two do not fit | P3 | XS | done, v0.41.0 |
 | BRW-08 | Scroll bars are dark in Firefox too | P4 | XS | done, v0.41.0 |
@@ -279,11 +279,11 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 
 | Id | What | Priority | Effort | State |
 | --- | --- | --- | --- | --- |
-| NXT-01 | The lands of one minute are brought up to date in one transaction; one by one would be calmer with hundreds of lands | P3 | S | open |
+| NXT-01 | The lands of one minute are brought up to date in one transaction; one by one would be calmer with hundreds of lands | P3 | S | done, v0.42.5: each land is saved by itself |
 | NXT-02 | Joining a guild in the moment its last member leaves ends in a plain error text | P4 | XS | open |
-| NXT-03 | The test of the server calls in the client does not see calls that go through a helper | P3 | XS | open |
+| NXT-03 | The test of the server calls in the client does not see calls that go through a helper | P3 | XS | done, v0.42.5 |
 | NXT-04 | A tow and a departure could wait for guests who are still in a fight | P3 | XS | open |
-| NXT-05 | On 360x740 the cards of four classes reach under the bar at the bottom | P3 | XS | open |
+| NXT-05 | On 360x740 the cards of four classes reach under the bar at the bottom | P3 | XS | done, v0.42.1: the card of a class is one line on a phone |
 | NXT-06 | The picture of a settlement sends more than its screen needs | P3 | S | open |
 | NXT-07 | The Russian guide still tells the old siege rules | P4 | S | open |
 | NXT-08 | The road time in the side picker is not counted again after a choice | P4 | XS | done, v0.41.8 |
@@ -303,15 +303,32 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | PLAY-01 | The court counts every fight and offers what can be done | P1 | S | done, v0.41.8 |
 | PLAY-02 | Something to do close by: boards, places to gather, a second hunting place | P1 | M | done, v0.41.8 |
 | PLAY-03 | A reason to come back: the Day's Embers, the King's Night | P1 | M | done, v0.41.9 |
-| PLAY-04 | Where the people are, ladders, a story for levels 31 to 70, titles, things shown in the chat, saved sets, wanted goods | P1 | L | in work, part two |
+| PLAY-04 | Where the people are, ladders, a story for levels 31 to 70, titles, things shown in the chat, saved sets, wanted goods | P1 | L | done, v0.42.2 (story, Hall of Names, feats and titles, saved sets) and v0.42.3 (wanted goods, things in the chat) |
 | VIEW-01 | Shared parts for every screen, contrast, keyboard, names for screen readers | P1 | M | done, v0.42.0 |
-| VIEW-02 | The screens themselves rebuilt from these parts | P1 | L | in work, part two |
-| VIEW-03 | Fights, party fights and duels on small phones (with UX-30, UX-31) | P1 | M | in work, part two |
-| VIEW-04 | About twenty places write a message on the screen that no timer takes away | P2 | XS | in work, part two |
-| VIEW-05 | "Ти" and "ви" are mixed in about 3,900 Ukrainian texts | P3 | L | open; everything new says "ти" |
-| PIC-01 | Monsters, heroes, companions and cities with pictures that show what they are | P1 | L | done, v0.43.0 |
+| VIEW-02 | The screens themselves rebuilt from these parts | P1 | L | done, v0.42.1 to v0.42.3; left as they are: sieges, battles at sea, the map |
+| VIEW-03 | Fights, party fights and duels on small phones (with UX-30, UX-31) | P1 | M | done, v0.42.1 |
+| VIEW-04 | About twenty places write a message on the screen that no timer takes away | P2 | XS | done, v0.42.3 |
+| VIEW-05 | "Ти" and "ви" are mixed in about 3,900 Ukrainian texts | P3 | L | partly, v0.42.5: the start, the isle, towns, fights and everything new say "ти"; about 600 lines of the screens, 400 of the guide, 300 messages and 3,300 texts of quests and places are left |
+| PIC-01 | Monsters, heroes, companions and cities with pictures that show what they are | P1 | L | done, v0.42.4 |
 | PIC-02 | Portraits for the three newest classes (Deathless, Tidecaller, Unwritten) and backdrops for the trees of their six paths: until then a sign and the shared backdrop | P3 | M | open |
 | TEST-01 | The golden comparison, tests at another moment, faster suite | P1 | M | done, v0.42.0 |
-| TEST-02 | 28 functions of the admin panel and four of the players have no test (`tests/db/untested.json`) | P3 | M | open |
+| TEST-02 | 28 functions of the admin panel and four of the players have no test (`tests/db/untested.json`) | P3 | M | done, v0.42.5: `untested.json` is empty |
 | KNOWN-01 | Rare things come in clusters in worked-out fights: on average as often as before, but several at once | P4 | S | open; `group_look_mins` 6 instead of 12 would halve it |
 | KNOWN-02 | A group whose gear breaks piece by piece at night is up to 75 minutes behind, and catches up when somebody comes back | P4 | S | open |
+
+## Part two (28 December 2026)
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| BLOW-01 | A blow is worked out in one pass, on Auto-Battle and in a duel too | P1 | L | done, v0.42.5 |
+| BAL-01 | Duels of high heroes last five or six rounds | P1 | S | done, v0.42.5 |
+| BAL-02 | Rulers from level 19 up are as strong as the creatures around them, a notice about one pays twelve wins | P1 | S | done, v0.42.5 |
+| BAL-03 | 53 blessings strike as well | P2 | M | done, v0.42.5 |
+| BAL-04 | The king of ordinary days follows what heroes really strike | P2 | S | done, v0.42.5 |
+| BAL-05 | Measure the pay of dungeon guardians again, now that rulers are stronger | P3 | S | open |
+| GRP-01 | A Group Auto-Battle can be stopped and left at any moment without losing a fight, and goes on when its leader leaves | P1 | M | done, v0.42.5 |
+| GRP-02 | A leader who is banned while hours of a dungeon group are open can only be taken out by the others leaving | P4 | XS | open |
+| STY-01 | In a kingdom of players the steward has no quests of the story's first part (1 to 15): whoever swears to one early goes on with the surveyor at level 31 | P3 | M | open |
+| LAD-01 | A fight of Sunday night that is worked out on Monday counts for the week it took place in; fights in the hours between two visits over midnight on Sunday count in neither week | P4 | XS | open |
+| DEB-01 | A hero who comes back late with a debt gets half of returned gold taken by the bank, and the message names all of it | P4 | XS | open |
+| SEE-01 | Nobody has looked at these in a browser yet: a siege, a battle at sea, the King's Night in play, a tablet, a page of v0.42.0 against the new server | P2 | M | open |
