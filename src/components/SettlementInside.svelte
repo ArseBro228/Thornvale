@@ -55,7 +55,7 @@
     {#if s.raided_now}<p class="small bad">Under attack right now.</p>
     {:else if resting(s)}<p class="small warn">{t.kind === 'strategic' ? 'Burned' : 'Plundered'}, recovering for {left(s.rest_until)}. It gives its land nothing for now.</p>{/if}
     <SettlementActs {s} main>
-      <Fold id="stl-about" plain title="What it is" note={t.name}>
+      <Fold id="stl-about" plain title="About the building" note={t.name}>
         <!-- v0.34.3: a city's sections are buttons here too. -->
         <div class="pic" bind:clientWidth={w}>
         <svg viewBox="-100 -84 200 168" role="group" aria-label="{s.name}, a {t.name} of level {s.level ?? 1}, seen from above">

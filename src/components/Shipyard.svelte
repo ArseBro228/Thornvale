@@ -287,6 +287,16 @@
   .desk :global(.about) { justify-items: center; }
   .desk :global(.make .why button) { min-height: var(--h-3); }
   .desk :global(.lb) { width: 6rem; }
+  .desk :global(.sh .v) { white-space: normal; overflow-wrap: break-word; }
+  /* Narrow: what is chosen gets a line of its own, so that no name of a material is cut, also with the Biggest text. */
+  @container (max-width: 599.9px) {
+    .desk :global(.sh) { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 0.6rem; align-content: center; }
+    .desk :global(.sh .no) { grid-area: 1 / 1; }
+    .desk :global(.sh .lb) { grid-area: 1 / 2; width: auto; }
+    .desk :global(.sh .r) { grid-area: 1 / 3; max-width: none; }
+    .desk :global(.sh .ni) { grid-area: 1 / 4; }
+    .desk :global(.sh .v) { grid-area: 2 / 2 / 3 / 5; }
+  }
   .naming button { min-height: var(--h-3); }
   .yard p, .yard :global(.tale) { margin: 0; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: center; }

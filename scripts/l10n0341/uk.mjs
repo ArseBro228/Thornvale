@@ -39,7 +39,7 @@ export const UI = [
   ['Waiting here', 'Чекає тут'],
   ['{0} an hour{1}', '{0} за годину{1}'],
   ['guards ×{0}', 'охоронці ×{0}'],
-  ['Costs a day', 'Коштує за добу'],
+  ['Costs a day', 'Витрати за добу'],
   ['treasury {0}', 'скарбниця {0}'],
   ['In storage: {0}', 'На складі: {0}'],
   ['Collect {0} gold', 'Забрати {0} золота'],
@@ -63,6 +63,7 @@ export const UI = [
   ['You have no health left.', "У тебе не лишилося здоров'я."],
   ['{0}, recovering for {1}. It gives its land nothing for now.', '{0}, відновлення ще {1}. Поки що нічого не дає своїй землі.'],
   ['{0} The building grows on the map as its level rises.', '{0} Що вищий рівень, то більша будівля на мапі.'],
+  ['About the building', 'Про будівлю'],
   ['The land and its food', 'Земля та її їжа'],
   ['👥 {0}/{1} people · 🌾 {2} food · ⚖ {3} stability', '👥 люди {0}/{1} · 🌾 їжа {2} · ⚖ стабільність {3}'],
   ['Settlements', 'Поселення'],
@@ -246,6 +247,7 @@ export const UI = [
   ["Buy as many as your gold and Resource Bag allow", "Купити стільки, скільки дозволяють твоє золото й Сумка ресурсів"],
   ["Sell every one you carry", "Продати все, що ти несеш"],
   ["Contract delivered. You are paid {0} gold.", "Контракт виконано. Тобі заплатили {0} золота."],
+  ["No items in the chest yet. Open \"In your bag\" to put some in.", "У скрині ще немає предметів. Відкрий «У сумці», щоб щось покласти."],
 ];
 export const CODE = [];
 export const CONTENT = [];

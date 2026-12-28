@@ -17,7 +17,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (233)
+-- Interface, patch notes and journal lines (235)
 with t(k, uk, src) as (values
   ('Counts for you: from level {0} on.', 'Тобі зараховується: від рівня {0}.', 'Counts for you: from level {0} on.'),
   ('Counts for you: monsters from level {0} on, in the lands of {1} and in lands without a crown.', 'Тобі зараховуються монстри від рівня {0} у землях корони ({1}) і в землях без корони.', 'Counts for you: monsters from level {0} on, in the lands of {1} and in lands without a crown.'),
@@ -52,7 +52,7 @@ with t(k, uk, src) as (values
   ('Waiting here', 'Чекає тут', 'Waiting here'),
   ('{0} an hour{1}', '{0} за годину{1}', '{0} an hour{1}'),
   ('guards ×{0}', 'охоронці ×{0}', 'guards ×{0}'),
-  ('Costs a day', 'Коштує за добу', 'Costs a day'),
+  ('Costs a day', 'Витрати за добу', 'Costs a day'),
   ('treasury {0}', 'скарбниця {0}', 'treasury {0}'),
   ('In storage: {0}', 'На складі: {0}', 'In storage: {0}'),
   ('Collect {0} gold', 'Забрати {0} золота', 'Collect {0} gold'),
@@ -76,6 +76,7 @@ with t(k, uk, src) as (values
   ('You have no health left.', 'У тебе не лишилося здоров''я.', 'You have no health left.'),
   ('{0}, recovering for {1}. It gives its land nothing for now.', '{0}, відновлення ще {1}. Поки що нічого не дає своїй землі.', '{0}, recovering for {1}. It gives its land nothing for now.'),
   ('{0} The building grows on the map as its level rises.', '{0} Що вищий рівень, то більша будівля на мапі.', '{0} The building grows on the map as its level rises.'),
+  ('About the building', 'Про будівлю', 'About the building'),
   ('The land and its food', 'Земля та її їжа', 'The land and its food'),
   ('👥 {0}/{1} people · 🌾 {2} food · ⚖ {3} stability', '👥 люди {0}/{1} · 🌾 їжа {2} · ⚖ стабільність {3}', '👥 {0}/{1} people · 🌾 {2} food · ⚖ {3} stability'),
   ('Settlements', 'Поселення', 'Settlements'),
@@ -251,7 +252,8 @@ with t(k, uk, src) as (values
   ('You carry {0} of {1}.', 'У тебе {0} з {1}.', 'You carry {0} of {1}.'),
   ('Buy as many as your gold and Resource Bag allow', 'Купити стільки, скільки дозволяють твоє золото й Сумка ресурсів', 'Buy as many as your gold and Resource Bag allow'),
   ('Sell every one you carry', 'Продати все, що ти несеш', 'Sell every one you carry'),
-  ('Contract delivered. You are paid {0} gold.', 'Контракт виконано. Тобі заплатили {0} золота.', 'Contract delivered. You are paid {0} gold.')
+  ('Contract delivered. You are paid {0} gold.', 'Контракт виконано. Тобі заплатили {0} золота.', 'Contract delivered. You are paid {0} gold.'),
+  ('No items in the chest yet. Open "In your bag" to put some in.', 'У скрині ще немає предметів. Відкрий «У сумці», щоб щось покласти.', 'No items in the chest yet. Open "In your bag" to put some in.')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'

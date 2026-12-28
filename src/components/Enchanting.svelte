@@ -312,7 +312,7 @@
   .modes button.active strong, .stat.active { color: var(--accent); }
   .stats, .can { display: flex; flex-wrap: wrap; gap: var(--s-1); align-items: center; margin-bottom: var(--s-2); }
   .can { gap: 0.1rem var(--s-3); }
-  .one { white-space: nowrap; }
+  .one { overflow-wrap: break-word; }
   .glabel { flex-basis: 100%; text-transform: uppercase; letter-spacing: 0.06em; }
   .get, .go { line-height: 1.35; overflow-wrap: anywhere; }
   .go { color: var(--bad-text); }
