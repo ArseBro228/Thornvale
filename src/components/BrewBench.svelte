@@ -130,7 +130,7 @@
             {#each forms as f (f.id)}{@const x = formLines(f)}
               <button class:on={form === f} class:dim={skill < f.need} aria-pressed={form === f} onclick={() => set({ form: { ...p.form, [B.family]: f.id } })}>
                 <ForgeArt {...brewLook(`${B.c.id}~${f.id}`)!} temper={look.temper} size={46} anvil={false} /><span class="n">{formName(f)}</span>
-                {#each x.plus as t (t)}<span class="s good">{t}</span>{/each}{#each x.minus as t (t)}<span class="s bad">{t}</span>{/each}
+                {#each x.plus as t}<span class="s good">{t}</span>{/each}{#each x.minus as t}<span class="s bad">{t}</span>{/each}
                 {#if skill < f.need}<span class="s muted">{__t('opens at {0} {1}', [PROF_LABEL.alchemy, f.need])}</span>{/if}
               </button>
             {/each}
@@ -187,7 +187,7 @@
 
     <section class="picks">
       <div>
-        <h5>What do you brew?{#if p.brew} <button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
+        <h5>What do you brew?{#if p.brew}{' '}<button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
         {#if choosing || !p.brew}
           {@render brews(B)}
         {:else}<p class="now"><ForgeArt {...brewLook(B.c.id)!} size={34} anvil={false} /> {trData(B.c.name, 'Consumable')} <span class="muted small">{FAMILY_NAME(B.family)}</span></p>{/if}
@@ -247,10 +247,10 @@
   button.dim:not(.on) :global(svg), button.dim:not(.on) .n { opacity: 0.55; }
   .n { font-weight: 600; font-size: 0.92em; overflow-wrap: anywhere; }
   .s { grid-column: 1 / -1; padding-left: 0.15rem; font-size: 0.8em; overflow-wrap: anywhere; }
-  .s.good { color: var(--good); } .bad { color: var(--bad); }
+  .s.good { color: var(--good); } .bad { color: var(--bad-text); }
   .now { display: flex; align-items: center; gap: 0.5rem; margin: 0; flex-wrap: wrap; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
-  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad); }
+  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad-text); }
   .cost i { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; margin-right: 0.35em; }
   .make { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
   .make h5, .make p { margin: 0; }

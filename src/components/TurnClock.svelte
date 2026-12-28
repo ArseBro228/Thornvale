@@ -30,5 +30,5 @@
   .last .bar i { background: var(--bad); }
   .tx { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
   .soon .tx { color: #d8a040; }
-  .last .tx { color: var(--bad); font-weight: 600; }
+  .last .tx { color: var(--bad-text); font-weight: 600; }
 </style>

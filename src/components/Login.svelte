@@ -154,7 +154,7 @@
   .field input, .wide { width: 100%; }
   form > button { display: block; width: 100%; }
   form > button.link { width: auto; margin-left: auto; margin-right: auto; }
-  .bad { color: var(--bad); margin: 0; }
+  .bad { color: var(--bad-text); margin: 0; }
   .confirm h3 { margin: 0; }
   .confirm > button { display: block; width: 100%; }
   .confirm > button.link { width: auto; margin-left: auto; margin-right: auto; }

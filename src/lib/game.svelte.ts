@@ -1,4 +1,6 @@
+import { untrack } from 'svelte';
 import { isBusy, setBusy } from './busy.svelte';
+import { share, show } from './share';
 import { joinParty, joinPartyFight, logLength, withFullLog } from './logjoin';
 import { errText } from './logtext.svelte';
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
@@ -13,6 +15,7 @@ import { listen, unlisten } from './realtime';
 import { errorCode, lineTrouble, noFunction } from './textcodes';
 import { CHAIN_HEADER, chainHeader, keepRules, net, type Rules } from './net';
 import { askPulse, onBeat, onPulse, pokePulse, setHot, startPulse } from './pulse';
+import { onceSeen } from './seen';
 import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { setMagic, type Grand, type RuneWord } from './magic';
@@ -224,7 +227,14 @@ export function toast(text: string, kind: 'error' | 'ok' = 'ok') {
 }
 
 
+/** Moves once a minute: a text such as "12 min ago" that has no clock of its own is written again then. */
+let minute = $state(0);
+/** Called every second while somebody looks at the game (ticker.svelte.ts). */
+export function minuteTick(t = Math.floor(Date.now() / 60_000)) {
+  if (t !== minute) minute = t;
+}
 export function serverNow(): number {
+  void minute;
   return Date.now() + game.clockSkewMs;
 }
 
@@ -388,7 +398,7 @@ async function afterLogin() {
     await new Promise((r) => setTimeout(r, 1500 * i));
     ok = await refresh(i < 3);
   }
-  if (!came && !game.banned) { game.me = null; ok = false; }
+  if (!came && !game.banned) { showMe(null); ok = false; }
   game.loadFailed = !ok && !game.banned;
   if (game.banned || !ok) return;
   await Promise.all([loadChat(), loadChatStatus()]);
@@ -634,11 +644,17 @@ export async function signOut() {
 // Data
 // ---------------------------------------------------------------------------
 
-/** v0.6.1: places come and go with guild buildings; reload just the places and their paths. */
-export async function reloadPlaces() {
-  const [z, paths] = await Promise.all([fetchRows<Zone>('zones'), fetchRows<ZonePath>('zone_paths', ['a', 'b'])]);
-  if (z) game.zones = z;
-  if (paths) game.paths = paths;
+/** v0.6.1: places come and go with guild buildings: only theirs and the paths to them are fetched (all of them are 2 MB). False when they did not come. */
+export async function reloadPlaces(): Promise<boolean> {
+  const [z, paths] = await Promise.all([
+    allRows<Zone>(supabase, { ...WORLD.zones, where: (q) => q.not('settlement', 'is', null) }),
+    allRows<ZonePath>(supabase, { ...WORLD.zone_paths, where: (q) => q.or('a.like.stl_*,b.like.stl_*') }),
+  ]);
+  if (!z || !paths) return false;
+  const guilds = (id: string) => id.startsWith('stl_');
+  game.zones = [...game.zones.filter((x) => x.settlement == null), ...z].sort((a, b) => a.sort - b.sort);
+  game.paths = [...game.paths.filter((p) => !guilds(p.a) && !guilds(p.b)), ...paths];
+  return true;
 }
 
 /** v0.22.4: every row of a table (or the chosen columns), page by page. Null if any page failed: never a part. */
@@ -737,13 +753,34 @@ let hold = 0;
 /** v0.17.9: after a failed catch-up batch, the replay waits until this time (ms) before going on. */
 let replayBackoffUntil = 0;
 
+/** The hero's state as the server last sent it: plain, never written to. `game.me` shows it. */
+let held: MyState | null = null;
+/**
+ * Takes a new state over. Only the differences are written (share.ts), so only what shows them works again. What somebody holds of
+ * `game.me` is therefore always the state of now: to compare with an earlier one, keep the values and not the object.
+ */
+function showMe(s: MyState | null) {
+  const me = game.me, was = held;
+  if (!s || !me || !was || was.character.id !== s.character.id) {
+    held = s;
+    game.me = s;
+    return;
+  }
+  const next = held = share(was, s);
+  untrack(() => show(me, was, next));
+}
+/** A piece of the state that came by another way: a turn of a fight, settings that were saved. */
+export function patchMe(part: Partial<MyState>) {
+  if (held && game.me) showMe({ ...held, ...part });
+}
+
 /** v0.35.7: the hidden classes the last look at the tree was for. */
 let told = '';
 function applyState(s: MyState | null) {
   const prevBattle = game.me?.battle?.id;
   const wasOpen = wandererOpen();
-  const before = game.me;
-  game.me = s;
+  const before = held;
+  showMe(s);
   // v0.16.1: tell the player what ended on its own since the last look.
   if (!replaying) noticeChanges(before, s, {
     zone: (id) => game.zones.find((z) => z.id === id)?.name ?? '',
@@ -762,7 +799,9 @@ function applyState(s: MyState | null) {
   if (s?.battle?.ambush && s.battle.id !== prevBattle && !s.catching_up) toast(`Ambush! ${s.battle.monster_name} attacks you.`, 'error');
   if (s) {
     game.fetchedAt = new Date(s.server_time).getTime();
-    game.clockSkewMs = game.fetchedAt - Date.now();
+    // Everything that reads the server's clock works again when this moves: a few ms of the way are not worth it.
+    const skew = game.fetchedAt - Date.now();
+    if (Math.abs(skew - game.clockSkewMs) > 250) game.clockSkewMs = skew;
   }
   // How far behind the hero's story still is, for the progress line.
   const ends = s?.catching_up && s.character.action_ends_at ? new Date(s.character.action_ends_at).getTime() : 0;
@@ -855,7 +894,7 @@ export async function refresh(quiet = false, chain?: string, pos = 1): Promise<b
     // v0.20.1: a banned hero gets the reason on a screen of its own instead of the game.
     if (errorCode(error)?.startsWith('e_banned')) {
       game.banned = errText(error);
-      game.me = null;
+      showMe(null);
       stopRealtime();
       return true;
     }
@@ -1030,11 +1069,11 @@ export async function startFight(monster: string) {
  * v0.22.24: 'tick' acts for nobody: it lets the server play a turn whose time ran out (on instinct).
  */
 export async function fightAction(action: FightAction) {
-  if (game.busy || !game.me?.battle) return;
+  const prev = held?.battle;
+  if (game.busy || !prev) return;
   game.busy = true;
   try {
     // v0.17.7: say how many log lines we have; the answer then carries only the new ones.
-    const prev = game.me.battle;
     const { data, error } = await supabase.rpc('fight_action', { p_action: action, p_since: logLength(prev), p_battle: prev.id });
     if (error) {
       // The turn is still being played out: nothing is wrong, and nothing changed.
@@ -1058,7 +1097,7 @@ export async function fightAction(action: FightAction) {
     if (b.status === 'active') {
       // v0.31.1: a state asked for before this answer is older than the fight we now show.
       stateTouched();
-      game.me.battle = b;
+      patchMe({ battle: b });
     } else {
       game.lastBattle = b;
       await refresh();
@@ -1276,7 +1315,8 @@ export async function sendChat(body: string) {
 // Parties. The server owns everything; the client polls party_state (faster during a party fight).
 // ---------------------------------------------------------------------------
 
-let partyTimer: ReturnType<typeof setTimeout> | undefined;
+/** Calls off the next look at a party fight. */
+let laterParty = () => {};
 
 /** Fetches party, invites and the party fight, and keeps `me.battle` in step with it. */
 export async function refreshParty() {
@@ -1292,7 +1332,7 @@ export async function refreshParty() {
   });
   let p = data as PartyState | null;
   if (p?.same) return;
-  const joined = !error && p?.fight ? joinPartyFight(had, p.fight, game.me?.battle) : undefined;
+  const joined = !error && p?.fight ? joinPartyFight(had, p.fight, held?.battle) : undefined;
   const party = !error && p ? joinParty(old?.party, p) : undefined;
   if (p && joined !== null && !(party === null && p.party)) {
     if (joined) p.fight = joined;
@@ -1324,7 +1364,7 @@ export async function refreshParty() {
       game.lastBattle = null;
       if (!game.busy) await refresh();
     } else if (f.mine && !game.busy) {
-      game.me.battle = f.mine;
+      patchMe({ battle: f.mine });
     }
   } else if (mine && mine.group_id === f.id) {
     game.lastBattle = f.mine;
@@ -1335,13 +1375,12 @@ export async function refreshParty() {
 let offParty: (() => void) | null = null;
 /**
  * v0.31.1: the party is fetched when its stamp in the heartbeat changes or the server nudges us (an invite, a
- * member, a fight). Only during a party fight it is still asked every 2 s, as before.
+ * member, a fight). Only during a party fight it is still asked every 2 s, while the page is in view.
  */
 function startPartyPoll() {
   stopPartyPoll();
   const look = async () => {
-    clearTimeout(partyTimer);
-    partyTimer = undefined;
+    laterParty();
     const ok = await refreshParty();
     const fighting = game.party?.fight?.status === 'active' || !!game.me?.battle?.group_id;
     const grouped = !!game.party?.party || (game.party?.invites.length ?? 0) > 0;
@@ -1349,15 +1388,15 @@ function startPartyPoll() {
     setHot('party', grouped ? 10 : 0);
     // v0.38.4: a big party looks a little less often, every hero of it is looking.
     const pause = (game.party?.fight?.heroes.length ?? 0) > 8 ? 3000 : 2000;
-    if (fighting && offParty && !partyTimer) partyTimer = setTimeout(() => void look(), pause);
+    laterParty();
+    if (fighting && offParty) laterParty = onceSeen(look, pause);
     return ok;
   };
   offParty = onPulse('party', look);
 }
 
 function stopPartyPoll() {
-  clearTimeout(partyTimer);
-  partyTimer = undefined;
+  laterParty();
   offParty?.();
   offParty = null;
   setHot('party', 0);

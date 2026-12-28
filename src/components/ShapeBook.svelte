@@ -35,12 +35,12 @@
 </script>
 
 <div class="book">
-  <label class="small">What <select bind:value={family}>{#each GROUPS as g (g.label)}<optgroup label={g.label}>{#each g.list as f (f)}<option value={f}>{PLAIN[f]}</option>{/each}</optgroup>{/each}</select></label>
+  <label class="small">What <select bind:value={family}>{#each GROUPS as g}<optgroup label={g.label}>{#each g.list as f (f)}<option value={f}>{PLAIN[f]}</option>{/each}</optgroup>{/each}</select></label>
   <div class="all">
     <figure><ForgeArt picture={pictureOf(piece)} {body} temper={trim} {wood} size={96} anvil={false} /><figcaption><strong>{PLAIN[family]}</strong><span class="small muted">The plain shape</span></figcaption></figure>
     {#each list as s (s.id)}{@const x = shapeLines(s, piece)}
       <figure><ForgeArt picture={pictureOf({ ...piece, id: `${piece.id}~${s.id}` })} {body} temper={trim} {wood} size={96} anvil={false} />
-        <figcaption><strong>{shapeName(s)}</strong>{#each x.plus as p (p)}<span class="small good">{p}</span>{/each}{#each x.minus as m (m)}<span class="small bad">{m}</span>{/each}<span class="small muted">{__t('skill {0}', [s.need])}</span></figcaption></figure>
+        <figcaption><strong>{shapeName(s)}</strong>{#each x.plus as p}<span class="small good">{p}</span>{/each}{#each x.minus as m}<span class="small bad">{m}</span>{/each}<span class="small muted">{__t('skill {0}', [s.need])}</span></figcaption></figure>
     {/each}
   </div>
 </div>
@@ -50,5 +50,5 @@
   .all { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.4rem, 1fr)); gap: 0.5rem; }
   figure { margin: 0; padding: 0.5rem 0.35rem; display: grid; justify-items: center; align-content: start; text-align: center; border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(180deg, #1a1512, #100d0b); }
   figcaption { display: grid; line-height: 1.3; }
-  .good { color: var(--good); } .bad { color: var(--bad); }
+  .good { color: var(--good); } .bad { color: var(--bad-text); }
 </style>

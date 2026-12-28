@@ -40,7 +40,7 @@ export interface CitySpot {
   city: string;
   name: string;
   kind: 'gate' | 'quests' | 'apothecary' | 'smith' | 'auction' | 'trainer' | 'guild' | 'stable' | 'shop' | 'craft' | 'tavern' | 'junk' | 'master' | 'grocer' | 'kitchen' | 'court' | 'market' | 'embassy' | 'homes' | 'plots' | 'shipyard' | 'harbour' | 'bank';
-  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | 'petra' | 'jory' | 'bera' | 'ivo' | null;
+  npc: QuestNpc | TrainerNpc | 'guildmaster' | ShopNpc | 'marda' | 'junk' | 'tilda' | 'brann' | 'ysolde' | 'orrin' | 'linnea' | 'herbalist' | 'petra' | 'jory' | 'bera' | 'ivo' | 'envoys' | 'ashcross' | null;
   /** v0.15.3: the crafting bench that stands here (null on places that craft nothing, and on older databases). */
   station?: Station | null;
   area: 'town' | 'class_hall' | 'market';
@@ -259,6 +259,8 @@ export const city = $state({
   browsing: false,
 });
 
+/** The building the hero stands at. Their own state says it first: the town's answer comes a moment later, and with it alone the end of a walk opened the old building once more. */
+export const standsAt = (): string | null => game.me?.character.city_spot ?? city.town?.spot ?? null;
 
 export async function loadCity() {
   await Promise.all([loadInto<CityState>('get_city_state', (st) => {
@@ -684,6 +686,12 @@ export function questPlace(q: Pick<Quest, 'kind' | 'target'> & { id?: string }):
   if (q.kind === 'zone') return land ?? null; // the goal already names the place
   const spot = mon?.kind === 'boss' ? `its lair in ${z.name}` : z.name;
   return land ? `${spot}, ${land}` : spot;
+}
+
+/** The same as a few words behind the goal. A land bounty names its land in the goal itself. */
+export function questAt(q: Pick<Quest, 'kind' | 'target'> & { id?: string }): string {
+  const where = q.kind === 'land' ? null : questPlace(q);
+  return !where ? '' : ' ' + (q.kind === 'kill' ? __t('· at {0}', [where]) : __t('· in {0}', [where]));
 }
 
 /** Is the hero standing where this quest counts? */

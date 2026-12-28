@@ -41,14 +41,14 @@
 
 <style>
   .hs { position: relative; min-width: 0; }
-  .hs-in { display: flex; gap: var(--hs-gap, 0.4rem); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-behavior: smooth; }
+  .hs-in { display: flex; gap: var(--hs-gap, 0.4rem); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-behavior: smooth; scroll-padding-inline: 44px; }   /* v0.42.0: what the keyboard reaches does not stop under an arrow */
   .hs-in::-webkit-scrollbar { display: none; }
   /* The hidden side fades out, so a cut-off button never looks like the end of the row. */
   .hs.more-r .hs-in { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 3.2rem); mask-image: linear-gradient(to left, transparent 0, #000 3.2rem); }
   .hs.more-l .hs-in { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 3.2rem); mask-image: linear-gradient(to right, transparent 0, #000 3.2rem); }
   .hs.more-l.more-r .hs-in { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 3.2rem, #000 calc(100% - 3.2rem), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 3.2rem, #000 calc(100% - 3.2rem), transparent 100%); }
-  .hs-b { position: absolute; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; min-height: 0; padding: 0; display: grid; place-items: center;
-    border-radius: 50%; background: var(--accent); border-color: var(--accent); color: #1a1408; box-shadow: 0 0 0 3px var(--bg); }
+  .hs-b { position: absolute; top: 50%; transform: translateY(-50%); width: var(--h-1); height: var(--h-1); min-height: 0; padding: 0; display: grid; place-items: center;
+    border-radius: 50%; background: var(--panel-2); border-color: var(--line); color: var(--text); box-shadow: 0 0 0 3px var(--bg); }   /* v0.42.0: filled gold is the one action of a screen; this only slides a row */
   .hs-l { left: 0; }
   .hs-r { right: 0; animation: hs-nudge 1.6s ease-in-out 2; }
   @keyframes hs-nudge { 0%, 100% { transform: translate(0, -50%); } 50% { transform: translate(-5px, -50%); } }

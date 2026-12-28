@@ -146,5 +146,5 @@
   .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .on { align-self: center; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #5fbf6a; }
   .tag { font-size: max(0.75rem, var(--fs-min)); border: 1px solid var(--line); border-radius: 6px; padding: 0 0.35rem; color: var(--muted); }
-  .tag.bad { border-color: var(--bad); color: var(--bad); }
+  .tag.bad { border-color: var(--bad); color: var(--bad-text); }
 </style>

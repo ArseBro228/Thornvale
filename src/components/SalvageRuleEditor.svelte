@@ -193,8 +193,8 @@
   .cond { padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .chip.on::before { content: '✓ '; }
-  .anyc { color: var(--bad); }
-  .warn { color: var(--bad); margin: 0; }
+  .anyc { color: var(--bad-text); }
+  .warn { color: var(--bad-text); margin: 0; }
   .nums { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
   .nums input { width: 4.5rem; }
   .addc { min-height: 44px; align-self: flex-start; }

@@ -68,7 +68,7 @@
   <div><b class="good">{s.won}</b><span>won ({winPct}%)</span></div>
   <div><b class:bad={s.lost > 0}>{s.lost}</b><span>lost</span></div>
   <div><b>{s.xp.toLocaleString()}</b><span>XP</span></div>
-  <div><b class="gold">+{s.gold.toLocaleString()}</b><span>gold{#if s.gold_lost} (−{s.gold_lost.toLocaleString()} lost){/if}</span></div>
+  <div><b class="gold">+{s.gold.toLocaleString()}</b><span>gold{#if s.gold_lost}{' '}(−{s.gold_lost.toLocaleString()} lost){/if}</span></div>
   {#if s.ambushes}<div><b>{s.ambushes}</b><span>ambushes</span></div>{/if}
 </div>
 {#if s.est}
@@ -94,7 +94,7 @@
 {/if}
 {#if items.length}
   <ul class="list">
-    {#each items.filter((x) => show === 'all' || x.fate === show) as it (it.name + it.rarity + it.fate + it.why)}
+    {#each items.filter((x) => show === 'all' || x.fate === show) as it}
       <li class={it.fate}>
         <span class="ic"><ItemIcon of={game.itemBrief[it.id] ?? { id: it.id, slot: it.slot as Slot, name: it.name }} rarity={it.rarity ?? 'trash'} size={26} />{#if it.fate === 'dismantled'}<span class="hm" title="Dismantled">🔨</span>{/if}</span>
         <span class="nm">

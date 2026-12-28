@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DISCORD } from './lib/contact';
+  import { screen } from './lib/screen.svelte';
   import { store, visit } from './lib/store';
   import { holdFocus, revealed } from './lib/modal';
   import Safe from './components/Safe.svelte';
@@ -7,6 +8,7 @@
   import { onMount, tick, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
+  import { hasNews } from './lib/versions';
   const TradeWindow = lazy('TradeWindow');
   const HeroLook = lazy('HeroLook');
   import { seen } from './lib/herolook.svelte';
@@ -93,6 +95,7 @@
   /** v0.26.4: true once the Adventure tab was opened; from then on the map stays mounted (hidden on other tabs). */
   let advSeen = $state(true);
   $effect(() => { if (tab === 'adventure' || tab === 'chat') advSeen = true; });
+  $effect.pre(() => { screen.map = tab === 'adventure' || (tab === 'chat' && !narrow); });
   let notesOpen = $state(false);
   let guideOldRu = $state(false);
   // v0.14.3: the skill tree is a workspace, so like the map it takes the whole window.
@@ -136,7 +139,7 @@
     // v0.34.2: someone who opens the game for the first time sees the game, not notes about changes to it.
     const seen = store.get('tv-seen-version');
     if (!seen) store.set('tv-seen-version', __APP_VERSION__);
-    else if (seen !== __APP_VERSION__) notesOpen = true;
+    else if (hasNews(seen, __APP_VERSION__)) notesOpen = true;
   });
 
   // v0.21.5: a brand-new hero hears the prologue once, after choosing a race (and after the patch notes).
@@ -164,7 +167,7 @@
   // v0.41.6: a fight only moves the quests on and empties the pouch; the hero's state says both (citykey.ts).
   let questsLoaded = false;
   const questKey = $derived(game.me ? cityKey(game.me) : null);
-  $effect(() => { const me = game.me; if (me) untrack(() => followHero(me, city.state, city.town)); });
+  $effect(() => { if (game.fetchedAt && game.me) untrack(() => followHero(game.me!, city.state, city.town)); });   // with every new state
   $effect(() => {
     if (questKey === null) return;
     if (!questsLoaded) {
@@ -275,6 +278,7 @@
   let moreOpen = $state(false);
   let navH = $state(56);
   let headH = $state(0);
+  $effect(() => document.documentElement.style.setProperty('--head', `${headH}px`));   // v0.42.0: for what hangs under the hero bar (Invitation)
   const tabDot = (id: Tab) =>
     (id === 'quests' && (questsReady || !!game.me?.embers?.waits)) || (id === 'boss' && kingWaits()) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
     (id === 'admin' && support.waiting > 0) || (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
@@ -431,7 +435,7 @@
            instead of rebuilding the whole map (it took 1-2 s). -->
       {#if advSeen}<div class="advhost" class:off={tab !== 'adventure' && tab !== 'chat'}><Adventure /></div>{/if}
       <!-- v0.34.2: the next step of a new hero's story, on the tabs it may send you to. -->
-      {#if tab === 'quests' || tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} />{/if}
+      {#if tab === 'quests' || tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} brief={tab !== 'quests'} />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}

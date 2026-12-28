@@ -101,7 +101,7 @@
   .hp b { position: absolute; top: 0; left: 0; height: 2px; background: #cfe4ff; }
   .sign { min-width: 1.05em; text-align: center; font-size: 0.85rem; line-height: 1; color: var(--muted); }
   .sign.ready, .sign.guard { color: var(--good); }
-  .sign.fallen { color: var(--bad); }
+  .sign.fallen { color: var(--bad-text); }
   .pets { display: flex; gap: 2px; }
   .pets span { display: grid; justify-items: center; font-size: 0.72rem; line-height: 1; }
   .pets span::after { content: ''; width: 100%; height: 2px; margin-top: 1px; border-radius: 1px; background: linear-gradient(to right, var(--good) var(--p), rgba(0, 0, 0, 0.5) 0); }

@@ -44,7 +44,7 @@
         <p class="muted">Every level gives you 5 attribute points to spend on the Hero tab. A race adds a few points and a perk on top, so pick the one whose bonus helps the way you want to fight. Any race can take any class.</p>
         <table>
           <tbody>
-            {#each STATS as st (st.name)}
+            {#each STATS as st}
               <tr><th>{st.name}</th><td>{st.does} <span class="muted">Best for: {st.who}.</span></td></tr>
             {/each}
           </tbody>

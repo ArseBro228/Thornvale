@@ -158,7 +158,7 @@
               {#each ladder.guilds as x, i (x.id)}
                 <tr class:mine={x.id === ladder.me} style="--gc:{x.color}">
                   <td>{i + 1}</td>
-                  <td><span class="tag" class:charter={x.charter}>{x.tag}</span> {#if x.banner}<span title="War banner">⚑</span> {/if}{x.name} <span class="stars">{starText(x.stars)}</span></td>
+                  <td><span class="tag" class:charter={x.charter}>{x.tag}</span> {#if x.banner}<span title="War banner">⚑</span>{' '}{/if}{x.name} <span class="stars">{starText(x.stars)}</span></td>
                   <td>{x.glory}</td>
                   <td>{x.wars_won}/{x.wars_lost}</td>
                   <td>{x.sieges_won}/{x.sieges_held}</td>
@@ -265,7 +265,7 @@
       {#each shown as x (x.id)}
         <div class="item" style="--gc:{x.color}">
           <div class="grow">
-            <div><span class="tag">{x.tag}</span> <strong>{x.name}</strong>{#if x.stars} <span class="stars" title="Guild stars">{starText(x.stars)}</span>{/if} <span class="rel {x.relation}">{REL[x.relation] ?? x.relation}</span></div>
+            <div><span class="tag">{x.tag}</span> <strong>{x.name}</strong>{#if x.stars}{' '}<span class="stars" title="Guild stars">{starText(x.stars)}</span>{/if} <span class="rel {x.relation}">{REL[x.relation] ?? x.relation}</span></div>
             <div class="muted small">
               {#if x.independent}⚖ independent{:else if x.side}{sideOf(x.side)?.crest ?? ''} {sideName(x.side)}{/if}
               · members: {x.members} · lands: {x.lands} · Standing {x.standing} {#if x.alliance}· {x.alliance}{/if}
@@ -338,7 +338,7 @@
   .rel.allied { border-color: var(--good); color: var(--good); }
   .rel.pact { border-color: var(--accent); color: var(--accent); }
   .rel.neutral { color: var(--muted, inherit); }
-  .rel.war { border-color: var(--bad); color: var(--bad); }
+  .rel.war { border-color: var(--bad); color: var(--bad-text); }
   .rel.truce { color: var(--accent); }
   .stars { color: var(--accent); letter-spacing: 0.05em; }
   .ladder { width: 100%; border-collapse: collapse; }
@@ -347,10 +347,10 @@
   .tag.charter { outline: 2px solid #e8c25a; outline-offset: 1px; }
   .ladder { display: block; overflow-x: auto; }
   .declare { padding: 0.5rem 0.6rem; border: 1px dashed var(--bad); border-radius: 6px; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
   .warn { color: var(--accent); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
-  button.danger { border-color: var(--bad); color: var(--bad); }
+  button.danger { border-color: var(--bad); color: var(--bad-text); }
   label { display: flex; gap: 0.4rem; align-items: center; }
   input { min-width: 0; }
 </style>

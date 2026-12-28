@@ -7,6 +7,7 @@
 | `db-local.mjs` | `npm run db:local`: the whole backend on your own machine |
 | `test-db.mjs` | `npm run test:db`: the server tests |
 | `size.mjs` | `npm run size`: what a player downloads, against a budget |
+| `spaces.mjs` | part of `npm run check`: words that run together because Svelte dropped the space between them (`--fix` writes it) |
 | `sql-current.mjs` | `npm run sql:current`: writes `supabase/current/` (not in git): the server as it is now |
 | `release-bundle.mjs`, `fingerprint.sql` | a release to a hosted database ([docs/RELEASES.md](../docs/RELEASES.md)) |
 | `sim.mjs` | `npm run sim`: fight simulator for balance |

@@ -124,7 +124,7 @@
         {#if packed}<span class="good small">{__t('Packed: {0}', [tierName(packed.tier)])}</span>{:else if r.have}<span class="warn small">Not packed</span>{:else}<span class="muted small">None yet</span>{/if}<span class="muted" aria-hidden="true">{opened ? '▴' : '▾'}</span>
       </button>
       {#if opened || (!packed && r.have)}
-      <div class="small">{#if packed}{ci.does(packed.tier, shapeIn(packed.item_id)?.k)}{#each extras(packed.item_id) as x (x)}<br />{x}{/each}{:else}<span class="muted">{ci.does(r.next)}</span>{/if}</div>
+      <div class="small">{#if packed}{ci.does(packed.tier, shapeIn(packed.item_id)?.k)}{#each extras(packed.item_id) as x}<br />{x}{/each}{:else}<span class="muted">{ci.does(r.next)}</span>{/if}</div>
       <div class="row small camprow">
         {#if packed}<button class="small" disabled={game.busy} onclick={() => run(() => campUnpack(packed.id))}>Take out</button>{/if}
         {#each spareOf(r.kind) as x (x.id)}
@@ -184,7 +184,7 @@
   .nowrap { flex-wrap: nowrap; gap: 0.45rem; align-items: center; }
   .how { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
   .mats { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
   .warn { color: var(--accent); }
   .good { color: var(--good, #8cc06a); }
 </style>

@@ -5,6 +5,7 @@
   // server no longer works with this version (play_info: min_client) the bar cannot be put off; it waits for the end of a fight.
   import { onMount } from 'svelte';
   import { fetchNewRelease } from '../lib/pwa.svelte';
+  import { whileSeen } from '../lib/seen';
   import { game, loadPlayRules } from '../lib/game.svelte';
   import { older } from '../lib/versions';
 
@@ -36,11 +37,8 @@
   }
 
   onMount(() => {
-    const t = setInterval(look, 5 * 60 * 1000);
-    const vis = () => { if (!document.hidden) void look(); };
-    document.addEventListener('visibilitychange', vis);
     void look();
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); };
+    return whileSeen(look, 5 * 60_000);
   });
 </script>
 

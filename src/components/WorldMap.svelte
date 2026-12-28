@@ -5,6 +5,7 @@
 
 <script lang="ts">
   import { num } from '../lib/num';
+  import { screen } from '../lib/screen.svelte';
   import { lazy } from '../lib/lazy';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
@@ -17,8 +18,9 @@
   import { chainFrom, chainPace, chainWait, rimOpen, windArrow, windAt, windsOf, windUntil } from '../lib/chains';
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
-  import { city, districtOf, DISTRICTS, questZones, sellsAt } from '../lib/city.svelte';
-  import { DUNGEON_KIND, GATHER_INFO, isleMul, mountRoadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
+  import { city, districtOf, DISTRICTS, myQuests, questZones, sellsAt, standsAt } from '../lib/city.svelte';
+  import { hasVillageBoard, roadNote } from '../lib/nextstep.svelte';
+  import { DUNGEON_KIND, GATHER_INFO, isleMul, roadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
   const SiegePanel = lazy('SiegePanel');
   const SettlementsPanel = lazy('SettlementsPanel');
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
@@ -29,18 +31,18 @@
   import { diplo, loadDiplo } from '../lib/diplomacy.svelte';
   import { loadWars, wars } from '../lib/guildwar.svelte';
   import { loadBanners, type Banners } from '../lib/guildhall.svelte';
-  import { bboxOf, cells, cellsNear, circleOutline, groupBorder, inside, seaPoints, seedOf, valleyOutline, wobblyEdge, wobblyPath, type Pt } from '../lib/mapgeo';
+  import { bboxOf, circleOutline, seedOf, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
   import { FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
   import { capitalId, loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
   import { TileStore } from '../lib/maptiles';
-  import type { Fog, TileWorld } from '../lib/maptiledraw';
+  import type { Fog } from '../lib/maptiledraw';
   import { drawMap, hitAt, landRadius, tilesWanted, whenPicture, type BigName, type Hit, type LandMark, type PlaceMark, type RoadLine, type Scene } from '../lib/mapdraw';
-  import { bakedAssets, groupShapes, mix, tileWorld, type Territory } from '../lib/mapworld';
-  import { geoCached } from '../lib/geocache';
-  import { hashOf } from '../lib/bake';
+  import { bakedAssets } from '../lib/mapworld';
+  import { layOf, mix, polysOf, worldKey, type Borders, type Laid, type Lay } from '../lib/maplay';
+  import { shapeAt } from '../lib/geocache';
   import AreaPanel from './AreaPanel.svelte';
   import SeaMarks from './SeaMarks.svelte';
   const SeaPanel = lazy('SeaPanel');
@@ -67,11 +69,15 @@
   const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount) * isleMul(c.side, hereRegion));
+  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * roadMul(me) * isleMul(c.side, hereRegion));
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   // Only a long road to another land counts; walking between areas of this land does not.
   const headingTo = $derived(c.action === 'travel' && zoneRegion(c.action_zone) !== hereRegion ? zoneRegion(c.action_zone) : null);
   const questZoneSet = $derived(questZones(game.monsters));
+  /** A bounty is done: every board that pays it is marked, by the gate of a city and in a village. */
+  const bountyDone = $derived(myQuests().some((q) => q.npc === 'board' && q.status === 'ready'));
+  const boardCities = $derived(new Set(city.spots.filter((s) => s.npc === 'board').map((s) => s.city)));
+  const paysHere = (x: AreaCell) => bountyDone && (x.area.district ? x.area.district === 'square' && boardCities.has(x.area.zone.id) : hasVillageBoard(x.area.zone) || boardCities.has(x.area.zone.id));
 
   // v0.21.0: lookups by id instead of scanning every place, road or discovery for each of 300+ lands.
   const discovered = $derived(new Set(c.discovered));
@@ -275,53 +281,32 @@
   const far = $derived(!wide ? [] : farPoints(game.regions).map((f) => ({ id: f.id, name: f.of.name, description: '', min_level: f.of.levels[0], x: f.x, y: f.y,
     entry: null, open: false, sort: 0, terrain: 'fog', water: false, owner_kind: 'none', continent: f.of.id }) as Region));
   const solid = $derived(far.length ? [...game.regions, ...far] : game.regions);
-  const sea = $derived.by((): Region[] => {
-    if (!hasSea) return [];
-    const pts = geoCached<Pt[]>('sea', hashOf(`${__APP_VERSION__}|${DISC_R}|${WORLD_R}|${solid.map((r) => `${r.x},${r.y}`).join(';')}`),
-      () => seaPoints(solid.map((r) => [r.x, r.y] as Pt), DISC_R, WORLD_R), (v) => v, (v) => (Array.isArray(v) ? (v as Pt[]) : null));
-    return pts.map(([x, y], i) => ({ id: `~sea${i}`, name: 'The Open Sea', description: '', min_level: 41, x, y, entry: null, open: false,
-      sort: 0, terrain: 'coast', water: true, owner_kind: 'none' }) as Region);
+  /**
+   * v0.4.2: the shapes of the lands: outlines, and the borders of realms and kingdoms. They are kept on the device; when they are not (a first
+   * visit, a land that changed hands) the map's worker works them out (lib/maptiles.ts) and the map goes on with what it has until then.
+   */
+  const lay = $derived.by((): Lay | null => (!game.regions.length ? null : layOf({
+    step: STEP, box: { ...box }, outline, sea: hasSea ? { disc: DISC_R, world: WORLD_R } : null,
+    lands: solid.map((r) => ({ id: r.id, x: r.x, y: r.y, terrain: r.terrain, water: !!r.water, parent: r.parent ?? null, side: r.side ?? null, realm: realmKey(r), far: r.id.startsWith('~far'), sunless: r.continent === 'sunless' })),
+    realms: realmList.map(({ key, title }) => ({ key, title })),
+  })));
+  let come = $state(0); // shapes have come from the worker
+  const laid = $derived.by(() => (void come, lay && shapeAt<Laid>('lands', lay.key)));
+  let before: Borders | null = null;
+  const borders = $derived.by(() => (void come, (before = (lay && shapeAt<Borders>('borders', lay.borders)) ?? before)));
+  $effect(() => {
+    const l = lay;
+    if (l && !(shapeAt('lands', l.key) && shapeAt('borders', l.borders))) void store.shapes(l).then(() => come++);
   });
-  type Cell = { poly: Pt[]; across: number[] | null; d: string };
-  const all = $derived(hasSea ? [...solid, ...sea] : solid);
-  /** Where the lands are: everything drawn from their shapes depends on it. */
-  const landsKey = $derived(hashOf(`${hasSea}|${STEP}|${all.map((r) => `${r.id}:${r.x}:${r.y}`).join(';')}|${outline.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(';')}`));
+  /** Every land with its outline. Until that is there, a square around the land's heart: enough to know its places. */
   const territories = $derived.by(() => {
-    if (!game.regions.length) return [];
-    // v0.26.4: the shapes only depend on where the lands are, so they are kept on the device (lib/geocache.ts).
-    const geo = geoCached<Cell[]>(
-      'territories',
-      landsKey,
-      () => {
-        if (hasSea) {
-          const cs = cellsNear(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline, 4 * STEP);
-          return cs.map((c) => ({ poly: c.poly, across: c.across, d: wobblyPath(c.poly, 7) }));
-        }
-        const cs = cells(all.map((r) => [r.x * STEP, r.y * STEP] as Pt), outline);
-        return cs.map((poly) => ({ poly, across: null, d: wobblyPath(poly, 7) }));
-      },
-      (v) => v,
-      (v) => (Array.isArray(v) && v.length === all.length ? (v as Cell[]) : null),
-    );
-    return all.map((r, i) => ({ r, poly: geo[i].poly, across: geo[i].across, d: geo[i].d }));
-  });
-  /** v0.21.4: the coastlines of the round world and the continents (edges between land and the open sea). */
-  const coast = $derived.by(() => {
-    if (!hasSea) return '';
-    const n = solid.length;
-    let d = '';
-    territories.forEach((t, i) => {
-      if (i >= n || t.r.water || !t.across) return;
-      t.poly.forEach((a, k) => {
-        const j = t.across![k];
-        if (j < n) return;
-        const b = t.poly[(k + 1) % t.poly.length];
-        if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) return;
-        d += 'M' + wobblyEdge(a, b, 7).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');
-      });
+    const polys = laid && polysOf(laid), e = STEP * 0.8;
+    return solid.map((r, i) => {
+      const x = r.x * STEP, y = r.y * STEP;
+      return { r, poly: polys ? polys[i] : ([[x - e, y - e], [x + e, y - e], [x + e, y + e], [x - e, y + e]] as Pt[]) };
     });
-    return d;
   });
+  const outlineOf = (t: (typeof territories)[number]) => wobblyPath(t.poly, 7);
   /** v0.21.4: one big name per continent, over the middle of its lands. v0.36.6: also per group of islands and per far land. */
   const CONTINENT_NAME: Record<string, string> = trObj({
     varrowmere: 'Varrowmere', kharzul: 'The Kharzul Wastes', cradle: 'The Briar Cradle', isle_candle: 'The Candle Isles', isle_cutpurse: 'The Cutpurse Keys',
@@ -352,61 +337,26 @@
     : `${r.owner_kind}:${r.owner_ref ?? r.owner_name}`;
   const realmTitle = (r: Region) =>
     r.owner_kind === 'guild' ? `Lands of ${r.owner_name}` : r.owner_kind === 'faction' ? `${r.owner_name}` : `Realm of ${(r.owner_name ?? '').replace(/^The /, 'the ')}`;
-  const realms = $derived.by(() => {
-    if (!territories.length) return [];
-    const keys = territories.map((t) => (t.r.water ? '~' : realmKey(t.r)));
-    const polys = territories.map((t) => t.poly);
+  const realmList = $derived.by(() => {
     const groups = new Map<string, Region[]>();
-    territories.forEach((t, i) => {
-      const k = keys[i];
-      if (k && k !== '~') groups.set(k, [...(groups.get(k) ?? []), t.r]);
-    });
-    const list = [...groups.entries()]
+    for (const r of solid) {
+      const k = r.water ? null : realmKey(r);
+      if (k) groups.set(k, [...(groups.get(k) ?? []), r]);
+    }
+    return [...groups.entries()]
       .filter(([, rs]) => rs.length > 1)
       .sort((a, b) => b[1].length - a[1].length)
       .map(([key, rs]) => {
         const seat = rs.find((r) => !r.parent) ?? rs[0];
         return { key, lands: rs, seat, title: realmTitle(seat), color: ownerColor(seat) };
       });
-    // v0.40.1: borders and places of the names are kept on the device, too, until a land changes hands.
-    type Drawn = { d: string; x: number; y: number; shown: boolean };
-    const drawn = geoCached<Drawn[]>('realms', hashOf(`${__APP_VERSION__}|${landsKey}|${keys.join()}|${list.map((x) => x.title).join()}`), () => {
-      const placed: { x: number; y: number; w: number }[] = [];
-      return list.map(({ key, lands: rs, title }) => {
-        const mine = territories.filter((t) => rs.includes(t.r)).map((t) => t.poly);
-        // The name goes inside the realm, clear of every land's node and name, and of other realm names.
-        const w = title.length * 10.5 + 16;
-        const free = (x: number, y: number) =>
-          [[x - w / 2, y], [x + w / 2, y], [x, y]].every((pt) => mine.some((poly) => inside(pt as Pt, poly))) &&
-          game.regions.every((r) => Math.abs(x - r.x * STEP) > w / 2 + 78 || y < r.y * STEP - 42 || y > r.y * STEP + 80) &&
-          placed.every((o) => Math.abs(x - o.x) > (w + o.w) / 2 || Math.abs(y - o.y) > 26);
-        const cx = (rs.reduce((a, r) => a + r.x, 0) / rs.length) * STEP, cy = (rs.reduce((a, r) => a + r.y, 0) / rs.length) * STEP;
-        let best: [number, number] | null = null, bestD = Infinity;
-        for (const poly of mine) {
-          const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]);
-          for (let y = Math.min(...ys); y < Math.max(...ys); y += 12)
-            for (let x = Math.min(...xs); x < Math.max(...xs); x += 12) {
-              const d = Math.hypot(x - cx, y - cy);
-              if (d < bestD && free(x, y)) [best, bestD] = [[x, y], d];
-            }
-        }
-        const [x, y] = best ?? [cx, cy];
-        if (best) placed.push({ x, y, w });
-        return { d: groupBorder(polys, keys, key, 7), x, y, shown: !!best };
-      });
-    }, (v) => v, (v) => (Array.isArray(v) && v.length === list.length ? (v as Drawn[]) : null));
-    return list.map((x, i) => ({ ...x, ...drawn[i] }));
   });
+  const realms = $derived(realmList.map((x) => ({ ...x, ...(borders?.realms.find((b) => b.key === x.key) ?? { edges: [], x: 0, y: 0, shown: false }) })));
   // --- Kingdoms (v0.20.3): one wide border and one big name per kingdom, and for the Free City ------------
   $effect(() => void loadSides());
   const kingdoms = $derived.by(() => {
-    if (!round || !territories.length) return [];
-    const keys = territories.map((t) => t.r.side ?? null);
-    const polys = territories.map((t) => t.poly);
-    const sides = [...new Set(keys.filter((k): k is string => !!k))];
-    const borders = geoCached<string[]>('kingdoms', hashOf(`${__APP_VERSION__}|${landsKey}|${keys.join()}`), () => sides.map((side) => groupBorder(polys, keys, side, 7)),
-      (v) => v, (v) => (Array.isArray(v) && v.length === sides.length ? (v as string[]) : null));
-    return sides.map((side, i) => {
+    if (!round || !borders) return [];
+    return borders.kingdoms.map(({ side, edges }) => {
       const s = sideOf(side);
       const cap = game.regions.find((r) => r.side === side && r.owner_ref === side && r.entry === capitalId(s))
         ?? game.regions.find((r) => r.side === side && r.owner_ref === side);
@@ -415,20 +365,20 @@
       let [x, y] = cap && k ? [cap.x * STEP * k, cap.y * STEP * k] : [0, -1.7 * STEP];
       if (s?.kind === 'crown') {
         // v0.33.6: a player kingdom's name sits on the land nearest the middle of its realm.
-        const ls = territories.filter((t) => t.r.side === side).map((t) => t.r);
+        const ls = solid.filter((r) => r.side === side);
         const mx = ls.reduce((a, r) => a + r.x, 0) / ls.length, my = ls.reduce((a, r) => a + r.y, 0) / ls.length;
         const mid = ls.reduce((a, r) => (Math.hypot(r.x - mx, r.y - my) < Math.hypot(a.x - mx, a.y - my) ? r : a));
         [x, y] = [mid.x * STEP, mid.y * STEP];
       }
-      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', d: borders[i], x, y };
+      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', edges, x, y };
     });
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
   const seaLabels = $derived.by(() => {
-    const ws = territories.filter((t) => t.r.water && !t.r.id.startsWith('~'));
+    const ws = solid.filter((r) => r.water);
     if (!ws.length) return [];
     const mid = ws[Math.floor(ws.length / 2)];
-    return [{ r: mid.r, x: mid.r.x * STEP, y: mid.r.y * STEP }];
+    return [{ r: mid, x: mid.x * STEP, y: mid.y * STEP }];
   });
   const realmOf = (r: Region) => realms.find((rm) => rm.key === realmKey(r));
 
@@ -731,7 +681,7 @@
     const z = game.zones.find((x) => x.id === c.location);
     if (z?.dungeon) return `dungeon:${z.dungeon}`;   // v0.22.10: every floor is the one dungeon area
     if (!z?.city) return c.location;
-    const spotId = city.town?.spot ?? c.city_spot;
+    const spotId = standsAt();
     const sp = city.spots.find((s) => s.id === spotId && s.city === z.id) ?? city.spots.find((s) => s.city === z.id && s.kind === 'gate');
     const k = sp ? `${z.id}:${districtOf(sp)}` : z.id;
     return findArea(k) ? k : z.id;
@@ -748,7 +698,7 @@
   // Arriving at a building in a city (not its gate) opens the sheet at full height; ▾ folds it back.
   let lastSpot: string | null = null;
   $effect(() => {
-    const spotId = city.town?.spot ?? c.city_spot;
+    const spotId = standsAt();
     if (!narrow || spotId === lastSpot) return;
     lastSpot = spotId ?? null;
     const sp = spotId ? city.spots.find((s) => s.id === spotId) : null;
@@ -822,7 +772,7 @@
   function subLen(x: (typeof focusCells)[number]): number {
     const n = x.area.type === 'city' ? 12
       : x.area.type === 'gather' ? GATHER_INFO[x.area.zone.gather!].name.length + 16
-      : x.area.type === 'dungeon' ? 16 : x.area.type === 'village' ? 14 : 20;
+      : x.area.type === 'dungeon' ? 16 : x.area.type === 'village' ? 23 : 20;
     return Math.ceil(n * 1.15);
   }
   /** v0.26.2: the walking times written on the paths between places, as boxes the place names keep clear of. */
@@ -838,81 +788,116 @@
     });
     return out;
   });
+  /** The strip of the map you see when the land is opened: names and road signs keep inside it, so that no phone cuts them off. */
+  const inView = $derived.by(() => {
+    const xs = (territories.find((t) => t.r.id === focus)?.poly ?? []).map((q) => q[0]);
+    const lo = Math.min(...xs), hi = Math.max(...xs), half = Math.max(cam.w * k, (hi - lo) * 1.3) / 2;
+    return { x0: (lo + hi) / 2 - half, x1: (lo + hi) / 2 + half };
+  });
+  /** The long roads out of the land: where each road's sign stands at first, the way the road runs, and the box the sign covers. */
+  const exits = $derived.by(() => {
+    if (!focus) return [];
+    const kk = k;
+    return edges.filter((e) => e.a.id === focus || e.b.id === focus).flatMap((e) => {
+      const to = e.a.id === focus ? e.b : e.a;
+      const ex = exitOf(to);
+      if (!ex || fogged(to)) return [];
+      const dx = to.x * STEP - ex.from[0], dy = to.y * STEP - ex.from[1], len = Math.hypot(dx, dy) || 1;
+      const below = ex.at[1] > ex.from[1];
+      const w = Math.max(`➜ ${to.name}`.length * 7.4, 22 * 6) * kk;
+      // The words slide sideways to stay in view; the dot stays on its road.
+      const shift = (p: [number, number]) => Math.max(-w / 2, Math.min(w / 2, Math.max(inView.x0 + w / 2 - p[0], Math.min(0, inView.x1 - w / 2 - p[0]))));
+      const boxAt = (p: [number, number]): LBox => {
+        const x = p[0] + shift(p);
+        return below ? { x0: x - w / 2, x1: x + w / 2, y0: p[1] + 8 * kk, y1: p[1] + 38 * kk } : { x0: x - w / 2, x1: x + w / 2, y0: p[1] - 36 * kk, y1: p[1] - 4 * kk };
+      };
+      return [{ key: e.road.a + e.road.b, at: ex.at, ux: dx / len, uy: dy / len, below, shift, boxAt }];
+    });
+  });
   /**
    * v0.15.1: labels that would run into each other are put above their node instead of below.
    * Greedy, top to bottom; sizes are estimated from the text length.
    * v0.26.2: the box covers the longer of the name and the line under it, and also keeps clear of walking times;
    * a walking time that still sits under a name is left out (see hiddenWalk).
+   * In a land with more places than names fit, a name without room gives up its small line, then a gathering place
+   * keeps only its tier, then the text goes. The place you pick or point at always shows its name (see the end of the map).
    */
+  type Show = 'all' | 'name' | 'tier' | 'none';
+  type Side = 'b' | 'a' | 'r' | 'l';
+  /** Who gets a name first in a crowded land: the city, then villages, then hunting grounds and dungeons, lairs, gathering places. */
+  const nameRank = (x: (typeof focusCells)[number]) => ({ city: 0, village: 1, lair: 3, gather: 4 } as Record<string, number>)[x.area.type] ?? 2;
+  const tierOf = (x: (typeof focusCells)[number]) => tierName(x.area.zone.gather_tier ?? 1);
   const labelLayout = $derived.by(() => {
-    const pos = new Map<string, 'b' | 'a' | 'r' | 'l'>();
-    const mute = new Set<string>();
-    const kk = k, rr = (narrow ? 15 : 19) * kk, ch = (narrow ? 7.4 : 7.8) * kk, chs = 6.2 * kk, lh = (narrow ? 16 : 31) * kk;
-    const placed: LBox[] = [];
-    const discs: LBox[] = focusCells.map((x) => ({ x0: x.c[0] - rr, x1: x.c[0] + rr, y0: x.c[1] - rr, y1: x.c[1] + rr }));
-    const walks = walkBoxes.map((w) => w.b);
-    const box = (x: (typeof focusCells)[number], at: 'b' | 'a' | 'r' | 'l'): LBox => {
-      const w = Math.max(shortName(x).length * ch, narrow ? 0 : Math.max(13 * ch, subLen(x) * chs));
+    const kk = k, rr = (narrow ? 15 : 19) * kk, ch = (narrow ? 7.4 : 7.8) * kk, chs = 6.2 * kk;
+    const disc = new Map(focusCells.map((x) => [x.area.key, { x0: x.c[0] - rr, x1: x.c[0] + rr, y0: x.c[1] - rr, y1: x.c[1] + rr } as LBox]));
+    const discs = [...disc.values()], walks = walkBoxes.map((w) => w.b);
+    const box = (x: (typeof focusCells)[number], at: Side, show: Show): LBox => {
+      const two = !narrow && show === 'all', lh = (two ? 31 : 16) * kk;
+      const w = show === 'tier' ? tierOf(x).length * ch : Math.max(shortName(x).length * ch, two ? Math.max(13 * ch, subLen(x) * chs) : 0);
       if (at === 'r') return { x0: x.c[0] + rr + 5 * kk, x1: x.c[0] + rr + 5 * kk + w, y0: x.c[1] - lh / 2, y1: x.c[1] + lh / 2 };
       if (at === 'l') return { x0: x.c[0] - rr - 5 * kk - w, x1: x.c[0] - rr - 5 * kk, y0: x.c[1] - lh / 2, y1: x.c[1] + lh / 2 };
       const y0 = at === 'a' ? x.c[1] - rr - lh - 4 * kk : x.c[1] + rr + 3 * kk;
       return { x0: x.c[0] - w / 2, x1: x.c[0] + w / 2, y0, y1: y0 + lh };
     };
-    for (const x of [...focusCells].sort((a, b) => a.c[1] - b.c[1])) {
-      const own = discs[focusCells.indexOf(x)];
-      const clash = (b: LBox, soft: boolean) =>
-        placed.some((q) => lhit(b, q)) || discs.some((d) => d !== own && lhit(b, d)) || (!soft && walks.some((q) => lhit(b, q)));
-      const order = ['b', 'a', 'r', 'l'] as const;
-      const free = order.find((o) => !clash(box(x, o), false)) ?? order.find((o) => !clash(box(x, o), true));
-      const at = free ?? 'b';
-      pos.set(x.area.key, at);
-      // On a phone a name with no free spot at all is left off (it would sit on another place); tap the place to see it.
-      if (!free && narrow && !isYou(x) && x.area.key !== areaKey) { mute.add(x.area.key); continue; }
-      placed.push(box(x, at));
+    const lay = (list: typeof focusCells, signs: LBox[]) => {
+      const pos = new Map<string, Side>(), show = new Map<string, Show>(), placed: LBox[] = [];
+      for (const x of list) {
+        const own = disc.get(x.area.key), site = x.area.type === 'gather';
+        const clash = (b: LBox, soft: boolean) => placed.some((q) => lhit(b, q)) || discs.some((d) => d !== own && lhit(b, d))
+          || (x.area.type !== 'city' && signs.some((q) => lhit(b, q))) || (!soft && walks.some((q) => lhit(b, q)));
+        const order = ['b', 'a', 'r', 'l'] as const;
+        const free = (s: Show, cut: boolean) => {
+          const at = order.filter((o) => { const b = box(x, o, s); return cut || (b.x0 >= inView.x0 && b.x1 <= inView.x1); });
+          return at.find((o) => !clash(box(x, o, s), false)) ?? at.find((o) => !clash(box(x, o, s), true));
+        };
+        const shows: Show[] = ['all', ...(narrow ? [] : ['name' as const]), ...(site ? ['tier' as const] : [])];
+        let how = shows.find((s) => free(s, false)) ?? 'none', at = how === 'none' ? undefined : free(how, false);
+        // Half a name is better than none, except for one of many gathering places.
+        if (!at && !site && (at = free('all', true))) how = 'all';
+        if (at) { pos.set(x.area.key, at); placed.push(box(x, at, how)); }
+        show.set(x.area.key, how);
+      }
+      return { pos, show, placed };
+    };
+    /**
+     * v0.26.2: where each long road's sign stands. Several roads often leave the land from the same place (the isle's
+     * north shore has five), so their signs piled up on one spot. Each sign slides out along its own road, past
+     * the border, until it clears what already stands there, in view if it can.
+     */
+    const post = (standing: LBox[]) => {
+      const at = new Map<string, { at: [number, number]; below: boolean; shift: number }>(), boxes: LBox[] = [], step = 26 * kk;
+      for (const s of exits) {
+        const spots = Array.from({ length: 13 }, (_, n): [number, number] => [s.at[0] + s.ux * n * step, s.at[1] + s.uy * n * step]);
+        const free = spots.filter((p) => ![...standing, ...boxes].some((q) => lhit(s.boxAt(p), q)));
+        const p = free.find((p) => p[0] >= inView.x0 && p[0] <= inView.x1) ?? free[0] ?? spots[1];
+        boxes.push(s.boxAt(p));
+        at.set(s.key, { at: p, below: s.below, shift: s.shift(p) });
+      }
+      return { at, boxes };
+    };
+    const down = [...focusCells].sort((a, b) => a.c[1] - b.c[1]);
+    const under = (names: LBox[]) => new Set(walkBoxes.filter((w) => names.some((q) => lhit(w.b, q)) || discs.some((d) => lhit(w.b, d))).map((w) => w.i));
+    const first = lay(down, []);
+    if ([...first.show.values()].every((s) => s === 'all')) {
+      const hidden = under(first.placed);
+      return { ...first, hidden, signs: post([...first.placed, ...discs, ...walkBoxes.filter((w) => !hidden.has(w.i)).map((w) => w.b)]).at };
     }
-    const hidden = new Set(walkBoxes.filter((w) => placed.some((q) => lhit(w.b, q)) || discs.some((d) => lhit(w.b, d))).map((w) => w.i));
-    return { pos, placed, hidden, mute };
+    // Too many places for all the names: the signs of the roads stand first, the names take the room that is left.
+    const signs = post(discs), rest = lay(down.sort((a, b) => nameRank(a) - nameRank(b)), signs.boxes);
+    return { ...rest, hidden: under([...rest.placed, ...signs.boxes]), signs: signs.at };
   });
   const labelPos = $derived(labelLayout.pos);
   const hiddenWalk = $derived(labelLayout.hidden);
-  const mutedNames = $derived(labelLayout.mute);
-  /**
-   * v0.26.2: where each long road's sign stands. Several roads often leave the land from the same place (the isle's
-   * north shore has five), so their signs piled up on one spot. Each sign now slides out along its own road, past
-   * the border, until it clears the signs already placed and the place names.
-   */
-  const exitSigns = $derived.by(() => {
-    const out = new Map<string, { at: [number, number]; below: boolean }>();
-    if (!focus) return out;
-    const kk = k;
-    const taken: LBox[] = [...labelLayout.placed, ...walkBoxes.filter((w) => !labelLayout.hidden.has(w.i)).map((w) => w.b)];
-    for (const e of edges.filter((e) => e.a.id === focus || e.b.id === focus)) {
-      const to = e.a.id === focus ? e.b : e.a;
-      const ex = exitOf(to);
-      if (!ex || fogged(to)) continue;
-      const dx = to.x * STEP - ex.from[0], dy = to.y * STEP - ex.from[1];
-      const len = Math.hypot(dx, dy) || 1;
-      const ux = dx / len, uy = dy / len;
-      const below = ex.at[1] > ex.from[1];
-      const name = `➜ ${to.name}`;
-      const w = Math.max(name.length * 7.4, 22 * 6) * kk;
-      const boxAt = (p: [number, number]): LBox =>
-        below ? { x0: p[0] - w / 2, x1: p[0] + w / 2, y0: p[1] + 8 * kk, y1: p[1] + 38 * kk }
-        : { x0: p[0] - w / 2, x1: p[0] + w / 2, y0: p[1] - 36 * kk, y1: p[1] - 4 * kk };
-      let at: [number, number] = ex.at;
-      for (let step = 0; step <= 12; step++) {
-        const p: [number, number] = [ex.at[0] + ux * step * 26 * kk, ex.at[1] + uy * step * 26 * kk];
-        if (!taken.some((q) => lhit(boxAt(p), q))) { at = p; break; }
-        if (step === 12) at = [ex.at[0] + ux * 26 * kk, ex.at[1] + uy * 26 * kk];
-      }
-      taken.push(boxAt(at));
-      out.set(e.road.a + e.road.b, { at, below });
-    }
-    return out;
-  });
+  /** The place under the mouse. */
+  let hoverKey = $state('');
+  /** Places whose name is written over the map in full, because the map has no room for it: the picked one and the one under the mouse. */
+  const spelled = $derived(focusCells.filter((x) => (x.area.key === areaKey || x.area.key === hoverKey) && labelLayout.show.get(x.area.key) !== 'all')
+    .sort((a, b) => +(a.area.key === hoverKey) - +(b.area.key === hoverKey)));
+  const exitSigns = $derived(labelLayout.signs);
   /** v0.13.0: a city's districts drawn as a walled town (paving, houses, walls, towers, gates). */
   const town = $derived(focusCells.length ? townLook(focusCells, focusLinks) : null);
   const focusTerr = $derived(focus ? territories.find((t) => t.r.id === focus) : undefined);
+  const focusLine = $derived(focusTerr && outlineOf(focusTerr));
   /** v0.29.9: a walk between two places is a bent trail from one clearing's rim to the other's. */
   const rimOf = (x: AreaCell) => (x.area.type === 'city' || !x.poly.length ? 0 : Math.hypot(x.poly[0][0] - x.c[0], x.poly[0][1] - x.c[1]) * 0.85);
   const trailOf = (l: { a: AreaCell; b: AreaCell }) => trail(l.a.c, l.b.c, l.a.area.key < l.b.area.key ? l.a.area.key + l.b.area.key : l.b.area.key + l.a.area.key, rimOf(l.a), rimOf(l.b));
@@ -1197,20 +1182,21 @@
   });
 
   let shapes = $state.raw<Map<string, string> | null>(null);
+  /** What the tiles are painted from, as text: only a new world or new drawings paint them again. */
+  const paint = $derived(shapes && lay && laid ? worldKey(lay, [...shapes.keys()]) : null);
   $effect(() => {
-    if (!shapes || !territories.length || !valleyPath) return;
-    const [m, terr, b, path, shore] = [shapes, territories as Territory[], { ...box }, valleyPath, coast];
+    if (!paint) return;
     untrack(() => {
-      const key = hashOf(`${__APP_VERSION__}|${landsKey}|${[...m.keys()].join()}|${Object.values(b).join()}|${terr.map((t) => `${t.r.terrain ?? ''}:${t.r.water ? 1 : 0}:${t.r.parent ?? ''}`).join()}`);
-      store.setWorld(geoCached<TileWorld>('world', key, () => tileWorld(m, terr, outline, path, shore, b, STEP), (v) => v, (v) => ((v as TileWorld).syms instanceof Float32Array ? (v as TileWorld) : null)));
-      void store.load(() => bakedAssets(m, terr, path, b));
+      const [m, l] = [shapes!, lay!];
+      void store.setWorld(l, [...m.keys()], dry.map((t) => bboxOf(t.poly)));
+      void store.load(() => bakedAssets(m, l, valleyPath, () => store.wash(l)));
     });
   });
   /** Fog by land, as text, so nothing downstream runs again unless it really changed. */
   const fogOf = $derived(dry.map((t) => (t.r.id.startsWith('~far') ? '3' : fogged(t.r) ? '2' : seen(t.r) ? '0' : '1')).join(''));
   const groups = $derived([
-    ...kingdoms.map((x) => ({ kind: 'kingdom' as const, band: mix(x.color, 0.62, '#5a4630'), line: mix(mix(x.color, 0.62, '#5a4630'), 0.62, '#000000'), edges: groupShapes(x.d) })),
-    ...realms.map((x) => ({ kind: 'realm' as const, band: mix(x.color, 0.55, '#5a4630'), line: mix(mix(x.color, 0.6, '#5a4630'), 0.55, '#000000'), edges: groupShapes(x.d) })),
+    ...kingdoms.map((x) => ({ kind: 'kingdom' as const, band: mix(x.color, 0.62, '#5a4630'), line: mix(mix(x.color, 0.62, '#5a4630'), 0.62, '#000000'), edges: x.edges })),
+    ...realms.map((x) => ({ kind: 'realm' as const, band: mix(x.color, 0.55, '#5a4630'), line: mix(mix(x.color, 0.6, '#5a4630'), 0.55, '#000000'), edges: x.edges })),
   ]);
   $effect(() => {
     if (!dry.length) return;
@@ -1300,8 +1286,8 @@
     };
   });
   const pathOfLand = (id: string | null) => {
-    const t = id ? territories.find((x) => x.r.id === id) : null;
-    return t ? new Path2D(t.d) : null;
+    const t = laid && id ? territories.find((x) => x.r.id === id) : null;
+    return t ? new Path2D(outlineOf(t)) : null;
   };
   const focusPath = $derived(pathOfLand(focus));
   const outlines = $derived.by(() => {
@@ -1313,7 +1299,7 @@
   // Your portrait moves along the road while you travel (once a second is plenty: roads take many minutes).
   let clock = $state(serverNow());
   $effect(() => {
-    if (!headingTo) return;
+    if (!headingTo || !screen.map) return;
     clock = serverNow();
     const t = setInterval(() => (clock = serverNow()), 1000);
     return () => clearInterval(t);
@@ -1331,7 +1317,7 @@
   let pace = 16, drawnAt = 0, moved = false;
   $effect(() => {
     const el = canvas;
-    if (!el || !cam.w || !cam.h) return;
+    if (!el || !cam.w || !cam.h || !screen.map) return;   // behind another tab nobody sees it
     const [s, now, moving, chartNow] = [scene, cam.at, cam.moving, seaChart];
     // A device that cannot keep up draws fewer pixels while the map moves, and all of them once it rests.
     const t = performance.now(), gap = t - drawnAt;
@@ -1371,10 +1357,12 @@
   function landAt(sx: number, sy: number): Region | null {
     const [mx, my] = mapPoint(sx, sy);
     let best: Region | null = null, bd = Infinity;
-    for (const t of territories) {
-      const d = (t.r.x * STEP - mx) ** 2 + (t.r.y * STEP - my) ** 2;
-      if (d < bd) [best, bd] = [t.r, d];
+    for (const r of solid) {
+      const d = (r.x * STEP - mx) ** 2 + (r.y * STEP - my) ** 2;
+      if (d < bd) [best, bd] = [r, d];
     }
+    // Out on the open sea one of its points is nearer than any land.
+    for (let i = 0; laid && i < laid.sea.length; i += 2) if ((laid.sea[i] * STEP - mx) ** 2 + (laid.sea[i + 1] * STEP - my) ** 2 < bd) return null;
     return best && !best.water && !fogged(best) ? best : null;
   }
   function tapMap(e: MouseEvent) {
@@ -1513,7 +1501,7 @@
             {/if}
             {#each focusCells as x (x.area.key)}
               {#if x.area.type !== 'city'}<path d={x.d} class="clearing" class:lair={x.area.type === 'lair'} class:deep={x.area.type === 'dungeon'} />{/if}
-              <path d={x.d || focusTerr?.d} class="area-fill" class:site={x.area.type !== 'city'} class:on={x.area.key === areaKey} style="fill:{areaFill(x)}"
+              <path d={x.d || focusLine} class="area-fill" class:site={x.area.type !== 'city'} class:on={x.area.key === areaKey} style="fill:{areaFill(x)}"
                 onclick={() => pickArea(x)} role="presentation" />
             {/each}
             {#each focusCells as x (x.area.key)}{#if x.d}<path d={x.d} class="area-line hot" class:street={x.area.type === 'city'} />{/if}{/each}
@@ -1533,8 +1521,8 @@
                 <line x1={ex.from[0]} y1={ex.from[1]} x2={to.x * STEP} y2={to.y * STEP} class="road mine" class:planned={routeRoads.has([e.a.id, e.b.id].sort().join('|'))} />
                 <g class="exit" transform="translate({sign.at[0]} {sign.at[1]})" onclick={() => pickLand(to.id)} role="presentation">
                   <circle r={6 * k} />
-                  <text class="exit-t" y={(below ? 20 : -22) * k} style="font-size:{13 * k}px;stroke-width:{4 * k}px">➜ {to.name}</text>
-                  <text class="exit-s" y={(below ? 34 : -8) * k} style="font-size:{11 * k}px;stroke-width:{3 * k}px">{to.open ? `${e.road.chain == null ? 'long road' : 'chain'} · ${fmt(roadSecs(e.road, focus ?? '', beatAt))}` : 'sealed'}</text>
+                  <text class="exit-t" x={sign.shift} y={(below ? 20 : -22) * k} style="font-size:{13 * k}px;stroke-width:{4 * k}px">➜ {to.name}</text>
+                  <text class="exit-s" x={sign.shift} y={(below ? 34 : -8) * k} style="font-size:{11 * k}px;stroke-width:{3 * k}px">{to.open ? `${e.road.chain == null ? 'long road' : 'chain'} · ${fmt(roadSecs(e.road, focus ?? '', beatAt))}` : 'sealed'}</text>
                 </g>
               {/if}
             {/each}
@@ -1545,14 +1533,20 @@
               {:else if l.s > 0}
                 {@const tr = trailOf(l)}
                 <path d={tr.d} class="trail" /><path d={tr.d} class="walk" />
-                {#if !hiddenWalk.has(i)}<text class="walk-t" x={tr.mid[0]} y={tr.mid[1] - 5 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
-                  {fmt(Math.max(10, Math.round(l.s * walkMul)))}
-                </text>{/if}
               {:else if l.a.area.type !== 'city' || l.b.area.type !== 'city'}
                 {@const tr = trailOf(l)}
                 <path d={tr.d} class="trail" /><path d={tr.d} class="walk near" />
               {:else}
                 <line x1={l.a.c[0]} y1={l.a.c[1]} x2={l.b.c[0]} y2={l.b.c[1]} class="walk near" />
+              {/if}
+            {/each}
+            {#each walkBoxes as w (w.i)}
+              {#if !hiddenWalk.has(w.i)}
+                {@const l = focusLinks[w.i]}
+                {@const mid = trailOf(l).mid}
+                <text class="walk-t" x={mid[0]} y={mid[1] - 5 * k} style="font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
+                  {fmt(Math.max(10, Math.round(l.s * walkMul)))}
+                </text>
               {/if}
             {/each}
             <!-- v0.34.3: over the trails, so a path that runs past a city does not cross its sections. -->
@@ -1565,17 +1559,30 @@
                 </g>
               {/if}
             {/each}
-            {#each focusCells as x (x.area.key)}
-              {@const you = isYou(x)}
-              {@const known = discovered.has(x.area.zone.id)}
+            {#snippet placeText(x: (typeof focusCells)[number], show: Show, over = false)}
               {@const rr = (narrow ? 15 : 19) * k}
               {@const lp = labelPos.get(x.area.key) ?? 'b'}
               {@const lx = lp === 'r' ? rr + 6 * k : lp === 'l' ? -rr - 6 * k : 0}
               {@const la = lp === 'r' ? 'start' : lp === 'l' ? 'end' : 'middle'}
+              {@const two = !narrow && show === 'all'}
+              {@const st = siteOf(x)}
+              {@const wk = st === 'enterprise' ? worksOf(x) : null}
+              {#if show !== 'none'}<text class="aname" x={lx} y={lp === 'a' ? -rr - (two ? 21 : 7) * k : lp === 'b' ? rr + 16 * k : (two ? -2 : 4) * k} style="text-anchor:{la};font-size:{(narrow || show === 'tier' ? 12.5 : 14.5) * k}px;stroke-width:{(over ? 9 : 4) * k}px">{show === 'tier' ? tierOf(x) : shortName(x)}</text>{/if}
+              {#if two}
+                <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{(over ? 8 : 3.5) * k}px">
+                  {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · ${tierName(x.area.zone.gather_tier ?? 1)}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? __t(' · wild') : st === 'safe' ? __t(' · safe') : st === 'cleared' ? __t(' · cleared') : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : x.area.type === 'village' ? `${TRADE_SIZE[x.area.zone.trade ?? ''] ?? ''} · trade post, board` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
+                </text>
+              {/if}
+            {/snippet}
+            {#each focusCells as x (x.area.key)}
+              {@const you = isYou(x)}
+              {@const known = discovered.has(x.area.zone.id)}
+              {@const rr = (narrow ? 15 : 19) * k}
               {@const st = siteOf(x)}
               {@const wk = st === 'enterprise' ? worksOf(x) : null}
               <g class="anode" class:you class:on={x.area.key === areaKey} class:unknown={!known} transform="translate({x.c[0]} {x.c[1]})"
                 onclick={() => pickArea(x)} role="button" tabindex="0" aria-label={x.area.name}
+                onpointerenter={(ev) => ev.pointerType === 'mouse' && (hoverKey = x.area.key)} onpointerleave={() => (hoverKey = '')}
                 onkeydown={(ev) => (ev.key === 'Enter' || ev.key === ' ') && pickArea(x)}>
                 <circle r={rr + 12 * k} class="hit" />
                 {#if x.area.key === areaKey}<circle r={rr + 7 * k} class="ring" />{/if}
@@ -1583,18 +1590,13 @@
                 {#if st && st !== 'enterprise' && known}<text class="sitemark" x={-rr * 0.85} y={-rr * 0.55} style="font-size:{11 * k}px">{SITE_LABEL[st].icon}</text>{/if}
                 {#if you && myPic}<image class="youpic" href={myPic} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else if !you && (known || x.area.type !== 'hunt') && areaPic(x)}<image class="youpic" href={areaPic(x)} x={-rr + 1.25 * k} y={-rr + 1.25 * k} width={rr * 2 - 2.5 * k} height={rr * 2 - 2.5 * k} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{(narrow ? 13 : 17) * k}px">{you ? '🧝' : known || x.area.type !== 'hunt' ? areaIcon(x) : '?'}</text>{/if}
                 {#if myCamp && myCamp.zone === x.area.zone.id && !x.area.district && !x.area.dungeon}<text x={-rr * 0.95} y={rr * 0.95} style="font-size:{13 * k}px" class:campout={!myCamp.lit}><title>{myCamp.lit ? 'Your camp' : 'Your camp (the fire is out)'}</title>⛺</text>{/if}
-                {#if questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair'}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">📜</text>{/if}
+                {#if (questZoneSet.has(x.area.zone.id) && x.area.type !== 'lair') || paysHere(x)}<text x={rr * 0.9} y={-rr * 0.8} style="font-size:{13 * k}px">{#if paysHere(x)}<title>Hand in your bounty here</title>{/if}📜</text>{/if}
                 {#if sellsHere(x)}<g class="coin" transform="translate({rr * 0.86} {rr * 0.72})"><title>You can sell here</title><circle r={8.5 * k} style="stroke-width:{1.8 * k}px" /><circle class="in" r={4.4 * k} style="stroke-width:{1.5 * k}px" /></g>{/if}
                 {#if you && hereCount}
                   <g transform="translate({rr - 4 * k} {-rr - 3 * k})"><rect class="badge" y={-9 * k} rx={8 * k} width={(hereCount > 99 ? 43 : hereCount > 9 ? 36 : 30) * k} height={17 * k} />
                     <text class="badge-t" x={5 * k} y={4 * k} style="font-size:{11 * k}px">👥{hereCount}</text></g>
                 {/if}
-                {#if !mutedNames.has(x.area.key)}<text class="aname" x={lx} y={lp === 'a' ? -rr - (narrow ? 7 : 21) * k : lp === 'b' ? rr + 16 * k : (narrow ? 4 : -2) * k} style="text-anchor:{la};font-size:{(narrow ? 12.5 : 14.5) * k}px;stroke-width:{4 * k}px">{shortName(x)}</text>{/if}
-                {#if !narrow}
-                  <text class="asub" x={lx} y={lp === 'a' ? -rr - 7 * k : lp === 'b' ? rr + 30 * k : 12 * k} style="text-anchor:{la};font-size:{11.5 * k}px;stroke-width:{3.5 * k}px">
-                    {x.area.type === 'city' ? (x.area.district ? `${city.spots.filter((sp) => sp.city === x.area.zone.id && districtOf(sp) === x.area.district).length} buildings` : __t('city')) : x.area.type === 'gather' ? `${GATHER_INFO[x.area.zone.gather!].name} · ${tierName(x.area.zone.gather_tier ?? 1)}${wk ? ` · [${wk.guild_tag}]` : st === 'wild' ? __t(' · wild') : st === 'safe' ? __t(' · safe') : st === 'cleared' ? __t(' · cleared') : ''}` : x.area.type === 'dungeon' ? `Lv ${x.area.level}+ · ${plural(x.area.floors?.length ?? 1, 'floor', 'floors')}` : x.area.type === 'village' ? `${TRADE_SIZE[x.area.zone.trade ?? ''] ?? ''} · trade post` : `Lv ${x.area.level}${!x.area.monsters.length ? '' : x.area.type === 'lair' ? ` · ${plural(x.area.monsters.length, 'boss', 'bosses')}` : ` · ${plural(x.area.monsters.length, 'monster', 'monsters')}`}`}
-                  </text>
-                {/if}
+                {@render placeText(x, labelLayout.show.get(x.area.key) ?? 'all')}
               </g>
             {/each}
             {#each focusPlots as x (x.area.key)}
@@ -1608,6 +1610,7 @@
                     {@const yr = Math.max(11 * k, b.type === 'city' ? pr * 0.2 : 0)}
                     <circle r={yr} class="pyou" style="stroke-width:{2 * k}px" />{#if myPic}<image class="youpic" href={myPic} x={-yr} y={-yr} width={yr * 2} height={yr * 2} clip-path="url(#tv-you-clip)" />{:else}<text dy="0.36em" style="font-size:{yr * 1.27}px">🧝</text>{/if}
                   {/if}
+                  {#if paysHere(x)}<text x={-pr * 0.9} y={-pr * 0.6} style="font-size:{12 * k}px"><title>Hand in your bounty here</title>📜</text>{/if}
                   {#if sellsHere(x)}<g class="coin" transform="translate({pr * 0.75} {-pr * 0.75})"><title>You can sell here</title><circle r={6 * k} style="stroke-width:{1.5 * k}px" /><circle class="in" r={3 * k} style="stroke-width:{1.2 * k}px" /></g>{/if}
                   <text class="aname pname" y={pr + 11 * k} style="text-anchor:middle;font-size:{(x.area.key === areaKey ? 13 : 11) * k}px;stroke-width:{3 * k}px">{typeOf(b.type)?.icon} {b.name}</text>
                   {#if !narrow && x.area.key === areaKey}
@@ -1634,6 +1637,8 @@
                 </g>
               {/if}
             {/each}
+            <!-- Names a crowded land has no room for: the picked place and the one under the mouse, over everything else. -->
+            {#each spelled as x (x.area.key)}<g class="anode spelled" transform="translate({x.c[0]} {x.c[1]})">{@render placeText(x, 'all', true)}</g>{/each}
           </svg>
         {/if}
       </div>
@@ -1810,6 +1815,7 @@
             {#if sel.entry}<p>The road arrives at {game.zones.find((z) => z.id === sel.entry)?.name}.</p>{/if}
           </Info>{/if}
         </div>
+        {#if path?.length && roadNote(sel.entry)}<p class="small muted">{roadNote(sel.entry)}</p>{/if}
       {:else if why && sel.id !== hereRegion}<p class="small warn">{why}.</p>{/if}
       {#if sel.open && !fogged(sel) && focus !== sel.id}
         <button class="open-region" onclick={() => openRegion(sel.id)}>🔍 Open the region map</button>
@@ -1978,6 +1984,8 @@
   .anode:focus-visible .disc { stroke: var(--text); }
   .aname { font-weight: 700; fill: #1a120a; paint-order: stroke; stroke: #d8c49a; font-family: Georgia, serif; }
   .asub { fill: #3d2e1c; paint-order: stroke; stroke: #d8c49a; }
+  .spelled { pointer-events: none; }
+  .spelled text { stroke-linejoin: round; }
   .badge { fill: #1d1a16; stroke: #7d6024; }
   .badge-t { fill: #e9e2d4; }
   .campout { opacity: 0.45; }

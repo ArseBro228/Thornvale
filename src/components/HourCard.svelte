@@ -186,7 +186,7 @@
   .claw { display: flex; }
   .claw svg { fill: none; stroke: #ff9a8c; stroke-width: 2.600; stroke-linecap: round; }
   .later { color: var(--s); font-weight: 600; white-space: nowrap; }
-  .late { color: var(--bad); font-weight: 600; }
+  .late { color: var(--bad-text); font-weight: 600; }
   .btns { display: flex; flex-wrap: wrap; align-items: stretch; gap: 0.4rem; min-width: 0; }
   .do { flex: 1 1 9rem; display: grid; gap: 0.1rem; justify-items: center; align-content: center; text-align: center; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
   .do .small { font-weight: 400; }

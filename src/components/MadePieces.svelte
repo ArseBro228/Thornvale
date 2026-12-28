@@ -56,7 +56,7 @@
             <strong class={rar(e)}>{nameOf(e)}</strong>
             <span class="small tags"><span class={rar(e)}>{rarityName(rar(e))}</span>{#if e.quality && e.quality !== 'normal'}<span class="q">{e.quality} make</span>{/if}</span>
             <span class="small muted">{baseStatList(e).join(' · ')}</span>
-            {#each bonusList(e) as b (b)}<span class="small bonus" class:grand={grandLine(b)}>{b}</span>{/each}
+            {#each bonusList(e) as b}<span class="small bonus" class:grand={grandLine(b)}>{b}</span>{/each}
             {#if e.temper || e.heart}<span class="small"><TemperMark {e} /></span>{/if}
           </button>
         </div>

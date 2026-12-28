@@ -257,7 +257,7 @@
         <div class="pick" style="--c:{typeColor(pickedSkill)}">
           <SkillIcon skill={pickedSkill} size={40} />
           <div class="grow">
-            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party} · 👥 whole party{/if}</span> <ComboTag skill={effSkill(pickedSkill)} /></div>
+            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party}{' '}· 👥 whole party{/if}</span> <ComboTag skill={effSkill(pickedSkill)} /></div>
             <div class="small">{__t(pickedSkill.description)}</div>
             {@render tagRow(pickedSkill)}
             <SkillFacts skill={effSkill(pickedSkill)} compact />
@@ -315,7 +315,7 @@
       {#if narrowed && shownCount === 0}<p class="small muted">No skill matches these filters.</p>{/if}
     </div>
 
-    {#each shownGroups as g (g.title)}
+    {#each shownGroups as g, i (g.cat + i)}
       {#if g.chooser}
         {#if !choosing}<SpecChooser />{/if}
       {:else}

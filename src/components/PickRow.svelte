@@ -20,6 +20,6 @@
   .v { font-weight: 600; }
   .s { font-size: 0.85rem; color: color-mix(in srgb, var(--text) 80%, transparent); }
   .r { flex: none; max-width: 32%; font-size: 0.85rem; text-align: right; color: var(--muted); }
-  .r.good { color: var(--good); } .r.bad { color: var(--bad); }
+  .r.good { color: var(--good); } .r.bad { color: var(--bad-text); }
   .ch { flex: none; font-size: 1.35rem; line-height: 1; color: var(--accent); }
 </style>

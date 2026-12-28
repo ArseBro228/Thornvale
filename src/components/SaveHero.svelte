@@ -49,5 +49,5 @@
 <style>
   form input { width: 100%; }
   p { margin: 0; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
 </style>

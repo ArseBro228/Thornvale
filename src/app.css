@@ -18,6 +18,7 @@
   color-scheme: dark;
   --chosen: color-mix(in srgb, var(--accent) 12%, var(--panel-2));   /* v0.41.0: behind whatever is chosen */
   accent-color: var(--accent);   /* v0.41.0: ticks, dots and sliders are gold, not the browser's blue */
+  --bad-text: #e58a77;   /* v0.42.0: red words. --bad is for bars and borders: as text it is too dark to read on a card */
   /* v0.22.17: titles keep the book face; on phones the running text uses the phone's own clear face (see below). */
   --font-title: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   /* v0.34.0: running text is the plain screen font on wide screens too (phones have it since v0.22.17); titles keep the old one. */
@@ -26,6 +27,19 @@
   --fs-scale: 1;
   /* The smallest text a screen may show. 0 on wide screens (sizes stay as written); phones raise it. */
   --fs-min: 0px;
+  /* v0.42.0: the sizes everything is made of (docs/DEVELOPMENT.md, "How a screen is built"). A new rule uses these, no number of its own. */
+  --fs-1: max(0.75rem, var(--fs-min));   /* counts, tags */
+  --fs-2: max(0.85rem, var(--fs-min));   /* quiet lines, chips */
+  --fs-3: 0.95rem;                       /* rows, buttons */
+  --fs-4: 1rem;                          /* text */
+  --fs-5: 1.15rem;                       /* the name on a card */
+  --fs-6: 1.25rem;                       /* the title of a panel or a window */
+  --fs-7: 1.6rem;                        /* h1 */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;   /* gaps and paddings */
+  --r-1: 4px; --r-2: 8px; --r-3: 12px;   /* corners: marks; buttons, rows, fields; panels, windows. A pill is 999px, a dot 50% */
+  --h-1: 30px; --h-2: 36px; --h-3: 40px; --h-4: 44px;   /* what you press: inside a row; chips, buttons of a row; the usual; the foot of a window, a finger */
+  /* What lies over what: the dock of a fight, a card over the page, a window of a place, a fight, a window, a report over it, a call, what must be answered, a short word. */
+  --z-dock: 8; --z-card: 20; --z-place: 23; --z-fight: 24; --z-win: 25; --z-over: 60; --z-call: 70; --z-gate: 90; --z-toast: 200;
   font-family: var(--font-body);
   font-size: calc(100% * var(--fs-scale));   /* v0.40.3: of the size set in the browser (16px unless somebody changed it) */
   line-height: 1.45;
@@ -49,26 +63,28 @@ button, a, label, summary, [role='button'], [role='tab'] { touch-action: manipul
 }
 #app { min-height: 100%; }
 h1, h2, h3 { font-family: var(--font-title); font-weight: 600; letter-spacing: 0.02em; margin: 0 0 0.5rem; }
-h1 { font-size: 1.6rem; color: var(--accent); }
-h2 { font-size: 1.2rem; }
-h3 { font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+h1 { font-size: var(--fs-7); color: var(--accent); }
+h2 { font-size: var(--fs-6); }
+h3 { font-size: var(--fs-4); color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
 /* v0.41.0: the small titles inside a panel. One look; `h5.sub` and `.ghead` are the quiet ones over a list. */
-h4, h5 { font: 600 1rem/1.25 var(--font-title); letter-spacing: 0.02em; margin: 0.8rem 0 0.35rem; color: var(--text); }
+h4, h5 { font: 600 var(--fs-4)/1.25 var(--font-title); letter-spacing: 0.02em; margin: 0.8rem 0 0.35rem; color: var(--text); }
 h4:first-child, h5:first-child { margin-top: 0; }
 p { margin: 0 0 0.6rem; }
 a { color: var(--accent); text-underline-offset: 0.15em; }
 a:hover { color: color-mix(in srgb, var(--accent) 70%, #fff); }
 .muted { color: var(--muted); }
-.small { font-size: 0.85rem; }
+.small { font-size: var(--fs-2); }
+/* v0.42.0: words only a screen reader says. */
+.sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 button {
   font: inherit;
   color: var(--text);
   background: var(--panel-2);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   padding: 0.5rem 0.9rem;
   cursor: pointer;
-  min-height: 40px;
+  min-height: var(--h-3);
 }
 /* Only where there is a mouse: a finger leaves the hover on the last button it tapped, and that looked like a choice. */
 @media (hover: hover) { button:hover:not(:disabled) { border-color: var(--accent); } }
@@ -79,29 +95,29 @@ button:disabled, button[aria-disabled='true'] { opacity: 0.45; cursor: default; 
 button.primary { background: var(--accent); color: #1a1408; border-color: var(--accent); font-weight: 600; }
 /* v0.41.0: a round chip that filters or picks, the same on every screen: `<button class="chip" class:on={…} aria-pressed={…}>`.
    Filled gold = the one action of a screen. Gold outline = chosen. Green = you are here, or ready. */
-button.chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: 34px; padding: 0.15rem 0.75rem; border-radius: 999px; font-size: max(0.85rem, var(--fs-min)); }
-button.chip.small { min-height: 30px; padding: 0.1rem 0.6rem; font-size: max(0.8rem, var(--fs-min)); }
+button.chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: var(--h-2); padding: 0.15rem 0.75rem; border-radius: 999px; font-size: var(--fs-2); }
+button.chip.small { min-height: var(--h-1); padding: 0.1rem 0.6rem; }
 button.chip.on { border-color: var(--accent); color: var(--accent); background: var(--chosen); }
-@media (pointer: coarse) { button.chip { min-height: 40px; } button.chip.small { min-height: 36px; } }
+@media (pointer: coarse) { button.chip { min-height: var(--h-3); } button.chip.small { min-height: var(--h-2); } }
 button.link { background: none; border: none; color: var(--accent); padding: 0; min-height: 0; }
 /* v0.40.3: a finger needs more than a line of text. Links inside a sentence stay in it. */
-@media (pointer: coarse) { button.link:not(p button, li button, button.inline) { min-height: 36px; padding-inline: 0.4rem; } }
+@media (pointer: coarse) { button.link:not(p button, li button, button.inline) { min-height: var(--h-2); padding-inline: 0.4rem; } }
 button.hname { background: none; border: 0; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; } button.hname:hover { color: var(--accent); }
 input, select, textarea {
   font: inherit;
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-2);
   padding: 0.5rem 0.7rem;
-  min-height: 40px;
+  min-height: var(--h-3);
 }
 textarea { resize: vertical; }
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem; }
-.stack > * + * { margin-top: 0.75rem; }
-.row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-.spread { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.bar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-3); padding: var(--s-4); }
+.stack > * + * { margin-top: var(--s-3); }
+.row { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; }
+.spread { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); }
+.bar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .bar > div { height: 100%; transition: width 0.4s ease; }
 .common { color: var(--common); }
 .uncommon { color: var(--uncommon); }
@@ -111,14 +127,14 @@ textarea { resize: vertical; }
 .legendary { color: var(--legendary); }
 .mythical { color: var(--mythical); text-shadow: 0 0 6px rgba(239, 90, 90, 0.45); }
 .good { color: var(--good); }
-.bad { color: var(--bad); }
+.bad { color: var(--bad-text); }
 .en-note { color: var(--accent); }
 .en-note::before { content: "ⓘ "; }
 .bar.thin { height: 6px; }
 
 /* v0.9.9: group headings in sorted item lists */
-.ghead { margin: 0.7rem 0 0.15rem; font: 600 max(0.8rem, var(--fs-min))/1.35 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 0.15rem; }
-h4.sub, h5.sub { margin: 0.8rem 0 0; font: 600 max(0.8rem, var(--fs-min))/1.35 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.ghead { margin: 0.7rem 0 0.15rem; font: 600 var(--fs-2)/1.35 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 0.15rem; }
+h4.sub, h5.sub { margin: 0.8rem 0 0; font: 600 var(--fs-2)/1.35 var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .ghead .muted { letter-spacing: 0; }
 
 /* v0.34.0: story text shows two lines, a tap opens the rest (App.svelte). The goal, the reward and the button come first. */
@@ -138,8 +154,8 @@ html[data-text='xlarge'] { --fs-scale: 1.25; }
     line-height: 1.4;
   }
   .small { font-size: 0.875rem; }
-  h2 { font-size: 1.25rem; }
   h3 { font-size: 0.9rem; }
+  .ghead, h4.sub, h5.sub, button.chip.small { font-size: var(--fs-1); }
 }
 /* v0.41.0: the bar "Save your hero" lies over the sheet of a place on a phone: its last lines can be scrolled out from under it. */
 @media (max-width: 860px) { body:has(.save:not(.sail)) .pb { padding-bottom: 5rem; } }

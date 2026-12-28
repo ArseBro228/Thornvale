@@ -153,10 +153,10 @@ export function startPulse(isRealtimeUp: () => boolean) {
     wait = Math.min(wait, cadence() * 1150);
     beat();
   }, 1000);
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
+  if (typeof document === 'undefined') return;
+  // Back on the tab: look at once if the last look is not fresh. Back on the line: that look did not get through.
+  document.addEventListener('visibilitychange', () => { if (Date.now() - lastAt > 5000) back(); });
+  globalThis.addEventListener?.('online', back);
 }
-function onVisible() {
-  // Back on the tab: look at once if the last look is not fresh.
-  if (document.visibilityState === 'visible' && timer && Date.now() - lastAt > 5000) void askPulse(true);
-}
+const back = () => { if (document.visibilityState === 'visible') void askPulse(true); };
 

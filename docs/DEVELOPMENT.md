@@ -68,7 +68,7 @@ Server tests play the game through the same RPCs the client calls, with no UI, a
 copy of the database:
 
 ```bash
-npm run check            # types
+npm run check            # types, and spaces that Svelte would drop
 npm test                 # client unit tests in tests/unit (no Docker)
 npm run test:db          # needs Docker: starts Postgres, applies every migration, runs tests/db
 npm run test:db -- fight # only test files whose name contains "fight"
@@ -865,17 +865,53 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 - The card "Next step" (`nextstep.svelte.ts`): what can be decided without the client's state (wounds, the open quest, the court) is in `nextpick.ts`, with `tests/unit/nextstep.test.ts`.
 - `FIRST_CLASSES` in `src/lib/classinfo.ts` are the four under "Good for a first hero". Every class on the list stays choosable.
 
-## One look (v0.41.0)
+## How a screen is built (v0.42.0)
 
-Look here before you draw a new screen; most of it is in `src/app.css` and needs no style of your own.
+Read this before you draw or change a screen. Nearly everything is there already: the rules in `src/app.css`, the parts in `src/components`.
 
-- **Colours of buttons.** Filled gold (`.primary`) = the one action of a screen, or something ready to hand in. Rows of a list have plain buttons. Gold outline = chosen. Green = you are here, or ready.
-- **A chip that filters or picks** is `<button class="chip" class:on={…} aria-pressed={…}>` (`.small` in tight rows). Bigger tiles that are chosen take `border-color: var(--accent); background: var(--chosen)`.
-- **Titles in a panel** are `h4`/`h5` as they are; `class="sub"` makes the quiet line of capitals over a list. Links, checkboxes and sliders are gold by themselves (`a`, `accent-color`).
-- **A row of a shop** is `TradeRow`: picture, name, facts, then the amount or the price and the buttons. On a phone they are a foot of its own. Requirements stand once, as chips; why nothing can be bought goes into `why`.
-- **A window** is `Window`: name and ✕, `tabs`, a middle that scrolls, `foot`. Give `steady` to one whose content changes, so that ✕ does not move; `tabs` does it by itself. It hangs on `document.body`; a window that belongs to a place takes `z={23}`, so that a fight (24) covers it. For a workbench or a choice on a phone there is `PhoneSheet`, for a question `AskWindow`. An `ArtSlot` right inside `Window` or `TradeRow` needs a `<div>` around it, because its property is called `slot`.
-- **Numbers.** `num(n)` from `src/lib/num.ts` for gold and every other number that can pass a thousand. `plural(n, 'quest', 'quests')` prints the number itself (`tests/unit/plural-once.test.ts` finds one printed twice).
-- **Long lists on a phone** show the first ones and "Show all"; no box that scrolls inside the panel that scrolls.
+**Sizes come from a scale.** The names stand at the top of `src/app.css`. A new rule takes the nearest one and brings no number of its own.
+
+| Name | What it is for |
+|---|---|
+| `--fs-1` to `--fs-7` | Text: 1 counts and tags, 2 quiet lines and chips (`.small`), 3 rows and buttons, 4 running text, 5 the name on a card, 6 the title of a panel or window (`h2`), 7 `h1`. 1 and 2 never get smaller than `--fs-min`, the smallest text of a phone. |
+| `--s-1` to `--s-5` | Gaps and paddings: 0.25, 0.5, 0.75, 1 and 1.5 rem |
+| `--r-1`, `--r-2`, `--r-3` | Corners: marks (4), buttons, rows and fields (8), panels and windows (12). A pill is 999px, a dot 50%. |
+| `--h-1` to `--h-4` | What you press: 30 inside a row, 36 chips and the buttons of a row, 40 the usual, 44 the foot of a window and whatever a finger must hit |
+| `--z-dock` `--z-card` `--z-place` `--z-fight` `--z-win` `--z-over` `--z-call` `--z-gate` `--z-toast` | What lies over what, from below: 8, 20, 23, 24, 25, 60, 70, 90, 200. A window that belongs to a place (`z={23}`) is covered by a fight, the settings are not. |
+| `--text` `--muted` `--accent` `--good` `--bad-text` | Words. `--bad` is for bars and borders: as a word it is too dark (`tests/unit/looks.test.ts` counts the contrast and finds `color: var(--bad)`). |
+
+Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 is 4, 1.1 to 1.2 is 5, 1.25 to 1.45 is 6, more is 7.
+
+**Buttons.** Filled gold (`.primary`) is the one action of a screen, or something ready to hand in: one on a screen, never one in every row. Rows of a list have plain buttons. Gold outline = chosen. Green = you are here, or ready.
+
+**The parts.** Each says in its first lines how it is used.
+
+| Part | Use it for |
+|---|---|
+| `ScreenHead` | The top of a screen: `title`, one line (`sub`), numbers (`right`), its painting (`art`). On a PC the painting stands small beside the name, on a phone above it. One painting on a screen. Inside a window: `flat` and no `title`. |
+| `Tabs` | The views of a screen: words on a line. A filter is a chip: `<button class="chip" class:on={…} aria-pressed={…}>` (`.small` in tight rows). Bigger tiles that are chosen take `border-color: var(--accent); background: var(--chosen)`. |
+| `Window` | A window: name and ✕, `tabs`, a middle that scrolls, `foot`. All hang at the same height; `steady` gives one whose content changes a least size (`tabs` does it by itself). For a workbench or a choice on a phone there is `PhoneSheet`, for a question `AskWindow`. An `ArtSlot` right inside `Window` or `TradeRow` needs a `<div>` around it, because its property is called `slot`. |
+| `OneLine` | Something that goes on or waits, in one line with its button: the next step, a job that is done, what lies on the ground. `tone` is the edge: `accent` do this next, `good` done, `bad` something is wrong, `line` only to know. Several of them under each other instead of several cards. |
+| `TradeRow` | A row of a shop: picture, name, facts, then the amount or the price and the buttons. On a phone they are a foot of its own. Requirements stand once, as chips; why nothing can be bought goes into `why`. |
+| `Price` | Gold in a row, on a card, beside a button: `<Price n={30659} short={gold < 30659} />`. The button beside it is only the verb. In a sentence write "30,659 gold". |
+| `Why` | A button that is off says why, under it: `<Why text={full ? 'All 3 places are taken: send one back first.' : null}>` with the button in its snippet. Say what is missing and what helps. |
+| `Invitation` | Another hero asks for something (a trade; a party, a duel). One card at the upper right, all of them in one stack; after a minute it goes (`ongone`) and `ownLine()` leaves a line in the chat that says how to answer later. |
+| `Story` | Words that only tell a story: two lines and "more". Never for a rule, a goal or a price; those are read whole. (The class `story` and its click handler in `App.svelte` are the old way. Four places still use it: three in `City.svelte` take `Story`, the task in `RoyalCourt.svelte` shows its whole text; then both go.) |
+| `Info` | An explanation behind a small ⓘ, at the end of a title or a line |
+| `LoadLine` | Where a list will be while it loads, and "Try again" when it did not come |
+| `NavIcon` | The line icons. On a button they stand instead of an emoji: an emoji looks different on every system, keeps its colour when the button is off, and is read aloud. A button with only an icon has an `aria-label`. |
+
+**Titles in a panel** are `h4`/`h5` as they are; `class="sub"` makes the quiet line of capitals over a list. Links, checkboxes and sliders are gold by themselves. `class="sr"` = words only for a screen reader.
+
+**Rules**
+- On a PC the first thing a screen is for starts above y = 330 at 1280x800.
+- No `opacity` on a box with words: they get too faint to read, and those are the words that say why something is not possible. A row that is off has a dashed border, its picture `opacity: .5; filter: grayscale(.65)`, its name in `--muted` and the reason in full colour.
+- `{#each list as x (x.id)}`, or no key. Never a text that is shown: two entries can have the same words in one of the languages, and then the whole screen stays empty (`tests/unit/list-keys.test.ts`).
+- Svelte drops a space at the edge of an element or a block: `gold{#if n} (…){/if}` prints "gold(…)". Write `{' '}`. `npm run check` finds the lost ones, `node scripts/spaces.mjs --fix` puts them in.
+- `num(n)` from `src/lib/num.ts` for gold and every other number that can pass a thousand. `plural(n, 'quest', 'quests')` prints the number itself (`tests/unit/plural-once.test.ts` finds one printed twice).
+- Long lists on a phone show the first ones and "Show all"; no box that scrolls inside the panel that scrolls.
+- Everything works with the keyboard: a real `<button>`, never a `<div onclick>`; the ring of the focus stays visible. A field has a label or an `aria-label`, not only a placeholder.
+- Look at it at 1366x768 and 390 wide, in English and in Ukrainian (the words are longer).
 
 ## The scene of a fight (v0.39.4)
 

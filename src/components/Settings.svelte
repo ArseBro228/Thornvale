@@ -153,13 +153,13 @@
   .last { padding-top: 0.8rem; border-top: 1px solid var(--line); }
   h3 { margin: 0; }
   form.stack input { width: 100%; }
-  .bad { color: var(--bad); margin: 0; }
+  .bad { color: var(--bad-text); margin: 0; }
   .opt { display: flex; gap: 0.6rem; align-items: flex-start; cursor: pointer; padding: 0.2rem 0; }
   .opt input { margin: 0.12rem 0 0; width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; }
   .tsize { display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; }
   .seg { display: flex; flex-wrap: wrap; gap: 0.3rem; flex: 1 1 14rem; }
   .seg button { flex: 1 1 auto; padding: 0.35rem 0.3rem; }
   .steps { margin: 0; padding-left: 1.3rem; }
-  .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad); }
+  .danger { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); color: var(--bad-text); }
   section + section, section + button, button + section { border-top: 1px solid var(--line); padding-top: 0.75rem; }
 </style>

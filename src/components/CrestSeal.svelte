@@ -26,6 +26,6 @@
 <style>
   .seal { display: grid; gap: 0.45rem; }
   .seal p { margin: 0; }
-  .warn { color: var(--bad); }
+  .warn { color: var(--bad-text); }
   .link { padding: 0; font: inherit; }
 </style>
