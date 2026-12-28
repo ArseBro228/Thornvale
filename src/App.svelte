@@ -175,7 +175,7 @@
     if (!questsLoaded) {
       questsLoaded = true;
       void loadCity();
-    } else refreshQuests();
+    } else refreshQuests(true);
   });
   // v0.34.2: a quest that asks for a deed (put on a piece, sell, buy, craft, a letter...) is looked at again after every
   // thing the hero does. It used to say "not done" until the next fight or walk. refreshQuests() keeps it to one every 3 s.

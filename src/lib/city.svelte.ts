@@ -2,6 +2,7 @@
 // Since v0.3.5 a city is a place on the travel map and you walk between its spots before using them.
 // Kept apart from game.svelte.ts so it can grow without touching the core store.
 import { store } from './store';
+import { net } from './net';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { contentRevs, keptQuery } from './contentcache';
@@ -262,12 +263,18 @@ export const city = $state({
 /** The building the hero stands at. Their own state says it first: the town's answer comes a moment later, and with it alone the end of a walk opened the old building once more. */
 export const standsAt = (): string | null => game.me?.character.city_spot ?? city.town?.spot ?? null;
 
-export async function loadCity() {
-  await Promise.all([loadInto<CityState>('get_city_state', (st) => {
-    // Consumable names and flavor come from the server in English: show them in the player's language.
-    if (st?.shop) st.shop = st.shop.map((k) => ({ ...k, name: trData(k.name, 'Consumable'), flavor: trData(k.flavor) }));
-    city.state = st;
-  }), loadTown()]);
+/** Loads asked for right behind a hero's state, in the same request: what that state changes is in their answer already. */
+let behind = 0;
+export async function loadCity(behindState = false) {
+  const mine = behindState && net.on ? 1 : 0;
+  behind += mine;
+  try {
+    await Promise.all([loadInto<CityState>('get_city_state', (st) => {
+      // Consumable names and flavor come from the server in English: show them in the player's language.
+      if (st?.shop) st.shop = st.shop.map((k) => ({ ...k, name: trData(k.name, 'Consumable'), flavor: trData(k.flavor) }));
+      city.state = st;
+    }), loadTown()]);
+  } finally { behind -= mine; }
 }
 
 let spotsLoaded = false;
@@ -294,7 +301,7 @@ export async function loadTown() {
   await loadInto<TownState>('get_town', (d) => { city.town = d; });
 }
 
-const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, true, { ok, also: loadCity });
+const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, true, { ok, also: () => loadCity(true) });
 
 export const buyConsumable = (id: string, qty: number, name: string) =>
   call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
@@ -587,9 +594,9 @@ export function questGiver(npc: string): string {
 
 let lastQuestLoad = 0;
 let pendingQuestLoad: ReturnType<typeof setTimeout> | null = null;
-/** Reloads quest progress at most every few seconds (called after fights end). */
-export function refreshQuests() {
-  if (pendingQuestLoad) return;
+/** Reloads quest progress at most every few seconds. `byState`: because the hero's state changed; a load behind that state has it already. */
+export function refreshQuests(byState = false) {
+  if (pendingQuestLoad || (byState && behind)) return;
   const wait = Math.max(0, 3000 - (Date.now() - lastQuestLoad));
   pendingQuestLoad = setTimeout(() => {
     pendingQuestLoad = null;
