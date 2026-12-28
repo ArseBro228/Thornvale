@@ -32,7 +32,7 @@ with t(k, uk, src) as (values
   ('🚶 Go{0}', '🚶 Іти{0}', '🚶 Go{0}'),
   ('Show the whole step', 'Показати весь крок', 'Show the whole step'),
   ('Level {0}. It lives here: {1}.', 'Рівень: {0}. Живе тут: {1}.', 'Level {0}. It lives here: {1}.'),
-  ('Group run over', 'Серію боїв завершено', 'Group run over'),
+  ('Group run over', 'Серію завершено', 'Group run over'),
   ('· +{0} XP · +{1} gold', '· +{0} досвіду · +{1} золота', '· +{0} XP · +{1} gold'),
   ('{0} of {1} won', 'перемог: {0} з {1}', '{0} of {1} won'),
   ('Details', 'Докладніше', 'Details'),

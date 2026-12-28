@@ -16,7 +16,7 @@ export const UI = [
   ['Show the whole step', 'Показати весь крок'],
   ['Level {0}. It lives here: {1}.', 'Рівень: {0}. Живе тут: {1}.'],
   // Group and Auto-Battle
-  ['Group run over', 'Серію боїв завершено'],
+  ['Group run over', 'Серію завершено'],
   ['· +{0} XP · +{1} gold', '· +{0} досвіду · +{1} золота'],
   ['{0} of {1} won', 'перемог: {0} з {1}'],
   ['Details', 'Докладніше'],

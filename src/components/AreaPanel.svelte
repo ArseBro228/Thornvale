@@ -303,7 +303,7 @@
 </script>
 
 {#snippet monsterList(list: Monster[])}
-{#if held && list.length}<p class="small muted held" id={heldId}>{held}</p>
+{#if held && list.some((m) => m.kind !== 'aggressive')}<p class="small muted held" id={heldId}>{held}</p>
 {:else if pty && !leadsParty && list.some(isGiant)}<p class="small muted held" id={heldId}>Only the leader of your party starts a fight with a giant.</p>
 {:else if list.length && leadsParty && !alliesHere}<p class="small muted held">Nobody in your party is here and free, so you fight alone.</p>{/if}
 {#each list as m (m.id)}
@@ -623,7 +623,7 @@
   .gbar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 1s linear; will-change: transform; } /* see TurnClock */
   .held { margin: 0; padding: var(--s-1) var(--s-2); border-left: 3px solid var(--line); }
   .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.4rem 0.5rem; flex-wrap: wrap; }
-  .who { display: flex; align-items: center; gap: 0.55rem; flex: 1 1 8.5rem; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+  .who { display: flex; align-items: center; gap: 0.55rem; flex: 1 1 12rem; /* less, and long names break inside a word beside a party's four buttons: those go below then */ min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
   .who:hover .mn { color: var(--accent); }
   .who .grow { min-width: 0; display: grid; }
   .mn { line-height: 1.25; overflow-wrap: anywhere; }

@@ -61,7 +61,7 @@
     {#if run && over && !gone && !showOver}
       <OneLine tone={run.end_reason === 'defeat' ? 'bad' : 'good'} role="status" onclose={putAway}>
         <strong>Group run over</strong>{' '}<span class="muted">· {__t('{0} of {1} won', [run.won, run.fights])}{#if mine}{' '}· +{num(mine.xp)} XP · +{num(mine.gold)} gold{/if} · {run.monster_name}</span>
-        {#snippet act()}<button onclick={() => (showOver = true)}>Details</button>{/snippet}
+        {#snippet act()}<button class="more" onclick={() => (showOver = true)} aria-expanded="false" aria-label="Details" title="Details">▾</button>{/snippet}
       </OneLine>
     {:else if run && !gone}
       <div class="run" class:ended={run.status !== 'active'}>
@@ -142,6 +142,7 @@
 <style>
   .ga { gap: 0.45rem; border-top: 1px solid var(--line); padding-top: 0.5rem; }
   .ga.brief { border-top: 0; padding-top: 0; }
+  .more { color: var(--accent); }
   .run { display: grid; gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: rgba(91, 125, 71, 0.12); border: 1px solid #5b7d47; }
   .run.ended { background: var(--panel-2); border-color: var(--line); }
   .run p { margin: 0; }
