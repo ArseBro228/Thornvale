@@ -9,7 +9,8 @@
   import { tabKeys } from '../lib/tabkeys';
 
   // v0.34.2: somebody new gets one big button; a device that has played before opens on the log-in form.
-  let mode = $state<'start' | 'login' | 'signup' | 'forgot'>(store.get('tv-known') ? 'login' : 'start');
+  // v0.42.8: so does one that has something to say first (a link from a letter that no longer works).
+  let mode = $state<'start' | 'login' | 'signup' | 'forgot'>(store.get('tv-known') || door.note ? 'login' : 'start');
   let login = $state('');
   let email = $state('');
   let password = $state('');
@@ -20,9 +21,18 @@
 
   function go(m: typeof mode) {
     mode = m;
-    door.unconfirmed = door.error = null;
+    door.unconfirmed = door.error = door.note = null;
     if (m === 'signup' || m === 'forgot') {
       if (login.includes('@') && !email) email = login;
+    }
+  }
+
+  async function register() {
+    await signUp(email, password);
+    // A taken address: over to the log-in form, where both ways on are at hand.
+    if (door.note) {
+      mode = 'login';
+      login = email.trim();
     }
   }
 </script>
@@ -63,12 +73,14 @@
           We sent a letter to <strong>{door.unconfirmed}</strong>. Press the <strong>Confirm my email</strong>
           button in it and you come back here, logged in. Check your spam folder too.
         </p>
+        <p class="small muted">If you open the link too late, log in here and have the letter sent again.</p>
         <button class="primary" type="button" disabled={busy} onclick={() => door.unconfirmed && resendConfirmation(door.unconfirmed)}>
           Send the letter again
         </button>
         <button class="link small" type="button" onclick={() => go('login')}>Back to log in</button>
       </div>
     {:else if mode === 'login'}
+      {#if door.note}<p class="small note" role="status">{door.note}</p>{/if}
       <form
         class="stack"
         onsubmit={(e) => {
@@ -94,7 +106,7 @@
         class="stack"
         onsubmit={(e) => {
           e.preventDefault();
-          if (email && password && !mismatch) void signUp(email, password);
+          if (email && password && !mismatch) void register();
         }}
       >
         <label class="field small">
@@ -158,6 +170,7 @@
   form > button { display: block; width: 100%; }
   form > button.link { width: auto; margin-left: auto; margin-right: auto; }
   .bad { color: var(--bad-text); margin: 0; }
+  .note { margin-bottom: 0; padding: 0.6rem 0.8rem; border: 1px solid var(--accent); border-radius: 8px; }
   .confirm h3 { margin: 0; }
   .confirm > button { display: block; width: 100%; }
   .confirm > button.link { width: auto; margin-left: auto; margin-right: auto; }

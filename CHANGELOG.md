@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.42.8 — Lost Letters (2026-12-29)
+
+- Creating an account with an email that already has one now says so. The game used to say a letter was on its way, but none was sent.
+- A link from a letter that no longer works now says so on the log-in screen and stays there, with how to get a new one.
+- (Developers) Migration `0354_lost_letters.sql`: Ukrainian texts only.
+
 ## v0.42.7 — One Voice (2026-12-29)
 
 - In Ukrainian the game now says «ти» to you on every screen.

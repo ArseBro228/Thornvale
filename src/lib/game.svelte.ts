@@ -313,7 +313,10 @@ export async function initAuth() {
     // v0.30.8: the reset link's PASSWORD_RECOVERY event fires before we listen, so read the link itself.
     if (link === 'recovery' && game.session) game.passwordRecovery = true;
     if (emailLink.errorCode) {
-      toast('That email link has expired or was already used. Ask for a new one.', 'error');
+      // v0.42.8: nobody logged in: it stays on the log-in form and says where a new letter is had. It was gone after six
+      // seconds, on a first visit over a page that had no form at all.
+      if (game.session) toast('That email link has expired or was already used. Ask for a new one.', 'error');
+      else door.note = 'That email link has expired or was already used. To get a new confirmation letter, log in with your email and password. For a new password, press “Forgot your password?”.';
       history.replaceState(null, '', location.pathname);
     } else if (emailLink.half) {
       // v0.40.2: a new address is confirmed from both mailboxes; this was the first of the two letters.
