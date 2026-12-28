@@ -53,7 +53,7 @@
 </div>
 
 <style>
-  .bd { container-type: inline-size; }
+  .bd { container-type: inline-size; position: relative; }
   .bench { display: flex; flex-direction: column; gap: 0.6rem; }
   /* Narrow: the desk is no box, its two parts stand before and after the choices. */
   .desk { display: contents; }

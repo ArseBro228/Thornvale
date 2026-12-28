@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** v0.43.0: phones: the bench that is open, or was when its place was built anew. A page that still loads does that once: first the city comes, then its quarters. */
+  let left: { station: string; gone: number } | null = null;
+</script>
+
 <script lang="ts">
   import { store } from '../lib/store';
   import { tick } from 'svelte';
@@ -141,7 +146,13 @@
   const sel = $derived(openRecipe === '' && !beside ? null : inTab.find((r) => r.id === openRecipe) ?? (screen.phone ? null : (lists.now[0] ?? lists.missing[0])?.r ?? null));
   let allOf = $state(false);
   // v0.39.3: phones: the building shows what can be done here as tiles, and the work itself has the whole screen (PhoneSheet), one choice a line.
-  let atBench = $state(false);
+  // svelte-ignore state_referenced_locally
+  let atBench = $state(left?.station === station && (!left.gone || Date.now() - left.gone < 5000));
+  $effect(() => {
+    if (!atBench) { left = null; return; }
+    const open = left = { station: station as string, gone: 0 };
+    return () => { open.gone = Date.now(); };
+  });
   interface Way { id: string; label: string; icon?: string; tint?: string; of?: ItemTemplate | null }
   /** What stands for a kind on its tile: a piece everybody knows, from the middle of the tiers. */
   const KNOWN = ['slash1', 'bow', 'staff', 'chest', 'pick', 'backpack', 'ring'];
@@ -319,7 +330,7 @@
   .chips .chip { flex: none; white-space: nowrap; }
   .chips select { min-width: 0; max-width: 8.5rem; min-height: var(--h-2); }
   .tierrow { flex: none; margin-left: auto; flex-wrap: nowrap; }
-  .lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; min-width: 0; }
+  .lines { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; min-width: 0; }
   .ln { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: var(--h-4); padding: 0.2rem 0.7rem 0.2rem 0.35rem; border-radius: var(--r-2); text-align: left; line-height: 1.25; white-space: normal; }
   .ln.on { border-color: var(--accent); background: var(--chosen); }
   .ln.off { border-style: dashed; }

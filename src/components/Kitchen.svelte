@@ -15,7 +15,7 @@
   import { HERB_COLOR } from '../lib/brewart';
   import { herbName, herbOf, HERBS } from '../lib/brews';
   import { screen } from '../lib/screen.svelte';
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { EACH_MAX, fitsMethod, lacking, NEEDS, POT_MAX, POT_MIN, potTrouble } from '../lib/pot';
   import { CAMP_INFO, type CampKind } from '../lib/types';
 
@@ -104,7 +104,6 @@
   // v0.31.9: cooking takes a little time; while a pot is on, the hero is busy.
   const cookingNow = $derived(game.me?.character.action === 'craft' && !!(game.me?.character.craft_job as { cook?: unknown } | null | undefined)?.cook);
   const busyHero = $derived(!!game.me?.character.action);
-  const fmtSecs = (s: number) => (s >= 120 ? __t('{0} min', [Math.round(s / 60)]) : `${Math.round(s)} s`);
   // the cookbook lists each dish once, whatever qualities you made of it (v0.38.7: and once more for each extra herb)
   const kindOf = (d: { id: number; base_id?: number; herb?: string | null }) => `${d.base_id ?? d.id}|${d.herb ?? ''}`;
   const book = $derived.by(() => {
@@ -207,7 +206,7 @@
           <div class="small muted">Main: {VIRTUE[preview.main]}{preview.side ? `, then ${VIRTUE[preview.side]}` : ''} · tastes go together {preview.harmony >= 0.5 ? 'well' : preview.harmony >= 0 ? 'so-so' : 'badly'} ({preview.harmony})</div>
           {/if}
           {#if preview.herb && herb}<div class="small good">{herbName(herbOf(herb)!)}: {bonusText(preview.herb)}</div>{/if}
-          <div class="small muted">{preview.portions} portion{preview.portions === 1 ? '' : 's'} a pot · {pct(preview.burn)} chance to burn{preview.secs ? ` · ${fmtSecs(preview.secs)} a pot` : ''} · {preview.known ? (preview.mine ? 'in your Larder' : `discovered by ${preview.discovered_name}`) : 'nobody has cooked this yet'}</div>
+          <div class="small muted">{preview.portions} portion{preview.portions === 1 ? '' : 's'} a pot · {pct(preview.burn)} chance to burn{preview.secs ? ` · ${fmtDur(preview.secs)} a pot` : ''} · {preview.known ? (preview.mine ? 'in your Larder' : `discovered by ${preview.discovered_name}`) : 'nobody has cooked this yet'}</div>
           {#if preview.quality}
             <div class="small qline">{#each preview.quality as p, i (i)}{#if p > 0}<span class="q q{i}">{QUALITY[i]} {pct(p)}</span>{/if}{/each}
               <span class="muted">{preview.home ? '· bonus of your own Kitchen' : preview.kitchen ? '· Kitchen bonus' : preview.station === 'fire' ? __t('· camp fire bonus') : preview.station ? __t('· camp {0} bonus', [CAMP_INFO[preview.station as CampKind]?.name ?? preview.station]) : '· a Kitchen in a city cooks better'}</span></div>
@@ -222,7 +221,7 @@
       <div class="cook">
         <div class="row">
           <select aria-label="How many pots" bind:value={times}>{#each [1, 5, 10] as o (o)}<option value={o}>{o} pot{o === 1 ? '' : 's'}</option>{/each}</select>
-          <button class="primary" disabled={game.busy || !!whyNot || !preview} aria-describedby={whyNot ? uid : undefined} onclick={cook}>Cook{#if preview?.secs}{' '}<span class="small time"><NavIcon name="clock" size={14} />{fmtSecs(preview.secs * times)}</span>{/if}</button>
+          <button class="primary" disabled={game.busy || !!whyNot || !preview} aria-describedby={whyNot ? uid : undefined} onclick={cook}>Cook{#if preview?.secs}{' '}<span class="small time"><NavIcon name="clock" size={14} />{fmtDur(preview.secs * times)}</span>{/if}</button>
         </div>
         {#if whyNot}<p class="small {trouble === 'cooking' || trouble === 'busy' || trouble === 'empty' ? 'muted' : 'bad'}" id={uid}>{whyNot}</p>{/if}
         {#if helps.length}<HScroll>{#each helps as x (x.id)}<button class="small help" onclick={() => add(x.id)}>{__t('Put in {0}', [x.r.name])}</button>{/each}</HScroll>{/if}
@@ -303,7 +302,7 @@
 <style>
   .dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; margin-right: 0.35em; }
   /* Narrow: one column, and the pot is no box of its own, so that its button can stay at the lower edge from the first ingredient on. From 600 px the pot stands beside the bag. */
-  .wrap { container-type: inline-size; }
+  .wrap { container-type: inline-size; position: relative; }
   .cols { display: flex; flex-direction: column; gap: 0.6rem; }
   .pot { display: contents; }
   .cols h5 { margin: 0; }
