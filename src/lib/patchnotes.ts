@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.42.7',
+    date: '2026-12-29',
+    title: 'One Voice',
+    changes: [
+      "In Ukrainian the game now says «ти» to you on every screen.",
+      "The siege card on the Adventure tab keeps the time, the button and the walls, and the rest folds into one line. The siege sign in the top bar takes you to that land on the map.",
+      "Sea battles: the newest lines of the log are no longer hidden, and a tablet shows a larger picture of the ships.",
+      "At night the warning about the gloom stays readable beside your guild's war sign.",
+      "The English game writes dates and weekdays in English, whatever language your browser is set to.",
+    ],
+  },
+  {
     version: '0.42.6',
     date: '2026-12-29',
     title: 'Fair Scales',

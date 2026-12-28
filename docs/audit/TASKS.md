@@ -331,4 +331,5 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | STY-01 | In a kingdom of players the steward has no quests of the story's first part (1 to 15): whoever swears to one early goes on with the surveyor at level 31 | P3 | M | open |
 | LAD-01 | A fight of Sunday night that is worked out on Monday counts for the week it took place in; fights in the hours between two visits over midnight on Sunday count in neither week | P4 | XS | open |
 | DEB-01 | A hero who comes back late with a debt gets half of returned gold taken by the bank, and the message names all of it | P4 | XS | open |
-| SEE-01 | Nobody has looked at these in a browser yet: a siege, a battle at sea, the King's Night in play, a tablet | P2 | M | open |
+| SEE-01 | Nobody has looked at these in a browser yet: a siege, a battle at sea, the King's Night in play, a tablet | P2 | M | done: looked at, the faults repaired in v0.42.7 |
+| UK-01 | The Ukrainian game says «ти» to the player everywhere | P2 | M | done, v0.42.7 (0353) |
