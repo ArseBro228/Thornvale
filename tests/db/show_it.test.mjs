@@ -8,8 +8,8 @@ useDb();
 const one = async (q, v = []) => Object.values((await sql(q, v))[0] ?? {})[0];
 const rested = (p) => sql('update public.characters set last_chat_at = null where id = $1', [p.heroId]);
 /** A sword of this hero's, with a history worth showing. */
-const sword = (p, more = '') => one(`insert into public.inventory (character_id, item_id, quality, quality_mult, rarity, bonus)
-  select $1, id, 'fine', 1.1, 'epic', '{"str": 7}'::jsonb from public.item_templates where slot = 'weapon' and level = 1 and curse is null ${more} order by id limit 1 returning id`, [p.heroId]);
+const sword = (p) => one(`insert into public.inventory (character_id, item_id, quality, quality_mult, rarity, bonus)
+  select $1, id, 'fine', 1.1, 'epic', '{"str": 7}'::jsonb from public.item_templates where slot = 'weapon' and min_level = 1 and req_str <= 5 and base_id is null order by id limit 1 returning id`, [p.heroId]);
 const last = async (table) => (await sql(`select * from public.${table} order by id desc limit 1`))[0];
 /** What the player's own client gets from a table (row level security applies). */
 async function reads(p, q, v = []) {

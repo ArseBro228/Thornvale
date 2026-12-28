@@ -1,3 +1,8 @@
+<script module lang="ts">
+  /** A choice was made here: on the start page the picker is drawn anew with the new words, and the focus stays on it. */
+  let chosen = false;
+</script>
+
 <script lang="ts">
   // v0.21.5: the language can be chosen before logging in or creating an account (same list as Settings).
   import { LANGS, i18n, setLang } from '../lib/i18n/index.svelte';
@@ -9,7 +14,7 @@
   <label class="lang small" data-noi18n>
     <span aria-hidden="true">🌐</span>
     <span class="sr">Language</span>
-    <select value={i18n.lang} onchange={(e) => { const v = (e.currentTarget as HTMLSelectElement).value; if (v !== i18n.lang) setLang(v); }}>
+    <select value={i18n.lang} onchange={(e) => { const v = (e.currentTarget as HTMLSelectElement).value; if (v !== i18n.lang) { chosen = true; setLang(v); } }} {@attach (el: HTMLSelectElement) => { if (chosen) { chosen = false; el.focus(); } }}>
       {#each shown as l (l.code)}<option value={l.code}>{l.native}</option>{/each}
     </select>
   </label>

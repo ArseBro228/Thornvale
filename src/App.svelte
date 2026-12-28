@@ -94,6 +94,7 @@
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
   import { city, dialogue, loadCity, myQuests, refreshQuests, story, PROLOGUE } from './lib/city.svelte';
   import { cityKey, followHero } from './lib/citykey';
+  import { dropHull, keepFrame } from './lib/frame';
   import { shortcut, typing } from './lib/shortcuts';
   import { show } from './lib/showpiece.svelte';
 
@@ -316,6 +317,8 @@
     await tick();
     asideEl?.querySelector<HTMLInputElement>('form input')?.focus();
   }
+  // v0.43.0: until here the page showed the frame as it stood last time (index.html).
+  $effect(() => { if (!configured || game.ready) dropHull(); });
   // A piece was put beside the message box ("Show in the chat"): there the hero adds a word and sends it.
   $effect(() => { if (show.asked) untrack(() => void toChat()); });
   /** The first link of the page: past the menu to the panel of the place, or to the screen that is open. */
@@ -425,7 +428,7 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
-  <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
+  <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView} {@attach keepFrame(() => narrow, () => i18n.lang)}>
     <a class="skip" href="#game" onclick={skip}>{tab === 'adventure' ? 'Skip to the place' : 'Skip to the screen'}</a>
     <header bind:offsetHeight={headH}>
       <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)}>{#snippet extra()}{#if !notesOpen}{@render cards(true)}{/if}{/snippet}</HeroBar></Safe>

@@ -661,6 +661,10 @@
    "kind": "err",
    "text": "There is no such charter"
   },
+  "e_chat_line_gone": {
+   "kind": "err",
+   "text": "That line is gone"
+  },
   "e_choose_side_first": {
    "kind": "err",
    "text": "Choose your side first"
@@ -3204,6 +3208,10 @@
   "e_shop_unknown": {
    "kind": "err",
    "text": "No such workshop"
+  },
+  "e_show_only_yours": {
+   "kind": "err",
+   "text": "You can only show what is yours"
   },
   "e_side_already_chosen": {
    "kind": "err",

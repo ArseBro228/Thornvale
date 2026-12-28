@@ -363,7 +363,10 @@ export const vine = (d: string, thorns: string) =>
 export const goldVine = (d: string, thorns: string) =>
   `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#ffb63d" stroke-opacity=".22" stroke-width="30"/><path d="${d}" stroke="#1a0f04" stroke-width="15"/><path d="${d}" stroke="#d6952f" stroke-width="9.5"/><path d="${d}" stroke="#fff0b8" stroke-width="3.5"/></g><path class="fine" d="${thorns}" fill="#e7b04a"/>`;
 
-export interface TreePicture { defs: string; ground: string; nodes: string; names: string; fog: string }
+/** One node (or one name) of the picture and where it stands. `on`: which of the three layers it lies in, beads first, big ones on top. */
+export interface Bit { id: string; x: number; y: number; on: number; html: string; /** its name, which lies over all of them */ sign: string }
+/** v0.43.0: the nodes are apart, because the shared tree has 1,100 of them and a phone shows thirty: TreeCanvas draws those near its window. */
+export interface TreePicture { defs: string; ground: string; bits: Bit[]; fog: string }
 /** Everything that stays the same: call it once for a tree (and again when the language or the class changes). */
 export function paintTree(m: TreeMap, o: { cls: string; specs: { id: string; name: string }[]; name: (p: Perk) => string; closed: (p: Perk) => boolean }): TreePicture {
   const L = new Lights();
@@ -390,24 +393,24 @@ export function paintTree(m: TreeMap, o: { cls: string; specs: { id: string; nam
     g += `<g class="cap" style="--x:${f((a.x + b.x) / 2)}px;--y:${f((a.y + b.y) / 2)}px;--r:${f((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI)}deg"><rect x="${f(-w / 2 - 34)}" y="-35" width="${f(w + 68)}" height="70" rx="35" fill="#1b150e" stroke="url(#tr-bronze)" stroke-width="4"/></g>`;
   }
   const order: Partial<Record<Perk['kind'], number>> = { travel: 0, minor: 1 };
-  const list = m.nodes.slice().sort((a, b) => (order[a.kind] ?? 2) - (order[b.kind] ?? 2));
   // Seen from far away the nodes of the shared tree are drawn bigger (--ns, set by TreeCanvas); the halves of a fork then move apart too.
   const twin = (p: Perk) => (p.fork ? m.nodes.find((q) => q.fork === p.fork && q.id !== p.id) : null);
   const place = (p: Perk) => {
     const { x, y } = m.at[p.id], t = twin(p), o = t ? m.at[t.id] : null, one = (v: number, w: number) => (v === w ? `${f(v)}px` : `calc(${f((v + w) / 2)}px + ${f((v - w) / 2)}px * var(--ns))`);
     return `--x:${one(x, o?.x ?? x)};--y:${one(y, o?.y ?? y)}`;
   };
-  const nodes = list.map((p) => {
+  const drawn = (p: Perk) => {
     const c = color(p), s = m.sec[p.id];
     return `<g class="n k-${p.kind}${o.closed(p) ? ' closed' : ''}" data-i="${esc(p.id)}"${s >= 0 ? ` data-sec="${s}"` : ''} style="--c:${c};${place(p)}"${p.kind === 'travel' ? '' : ' tabindex="0"'} role="button" aria-label="${esc(o.name(p))}"><circle class="hit" r="${f((p.kind === 'start' ? RADIUS.start * crestSize(p) : RADIUS[p.kind]) + 12)}"/>${art(L, p, c).replace('#crest-CLASS', `#crest-${o.cls}`)}</g>`;
-  }).join('');
+  };
   const spots: Record<string, Spot> = m.view === 'web' ? placeNames(m.nodes, m.at, o.name, reach) : {};
-  const names = m.nodes.map((p) => nameOf(m, p, color(p), o.name(p), o.closed(p), spots[p.id])).join('')
-    + (m.view === 'branch' ? o.specs.map((s, i) => `<g class="lg"><text class="l spec" x="${CROWN_AT[i][0]}" y="${CROWN_AT[i][1] + 268}" dy=".6em" fill="${crownColor(s.id)}">${esc(s.name)}</text></g>`).join('') : '');
+  const bits: Bit[] = m.nodes.map((p) => ({ id: p.id, ...m.at[p.id], on: order[p.kind] ?? 2, html: drawn(p), sign: nameOf(m, p, color(p), o.name(p), o.closed(p), spots[p.id]) }));
+  if (m.view === 'branch') o.specs.forEach((s, i) => bits.push({ id: '', x: CROWN_AT[i][0], y: CROWN_AT[i][1] + 268, on: 2, html: '',
+    sign: `<g class="lg"><text class="l spec" x="${CROWN_AT[i][0]}" y="${CROWN_AT[i][1] + 268}" dy=".6em" fill="${crownColor(s.id)}">${esc(s.name)}</text></g>` }));
   const fog = m.fog.length ? fogArt(m) : '';
   // The full circles light up in the colour of their middle: have those lights ready.
   for (const c of m.circles) L.soft(c.color);
-  return { defs: DEFS + L.defs, ground: g, nodes, names, fog };
+  return { defs: DEFS + L.defs, ground: g, bits, fog };
 }
 /** The light of a colour that is on the tree already. */
 export const lightOf = (c: string) => `url(#tl${c.replace(/\W/g, '')})`;

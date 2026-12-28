@@ -88,4 +88,86 @@ end $$;
 revoke all on function public.chat_item(text, bigint) from public, anon;
 grant execute on function public.chat_item(text, bigint) to authenticated;
 
+-- ---- Ukrainian (written by npm run l10n -- 0340) ----
+drop function if exists pg_temp.names(text, text);
+create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
+declare m text;
+begin
+  for m in select distinct x[1] from regexp_matches(t, '\{\{([^}]+)\}\}', 'g') x loop
+    t := replace(t, '{{' || m || '}}', coalesce((select tr.text from public.translations tr
+           where tr.lang = p_lang and tr.section = 'content' and tr.key = m and tr.text <> ''), m));
+  end loop;
+  return t;
+end $$;
+-- Twenty texts and more by one hand within a second came with a file (Localization tab): they are corrected like those of a migration.
+drop table if exists pg_temp.came_in_bulk;
+create temp table came_in_bulk as
+  select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
+   group by 1, 2, 3 having count(*) >= 20;
+
+-- Interface, patch notes and journal lines (24)
+with t(k, uk, src) as (values
+  ('Skip to the place', 'Перейти до місця', 'Skip to the place'),
+  ('Skip to the screen', 'Перейти до екрана', 'Skip to the screen'),
+  ('{0} (key {1})', '{0} (клавіша {1})', '{0} (key {1})'),
+  ('Show it in the chat', 'Показати в чаті', 'Show it in the chat'),
+  ('You show', 'Ти показуєш', 'You show'),
+  ('Do not show it', 'Не показувати', 'Do not show it'),
+  ('Add a word, if you like', 'Додай слово, якщо хочеш', 'Add a word, if you like'),
+  ('See this piece', 'Роздивитися цю річ', 'See this piece'),
+  ('Shown by {0}', '{0} показує', 'Shown by {0}'),
+  ('This is how it was at the moment it was shown.', 'Такою річ була тієї миті, коли її показали.', 'This is how it was at the moment it was shown.'),
+  ('No friends yet.', 'Друзів поки немає.', 'No friends yet.'),
+  ('Add a hero by name, or tap one who stands where you are.', 'Додай героя за іменем або торкнись того, хто стоїть поруч із тобою.', 'Add a hero by name, or tap one who stands where you are.'),
+  ('Find heroes near you', 'Знайти героїв поруч', 'Find heroes near you'),
+  ('Invite to party', 'Запросити в загін', 'Invite to party'),
+  ('Invite {0} to your party', 'Запросити {0} у твій загін', 'Invite {0} to your party'),
+  ('Write to {0}', 'Написати: {0}', 'Write to {0}'),
+  ('A letter costs a few coins and arrives in a minute.', 'Лист коштує кілька монет і приходить за хвилину.', 'A letter costs a few coins and arrives in a minute.'),
+  ('No companions.', 'Супутників немає.', 'No companions.'),
+  ('Hire one in the tavern of any city.', 'Найняти можна в таверні будь-якого міста.', 'Hire one in the tavern of any city.'),
+  ('Go to the tavern', 'Іти до таверни', 'Go to the tavern'),
+  ('{0} of {1} at your side', 'Поруч із тобою: {0} з {1}', '{0} of {1} at your side'),
+  ('All {0} places are taken: send one back first.', 'Усі місця ({0}) зайняті: спершу відпусти когось.', 'All {0} places are taken: send one back first.'),
+  ('Six crowns, and a border that moves with every monster slain on it.', 'Шість корон і кордон, який рухає кожне чудовисько, вбите на ньому.', 'Six crowns, and a border that moves with every monster slain on it.'),
+  ('<strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: 1 to 7 open the screens of the menu on the left, Enter goes to the chat and Esc out of it, P opens the pouch, K the Cooking & camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits. Settings can switch the single letters and numbers off.', '<strong>Клавіші:</strong> у бою A атакувати або наблизитися, R відступити, S уміння (далі 1-9 і 0), I предмети, D захищатися, B ліки з пояса, M зілля мани з пояса, W пропустити хід. Будь-де: 1-7 відкривають екрани меню ліворуч, Enter переводить у чат, а Esc виводить із нього, P відкриває торбинку, K вікно «Кухня й табір», Esc закриває вікно. У дереві умінь: + і − змінюють масштаб, стрілки рухають, 0 вміщує все. Окремі літери й цифри можна вимкнути в Налаштуваннях.', '<strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: 1 to 7 open the screens of the menu on the left, Enter goes to the chat and Esc out of it, P opens the pouch, K the Cooking & camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits. Settings can switch the single letters and numbers off.')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, '0340 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.text is distinct from excluded.text      -- or whose wording was corrected here; what an admin typed stays
+           and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
+                 where b.lang = translations.lang and b.at = date_trunc('second', translations.updated_at) and b.who is not distinct from translations.updated_by)))
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+-- Error codes (2)
+with t(k, uk, src) as (values
+  ('e_show_only_yours', 'Показати можна лише те, що належить тобі', 'You can only show what is yours'),
+  ('e_chat_line_gone', 'Цього рядка вже немає', 'That line is gone')
+), langs(code) as (
+  select code from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
+), ins as (
+  insert into public.translations (lang, section, key, text, source, updated_by)
+  select l.code, 'code', t.k, pg_temp.names(l.code, t.uk), t.src, '0340 migration'
+    from t cross join langs l
+  on conflict (lang, section, key) do update
+    set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
+    where translations.source is distinct from excluded.source  -- a text whose English changed,
+       or (translations.text is distinct from excluded.text      -- or whose wording was corrected here; what an admin typed stays
+           and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
+                 where b.lang = translations.lang and b.at = date_trunc('second', translations.updated_at) and b.who is not distinct from translations.updated_by)))
+  returning lang
+)
+update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
+
+drop table if exists pg_temp.came_in_bulk;
 notify pgrst, 'reload schema';

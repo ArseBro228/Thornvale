@@ -541,6 +541,7 @@
   .totals li { margin: 0.05rem 0; }
   .totals.plain li { padding: 0.1rem 0.3rem; }
 
+  @media (pointer: coarse) { .sec-h, .fx, .chip { min-height: 40px; } .sec-h, .fx { align-items: center; } }
   @media (max-width: 860px) {
     .ws { display: flex; flex-direction: column; flex: none; min-height: 0; overflow: visible; }
     .ws.big { overflow-y: auto; }

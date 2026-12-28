@@ -355,7 +355,7 @@
     <button class="me" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero">
       <span class="lvl" style="--x:{xpPct}%" title="XP {c.xp.toLocaleString()} / {me.xp_to_next.toLocaleString()}"><b>{c.level}</b></span>
       <span class="id">
-        <span class="nm"><strong>{c.name}</strong><span class="chev" aria-hidden="true">▾</span></span>
+        <span class="nm" class:long={c.name.length > 8}><strong>{c.name}</strong><span class="chev" aria-hidden="true">▾</span></span>
         <span class="cl">{className(c.class)}</span>
       </span>
     </button>
@@ -487,7 +487,7 @@
   .tend { flex: none; min-height: 0; padding: 0.2rem 0.6rem; border-radius: 8px; white-space: nowrap; }
   .phone .darkrow { flex: 1 0 100%; order: 4; margin-top: 0; }
   .phone .tend { min-height: 2.2rem; border-radius: 10px; }
-  .sky { min-height: 0; padding: 0 0.5rem; border-radius: 999px; font: inherit; font-size: 0.8rem; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  .sky { min-height: var(--h-1); padding: 0 0.6rem; border-radius: 999px; font: inherit; font-size: 0.8rem; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
     background: transparent; color: var(--muted); border: 1px solid var(--line); cursor: pointer; }
   .sky.night { color: #aab8f0; border-color: color-mix(in srgb, #7f93e6 55%, var(--line)); }
   .sky:hover { border-color: var(--accent); }
@@ -546,7 +546,7 @@
   .coin { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .coin i { width: 0.85em; height: 0.85em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f6dc8a, #c8962e 60%, #8a6418); box-shadow: inset 0 0 0 1px #6b4c10; }
   .tools { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); overflow: hidden; }
-  .tools > button { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; cursor: pointer; font-size: 1rem; line-height: 1; }
+  .tools > button { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: var(--h-3); height: var(--h-3); cursor: pointer; font-size: 1rem; line-height: 1; }
   .tools > button + button { border-left: 1px solid var(--line); }
   .tools > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .pouch { color: var(--accent); }
@@ -581,7 +581,9 @@
     .ptop, .pright { gap: 0.35rem; }
     .me { gap: 0.4rem; padding-right: 0; }
     .ptop .lvl { width: calc(2.5rem / var(--fs-scale)); height: calc(2.5rem / var(--fs-scale)); }
-    .tools > button, .tools > .pwarn { width: calc(2.2rem / var(--fs-scale)); }
+    /* v0.43.0: the tools keep the width of a finger; the name gives up its arrow and, when it is long, some of its size instead of its last letters. */
+    .chev { display: none; }
+    .nm.long strong { font-size: calc(0.9rem / var(--fs-scale)); letter-spacing: -0.01em; }
   }
   .phone .pmeters { margin-top: 0.45rem; }
   .phone .lines { display: flex; gap: 0.35rem; align-items: stretch; margin-top: 0.4rem; }
