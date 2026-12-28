@@ -3048,6 +3048,10 @@
    "bank_vault_buy"
   ],
   [
+   "The bank keeps {0} gold of it for your loan.",
+   "bank_note"
+  ],
+  [
    "The bank lends you {0} gold for {1} days.",
    "bank_borrow"
   ],

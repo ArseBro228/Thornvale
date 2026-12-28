@@ -286,3 +286,17 @@ test('nobody else calls the work behind it, and an unknown ladder is no ladder',
   for (const t of ['ladders', 'ladder_places', 'ladder_firsts', 'story_ends'])
     assert.equal(await one(`select relrowsecurity from pg_class where oid = $1::regclass`, [`public.${t}`]), true, t);
 });
+
+test('a fight written down for somebody who has not come this week opens the week for them, and does not count them among those who came', async () => {
+  const p = await hero('Unseen', 20, 0);
+  await came(p, -3, 20, 0);
+  await sql('delete from public.hero_visits where character_id = $1', [p.heroId]);
+  const today = () => sql('select xp::float8 xp, seen from public.hero_days where character_id = $1 and day >= public.ladder_week()', [p.heroId]);
+  await sql('select public.play_at(array[$1::uuid], now())', [p.heroId]);   // the job of the minute books a group's fight
+  await sql('select public.play_at(null, null)');
+  assert.deepEqual(await today(), [{ xp: 0, seen: false }]);
+  await stands(p, 20, 7 * win(20));
+  assert.equal((await look(p, 'week')).me.v, 7);
+  await sql('select public.hero_visit($1)', [p.heroId]);
+  assert.deepEqual(await today(), [{ xp: 0, seen: true }], 'they came, and the start of the week stays as it was');
+});

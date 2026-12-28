@@ -699,6 +699,21 @@ test('the leader leaves the party while hours are open, and deletes his account 
   await nobodyStuck();
 });
 
+test('a leader who is banned while hours are open goes out of the run, which goes on for the others', async () => {
+  const g = await behind('Banned', 3, 200, async () => {});
+  const boss = await Player.create('Bannedboss');
+  await sql('insert into public.admins (user_id) values ($1)', [boss.userId]);
+  await slow(() => boss.call('admin_mod_sanction', { p_char: g.ids[0], p_kind: 'ban', p_minutes: 60, p_reason: 'x' }), { wait: 0 });
+  await settle(g);
+  await pass(g, 1);   // a minute later the job has been there again
+  await settle(g);
+  const r = await run(g), [his, ...others] = await sessions(g);
+  assert.equal(his.end_reason, 'left');
+  for (const x of others) assert.equal(x.fights, r.fights);
+  assert.deepEqual([r.status, r.leader_id === g.ids[0], (await heroes(g)).map((h) => h.group_auto)], ['active', false, [null, String(g.id), String(g.id)]]);
+  await nobodyStuck();
+});
+
 test('a leader who is called away, or banned, holds nobody: the others go on, and each of them can go', async () => {
   const g = await away('Holder', 4);
   await sql(`select public.party_auto_release($1, $2, 'called to the battle for the land')`, [g.ids[0], g.id]);

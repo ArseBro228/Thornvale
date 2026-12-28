@@ -200,3 +200,34 @@ test('nobody else calls the work behind it', async () => {
   await assert.rejects(p.call('story_side', { p_hero: p.heroId, p_side: 'varnholt' }), /permission denied/);
   assert.equal((await one(`select has_function_privilege('authenticated', 'public.story_follow()'::regprocedure, 'execute') x`)).x, false);
 });
+
+/** What the steward offers or has under way: ['first_crown_1 offered', ...] */
+const stewards = async (p) => (await p.call('get_city_state')).quests.filter((q) => q.npc === 'steward').map((q) => `${q.id} ${q.status ?? 'offered'}`);
+const atHall = async (p, city = 'ashcross') => { await p.moveTo(city); await sql(`update public.characters set city_spot = $2 where id = $1`, [p.heroId, `${city}_steward`]); };
+
+test('a kingdom of players has the story\'s first part too, with the pay of the others, and it leads to the surveyor', async () => {
+  const pay = (side) => sql(`select split_part(id, '_', 3)::int n, min_level, kind, target, need, target_level, reward_gold, reward_xp, reward_item, reward_relic, reward_qty, sort,
+      split_part(requires, '_', 3) after from public.quests where npc = 'steward' and id like $1 order by 1`, [`first\\_${side}\\_%`]);
+  assert.equal((await pay('crown')).length, 15);
+  assert.deepEqual(await pay('crown'), await pay('ashcross'));
+
+  const k = await kingdom('Youngling', 'YOUN'), crown = await k.crown(), p = await hero('Earlyswearer', { level: 30 });
+  await sql(`update public.characters set side = $2 where id = $1`, [p.heroId, crown]);
+  await atHall(p);
+  assert.deepEqual(await stewards(p), ['first_crown_1 offered']);
+  await assert.rejects(p.call('accept_quest', { p_id: 'first_ashcross_1' }), /for another side/);
+  await take(p, 'crown_1');
+  await handIn(p, 'crown_1');
+  assert.deepEqual(await stewards(p), ['first_crown_3 offered']);
+  for (const n of [3, 4, ...steps(5, 14)]) await has(p, `first_crown_${n}`);
+  await take(p, 'crown_15');
+  await handIn(p, 'crown_15');
+  await atTable(p, 'ashcross');
+  assert.deepEqual(await offers(p), ['ashcross_16 offered']);
+
+  const old = await hero('Veteran', { done: [15] });
+  await sql(`update public.characters set side = $2 where id = $1`, [old.heroId, crown]);
+  await atHall(old);
+  assert.deepEqual(await stewards(old), [], 'whoever has done a fifteen elsewhere is not sent back to the start');
+  await assert.rejects(take(old, 'crown_1'), /Already done/);
+});
