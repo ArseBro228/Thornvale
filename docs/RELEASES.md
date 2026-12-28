@@ -173,6 +173,9 @@ beside the game: `/shelf.json` names every file and its revision, `/shelf/*` are
 (`content_revs()`) names the same revision, and asks the server for everything else, so a missing or old shelf costs traffic and nothing more.
 
 - What the site has already is taken from the site: a build costs the database only what is new.
+- Since v0.42.0 the dictionaries lie there twice: whole (`words`) for pages of an older release, and in three pieces (`pieces`) that come one after another; `/shelf.json` itself carries
+  the texts of the start page. Without `pieces` a player with a translation waits for the whole dictionary, as before.
+- Also since v0.42.0 a visitor of the start page loads the world's tables from here while reading (0.9 MB, not on a device that saves data).
 - Every other branch builds without it. `SHELF=1 npm run build` lays it out from the database in `.env`.
 - On `test` the build at the merge comes before the migration of the test database. The next build catches up.
 

@@ -122,7 +122,9 @@ server creates a database or thousands of tables). Run the file again.
 - A batch with actions carries an idempotency key, a sequence number and the time it was sent. If the answer is
   lost, `net.ts` sends the same batch again and the server answers from `play_done` instead of acting twice.
 - `act()` in `game.svelte.ts` sends an action together with the `sync` that follows it as one chain: if the action
-  is refused, the server skips the rest of the chain.
+  is refused, the server skips the rest of the chain. What else the screen shows of the action goes along:
+  `act('claim_quest', args, true, { ok: 'Quest done.', also: () => loadCity(true) })`. So one tap is one request. Do not write
+  another copy of it (busy, call, toast, load again). Guild, settlement, siege, trade, mail and friends still have theirs.
 - Limits are rows in `net_tune` (calls per batch, calls and requests per minute and account, time budget).
 - **Transaction-local settings.** Game functions pass hints to each other in `tv.*` settings
   (`set_config('tv.x', ..., true)`). A request used to be one call; in a batch every such setting is cleared
@@ -408,9 +410,20 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 
 ## What a player downloads (v0.40.1)
 
-A first visit loads what `App.svelte` imports (about 560 kB compressed, it was 1,265); every other screen is a file of its own.
-`npm run build && npm run size` prints the numbers and fails when they are over the budget at the top of `scripts/size.mjs`; every pull request runs it.
+`npm run build && npm run size` prints the numbers (compressed) and fails when they are over the budget at the top of `scripts/size.mjs`; every pull request runs it.
 
+| Step | What | Budget |
+|---|---|---|
+| The start page | `Gate.svelte` and the login, for a visitor who is not logged in. The build names its files in the head of the page. | 170 kB |
+| A hero on the screen | what `App.svelte` imports. The script in `index.html` asks for these files (`tvFiles`): at once for a login on the device, else behind the start page. | 560 kB |
+| Behind the first screen | the screens a hero opens next (`ahead()` in `App.svelte`) and the drawings of gear | 1,700 kB |
+
+- **The start page knows nothing of the game.** `src/Gate.svelte` may import what needs no hero: `lib/login.svelte.ts` (`door`, `toast`), `lib/errtext.ts`, the words. One import of `game.svelte.ts`
+  brings 400 kB back, and `npm run size` says so.
+- **While somebody reads the start page** the game's files, the words and the world's tables come (`fetchWorldAhead()` in `lib/contentcache.ts`: from the website, never from the game server, and
+  not on a device that saves data). Whoever logs in after that waits for the hero alone.
+- **The drawings of gear** are `lib/forgeart.ts`, 60 kB, and only `lib/gearart.svelte.ts` may load it. Take `drawing(…)` or `pictureOf(…)` from there; until they are here it answers with nothing and the
+  tile shows its sign.
 - **A new screen or window**: a line in `src/lib/screens.ts`, and `const Name = lazy('Name');` instead of the import where it is used. It is then used like
   the component itself, only `bind:` does not reach through. One plain import of it anywhere puts it back into the start (`tests/unit/screens.test.ts`).
   A window that decides by itself whether it shows must be mounted only when there is something to show (see `PvpArena`, `SeaBattle` in `App.svelte`), with `quiet`.
@@ -455,6 +468,8 @@ The map is one canvas the size of its window, drawn once per frame while somethi
 - **Background** (`maptiledraw.ts`, `maptiles.ts`): ground, water, symbols, borders and fog are square tiles of 512 pixels
   in seven steps of detail, drawn in a worker (or on the page where a worker can't). A missing tile is covered by a
   coarser or finer one. Anything new that stays put on the map belongs here.
+- **Shapes** (outlines, borders, what the tiles are painted from) are worked out in the same worker from plain data (`Lay` in `maplay.ts`, the work in `mapshapes.ts`) and kept on the device
+  (`geocache.ts`). Raise `SHAPES` in `maplay.ts` when one comes out differently; `tests/unit/mapgeo.test.ts` notices it. Never call `mapshapes.ts` from the page: it is seconds of a slow phone.
 - **Markers, names and roads** are drawn over the tiles every frame from the `scene` in `WorldMap.svelte`. Their sizes are
   screen pixels. Draw text and markers through `sprite()`, never with `fillText` in a frame.
 - **Camera** (`mapcam.svelte.ts`): the only thing that moves the map. Layout that is costly follows `cam.zoom` (set when it
@@ -664,14 +679,17 @@ Since v0.19.2 languages and translations live in the database (`languages`, `tra
 admins edit them in the admin panel's **Localization** tab. The build writes `/i18n-catalog.json` (every interface
 text and text code, from `scripts/i18n-catalog.mjs`); the tab adds the names and descriptions from the data tables
 (`admin_tr_content()`) and shows what is missing or outdated per category. Players get a language's dictionary
-as a file of the website (see "The shelf" below), and what is newer than their copy from `tr_news()`; the browser keeps it. Names in
+as files of the website (the shelf: the build writes the words and the world's tables beside the game, `scripts/lib/shelf.mjs`), and what is newer than their copy from `tr_news()`; the browser keeps it. Names in
 server answers are translated as they arrive (`translateData` in `src/lib/i18n/index.svelte.ts`).
 
 - Interface text needs nothing extra: new text shows up in the Localization tab as Missing after the next deploy.
 - Constant tables of labels are wrapped in `trObj(...)`; the catalog reads their values too.
 - A component with `<!-- i18n:skip -->` on its first line is left alone; elements with `data-noi18n` too.
-- The game mounts only after the language's dictionary has loaded (`src/main.ts`), so labels built when a module
-  loads (`trObj` tables, constant lists) are already translated.
+- **The words come in pieces** (v0.42.0). `/shelf.json` holds the texts of the start page itself and names three files for each language: `ui` (all other texts of the client), `names` (names and descriptions out of
+  the game's tables, server sentences) and `books` (guide, What's new, admin panel). `pieceOf` in `scripts/lib/wordcut.mjs` sorts a text by who uses it, so a new text needs nothing. The game mounts when `ui` is
+  here (`wordsFor('ui')` in `src/main.ts`), so labels built when a module loads (`trObj` tables, constant lists) are already translated; answers of the server wait for `names`. The whole dictionary stays on
+  the shelf for pages of an older release, and a page that finds no pieces takes it.
+- A browser that asks for a language in `OFFERED` (`lib/i18n/words.ts`, today Ukrainian) gets it at the first visit. A language is offered when it is translated as a whole.
 - Literals in scripts are wrapped when they read like text (a sentence, or words next to a space such as
   `{0} armor`); strings compared in code (`===`, `case`, `includes`...) and ids are not. Never compare a shown text
   in code: compare the id or state behind it (`scripts/i18n-leftovers.mjs` lists prose left unwrapped).
@@ -757,7 +775,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 
 ## Starting the game while a release spreads (v0.39.1)
 
-- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that: it walks through the files the game starts with (the start page names them all), asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
+- For some seconds a release is not on every Cloudflare server yet. A missing `/assets/...` file is answered with the start page, status 200, and `public/_headers` tells the browser to keep it for a year. The browser then holds a page under the name of a script and the game stays black. The script in `index.html` repairs that (`tvMend`): it walks through the files the page starts with (the start page's in its head, the game's in `tvFiles`), asks for wrong ones again with `cache: 'reload'` and reloads the page (three times at most, count in `sessionStorage['tv-mend']`). `pwa/sw.js` does the same for its own files (`real()`), and `NewVersion.svelte` waits a minute before it offers the reload.
 - After `git push origin main:release` do not open the players' site before a minute has passed.
 
 ## When the server or a file does not answer (v0.39.8)
@@ -850,6 +868,25 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 - `while_away()` leaves defeats out, but not lines that begin with "While you were away": whoever writes such a line for a sleeping hero keeps that beginning.
 - The card "Next step" (`nextstep.svelte.ts`): what can be decided without the client's state (wounds, the open quest, the court) is in `nextpick.ts`, with `tests/unit/nextstep.test.ts`.
 - `FIRST_CLASSES` in `src/lib/classinfo.ts` are the four under "Good for a first hero". Every class on the list stays choosable.
+
+## State, clocks and questions in the client (v0.42.0)
+
+A phone is slow and most of what a page does is for nobody. Four rules keep it quiet; `tests/unit/share`, `state`, `seen`, `ticker` and `net` watch them.
+
+- **State is written by its differences.** `game.me` is one live object that stays. `showMe(state)` and `patchMe(part)` in `game.svelte.ts` compare a new answer with the last one (`share()`) and write only what
+  differs (`show()`, `lib/share.ts`); rows with an `id` are found by it. So: never assign `game.me` or a part of it anywhere else, and never compare a value read from it with one read before an `await`: it is the
+  same object and has moved on. An effect or `$derived` that reads one field runs when that field changes, not with every answer. One that must run with every new state reads `game.fetchedAt`. World
+  tables are `$state.raw`: replace the list, do not write into it.
+- **Asking by the clock** goes through `lib/seen.ts`: `whileSeen(ask, ms)` and `onceSeen(fn, ms)` rest behind another tab and ask at once when the page is looked at again. `setInterval` is for what is on the
+  screen, and an effect gives back the way to stop it. News need no clock at all: they come with the heartbeat (`onPulse`).
+- **Every read is conditional.** `net.ts` sends the hash of the answer it holds and gets "unchanged"; the caller gets the whole answer all the same. So a read may be asked again without a second thought, if it has
+  an order (`json_agg(... order by ...)`) and says nothing that is different each time. Tiny answers and those that always differ are in `ALWAYS_WHOLE`.
+- **What moves by itself is moved by the browser.** `<RunBar from to />` for everything that fills from one moment to another, and `transform`, never a `width` that follows the clock: that lays out the whole page.
+  Behind another tab, and behind another screen on a phone, the map rests.
+
+Where the hero stands inside a city is `standsAt()` (`city.svelte.ts`), not `city.town.spot`: the town's answer can be older than the hero's.
+
+How to measure: a processor four times slower and "Slow 4G" in the browser's tools, a phone's size, the second visit as well as the first. Blocks over 50 ms are what a finger feels.
 
 ## How a screen is built (v0.42.0)
 
