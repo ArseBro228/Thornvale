@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.42.7 — One Voice (2026-12-29)
+
+- In Ukrainian the game now says «ти» to you on every screen.
+- The siege card on the Adventure tab keeps the time, the button and the walls, and the rest folds into one line. The siege sign in the top bar takes you to that land on the map.
+- Sea battles: the newest lines of the log are no longer hidden, and a tablet shows a larger picture of the ships.
+- At night the warning about the gloom stays readable beside your guild's war sign.
+- The English game writes dates and weekdays in English, whatever language your browser is set to.
+- (Developers) Migration `0353_one_voice.sql`: Ukrainian texts only. It changes a text only while it is exactly the one that was read for it.
+
 ## v0.42.6 — Fair Scales (2026-12-29)
 
 - Every land from level 6 on drops armor of all four kinds now: 90 new pieces of robes, light, medium and heavy armor join the ones you know.

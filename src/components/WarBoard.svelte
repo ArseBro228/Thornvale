@@ -3,7 +3,7 @@
   import Info from './Info.svelte';
   import ScreenHead from './ScreenHead.svelte';
   // v0.20.6: the war board: every front, its meter, recent flips and war contracts.
-  import { __t, trData } from '../lib/i18n/index.svelte';
+  import { __t, dateLocale, trData } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
   import { sideOf } from '../lib/sides.svelte';
   import { dropContract, takeContract, wars, type WarFront } from '../lib/wars.svelte';
@@ -12,7 +12,7 @@
   const b = $derived(wars.board);
   const sideLabel = (id: string) => (id === 'thornwild' ? '🌿 The Thornwild' : `${sideOf(id)?.crest ?? ''} ${trData(sideOf(id)?.name ?? id)}`);
   const sideColor = (id: string) => (id === 'thornwild' ? '#5d7a3a' : sideOf(id)?.color ?? '#888');
-  const when = (iso: string) => new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const when = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   // v0.33.6: a front with a player kingdom has no name of its own in the dictionary: it is built from the two sides.
   const isCrown = (f: WarFront) => f.a.startsWith('crown_');
   const nameOf = (f: WarFront) => (isCrown(f) ? __t('{0} against {1}', [trData(sideOf(f.a)?.name ?? f.a), trData(sideOf(f.b)?.name ?? f.b)]) : trData(f.name));

@@ -245,7 +245,7 @@
 
 <style>
   .sea-backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(8, 7, 5, 0.72); display: grid; place-items: center; padding: 0.8rem; }
-  .seawin { width: min(880px, 100%); max-height: calc(100dvh - 1.6rem); overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 0.55rem; outline: none; }
+  .seawin { --foot: var(--s-4); width: min(880px, 100%); max-height: calc(100dvh - 1.6rem); overflow-y: auto; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; gap: 0.55rem; outline: none; }
   .head { display: flex; align-items: center; gap: 0.5rem; }
   .ttl { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.6rem; }
   h2, h3, .seawin p { margin: 0; }
@@ -281,7 +281,12 @@
   .os button.on .e { color: inherit; }
   .os button.on:disabled { opacity: 0.85; }
   .noguns { padding: 0.6rem 0; }
-  .give { display: flex; align-items: center; gap: 0.8rem; position: sticky; bottom: 0; background: var(--panel); padding: 0.3rem 0; box-shadow: 0 3rem var(--panel); }
+  .give { display: flex; align-items: center; gap: 0.8rem; position: sticky; bottom: 0; background: var(--panel); padding: 0.3rem 0; }
+  /* The row of the order sticks to the very edge of the window, so nothing shows under it: the room that the window leaves at the bottom
+     moves to whatever is last. (v0.42.6 painted a band under the row instead, and that hid the newest lines of the log.) */
+  .seawin:has(> .give) { padding-bottom: 0; }
+  .seawin:has(> .give) > :last-child { margin-bottom: var(--foot); }
+  .seawin > .give:last-child { margin-bottom: 0; padding-bottom: var(--foot); }
   .give button { min-width: 11rem; }
   .time { flex: 1; display: flex; align-items: center; gap: 0.5rem; }
   .time .track { flex: 1; }
@@ -299,7 +304,7 @@
   .sea-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 39; border-color: var(--accent); color: var(--accent); background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }
   @media (max-width: 860px) {
     .sea-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
-    .seawin { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; gap: 0.4rem; padding: calc(0.45rem + env(safe-area-inset-top)) calc(0.7rem + var(--notch-r)) calc(0.4rem + env(safe-area-inset-bottom)) calc(0.7rem + var(--notch-l)); align-content: start; }
+    .seawin { --foot: calc(0.4rem + env(safe-area-inset-bottom)); width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; gap: 0.4rem; padding: calc(0.45rem + env(safe-area-inset-top)) calc(0.7rem + var(--notch-r)) calc(0.4rem + env(safe-area-inset-bottom)) calc(0.7rem + var(--notch-l)); align-content: start; }
     .scene { height: clamp(96px, 17dvh, 170px); }
     .vs { gap: 0.3rem 0.8rem; }
     .ttl { display: block; }
@@ -321,5 +326,13 @@
     .gauge { left: 0.3rem; bottom: 0.3rem; }
     .plan .ic { font-size: 1.3rem; }
     .sea-pill { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+  }
+  /* A tablet held upright has the room: a larger picture, the names of the ships and the words about their plan. */
+  @media (max-width: 860px) and (min-width: 600px) and (min-height: 900px) {
+    .scene { height: clamp(220px, 26dvh, 320px); }
+    .wn { display: block; }
+    .help { display: inline; }
+    .helpi { display: none; }
+    .log { max-height: 18rem; }
   }
 </style>

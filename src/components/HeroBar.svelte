@@ -212,22 +212,24 @@
     }
     return null;
   });
-  // v0.33.3: the war badge: the next thing our guild's wars are counting down to. Tap it for the Guild tab.
-  const warBadge = $derived.by<{ icon: string; text: string; title: string } | null>(() => {
+  // v0.33.3: the war badge: the next thing our guild's wars are counting down to. Tap it for the Guild tab; a siege opens its land.
+  const warBadge = $derived.by<{ icon: string; text: string; title: string; land?: string } | null>(() => {
     const w = wars.data;
     if (!w) return null;
     const secs = (iso: string) => Math.max(0, Math.ceil((new Date(iso).getTime() - snow) / 1000));
     const live = (w.sieges ?? []).find((x) => x.live);
-    if (live) return { icon: '⚔', text: `Battle for ${live.land}`, title: 'The battle for the land is being fought' };
+    if (live) return { land: live.region, icon: '⚔', text: `Battle for ${live.land}`, title: 'The battle for the land is being fought' };
     const sg = [...(w.sieges ?? [])].sort((a, b) => a.ends_at.localeCompare(b.ends_at))[0];
-    if (sg) return { icon: '🏹', text: `Siege of ${sg.land} ${fmt(secs(sg.ends_at))}`, title: sg.attacking ? 'Our side besieges this land: the battle begins when the countdown ends' : 'Our side defends this land: the battle begins when the countdown ends' };
+    if (sg) return { land: sg.region, icon: '🏹', text: `Siege of ${sg.land} ${fmt(secs(sg.ends_at))}`, title: sg.attacking ? 'Our side besieges this land: the battle begins when the countdown ends' : 'Our side defends this land: the battle begins when the countdown ends' };
     const mob = (w.wars ?? []).filter((x) => x.status === 'mobilising').sort((a, b) => a.opens_at.localeCompare(b.opens_at))[0];
     if (mob) return { icon: '⚑', text: `Mobilising ${fmt(secs(mob.opens_at))}`, title: 'A war of our guild opens when the countdown ends' };
     if ((w.wars ?? []).some((x) => x.status === 'open')) return { icon: '⚔', text: 'At war', title: 'Our guild is at war' };
     return null;
   });
-  // Straight to the Diplomacy tab of the Guild page.
+  // A siege stands on the map, where it can be seen and joined; a war between guilds on the Diplomacy tab of the Guild page.
   const openWar = () => {
+    const land = warBadge?.land;
+    if (land) { game.mapLand = land; game.mapOpen = true; game.wantTab = 'adventure'; return; }
     guildView.tab = 'diplomacy';
     game.wantTab = 'guild';
   };
@@ -507,6 +509,19 @@
   .bar-wrap:not(.phone) .lines { display: flex; flex: 1 1 0; justify-content: center; align-items: center; gap: var(--s-1); min-width: 0; height: 1.75rem; overflow: clip; overflow-clip-margin: 4px; }
   .bar-wrap:not(.phone) .lines > * { flex: 0 1 auto; width: auto; min-width: 5rem; height: 1.75rem; margin-top: 0; }
   .bar-wrap:not(.phone) .lines > .legs { flex: 0 1 18rem; }
+  /* The night's warning keeps words beside "Tend". Where the line is short and has a road, a fight or the night to show, the guest's
+     reminder stands aside (Settings keeps its red dot); where a sign stands by the name, the sky says its hour and weather by the icons. */
+  .bar-wrap:not(.phone) .lines { container: lines / inline-size; }
+  .bar-wrap:not(.phone) .lines > .darkrow { min-width: 10rem; }
+  @container lines (max-width: 34rem) {
+    .lines:has(> .status, > .darkrow, > .replay) > :global(.save) { display: none; }
+  }
+  /* (.bar-wrap here too: these go over the rules of the line above.) */
+  @container lines (max-width: 22rem) {
+    .bar-wrap:not(.phone) .lines:has(> .darkrow) > .status { min-width: max-content; }
+    .lines:has(> .darkrow) > .status :is(.st, .open) { display: none; }
+  }
+  @media (max-width: 1500px) { .bar-wrap:not(.phone) .who:has(> .warn) .skyt { display: none; } }
   /* the offer to install the game, which is a card on a phone */
   .bar-wrap:not(.phone) .lines > :global(.hint) { flex: 0 9 auto; flex-wrap: nowrap; min-width: 0; max-width: 34rem; margin: 0; padding: 0 0.4rem 0 0.65rem; font-size: var(--fs-2); }
   .lines > :global(.hint .txt) { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

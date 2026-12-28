@@ -105,10 +105,13 @@ export function othersDeed(y: string): string {
   return s.replace(/\.$/, '').split(/(\. |, )/).map((b, i) => (i % 2 ? b : deed(b))).join('') + (s.endsWith('.') ? '.' : '');
 }
 
+/** One thing that was called up "rises"; a pack of them "rise", as the server writes it (names of many end in s, of one in us or ss). */
+const oneRises = (t: string) => t.replace(/((?:[^s\W]|us|ss)) rise to fight for /, '$1 rises to fight for ');
+
 /** One line of the ring's log. `names` are the fighters, `me` is the reader's own hero. */
 export function ringText(l: RingLine, names: string[], me?: string): string {
   const mine = !!l.y && !!me && l.n === me;
-  if (i18n.lang === 'en') return mine ? l.y! : l.x;
+  if (i18n.lang === 'en') return oneRises(mine ? l.y! : l.x);
   const all = [...new Set(names)].filter(Boolean).sort((a, b) => b.length - a.length).slice(0, 250);
   let s = mine ? l.y! : l.x;
   all.forEach((n, i) => { s = s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'gu'), String.fromCharCode(MASK + i)); });

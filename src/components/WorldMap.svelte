@@ -1978,7 +1978,7 @@
     box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55); transition: height 0.2s; }
   .umap.narrow .side:not(.open) { height: 4.6rem; }
   .umap.narrow .grab { height: 40px; margin-bottom: -14px; padding: 11px 0 24px; }   /* v0.42.1: 40 px for a thumb: the head under it lets a touch beside its buttons through */
-  .umap.narrow .side > .siege-card { flex: none; max-height: 48%; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.5rem 0.4rem; }
+  .umap.narrow .side > .siege-card { flex: none; max-height: 54%; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.5rem 0.4rem; }
   .umap.narrow .side.full { height: calc(100% - 0.5rem); }
   .umap.narrow .ov.tools { top: auto; bottom: calc(62% + 0.5rem); transform: none; }
   .umap.narrow .ov.crumbs { font-size: 0.8rem; padding: 0.25rem 0.5rem; left: 0.4rem; top: 0.4rem; max-width: calc(100% - 0.8rem); gap: 0.3rem; }

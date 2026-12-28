@@ -5,7 +5,7 @@
   import LoadLine from './LoadLine.svelte';
   import Info from './Info.svelte';
   import { loadInto } from '../lib/loading.svelte';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { dateLocale, trData } from '../lib/i18n/index.svelte';
   import { CLASSES, type ClassId } from '../lib/types';
 
   type Week = { week: string; heroes: number; of1: number; d1: number; of7: number; d7: number; of30: number; d30: number };
@@ -21,7 +21,7 @@
   onMount(() => { void load(); });
 
   const n = (x: number) => x.toLocaleString();
-  const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const fmtDay = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' });
   const pct = (a: number, of: number) => (of ? `${Math.round((100 * a) / of)}%` : '·');
   const total = (d: Day) => d.gold_purse + d.gold_bank + d.gold_guild + d.gold_other;
   const band = (lo: number) => (lo >= 70 ? '70+' : lo === 1 ? '1-4' : `${lo}-${lo + 4}`);

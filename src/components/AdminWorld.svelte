@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dateLocale } from '../lib/i18n/index.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import { alert, confirm } from '../lib/ask.svelte';
@@ -237,7 +238,7 @@
                 <strong>Under construction</strong>
                 {#each s.builds ?? [] as b (b.facility)}
                   <div class="row">
-                    <span>🏗 {b.name}: {b.ends_at ? `builders at work until ${new Date(b.ends_at).toLocaleTimeString()}` : `still needs ${leftText(b.left) || 'nothing'}`}</span>
+                    <span>🏗 {b.name}: {b.ends_at ? `builders at work until ${new Date(b.ends_at).toLocaleTimeString(dateLocale())}` : `still needs ${leftText(b.left) || 'nothing'}`}</span>
                     {#if !b.ends_at}<button disabled={game.busy} onclick={() => act('admin_city_build', { p_id: s.id, p_fac: b.facility, p_op: 'deliver' }, 'Marked as delivered; the builders started.')}>Deliver all</button>{/if}
                     <button disabled={game.busy} onclick={() => act('admin_city_build', { p_id: s.id, p_fac: b.facility, p_op: 'finish' }, `${b.name} finished.`)}>Finish now</button>
                     <button class="bad" disabled={game.busy} onclick={() => act('admin_city_build', { p_id: s.id, p_fac: b.facility, p_op: 'cancel' }, 'Called off and refunded to the guild.')}>Cancel + refund</button>

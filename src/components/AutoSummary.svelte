@@ -1,7 +1,7 @@
 <script lang="ts">
   // v0.13.0: the summary of an Auto-Battle run. v0.40.0: the same window also tells what happened while the player was away.
   import Window from './Window.svelte';
-  import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
+  import { __t, dateLocale, fmtDur, trData } from '../lib/i18n/index.svelte';
   import { game, serverNow, startAuto } from '../lib/game.svelte';
   import { betterFinds, lostTime } from '../lib/autofinds';
   import { isBetter, wornOf } from '../lib/gearslots';
@@ -34,7 +34,7 @@
     {#if a}
       <p class="small muted">You were gone for {fmtDur(Math.round((new Date(a.back).getTime() - new Date(a.since).getTime()) / 1000))}.</p>
       {#if a.loan}<p class="note" class:bad={a.loan.late}>🏦 {#if a.loan.late}Your loan is overdue: you owe {a.loan.owed.toLocaleString()} gold.{:else}Your loan of {a.loan.owed.toLocaleString()} gold is due soon.{/if}</p>{/if}
-      {#each a.sieges as g (g.land + g.starts_at)}<p class="note">🏰 {#if g.mine}Your guild attacks {trData(g.land)}: {new Date(g.starts_at).toLocaleString()}{:else}Your guild's land {trData(g.land)} will be attacked: {new Date(g.starts_at).toLocaleString()}{/if}</p>{/each}
+      {#each a.sieges as g (g.land + g.starts_at)}<p class="note">🏰 {#if g.mine}Your guild attacks {trData(g.land)}: {new Date(g.starts_at).toLocaleString(dateLocale())}{:else}Your guild's land {trData(g.land)} will be attacked: {new Date(g.starts_at).toLocaleString(dateLocale())}{/if}</p>{/each}
       {#if a.news.length}
         <ul class="news">
           {#each all ? a.news : a.news.slice(0, FIRST) as n (n.id)}<li><span aria-hidden="true">{ICON[n.kind] ?? '•'}</span><span>{n.body}</span><span class="muted small t">{ago(n.created_at)}</span></li>{/each}

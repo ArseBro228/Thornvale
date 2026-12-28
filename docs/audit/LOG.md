@@ -197,6 +197,19 @@ high heroes, rulers, notices, blessings that strike, relics at the Junk Dealer, 
 acts on a land waited up to 12 s behind 80 others, now 0.3 s. Every server function has a test. 0350 is what the second look found. Tests: `everyday_king`,
 `lighter_blows`, `lands_one_by_one`, `fair_fights`, `groups_away_queue`, `auction_search`, `kingdom_story`, `ladder_group_week`, `own_data`, `spend_a_point`.
 
+## v0.42.6 "Fair Scales" (0351, 0352)
+
+Released on 29 December, with all of the above.
+
+## v0.42.7 "One Voice" (0353)
+
+A siege, a sea battle, the King's Night and a tablet were played in a browser. Repaired: an English game wrote weekdays in the browser's language; on a PC the night's
+warning was squeezed out of the top bar by a siege sign; the sign led to the Diplomacy tab instead of the land; the siege card covered half of a phone's sheet; a sea
+battle hid the newest lines of its log, and on a tablet cut the ships; one called-up creature "rise to fight".
+
+0353 turns 5,144 Ukrainian texts from «ви» to «ти». It changes a text only while it is exactly the one that was read, so nothing that was corrected by hand is lost. It was
+tried on the players' dictionary in a copy: 5,144 texts changed, every one as expected, none else, and a second run changes nothing.
+
 ## Checks (with v0.42.5)
 
 205 server test files with 1,672 tests, 393 unit tests, `svelte-check` 0 errors, journeys on a PC (14), a phone (9) and a phone in Ukrainian (2). The golden comparison:
@@ -209,4 +222,4 @@ the minute takes 34 ms.
 Two tests failed on the slower machines of GitHub and were put right at the root: one took the same sum of gold for two heroes as a fault, one expected a group that was away
 to arrive with a single request, where a slow server needs several.
 
-Not tried: a siege and a battle at sea played by hand, Safari, real phones and tablets, the hosted server under load.
+Not tried then: a siege and a battle at sea played by hand. Still not tried: Safari, real phones and tablets, the hosted server under load.
