@@ -1,0 +1,57 @@
+// The hero's state in the live store (src/lib/game.svelte.ts): what a new answer touches, and the clock everything reads.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { moduleOf, quiet } from './module.ts';
+
+const T0 = Date.parse('2026-12-28T10:00:00Z');
+const state = (over: Record<string, unknown> = {}) => ({
+  server_time: new Date(T0).toISOString(), character: { id: 'h', gold: 10, location: 'mill', class: 'warden', level: 5 }, inventory: [], log: [], hp: 9, stats: { max_hp: 9 }, battle: null, ...over,
+});
+/** The store with a server that answers sync() with `answers`, one after the other. */
+async function store(answers: unknown[]) {
+  const m = await moduleOf(`
+    import { flushSync } from 'svelte';
+    export * from './game.svelte.ts';
+    export { flushSync };
+    export const watch = (f) => $effect.root(() => { $effect(f); });
+  `, /\/(game\.svelte|share|logjoin)\.ts$/, {
+    HIDDEN_CLASSES: [], net: quiet, isBusy: () => false, trData: (s: string) => s, __t: (s: string) => s,
+    supabase: { rpc: async (fn: string) => (fn === 'sync' ? { data: structuredClone(answers.shift()), error: null } : { data: null, error: null }) },
+  }, 'client');
+  return m;
+}
+
+test('a new state that says the same wakes nobody, whatever milliseconds the way took', async () => {
+  const m = await store([state(), state(), state({ character: { ...state().character, gold: 11 } })]);
+  const seen = { gold: 0, place: 0, clock: 0 };
+  assert.equal(await m.refresh(), true);
+  m.watch(() => { void m.game.me.character.gold; seen.gold++; });
+  m.watch(() => { void m.game.me.character.location; seen.place++; });
+  m.flushSync();
+  const me = m.game.me;
+  await m.refresh();
+  m.flushSync();
+  assert.deepEqual([seen.gold, seen.place, m.game.me === me], [1, 1, true]);
+  await m.refresh();
+  m.flushSync();
+  assert.deepEqual([seen.gold, seen.place, m.game.me.character.gold], [2, 1, 11]);
+});
+
+test('the clock moves its readers once a minute, and when the server\'s clock turns out to be another', async () => {
+  const at = (ms: number) => state({ server_time: new Date(Date.now() + ms).toISOString() });
+  const m = await store([]);
+  m.game.clockSkewMs = 0;
+  let runs = 0;
+  m.watch(() => { m.serverNow(); runs++; });
+  m.flushSync();
+  const minute = Math.floor(Date.now() / 60_000);
+  const step = async (f: () => unknown) => { const n = runs; await f(); m.flushSync(); return runs - n; };
+  await step(() => m.minuteTick(minute));
+  assert.equal(await step(() => m.minuteTick(minute)), 0, 'the same minute');
+  assert.equal(await step(() => m.minuteTick(minute + 1)), 1, 'the next one');
+  const with_ = await store([at(40), at(-60), at(5000)]);
+  let n = 0;
+  with_.watch(() => { with_.serverNow(); n++; });
+  with_.flushSync();
+  for (const wakes of [0, 0, 1]) { const was = n; await with_.refresh(); with_.flushSync(); assert.equal(n - was, wakes); }
+});

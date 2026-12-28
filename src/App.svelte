@@ -163,7 +163,7 @@
   // v0.41.6: a fight only moves the quests on and empties the pouch; the hero's state says both (citykey.ts).
   let questsLoaded = false;
   const questKey = $derived(game.me ? cityKey(game.me) : null);
-  $effect(() => { const me = game.me; if (me) untrack(() => followHero(me, city.state, city.town)); });
+  $effect(() => { if (game.fetchedAt && game.me) untrack(() => followHero(game.me!, city.state, city.town)); });   // with every new state
   $effect(() => {
     if (questKey === null) return;
     if (!questsLoaded) {
