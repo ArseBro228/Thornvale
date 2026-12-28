@@ -13,6 +13,7 @@
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { num } from '../lib/num';
+  import { screen } from '../lib/screen.svelte';
   import { donate, settle, storeDonate, storeGive, typeOf } from '../lib/settlement.svelte';
   import { supabase } from '../lib/supabase';
 
@@ -71,7 +72,7 @@
   <div class="give">
     <label>Give gold <input type="number" min="1" max={purse} inputmode="numeric" bind:value={gift} /></label>
     <div class="row">
-      {#each [0.1, 0.5, 1] as part (part)}<button class="chip" onclick={() => (gift = Math.floor(purse * part))}>{part === 1 ? __t('All') : part === 0.5 ? __t('Half') : '10%'}</button>{/each}
+      {#each [0.1, 0.5, 1] as part (part)}<button class="chip" onclick={() => (gift = Math.floor(purse * part))}>{part === 1 ? __t('Max') : part === 0.5 ? __t('Half') : '10%'}</button>{/each}
     </div>
     <button disabled={game.busy || !okGift} onclick={giveGold}>Give</button>
     <span class="small muted">You have {num(purse)} gold.</span>
@@ -105,7 +106,7 @@
         {#each store as [id, n] (id)}
           <li><ItemIcon kind={RESOURCE_GLYPH[game.resources[id]?.kind ?? 'ore'] ?? 'ore'} tint={RESOURCE_TINT[game.resources[id]?.kind ?? 'ore']} size={24} />
             <span class="grow">{resName(id)}</span><strong class="n">{num(n)}</strong>
-            {#if officer}<button class="small" disabled={game.busy} aria-label={__t('Hand out: {0}', [resName(id)])} onclick={() => ask(id, n)}>Hand out…</button>{/if}</li>
+            {#if officer}<button class="small" disabled={game.busy} title="Hand out" aria-label={__t('Hand out: {0}', [resName(id)])} onclick={() => ask(id, n)}>{#if screen.phone}⋯{:else}Hand out…{/if}</button>{/if}</li>
         {/each}
       </ul>
     {/if}
@@ -126,7 +127,7 @@
   <Window title={__t('Hand out: {0}', [resName(hand.id)])} onclose={() => (hand = null)} width={420} z={23}>
     <div class="form">
       <label>How many <input type="number" min="1" max={most} inputmode="numeric" bind:value={qty} /></label>
-      <div class="row"><button class="chip" onclick={() => (qty = Math.ceil(most / 2))}>{__t('Half')}</button><button class="chip" onclick={() => (qty = most)}>{__t('All')}</button><span class="small muted">{num(most)} in the storehouse</span></div>
+      <div class="row"><button class="chip" onclick={() => (qty = Math.ceil(most / 2))}>{__t('Half')}</button><button class="chip" onclick={() => (qty = most)}>{__t('Max')}</button><span class="small muted">{num(most)} in the storehouse</span></div>
       <label>To whom <select bind:value={to}>{#each mine.members ?? [] as m (m.id)}<option value={m.id}>{m.id === c.id ? __t('{0} (you)', [m.name]) : m.name}</option>{/each}</select></label>
     </div>
     {#snippet foot()}<button class="primary" disabled={game.busy || !(qty >= 1 && qty <= most)} onclick={() => void give()}>Hand out</button><button onclick={() => (hand = null)}>Cancel</button>{/snippet}
@@ -135,6 +136,7 @@
 
 <style>
   h3, p, ul { margin: 0; }
+  .panel.stack > :global(* + *) { margin-top: var(--s-2); }
   ul { padding: 0; list-style: none; }
   li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); min-height: var(--h-3); padding: var(--s-1) 0; border-top: 1px solid var(--line); }
   .big { font-size: var(--fs-5); }

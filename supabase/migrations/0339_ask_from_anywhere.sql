@@ -146,9 +146,9 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (128)
+-- Interface, patch notes and journal lines (133)
 with t(k, uk, src) as (values
-  ('Three deeds pay {0}.', 'Три справи дають {0}.', 'Three deeds pay {0}.'),
+  ('Three deeds: {0}.', 'Три справи: {0}.', 'Three deeds: {0}.'),
   ('Show all of the Day''s Embers', 'Показати всі Жарини дня', 'Show all of the Day''s Embers'),
   ('Fold the Day''s Embers', 'Згорнути Жарини дня', 'Fold the Day''s Embers'),
   ('To the hunting ground', 'До місця полювання', 'To the hunting ground'),
@@ -183,7 +183,7 @@ with t(k, uk, src) as (values
   ('A guild of {0}: it takes only heroes of this side.', 'Сторона гільдії: {0}. Вона приймає лише героїв цієї сторони.', 'A guild of {0}: it takes only heroes of this side.'),
   ('Independent: it answers to no crown and takes heroes of every side.', 'Незалежна: не кориться жодній короні й приймає героїв з усіх сторін.', 'Independent: it answers to no crown and takes heroes of every side.'),
   ('No side yet: the guild takes its side when its leader chooses one.', 'Сторони ще немає: гільдія стане на ту сторону, яку вибере її лідер.', 'No side yet: the guild takes its side when its leader chooses one.'),
-  ('Founded on {0}.', 'Заснована {0}.', 'Founded on {0}.'),
+  ('Founded on {0}.', 'Заснована {0}', 'Founded on {0}.'),
   ('Members who belong to another side: {0}', 'Учасників з іншої сторони: {0}', 'Members who belong to another side: {0}'),
   ('Change motto, colour and joining', 'Змінити девіз, колір і вступ', 'Change motto, colour and joining'),
   ('An independent guild answers to no crown, takes heroes of every side and keeps all its land income.', 'Незалежна гільдія не кориться жодній короні, приймає героїв з усіх сторін і залишає собі весь дохід зі своїх земель.', 'An independent guild answers to no crown, takes heroes of every side and keeps all its land income.'),
@@ -203,6 +203,7 @@ with t(k, uk, src) as (values
   ('Your guild then answers to no crown, takes heroes of every side and keeps all it earns in its lands. It can swear to a kingdom again after 7 days.', 'Тоді твоя гільдія не кориться жодній короні, приймає героїв з усіх сторін і залишає собі все, що заробляє на своїх землях. Знову присягнути королівству вона зможе через 7 днів.', 'Your guild then answers to no crown, takes heroes of every side and keeps all it earns in its lands. It can swear to a kingdom again after 7 days.'),
   ('Disband {0} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.', 'Розпустити {0} назавжди? Усіх учасників буде відпущено. Скарбниця, усе на складі й внесок за заснування пропадуть; золото, відкладене на відкриті замовлення, повернеться тим, хто їх розмістив.', 'Disband {0} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.'),
   ('{0} asks to join', '{0} проситься до гільдії', '{0} asks to join'),
+  ('hero asks to join|heroes ask to join', 'герой проситься до гільдії|герої просяться до гільдії|героїв просяться до гільдії|героя проситься до гільдії', 'hero asks to join|heroes ask to join'),
   ('Show all {0} who ask', 'Показати всіх, хто проситься: {0}', 'Show all {0} who ask'),
   ('Independence, leaving, disbanding', 'Незалежність, вихід, розпуск', 'Independence, leaving, disbanding'),
   ('Leave the guild', 'Вийти з гільдії', 'Leave the guild'),
@@ -226,6 +227,9 @@ with t(k, uk, src) as (values
   ('Found the guild', 'Заснувати гільдію', 'Found the guild'),
   ('None of them takes heroes of your side yet.', 'Жодна з них поки не приймає героїв твоєї сторони.', 'None of them takes heroes of your side yet.'),
   ('Guilds of other sides', 'Гільдії інших сторін', 'Guilds of other sides'),
+  ('Guilds of every side', 'Гільдії всіх сторін', 'Guilds of every side'),
+  ('First you choose a side. Then you can ask any guild of it.', 'Спершу вибери сторону. Тоді зможеш попроситися до будь-якої її гільдії.', 'First you choose a side. Then you can ask any guild of it.'),
+  ('Companies of heroes who share a chat, a storehouse and lands.', 'Товариства героїв зі спільним чатом, складом і землями.', 'Companies of heroes who share a chat, a storehouse and lands.'),
   ('No place is free.', 'Вільних місць немає.', 'No place is free.'),
   ('You asked three guilds already: withdraw a request first.', 'Ти вже просишся до трьох гільдій: спершу відклич один запит.', 'You asked three guilds already: withdraw a request first.'),
   ('Somebody was here today', 'Сьогодні тут хтось був', 'Somebody was here today'),
@@ -246,6 +250,7 @@ with t(k, uk, src) as (values
   ('garrison {0}', 'гарнізон: {0}', 'garrison {0}'),
   ('· stash {0}', '· запас: {0}', '· stash {0}'),
   ('Hand out…', 'Видати…', 'Hand out…'),
+  ('You have {0} gold.', 'У тебе {0} золота.', 'You have {0} gold.'),
   ('Hand out', 'Видати', 'Hand out'),
   ('Hand out: {0}', 'Видати: {0}', 'Hand out: {0}'),
   ('{0} in the storehouse', 'на складі: {0}', '{0} in the storehouse'),

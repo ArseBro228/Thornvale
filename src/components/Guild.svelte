@@ -201,6 +201,8 @@
 
 <style>
   h3, p, ul, dl, dd { margin: 0; }
+  .stack > :global(* + *) { margin-top: var(--s-3); }
+  .panel.stack > :global(* + *) { margin-top: var(--s-2); }
   h3 .muted { font-weight: 400; }
   .motto { font-style: italic; }
   dl { display: flex; gap: var(--s-5); text-align: right; }

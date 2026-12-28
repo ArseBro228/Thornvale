@@ -104,7 +104,7 @@
 {#if !embedded}
   <ScreenHead title="Guild" art="scene-guild">
     {#snippet info()}<Info>Guilds are companies of adventurers. Members share a guild chat and a storehouse, besiege the lands of the valley, hold them, and raise farms, mines, castles and whole cities in them. An officer who stands where you stand can also invite you: the invite comes to this page, and you can answer it from anywhere.</Info>{/snippet}
-    {#snippet sub()}You can ask any guild to take you, from wherever you are.{/snippet}
+    {#snippet sub()}{#if c.side}You can ask any guild to take you, from wherever you are.{:else}Companies of heroes who share a chat, a storehouse and lands.{/if}{/snippet}
   </ScreenHead>
 {/if}
 {#each mine.invites ?? [] as i, n (i.guild_id)}
@@ -127,15 +127,16 @@
   {#if !guild.listed}<LoadLine of="guild_list" again={() => loadGuildList(search.trim())} />
   {:else if !guild.list.length}<p class="muted">{search ? 'No guild by that name.' : 'No guilds yet. Be the first to found one.'}</p>
   {:else}
-    {#if !open.length}<p class="muted">None of them takes heroes of your side yet.</p>{/if}
+    {#if !open.length}<p class="muted">{c.side ? 'None of them takes heroes of your side yet.' : 'First you choose a side. Then you can ask any guild of it.'}</p>{/if}
     <ul>{#each open as l (l.id)}{@render row(l, true)}{/each}</ul>
-    {#if others.length}<Fold id="guilds-other" title="Guilds of other sides" note={String(others.length)} plain><ul>{#each others as l (l.id)}{@render row(l, false)}{/each}</ul></Fold>{/if}
+    {#if others.length}<Fold id="guilds-other" title={c.side ? __t('Guilds of other sides') : __t('Guilds of every side')} note={String(others.length)} plain><ul>{#each others as l (l.id)}{@render row(l, false)}{/each}</ul></Fold>{/if}
   {/if}
 </section>
 {#if !atHall}{@render founding()}{/if}
 
 <style>
   p, h3, ul { margin: 0; }
+  .panel.stack > :global(* + *) { margin-top: var(--s-2); }
   ul { padding: 0; list-style: none; }
   li { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto; gap: var(--s-1) var(--s-3); align-items: start; padding: var(--s-3) 0; border-top: 1px solid var(--line); }
   li:first-child { border-top: 0; }
