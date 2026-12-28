@@ -75,9 +75,9 @@
   let els: { id: string; node: SVGGElement; base: string; name: SVGGElement | null; now: string }[] = [];
   let hidden: { el: SVGGElement; sec: number; fog: boolean }[] = [];
   // v0.43.0: the shared tree has 1,100 nodes, ten elements each, and a phone shows thirty of them. A node is put on the sheet when the window
-  // comes near it, and stays there: those in sight at once, so many a frame. With a mouse the rest follows while nothing else is to be done, so that
+  // comes near it, and stays there: those in sight at once, those around them in the frames after that. With a mouse the rest follows while nothing else is to be done, so that
   // the Tab key and the search of the browser find them all.
-  const NEAR = 260, AT_ONCE = 140;   // px around the window; nodes a frame
+  const NEAR = 260, AT_ONCE = 140, A_FRAME = 50;   // px around the window; nodes in sight, and nodes at its margin, that are drawn in one go
   let layers: (SVGGElement | undefined)[] = $state([]);
   let waiting: Bit[] = [];
   let later = 0, idle = 0;
@@ -117,12 +117,16 @@
     const s = live ?? { x: 0, y: 0, s: 1 }, z = zoom * s.s, w = scroller.clientWidth, h = scroller.clientHeight;
     const l = scroller.scrollLeft - sheet.offsetLeft - s.x, t = scroller.scrollTop - sheet.offsetTop - s.y;
     const near: { b: Bit; d: number }[] = [];
+    let seen = 0;
     for (const b of waiting) {
-      const x = (b.x - box.x) * z - l, y = (b.y - box.y) * z - t;
-      if (x > -NEAR && y > -NEAR && x < w + NEAR && y < h + NEAR) near.push({ b, d: Math.hypot(x - w / 2, y - h / 2) });
+      const x = (b.x - box.x) * z - l, y = (b.y - box.y) * z - t, out = Math.max(-x, x - w, -y, y - h);   // px outside the window
+      if (out > NEAR) continue;
+      if (out < 40) seen++;
+      near.push({ b, d: out < 40 ? Math.hypot(x - w / 2, y - h / 2) / 1e6 : out });   // what is in sight comes first, from the middle on
     }
-    put(near.sort((a, b) => a.d - b.d).slice(0, AT_ONCE).map((n) => n.b));
-    if (near.length > AT_ONCE) later = requestAnimationFrame(fill);
+    const now = seen ? Math.min(seen, AT_ONCE) : A_FRAME;
+    put(near.sort((a, b) => a.d - b.d).slice(0, now).map((n) => n.b));
+    if (near.length > now) later = requestAnimationFrame(fill);
     else if (waiting.length && matchMedia('(hover: hover)').matches) {
       const rest = () => { idle = 0; put(waiting.slice(0, 60)); if (waiting.length) idle = soon(rest); };
       idle = soon(rest);

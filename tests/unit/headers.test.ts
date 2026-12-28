@@ -13,7 +13,7 @@ const sha = (t: string) => `'sha256-${createHash('sha256').update(t).digest('bas
 test('the policy lets the inline scripts of the start page run, and only those', () => {
   assert.deepEqual(scriptHashes('<script src="/a.js"></script><script type="module" src="/b.js"></script><script>\n go();\n</script>'), [sha('\n go();\n')]);
   const own = pages.flatMap(scriptHashes);
-  assert.equal(own.length, 2);   // what fetches the game's files, and what repairs a start that got stuck
+  assert.equal(own.length, 3);   // what fetches the game's files, what shows the kept frame, and what repairs a start that got stuck
   const p = policy(pages, undefined);
   assert.ok(p.includes(`script-src 'self' ${own.join(' ')};`), p);
   assert.ok(!/script-src[^;]*unsafe/.test(p));

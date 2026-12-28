@@ -49,7 +49,7 @@ test('the labels of a table are read when they are shown: they follow words that
     export const CATS: { id: string; name: string; n: number }[] = [{ id: 'medical', name: 'Medical supplies', n: 1 }, { id: 'potion', name: 'Healing potions', n: 2 }];
     export const DEEP = { a: { b: [{ title: 'Something to read', lines: ['One line of it', 'Another line of it'] }] }, 'two words': 'Two words here' } as const;
     export const BY_HAND = { say: __t('Said by hand') };
-    export const ODD = [{ label: ('In brackets' as string), pick: (n: number) => (n ? 'Not this one' : 'But this one') }];
+    export const ODD = [{ label: ('In brackets'), pick: (n: number) => (n ? 'Not this one' : 'But this one') }];
   `);
   const all = () => [m.CATS.map((c: any) => c.name), m.DEEP.a.b[0].title, m.DEEP.a.b[0].lines, m.DEEP['two words'], m.BY_HAND.say, m.ODD[0].label, m.ODD[0].pick(1)];
   const en = [['Medical supplies', 'Healing potions'], 'Something to read', ['One line of it', 'Another line of it'], 'Two words here', 'Said by hand', 'In brackets', 'Not this one'];
