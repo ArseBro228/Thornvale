@@ -19,8 +19,8 @@
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, myQuests, questZones, sellsAt, standsAt } from '../lib/city.svelte';
-  import { hasVillageBoard, roadNote } from '../lib/nextstep.svelte';
-  import { DUNGEON_KIND, GATHER_INFO, isleMul, roadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
+  import { hasVillageBoard, legSeconds, myPace, roadNote } from '../lib/nextstep.svelte';
+  import { DUNGEON_KIND, GATHER_INFO, isleMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
   const SiegePanel = lazy('SiegePanel');
   const SettlementsPanel = lazy('SettlementsPanel');
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
@@ -69,7 +69,7 @@
   const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * roadMul(me) * isleMul(c.side, hereRegion));
+  const roadPace = $derived(myPace());
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   // Only a long road to another land counts; walking between areas of this land does not.
   const headingTo = $derived(c.action === 'travel' && zoneRegion(c.action_zone) !== hereRegion ? zoneRegion(c.action_zone) : null);
@@ -94,7 +94,6 @@
   function road(a: string | null, b: string) {
     return a ? roadIndex.get(`${a}|${b}`) : undefined;
   }
-  const secs = (s: number) => Math.max(60, Math.round(s * travelMul));
   const fmt = (s: number) => fmtDur(s);
 
   /** v0.36.6: a land in one of the island groups, v0.38.2: or on a far land. No road and no ferry goes there. */
@@ -117,7 +116,7 @@
   /** Seconds on this road from that land, waiting included. */
   const roadSecs = (x: RegionRoad | undefined, from: string, at: number) => {
     const hold = holdOf(x, from, at);
-    return x ? Math.round(secs(x.seconds) * chainPace(chainFrom(x, from), winds, at + hold * 1000)) + hold : 60;
+    return x ? Math.round(legSeconds(x.seconds, from, x.a === from ? x.b : x.a, roadPace) * chainPace(chainFrom(x, from), winds, at + hold * 1000)) + hold : 60;
   };
   /** Why the hero can't set out for this land now, or null. Mirrors journey() on the server. */
   function blocker(r: Region): string | null {

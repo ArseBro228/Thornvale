@@ -10,11 +10,12 @@ import { acceptQuest, chestWorn, city, claimQuest, dialogue, myQuests, questGive
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
 import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
-import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, POST_LEVEL, postRide, roadMul, tradeGoods, type Battle, type ClassId, type InventoryEntry, type Monster, type Region, type RegionRoad, type Zone } from './types';
+import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, POST_LEVEL, postRide, roadMul, tradeGoods, type Battle, type ClassId, type InventoryEntry, type Monster, type Region, type Zone } from './types';
 import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
 import { careFor, courtLeads, nearestPlace, offered, villageTab, type Care } from './nextpick';
-import { sky } from './clime.svelte';
+import { quickest, roadSeconds, type Pace } from './roads';
+import { climeData, roadSky, sky } from './clime.svelte';
 import { claimTask, court } from './court.svelte';
 import { king, kingWaits } from './king.svelte';
 import { trData, __t } from './i18n/index.svelte';
@@ -69,15 +70,32 @@ export function atTarget(t: Target): boolean {
   return !t.spot || mySpot() === t.spot;
 }
 
-/** The lands between here and there, by road time. The isle's ships are the Harbourmaster's, never a road. */
-let onFoot: { of: unknown; lands: unknown; roads: RegionRoad[]; open: Set<string> } | null = null;
-function roadsTo(from: string, to: string): { lands: string[]; total: number } | null {
-  if (onFoot?.of !== game.roads || onFoot.lands !== game.regions) onFoot = {
-    of: game.roads, roads: game.roads.filter((r) => !(r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b)))),
-    lands: game.regions, open: new Set(game.regions.filter((r) => r.open && r.entry).map((r) => r.id)),
+/** What this hero brings along on the long roads. */
+export function myPace(): Pace {
+  const me = game.me!, fx = sideOf(me.character.side)?.fx;
+  return { hunt: me.perk_effects?.hunt_speed ?? 0, ride: roadMul(me), side: Number(fx?.road_pct ?? 0), own: Number(fx?.own_road_pct ?? 0), isle: isleMul(me.character.side, zoneOf(me.character.location)?.region) };
+}
+/** Seconds this hero needs for one long road, as the server will count them. Only a drink or a charter of the guild makes it shorter still. */
+export function legSeconds(seconds: number, from: string, to: string, pace = myPace()): number {
+  const side = game.me!.character.side;
+  return roadSeconds(seconds, pace, !!side && landById(from)?.side === side && landById(to)?.side === side, roadSky(to));
+}
+/** The quickest ways from one land over the roads, for this hero under this sky: one pass, kept until one of them changes. The isle's ships are the Harbourmaster's, never a road. */
+let far: { key: string; roads: unknown; lands: unknown; to: ReturnType<typeof quickest> } | null = null;
+function ways(from: string): ReturnType<typeof quickest> {
+  const pace = myPace(), key = JSON.stringify([from, game.me!.character.side, pace, climeData.map?.at, climeData.map ? 0 : roadSky(from)]);
+  if (far?.key !== key || far.roads !== game.roads || far.lands !== game.regions) far = {
+    key, roads: game.roads, lands: game.regions,
+    to: quickest(from, game.roads.filter((r) => !(r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b)))), (id) => { const l = landById(id); return !!l?.open && !!l.entry; },
+      (secs, a, b) => legSeconds(secs, a, b, pace)),
   };
-  const { roads, open } = onFoot, p = shortestPath(from, to, roads, (id) => open.has(id));
-  return p && { lands: p.zones, total: p.total };
+  return far.to;
+}
+function roadsTo(from: string, to: string): { lands: string[]; total: number } | null {
+  const all = ways(from), end = all.get(to), lands: string[] = [];
+  if (!end) return null;
+  for (let l = to; l !== from; l = all.get(l)!.by) lands.unshift(l);
+  return { lands, total: end.secs };
 }
 const inLand = (land: string | undefined) => (id: string) => zoneOf(id)?.region === land;
 
@@ -98,7 +116,7 @@ export function secondsTo(t: Target): number | null {
   if (from.region !== to.region) {
     const way = roadsTo(from.region ?? '', to.region ?? '');
     if (!way) return null;
-    secs += way.total * quick * roadMul(me);
+    secs += way.total;
     at = game.regions.find((r) => r.id === to.region)?.entry ?? to.id;
   }
   if (at !== to.id) {
@@ -111,32 +129,11 @@ export function secondsTo(t: Target): number | null {
   return Math.round(secs);
 }
 
-/** Road seconds from a land to every land that can be reached from it: one pass, kept until the hero is somewhere else. */
-let far: { from: string; roads: unknown; to: Map<string, number> } | null = null;
-function roadTimes(from: string): Map<string, number> {
-  if (far && far.from === from && far.roads === game.roads) return far.to;
-  const next = new Map<string, [string, number][]>();
-  for (const r of game.roads) {
-    if (r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b))) continue;
-    for (const [a, b] of [[r.a, r.b], [r.b, r.a]]) next.set(a, [...(next.get(a) ?? []), [b, r.seconds]]);
-  }
-  const to = new Map<string, number>([[from, 0]]), open = new Set([from]);
-  while (open.size) {
-    let u = '';
-    for (const k of open) if (!u || to.get(k)! < to.get(u)!) u = k;
-    open.delete(u);
-    for (const [v, secs] of next.get(u) ?? [])
-      if (to.get(u)! + secs < (to.get(v) ?? Infinity)) { to.set(v, to.get(u)! + secs); open.add(v); }
-  }
-  far = { from, roads: game.roads, to };
-  return to;
-}
-/** Road time to a land for this hero, on foot or on their mount; null when no road leads there. */
+/** Road time to a land for this hero, on foot, with the post or on their mount; null when no road leads there. */
 export function landSeconds(land: string | null | undefined): number | null {
-  const me = game.me, from = zoneOf(me?.character.location)?.region;
-  if (!me || !from || !land) return null;
-  const t = roadTimes(from).get(land);
-  return t === undefined ? null : Math.round(t * (1 - (me.perk_effects?.hunt_speed ?? 0)) * roadMul(me) * isleMul(me.character.side, from));
+  const from = zoneOf(game.me?.character.location)?.region;
+  const way = from && land ? ways(from).get(land) : undefined;
+  return way ? Math.round(way.secs) : null;
 }
 
 /** How the hero gets along on the long roads, for a way that leads out of this land: on the post, its last levels, and the first horse they can pay. */
@@ -728,7 +725,7 @@ function courtStep(): Step | undefined {
   if (st.tasks.some((t) => t.status === 'active')) return undefined;
   const open = st.tasks.find((t) => !t.status && t.period === 'daily') ?? st.tasks.find((t) => !t.status);
   return open && { key: 'court:take', icon: '👑', title: __t('Take a task at the court'), target,
-    text: __t('Today for example: {0}. The court pays in gold, experience and reputation.', [open.title]), act: { tab: 'city', label: __t('Read the tasks'), run: openTab('city') } };
+    text: __t('Today for example: {0}. The court pays in gold, experience and reputation.', [open.title]), act: { tab: 'city', label: __t('Read the tasks'), run: () => { court.look = true; openTab('city')(); } } };
 }
 /** v0.40.9: while the story waits for a level, the court has work too: it leads the card in its own city and is a button below it anywhere else. */
 function withCourt(base: Step): Step {

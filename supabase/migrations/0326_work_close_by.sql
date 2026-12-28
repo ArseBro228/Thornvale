@@ -9,6 +9,7 @@
 --   5. Iron, oak and bloodmoss two minutes from every capital, and the places of the higher tiers that were missing.
 --   6. Who waits by the road looks at the hero's level.
 --   7. Two heroes of one party may try their strength against each other.
+--   8. The weather map says how the season and the weather stretch a road, so that the map names the time a road will take.
 --
 -- It runs in one transaction and may be run again.
 drop function if exists pg_temp.patch(regprocedure, text, text);
@@ -357,4 +358,16 @@ $a$, $b$  if public.party_of(p.challenger) = public.party_of(c.id) then
     a := array(select x from unnest(a) x where x = p.challenger); b := array(select x from unnest(b) x where x = c.id);
   end if;
   -- v0407: a party may have changed since the challenge; every hero stands on one side
+$b$);
+
+-- ------------------------------------------------------------------------------------------------
+-- 8. What the sky makes of a road
+-- ------------------------------------------------------------------------------------------------
+
+-- For every kind of weather, in this season; the same numbers as clime_fx(land, 'travel', now()).
+select pg_temp.patch('public.clime_map()'::regprocedure,
+$a$    'season', public.season_at(now()),
+$a$, $b$    'season', public.season_at(now()),
+    'roads', (select jsonb_object_agg(k.id, round(coalesce((s.fx ->> 'travel')::numeric, 1) * coalesce((k.fx ->> 'travel')::numeric, 1), 4))   /* v0326 */
+                from public.weather_kinds k join public.seasons s on s.id = public.season_at(now()) where (select public.clime_on())),
 $b$);

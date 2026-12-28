@@ -8,6 +8,10 @@
   import { sideOf } from '../lib/sides.svelte';
   import { claimTask, court, COURT_FREE_FROM, dropTask, loadCourt, PERIOD_LABEL, takeTask, type CourtPeriod, type CourtTask } from '../lib/court.svelte';
 
+  let { hall = false }: { /** the page of the building itself, not the one in the quest log */ hall?: boolean } = $props();
+  let list = $state<HTMLElement>();
+  $effect(() => { if (hall && court.look && list) { court.look = false; list.scrollIntoView({ block: 'start', behavior: 'smooth' }); } });
+
   // Progress made elsewhere shows when you come back: reload when the hero's state changes.
   $effect(() => {
     void game.me?.character.city_spot;
@@ -55,6 +59,7 @@
     {#if !s.here}
       <p class="note small">{s.city_name ? `Your Court is in ${s.city_name}, and over the sea every Envoys' hall serves you as well. You can see your tasks from anywhere, but take and hand them in there.` : "Your crown has no Court of its own, but every Envoys' hall over the sea serves you."}</p>
     {/if}
+    <div class="stack list" bind:this={list}>
     {#each groups as g (g.p)}
       <section class="group">
         <div class="spread">
@@ -89,11 +94,13 @@
         {/each}
       </section>
     {/each}
+    </div>
   {/if}
 </div>
 
 <style>
-  .court { gap: 0.6rem; }
+  .court, .list { gap: 0.6rem; }
+  .list { scroll-margin-top: 0.5rem; }
   .head { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(240, 201, 106, 0.08); border: 1px solid rgba(240, 201, 106, 0.3); }
   .rep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
   .crown { font-size: 1.3rem; }

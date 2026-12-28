@@ -560,7 +560,7 @@
   {:else if shown === 'harbour'}
     <Harbour />
   {:else if shown === 'court'}
-    <RoyalCourt />
+    <RoyalCourt hall />
     <!-- The Crown's seal is kept in the capital: the envoys unlock no charter. -->
     {#if spot?.npc !== 'envoys'}<Fold id="charters" title="📜 Specialist Charters"><Charters /></Fold>{/if}
   {:else if shown === 'master' && spot?.npc}
