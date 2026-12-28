@@ -166,7 +166,8 @@
   .belted-by { margin: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .chips .n { color: var(--muted); font-size: max(0.78rem, var(--fs-min)); }
-  .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .list { container-type: inline-size; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+  @container (max-width: 18rem) { .list li .act { width: min-content; } }   /* a small phone with the Biggest text: the buttons under each other, the name keeps its room */
   .list li { display: flex; gap: 0.6rem; align-items: center; min-height: 50px; padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: 0; }
   .grow { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
