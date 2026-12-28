@@ -413,7 +413,7 @@
   }
   /* v0.26.2: narrow tiles cut a skill name to "Тяжёл…"; names and the line under them take up to two lines. */
   .tile .tx strong, .tile .tx span { white-space: normal; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; }
-  @media (max-width: 860px) { .tile .tx strong { -webkit-line-clamp: 3; line-clamp: 3; } }   /* v0.41.0: "Blessing of Courage" at 360 wide */
+  .tile .tx strong { -webkit-line-clamp: 3; line-clamp: 3; }   /* v0.41.0: "Blessing of Courage" at 360 wide; v0.42.0: «Благословення відваги» beside the wider menu of a PC */
   .filt { display: flex; flex-direction: column; gap: 0.4rem; }
   .filt p { margin: 0; }
   .grow { flex: 1; min-width: 12rem; }
