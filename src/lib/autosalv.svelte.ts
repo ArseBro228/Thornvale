@@ -3,7 +3,7 @@
 // being edited, which goes live on "Save rule".
 import { supabase } from './supabase';
 import { errText } from './logtext.svelte';
-import { game, toast } from './game.svelte';
+import { game, patchMe, toast } from './game.svelte';
 import { __t, i18n } from './i18n/index.svelte';
 import { RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from './types';
 import { asSimple, JOIN, LADDER, rarityWords, ruleParts, ruleSentence as sentence, SIMPLE_BELOW } from './salvagerules';
@@ -79,7 +79,7 @@ export async function saveSalvage(next: AutoSalvage, what = __t('Saved')): Promi
     toast(errText(error), 'error');
     return false;
   }
-  if (game.me) game.me.auto_salvage = clone(next);
+  patchMe({ auto_salvage: clone(next) });
   const v = await explain();
   const d = goes(v) - beforeGo;
   const note = d > 0 ? `${d} more bag item${d === 1 ? '' : 's'} would be dismantled` : d < 0 ? `${-d} fewer bag item${d === -1 ? '' : 's'} would be dismantled` : '';

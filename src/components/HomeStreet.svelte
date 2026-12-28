@@ -1,4 +1,5 @@
 <script lang="ts">
+  import RunBar from './RunBar.svelte';
   import LoadLine from './LoadLine.svelte';
   import Story from './Story.svelte';
   // v0.36.5: Home Street. Without a house: the cottage for sale and how a house grows. With one: the bed, the chest (items, materials), the rooms (v0.37.0), the guests (v0.37.3), the next size, the sale. Beside it: the houses of others.
@@ -118,7 +119,8 @@
         {#if buildLeft > 0}
           {@const z = st.sizes[home.size]}
           <div class="small">The builders are at work: {z?.name ?? ''} in {fmtDur(buildLeft)}.</div>
-          <div class="bar thin"><div style="width:{z ? Math.min(100, 100 - (buildLeft / Math.max(1, z.secs)) * 100) : 0}%;background:var(--good)"></div></div>
+          {@const end = Date.parse(home.ready_at!)}
+          <RunBar from={end - (z?.secs ?? 1) * 1000} to={end} tone="good" />
         {/if}
         <div class="row bed">
           <button class:primary={rest.secs <= 0} disabled={game.busy || !!me.character.action} onclick={() => void sleepHome()}>🛏 Sleep</button>

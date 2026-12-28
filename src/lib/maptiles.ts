@@ -6,9 +6,12 @@
 // drawn are covered by coarser or finer ones that are ready, so the map is never blank and never waits.
 import { keep, kept } from './localstore';
 import { bakeSvg, hashOf } from './bake';
-import { Tiler, type TileAssets, type TileInk, type TileJob, type TileWorld } from './maptiledraw';
+import type { Box, Tiler, TileAssets, TileInk, TileJob } from './maptiledraw';
+import type { Borders, Laid, Lay } from './maplay';
+import { putShape } from './geocache';
 import { TIERS, TILE, spanOf, type TileAt } from './mapfit';
 import type { FromWorker, ToWorker } from './maptiles.worker';
+import type { Wish } from './mapshapes';
 
 const keyOf = (t: number, i: number, j: number) => `${t}:${i},${j}`;
 
@@ -21,9 +24,13 @@ const FLIGHT = 2;
 
 export class TileStore {
   private worker: Worker | null = null;
-  private local: Tiler | null = null;
+  /** The page draws the tiles itself: only where the worker can't. Its code is a file of its own. */
+  private local: Promise<Tiler> | null = null;
   private assets: (() => Promise<TileAssets | null>) | null = null;
-  private world: TileWorld | null = null;
+  /** Where the map begins and the box around each dry land, once the tiles' world is there to draw from. */
+  private world: { box: Lay['box']; lands: Box[] } | null = null;
+  /** What was asked of the worker and is not answered yet. */
+  private asked = new Map<number, { wish: Wish; done: (got: unknown) => void }>();
   private ink: TileInk = { fog: [], groups: [] };
   /** Per land: everything the ink of its square depends on, as text. A tile is drawn again only when this changes. */
   private codes: string[] = [];
@@ -42,7 +49,13 @@ export class TileStore {
     if (typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined' && typeof createImageBitmap !== 'undefined') {
       try {
         const w = new Worker(new URL('./maptiles.worker.ts', import.meta.url), { type: 'module' });
-        w.onmessage = (e: MessageEvent<FromWorker>) => this.landed(e.data.id, e.data.bitmap);
+        w.onmessage = (e: MessageEvent<FromWorker>) => {
+          const d = e.data;
+          if ('bitmap' in d) return this.landed(d.id, d.bitmap);
+          const a = this.asked.get(d.id);
+          this.asked.delete(d.id);
+          if (a) a.done(d.got ?? this.here(a.wish));
+        };
         w.onerror = () => this.withoutWorker();
         this.worker = w;
         return;
@@ -54,12 +67,23 @@ export class TileStore {
   }
 
   private pageTiler() {
-    return new Tiler((w, h) => {
+    return import('./maptiledraw').then(({ Tiler }) => new Tiler((w, h) => {
       const c = document.createElement('canvas');
       c.width = w;
       c.height = h;
       return c;
-    });
+    }));
+  }
+  /** What the worker would have answered, worked out on the page. */
+  private async here(wish: Wish): Promise<unknown> {
+    const { answer } = await import('./mapshapes');
+    return answer(wish, { setWorld: (w) => void this.local?.then((t) => t.setWorld(w)) });
+  }
+  private ask(wish: Wish): Promise<unknown> {
+    if (!this.worker) return this.here(wish);
+    const id = this.nextId++;
+    this.tell({ id, wish });
+    return new Promise((done) => this.asked.set(id, { wish, done }));
   }
 
   /** The worker can't run here (an old browser, a blocked script): the page draws the tiles itself, one per frame. */
@@ -68,9 +92,11 @@ export class TileStore {
     this.worker?.terminate();
     this.worker = null;
     this.flying.clear();
-    this.local = this.pageTiler();
-    if (this.world) this.local.setWorld(this.world);
-    this.local.setInk(this.ink);
+    const local = (this.local = this.pageTiler());
+    void local.then((t) => t.setInk(this.ink));
+    for (const a of this.asked.values()) a.done(this.here(a.wish));
+    this.asked.clear();
+    if (this.lastWorld) void this.setWorld(...this.lastWorld);
     if (this.assets) void this.load(this.assets);
   }
 
@@ -83,7 +109,7 @@ export class TileStore {
     this.assets = make;
     const a = await make();
     if (!a || this.gone || this.assets !== make) return;
-    if (this.local) this.local.setAssets(a);
+    if (this.local) await this.local.then((t) => t.setAssets(a));
     else {
       try {
         // v0.39.8: handed over, not copied (the page has no use for them afterwards; withoutWorker() makes new ones).
@@ -99,10 +125,26 @@ export class TileStore {
     this.pump();
   }
 
-  setWorld(w: TileWorld) {
-    this.world = w;
-    this.local?.setWorld(w);
-    this.tell({ world: w });
+  /** Has the shapes of these lands made, away from the page, and puts them where the map looks for them (geocache.ts). */
+  async shapes(l: Lay): Promise<void> {
+    const { laid, borders } = (await this.ask({ shapes: l })) as { laid: Laid; borders: Borders };
+    putShape('lands', l.key, laid);
+    putShape('borders', l.borders, borders);
+  }
+
+  /** The lands' colours as SVG. */
+  wash(l: Lay): Promise<Blob> {
+    return this.ask({ wash: l }) as Promise<Blob>;
+  }
+
+  private lastWorld: [Lay, string[], Box[]] | null = null;
+  /** The world the tiles show. `kinds`: the drawings there are; `lands`: the box around each dry land. */
+  async setWorld(l: Lay, kinds: string[], lands: Box[]) {
+    const mine = (this.lastWorld = [l, kinds, lands]);
+    await this.ask({ world: l, kinds });
+    if (this.lastWorld !== mine || this.gone) return;
+    this.world = { box: l.box, lands };
+    this.sigs.clear();
     this.forget();
     this.pump();
   }
@@ -111,7 +153,7 @@ export class TileStore {
     this.ink = ink;
     this.codes = codes;
     this.sigs.clear();
-    this.local?.setInk(ink);
+    void this.local?.then((t) => t.setInk(ink));
     this.tell({ ink });
     this.pump();
   }
@@ -126,11 +168,12 @@ export class TileStore {
     const key = keyOf(a.t, a.i, a.j);
     let s = this.sigs.get(key);
     if (s === undefined) {
-      const w = this.world!, span = spanOf(a.t), m = 45;
+      // 45: how far the ink of a land reaches past its outline; 7: how far that outline strays from the box of its corners.
+      const w = this.world!, span = spanOf(a.t), m = 45 + 7;
       const x0 = w.box.x0 + a.i * span - m, y0 = w.box.y0 + a.j * span - m, x1 = x0 + span + 2 * m, y1 = y0 + span + 2 * m;
       const near: string[] = [];
-      w.lands.forEach((l, i) => {
-        if (l.b[0] <= x1 && l.b[2] >= x0 && l.b[1] <= y1 && l.b[3] >= y0) near.push(this.codes[i] ?? '');
+      w.lands.forEach((b, i) => {
+        if (b[0] <= x1 && b[2] >= x0 && b[1] <= y1 && b[3] >= y0) near.push(this.codes[i] ?? '');
       });
       this.sigs.set(key, (s = 's' + hashOf(near.join('|'))));
     }
@@ -175,7 +218,7 @@ export class TileStore {
       const job: TileJob = { x0: this.world.box.x0 + n.a.i * span, y0: this.world.box.y0 + n.a.j * span, scale: TIERS[n.a.t], size: TILE, dpr: this.dpr };
       this.flying.set(id, { key: n.key, sig: n.sig });
       const page = this.local;
-      if (page) requestAnimationFrame(() => this.landed(id, page.draw(job) as HTMLCanvasElement | null));
+      if (page) void page.then((t) => requestAnimationFrame(() => this.landed(id, t.draw(job) as HTMLCanvasElement | null)));
       else this.tell({ id, job });
     }
   }

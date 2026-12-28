@@ -1,52 +1,39 @@
-// v0.26.4: the world map's shapes (each land's outline, the ~28,000 terrain symbols' places) are worked out from the
-// world data with a lot of geometry: on a slow phone that was a second or more each time the game opened. The same
-// world gives the same shapes, so the results are kept on the device (IndexedDB, see localstore.ts) together with a
-// fingerprint of what they were made from: the next start reads them back instead of working them out again.
-// v0.40.1: also the borders of realms and kingdoms, the points of the open sea and the whole world as the tiles are painted
-// from it. Their fingerprints hold the game's version, so changed drawing code never meets an old shape.
-
+// v0.26.4: the world map's shapes (maplay.ts) are a lot of geometry, and the same world always gives the same ones. So they are kept on the
+// device (IndexedDB, see localstore.ts) together with a fingerprint of what they were made from: the next start reads them back instead of
+// working them out again. The page reads the outlines and borders; what the tiles are painted from stays with the map's worker.
 import { keep, kept } from './localstore';
 
 type Entry = { key: string; value: unknown };
-const NAMES = ['territories', 'terrain', 'sea', 'realms', 'kingdoms', 'world'] as const;
-export type GeoName = (typeof NAMES)[number];
-const mem = new Map<string, Entry>();
+/** The page's shapes, read once at its start. */
+const OURS = ['lands', 'borders'] as const;
+type Name = (typeof OURS)[number] | 'world';
+const mem = new Map<Name, Entry>();
 let loading: Promise<void> | null = null;
 
 /** Reads the kept shapes into memory. Called once, early, so they are there by the time the map is built. */
 export function preloadGeo(): Promise<void> {
   return (loading ??= Promise.all(
-    NAMES.map(async (n) => {
+    OURS.map(async (n) => {
       const v = await kept<Entry>('data', 'geo:' + n);
       if (v && typeof v.key === 'string' && !mem.has(n)) mem.set(n, v);
     }),
-  ).then(
-    () => {},
-    () => {},
-  ));
+  ).then(() => {}, () => {}));
 }
 
-/**
- * The result of `compute`, or the kept one if it was made from the same inputs (`key`: a fingerprint of everything
- * the result depends on). `pack` turns a result into something storable, `unpack` turns it back.
- */
-export function geoCached<T>(name: GeoName, key: string, compute: () => T, pack: (v: T) => unknown, unpack: (s: unknown) => T | null): T {
+/** The shape in memory under this name, if it was made from the same things (`key`: a fingerprint of all it depends on). */
+export function shapeAt<T>(name: Name, key: string): T | null {
   const hit = mem.get(name);
-  if (hit && hit.key === key) {
-    try {
-      const v = unpack(hit.value);
-      if (v) return v;
-    } catch {
-      /* worked out again below */
-    }
-  }
-  const v = compute();
-  try {
-    const stored = pack(v);
-    mem.set(name, { key, value: stored });
-    void keep('data', 'geo:' + name, { key, value: stored });
-  } catch {
-    /* only a cache */
-  }
-  return v;
+  return hit?.key === key ? (hit.value as T) : null;
+}
+export function putShape(name: Name, key: string, value: unknown) {
+  mem.set(name, { key, value });
+}
+
+/** The shape kept on the device, or a new one, which is then kept. */
+export async function made<T>(name: Name, key: string, make: () => T): Promise<T> {
+  const old = await kept<Entry>('data', 'geo:' + name).catch(() => null);
+  if (old?.key === key) return old.value as T;
+  const value = make();
+  void keep('data', 'geo:' + name, { key, value } satisfies Entry);
+  return value;
 }

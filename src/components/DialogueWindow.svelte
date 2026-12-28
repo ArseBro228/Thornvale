@@ -6,7 +6,7 @@
   import { game, serverNow } from '../lib/game.svelte';
   import { supabase } from '../lib/supabase';
   import {
-    acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, questGoal, questPlace, questRewards, refreshQuests,
+    acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, questGoal, questPlace, questRewards, refreshQuests, standsAt,
     type Quest,
   } from '../lib/city.svelte';
   import { TOWNSFOLK, greetingFor, heard, loadHeard, markHeard, openTopics, type Topic } from '../lib/townsfolk.svelte';
@@ -23,7 +23,7 @@
   const spot = $derived(p?.spot ? city.spots.find((s) => s.id === p.spot) : undefined);
   const zone = $derived(p?.zone ? game.zones.find((z) => z.id === p.zone) : undefined);
   const where = $derived(spot ? trData(spot.name) : zone ? trData(zone.name) : '');
-  const mySpot = $derived(city.town?.spot ?? c?.city_spot ?? null);
+  const mySpot = $derived(standsAt());
   const walking = $derived(c?.action === 'walk');
   // v0.34.2: "Walk there" leads from anywhere: over the road, into town and to the right door.
   const heading = $derived(!!trail.to && (spot ? trail.to.spot === spot.id : trail.to.zone === p?.zone));

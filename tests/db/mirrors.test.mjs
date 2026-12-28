@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { useDb, sql } from './helpers.mjs';
+import { useDb, sql, Player } from './helpers.mjs';
 
 useDb();
 
@@ -94,4 +94,23 @@ test('the ranks of the town orders', async () => {
   const at0 = [...src.slice(src.indexOf('export const RANKS')).split(']);')[0].matchAll(/at: (\d+)/g)].map((m) => Number(m[1]));
   assert.ok(at0.length > 3);
   await same('town_rank', ['int'], cross(range(0, 200)), (n) => at0.filter((x) => x <= n).length - 1);
+});
+
+test('the crown\'s post: who rides it and how fast; from which level lands without a crown count for the court', async () => {
+  const tune = Object.fromEntries((await sql(`select key, val::float8 v from public.combat_tune where key in ('post_level', 'post_speed', 'court_free_from')`)).map((r) => [r.key, r.v]));
+  assert.deepEqual({ post_level: T.POST_LEVEL, post_speed: T.POST_SPEED, court_free_from: Number(/COURT_FREE_FROM = (\d+)/.exec(readFileSync(at('lib/court.svelte.ts'), 'utf8'))[1]) }, tune);
+  assert.equal(T.TRADE_LOAD, (await sql('select public.trade_load_limit() v'))[0].v);
+  assert.deepEqual(await sql(`select id from public.resources where (kind = 'cargo') <> starts_with(id, 'cargo_')`), [], 'trade goods are told by their id');
+  const p = await Player.create('Mirrorrider');
+  for (const [level, side, horse, goods] of cross([7, 15, 16], [null, 'kaldmark'], [null, 'hill_pony', 'vale_cob'], [0, 200, 201])) {
+    await sql('update public.characters set level = $2, side = $3 where id = $1', [p.heroId, level, side]);
+    await sql(`delete from public.inventory where character_id = $1 and equip_slot = 'mount'`, [p.heroId]);
+    if (horse) await sql(`insert into public.inventory (character_id, item_id, equipped, equip_slot) values ($1, $2, true, 'mount')`, [p.heroId, horse]);
+    await sql(`delete from public.character_resources where character_id = $1 and resource_id = 'cargo_salt'`, [p.heroId]);
+    if (goods) await sql(`insert into public.character_resources (character_id, resource_id, qty) values ($1, 'cargo_salt', $2)`, [p.heroId, goods]);
+    const [{ v }] = await sql('select 1 - public.mount_road_speed($1)::float8 v', [p.heroId]);
+    const st = await p.call('get_my_state');
+    const c = T.roadMul(st);
+    assert.ok(Math.abs(c - v) < 1e-6, `level ${level}, ${side}, ${horse}, ${goods} goods: ${c}, server ${v}`);
+  }
 });

@@ -2,6 +2,7 @@
 import { supabase } from './supabase';
 import { __t, trObj } from './i18n/index.svelte';
 import { serverNow } from './game.svelte';
+import { whileSeen } from './seen';
 import { atSea, myShip, shipAt, type Ship } from './ships.svelte';
 
 /** Why it may not be attacked (sea_rob_no on the server). */
@@ -24,11 +25,11 @@ export async function loadSails() {
     if (!error) raw = (data ?? []) as Sail[];
   } finally { asking = false; }
 }
-let watching = 0, timer: ReturnType<typeof setInterval> | undefined;
+let watching = 0, stop: () => void;
 /** Keeps the list fresh for as long as somebody looks at the sea; call what it returns when they stop. */
 export function watchSails(): () => void {
-  if (++watching === 1) { void loadSails(); timer = setInterval(() => { if (!document.hidden) void loadSails(); }, 15000); }
-  return () => { if (--watching === 0) clearInterval(timer); };
+  if (++watching === 1) { void loadSails(); stop = whileSeen(loadSails, 15_000); }
+  return () => { if (--watching === 0) stop(); };
 }
 /** Where it is on the chart, in miles. */
 export const sailAt = (s: Sail, now = serverNow()) => shipAt(s as unknown as Ship, now);

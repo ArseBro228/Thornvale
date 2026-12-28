@@ -2,7 +2,7 @@
   // v0.22.15: the People tab of a place: everyone who stands there, what they have for you, and Talk.
   // In a town, Talk walks you over to their building while the conversation starts.
   import { game } from '../lib/game.svelte';
-  import { city, dialogue, walkTo } from '../lib/city.svelte';
+  import { city, dialogue, standsAt, walkTo } from '../lib/city.svelte';
   import { heard, loadHeard, openTopics, type Townsperson } from '../lib/townsfolk.svelte';
   import { STORY } from '../lib/storyline';
   import { plural, trData } from '../lib/i18n/index.svelte';
@@ -14,7 +14,7 @@
     void c.id;
     loadHeard();
   });
-  const mySpot = $derived(city.town?.spot ?? c.city_spot);
+  const mySpot = $derived(standsAt());
 
   function marks(p: Townsperson) {
     const qs = (city.state?.quests ?? []).filter((q) => (p.gives ?? []).includes(q.npc));

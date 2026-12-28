@@ -3,13 +3,13 @@
   import TalkLines from './TalkLines.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
+  import { whileSeen } from '../lib/seen';
   import { earlierSupport, loadSupport, seenSupport, support, writeSupport } from '../lib/support.svelte';
 
   onMount(() => {
     void loadSupport();
     // Answers come with a nudge (pulse.ts). A banned hero has no heartbeat, so this page asks by itself.
-    const t = setInterval(() => { if (!document.hidden) void loadSupport(); }, game.me ? 60_000 : 20_000);
-    return () => clearInterval(t);
+    return whileSeen(loadSupport, game.me ? 60_000 : 20_000);
   });
   $effect(() => { if (support.new && support.messages.length) void seenSupport(); });
 </script>

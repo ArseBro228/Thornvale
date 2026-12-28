@@ -1,6 +1,7 @@
 // v0.39.7: get_my_state() is one function instead of a dozen around each other, and who-is-here, prices, the effects of
 // the weather and the weather map are worked out in a cheaper way. The old, slow way lives on in reference/state_v0396.sql;
 // every answer must be the same, key by key: a key that is missing on one side and null on the other counts as a difference.
+// v0.42.0: so is the stat sheet (reference/sheet_v0416.sql).
 // STATE_FULL=1 compares every class with every race at more levels (minutes; done before the release).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import { db, useDb, sql, Player, clime } from './helpers.mjs';
 
 useDb();
 const FULL = !!process.env.STATE_FULL;
-const reference = readFileSync(new URL('./reference/state_v0396.sql', import.meta.url), 'utf8');
+const reference = ['state_v0396', 'sheet_v0416'].map((f) => readFileSync(new URL(`./reference/${f}.sql`, import.meta.url), 'utf8')).join('\n');
 /** Left out on purpose where the old answer had no key at all: the client reads them with `?.` and `??`, never with `in`. */
 const NULL_IS_MISSING = new Set(['salvage', 'curse', 'curse_lift']);
 
@@ -30,9 +31,15 @@ async function same(user, what) {
   await as(user);
   await sql('select public.stats_forget()');
   const [{ o, n }] = await sql('select pg_temp.ref_get_my_state() o, public.get_my_state() n');
-  // v0.41.6: new in the answer, so there is nothing old to compare with (light_travel.test.mjs looks at them).
-  for (const k of ['quests_now', 'pouch', 'tally']) delete n[k];
+  // v0.41.6: new in the answer, so there is nothing old to compare with (light_travel.test.mjs and embers.test.mjs look at them).
+  for (const k of ['quests_now', 'pouch', 'tally', 'embers']) delete n[k];
   assert.deepEqual(diff(o, n), [], `state of ${what}`);
+  if (n) {
+    const [h] = await sql(`select (select to_jsonb(s) from pg_temp.ref_char_stats_calc($1) s) o, (select to_jsonb(s) from public.char_stats($1) s) n, pg_temp.ref_perk_bonus_sheet($1) po, public.perk_bonus_sheet($1) pn`, [n.character.id]);
+    assert.deepEqual(diff(h.o, h.n), [], `sheet of ${what}`);
+    assert.deepEqual(diff(h.n, n.stats), [], `sheet in the state of ${what}`);
+    assert.deepEqual(diff(h.po, h.pn), [], `bonuses of ${what}`);
+  }
   return n;
 }
 async function sameNearby(user, what) {
@@ -308,8 +315,8 @@ test('prices, the effects of the sky and the weather map are what they were', { 
   assert.ok(lands > 500);
   await map('written down');
   assert.equal((await sql('select public.weather_fill() n'))[0].n, 0, 'nothing to do twice');
-  await sql(`update public.weather_now set kind = 'storm', block = block - 1 where region in (select region from public.weather_now order by region limit 300)`);
-  await sql(`update public.weather_now set kind = 'storm', season = 'no such season' where region in (select region from public.weather_now order by region desc limit 300)`);
+  await sql(`update public.weather_now set kind = 'storm', block = block - 1, until = now() where region in (select region from public.weather_now order by region limit 300)`);
+  await sql(`update public.weather_now set kind = 'storm', season = 'no such season', until = now() where region in (select region from public.weather_now order by region desc limit 300)`);
   await map('of another block or season');
   assert.equal((await sql('select public.weather_fill() n'))[0].n, 600);
   await map('filled again');

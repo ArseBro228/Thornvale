@@ -8,6 +8,8 @@ export interface WorldTable {
   /** Default: sort, id. */
   order?: string[];
   eq?: [column: string, value: string];
+  /** Only a part of the table (a table that is kept has none: its count of changes speaks for all of it). */
+  where?: (q: Query) => Query;
 }
 
 /** By the name of the kept copy (contentcache.ts). Another name whenever the columns change. */
@@ -71,7 +73,7 @@ export const revOf = (revs: Revs | null, table: string): string | null =>
 type Answer = PromiseLike<{ data: unknown; error: unknown }>;
 /** As much of the Supabase client's query as is used here. */
 export interface Query extends Answer {
-  select(columns: string): Query; not(column: string, op: string, value: string): Query; eq(column: string, value: string): Query;
+  select(columns: string): Query; not(column: string, op: string, value: string | null): Query; eq(column: string, value: string): Query; or(filters: string): Query;
   order(column: string): Query; range(from: number, to: number): Query; setHeader(name: string, value: string): Query;
 }
 export interface Db { from(table: string): unknown }
@@ -83,6 +85,7 @@ export async function allRows<T>(db: Db, w: WorldTable, each: (q: Query) => Quer
     let q = (db.from(w.table) as Query).select(w.columns ?? '*');
     if (w.table === 'item_templates') q = q.not('id', 'like', '%~%'); // v0.37.8: a reforged piece ('sun_diadem~28') always comes with its own data
     if (w.eq) q = q.eq(w.eq[0], w.eq[1]);
+    if (w.where) q = w.where(q);
     for (const o of w.order ?? ['sort', 'id']) q = q.order(o);
     const { data, error } = await each(q.range(from, from + 999));
     if (error || !Array.isArray(data)) return null;
