@@ -7,7 +7,7 @@ import { authErrText, door, onKept, passwordProblem, toast } from './login.svelt
 export { authErrText, toast };
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { saveStep } from './authlink';
-import { emailLink, forgetLogin, kept, otherLink, reachable, supabase, url as serverUrl } from './supabase';
+import { emailLink, forgetLogin, kept, leaving, otherLink, reachable, supabase, url as serverUrl } from './supabase';
 import { confirm } from './ask.svelte';
 import { report, reportAs } from './report';
 import { contentRevs, keptRows } from './contentcache';
@@ -281,9 +281,6 @@ export function liveMana(now = serverNow()): number {
 // Auth
 // ---------------------------------------------------------------------------
 
-/** v0.39.8: true while the page is being left on purpose (logging out), so that nothing else reloads it. */
-let leaving = false;
-
 /**
  * v0.39.8: the login on this device. Null with a kept account (supabase.ts: kept) means: it could not be renewed now,
  * no connection or a busy server. The hero is still there, so the start screen must not offer to begin anew.
@@ -335,7 +332,8 @@ export async function initAuth() {
     // v0.39.8: logged out, or another account (also from another tab): begin with a clean page. Dozens of stores
     // hold what the last hero saw, and one that is forgotten shows it to the next.
     if (was && was !== session?.user.id) {
-      if (!leaving) location.reload();
+      if (!leaving.yes) location.reload();
+      leaving.yes = true;
       return;
     }
     game.session = session;
@@ -522,7 +520,7 @@ export async function leave() {
 
 /** v0.39.8: ends the login of this device, also without a connection. Other devices stay logged in. */
 export async function signOut() {
-  leaving = true;
+  leaving.yes = true;
   // The device forgets the login first; telling the server may take until the connection is back, so it is not waited for long.
   if (game.session) await Promise.race([supabase.auth.signOut({ scope: 'local' }), new Promise((r) => setTimeout(r, 4000))]).catch(() => {});
   forgetLogin();
@@ -808,7 +806,7 @@ async function checkAdmin() {
 async function loadChat() {
   const { data, error } = await supabase
     .from('chat_messages')
-    .select('id, author, kind, body, created_at, character_id')
+    .select('id, author, kind, body, created_at, character_id, shown')
     .order('id', { ascending: false })
     .limit(80);
   if (error) return;
@@ -915,7 +913,10 @@ export async function act<T>(fn: string, args?: Record<string, unknown>, reload 
     const { data, error } = await first;
     if (error) {
       await rest;
-      toast(errText(error), 'error');
+      // v0.42.5: the line broke and nobody knows whether the action went through: the screen shows how things stand first, then the player is told to look.
+      const seen = lineTrouble(error) === 'off' && await Promise.race([
+        Promise.all([refresh(true).catch(() => false), load?.()]).then(([ok]) => ok), new Promise<false>((r) => setTimeout(r, 8000, false))]);
+      toast(seen ? __t('The connection broke. Look whether it went through before you try again.') : errText(error), 'error');
       return null;
     }
     if (more?.ok) toast(typeof more.ok === 'string' ? more.ok : more.ok(data as T));
@@ -944,14 +945,9 @@ export async function createHero(name: string) {
   }
 }
 
-function lootName(b: Battle) {
-  return b.loot_item ? game.lootNames[b.loot_item] : null;
-}
-
+/** 0333: no message about the find: the end of the fight shows it (FightEnd.svelte), and the message lay over it. */
 function endFight(b: Battle) {
   game.lastBattle = b;
-  const loot = lootName(b);
-  if (loot) toast(`Loot: ${loot}`);
 }
 
 export async function startFight(monster: string) {
@@ -1103,7 +1099,7 @@ export const kitSkills = (level = game.me?.character.level ?? 1): Skill[] =>
   game.skills.filter((s) => s.scope === 'kit' && skillOpen(s) && s.min_level <= level).sort((a, b) => a.sort - b.sort).map(effSkill);
 
 /** v0.27.7: outside a fight an equipped support skill that heals, restores mana or raises a shield can be used. */
-export const fieldSkill = (s: Skill) => !(Number(s.mult) > 0) && !s.summon && (Number(s.heal_pct) > 0 || Number(s.mana_pct) > 0 || Number(s.shield_pct) > 0);
+export const fieldSkill = (s: Skill) => (s.kind === 'support' || !(Number(s.mult) > 0)) && !s.summon && (Number(s.heal_pct) > 0 || Number(s.mana_pct) > 0 || Number(s.shield_pct) > 0);
 /** Seconds until a skill ('item' for the pouch) is ready again outside a fight. */
 export function fieldWait(key: string, now = serverNow()): number {
   const at = game.me?.character.field_cd?.[key];
@@ -1196,8 +1192,9 @@ export async function sell(id: number) {
   if (gold) toast(`Sold for ${gold} gold.`);
 }
 
-export async function sendChat(body: string) {
-  const { error } = await supabase.rpc('send_chat', { p_body: body });
+/** v0.42.3: `item` is a piece of the hero's to show in the line. */
+export async function sendChat(body: string, item?: number) {
+  const { error } = await supabase.rpc('send_chat', { p_body: body, ...(item ? { p_item: item } : {}) });
   if (error) {
     toast(errText(error), 'error');
     if (errorCode(error)?.startsWith('e_muted')) void loadChatStatus();
@@ -1245,9 +1242,7 @@ export async function refreshParty() {
     // v0.40.8: I fell or got away. Said once, and it stays on the screen while the others fight on.
     if (mine?.id === f.mine.id && !game.busy) {
       game.lastBattle = f.mine;
-      await refresh();
-      const loot = lootName(f.mine);
-      if (loot) toast(`Loot: ${loot}`);
+      await refresh();   // what it brought stands in the frame of the result (FightEnd.svelte)
     } else if (f.status !== 'active' && had?.id === f.id && had.status === 'active') {
       // It is over for them too: whoever lay there has been brought home.
       if (game.lastBattle?.id === f.mine.id) game.lastBattle = f.mine;
@@ -1329,6 +1324,11 @@ export async function setGroupStyle(style: Record<string, unknown>): Promise<boo
   await refreshParty();
   return true;
 }
+/** How many of the party stand with the hero who leads it, free to fight at once. */
+export function withMe(): number {
+  const p = game.party?.party, c = game.me?.character;
+  return p && c && p.leader_id === c.id ? p.members.filter((m) => m.id !== c.id && m.location === c.location && !m.action && !m.auto && m.hp > 0).length : 0;
+}
 export async function partyFight(monster: string) {
   game.lastBattle = null;
   await partyAct('party_start_fight', { p_monster: monster });
@@ -1388,7 +1388,6 @@ export async function learnRoute(ids: string[]) {
 }
 /** v0.18.6: give one node back at your class trainer. */
 export const refundPerk = (id: string) => act<number>('refund_perk', { p_perk: id });
-export const chooseSecondSpec = (id: string) => act('choose_second_spec', { p_subclass: id });
 export async function switchSpec(which: 1 | 2, id: string) {
   if ((await act<number>('trainer_switch_spec', { p_which: which, p_subclass: id })) !== null) toast('Specialization switched. Skills you learned stay yours.');
 }

@@ -1,7 +1,9 @@
 <script lang="ts">
+  import ScreenHead from './ScreenHead.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
-  import ArtSlot from './ArtSlot.svelte';
+  import Fold from './Fold.svelte';
+  import Price from './Price.svelte';
   // v0.7.8: a guild city grows into a full town. v0.17.0: it starts as a bare gate and every building
   // is a construction project: an officer marks out the ground, members bring gold and materials (from
   // their own bag or, for officers, from the guild), then the builders need time. Trainers are still
@@ -70,12 +72,15 @@
   }
   let qty = $state<Record<string, number>>({});
   const key = (f: CityFacility, what: string) => `${f.id}:${what}`;
+  /** What is typed: an empty box gives nothing. */
+  const amount = (f: CityFacility, what: string) => Math.floor(qty[key(f, what)] || 0);
+  const most = (f: CityFacility, what: string, left: number) => Math.min(left, Math.max(myHave(f, what), officer ? storeHave(f, what) : 0));
   async function give(f: CityFacility, what: string, from: 'bag' | 'store') {
-    const need = f.build?.left[what] ?? 0;
-    const n = Math.max(1, Math.min(need, qty[key(f, what)] || need));
+    const n = Math.min(f.build?.left[what] ?? 0, amount(f, what));
+    if (n < 1) return;
     const r = await buildGive(city.id, f.id, what, n, from);
     if (r) {
-      qty[key(f, what)] = 0;
+      delete qty[key(f, what)];
       await load();
     }
   }
@@ -106,8 +111,10 @@
 
 {#if works}
   <div class="panel stack works">
-    <ArtSlot slot="scene-city-works" />
-    <div class="spread"><h3>🏗 City works<Info>{city.name} is built from nothing. An officer marks out a building, then any member standing in the city brings the gold and materials, from their own bag or (officers) from the guild's treasury and storehouse. When everything is delivered the builders need time to finish. Up to {works.max_builds} buildings go up at once. Land now: {works.population} people, stability {works.stability}.</Info></h3><span class="small muted">Treasury <strong class="gold">{works.treasury.toLocaleString()}</strong></span></div>
+    <ScreenHead title="🏗 City works" art="scene-city-works" flat>
+      {#snippet info()}<Info>{city.name} is built from nothing. An officer marks out a building, then any member standing in the city brings the gold and materials, from their own bag or (officers) from the guild's treasury and storehouse. When everything is delivered the builders need time to finish. Up to {works?.max_builds} buildings go up at once. Land now: {works?.population} people, stability {works?.stability}.</Info>{/snippet}
+      {#snippet right()}<span class="small muted">Treasury <strong class="gold">{works?.treasury.toLocaleString()}</strong></span>{/snippet}
+    </ScreenHead>
     {#if !here}<p class="small muted">Stand in the city to start works or bring materials.</p>{/if}
 
     {#if building.length}
@@ -133,9 +140,10 @@
                 <span class="grow">{left === 0 ? '✓' : '•'} {resName(what)}: <strong>{(total - left).toLocaleString()}</strong> / {total.toLocaleString()}
                   {#if left > 0}<span class="muted"> · you have {myHave(f, what).toLocaleString()}{officer ? `, the guild ${storeHave(f, what).toLocaleString()}` : ''}</span>{/if}</span>
                 {#if left > 0}
-                  <input type="number" min="1" max={left} placeholder={String(Math.min(left, Math.max(1, myHave(f, what))))} bind:value={qty[key(f, what)]} aria-label="How much {resName(what)}" />
-                  <button class="small primary" disabled={game.busy || !here || myHave(f, what) < 1} onclick={() => give(f, what, 'bag')}>Give</button>
-                  {#if officer}<button class="small" disabled={game.busy || !here || storeHave(f, what) < 1} onclick={() => give(f, what, 'store')}>From guild</button>{/if}
+                  <input type="number" min="1" max={left} placeholder="0" bind:value={qty[key(f, what)]} aria-label="How much {resName(what)}" />
+                  <button class="link small" disabled={most(f, what, left) < 1} title="As much as is missing and at hand" onclick={() => (qty[key(f, what)] = most(f, what, left))}>Max</button>
+                  <button class="small" disabled={game.busy || !here || myHave(f, what) < 1 || amount(f, what) < 1} onclick={() => give(f, what, 'bag')}>Give</button>
+                  {#if officer}<button class="small" disabled={game.busy || !here || storeHave(f, what) < 1 || amount(f, what) < 1} onclick={() => give(f, what, 'store')}>From guild</button>{/if}
                 {/if}
               </div>
             {/each}
@@ -146,7 +154,10 @@
     {/if}
 
     {#if groups.length}
-      <h4>Build next {#if full}<span class="small muted">· {works.max_builds} already going up, finish one first</span>{/if}</h4>
+      <!-- v0.42.1: what can be built and who can be hired are long lists: one line each until somebody opens them. -->
+      <Fold id="works-next" plain title="Build next" note={full ? __t('{0} already going up', [works.max_builds]) : `${ideas.length}`} start={!building.length}>
+      {#if full}<p class="small bad">Only {works.max_builds} can go up at a time: finish one first.</p>{/if}
+      <div class="many">
       {#each groups as g (g.d.id)}
         <div class="small muted dist">{g.d.icon} {g.d.name}</div>
         {#each g.list as f (f.id)}
@@ -155,36 +166,44 @@
               <strong>{f.name}</strong>
               <div class="small muted">{f.blurb}</div>
               <div class="small">
-                Needs <span class="gold">{f.cost.toLocaleString()}g</span>{#each Object.entries(f.res) as [k, n] (k)}, {n} {resName(k)}{/each}
+                Needs <Price n={f.cost} />{#each Object.entries(f.res) as [k, n] (k)}, {n} {resName(k)}{/each}
                 · ⏱ {fmtDur(f.build_secs)} to build
                 {#if f.needs}<br /><span class:bad={!f.needs_ok}>Needs the {needName(f)} first</span>{/if}
               </div>
             </div>
             <div class="btns">
-              <button class="primary small" disabled={game.busy || !officer || !here || full || !f.needs_ok} onclick={() => start(f)}
+              <button class="small" disabled={game.busy || !officer || !here || full || !f.needs_ok} onclick={() => start(f)}
                 title={officer ? '' : 'Only officers and the leader can start works'}>Start</button>
             </div>
           </div>
         {/each}
       {/each}
+      </div>
+      </Fold>
     {/if}
 
+    {#if trainers.length}
+      <Fold id="works-trainers" plain title="Trainers to invite or hire" note={`${trainers.length}`}>
+      <div class="many">
     {#each trainers as f (f.id)}
       <div class="item">
         <div class="grow">
           <strong>{f.name}</strong> <span class="small muted">· faction leader</span>
           <div class="small muted">{f.blurb}</div>
           <div class="small">
-            Hire: <span class="gold">{f.cost.toLocaleString()}g</span> from the treasury
+            Hire: <Price n={f.cost} /> from the treasury
             <br />Invite free: {f.inv_pop} people and stability {f.inv_stab}{#if f.invite_ok}{" "}<span class="good">✓ ready</span>{/if}
           </div>
         </div>
         <div class="btns">
-          <button class="primary small" disabled={game.busy || !officer || !here || !f.invite_ok} onclick={() => add(f.id, true)}>Invite</button>
+          <button class="small" disabled={game.busy || !officer || !here || !f.invite_ok} onclick={() => add(f.id, true)}>Invite</button>
           <button class="small" disabled={game.busy || !officer || !here || works.treasury < f.cost} onclick={() => add(f.id, false)}>Hire</button>
         </div>
       </div>
     {/each}
+      </div>
+      </Fold>
+    {/if}
 
     {#if !building.length && !ideas.length && !trainers.length && !district}
       <p class="small good">{city.name} has everything Hearthmoor has to offer its people.</p>
@@ -197,6 +216,11 @@
 {/if}
 
 <style>
+  .works { container-type: inline-size; }
+  .many { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2) var(--s-4); }
+  .dist { grid-column: 1 / -1; }
+  @container (min-width: 700px) { .many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .bad { color: var(--bad-text); }
   .item { display: flex; gap: 0.6rem; align-items: center; }
   .grow { flex: 1; min-width: 0; }
   .btns { display: flex; flex-direction: column; gap: 0.3rem; }
@@ -208,7 +232,7 @@
   .bar i { display: block; height: 100%; background: #c9a14a; transition: width 0.4s; }
   .bar i.work { background: #6fa65a; }
   .need { display: flex; gap: 0.35rem; align-items: center; flex-wrap: wrap; }
-  .need.done { opacity: 0.6; }
+  .need.done { color: var(--muted); }
   .need input { width: 4.6rem; }
   @media (max-width: 420px) {
     .item { flex-wrap: wrap; }

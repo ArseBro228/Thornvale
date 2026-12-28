@@ -5,13 +5,16 @@
 import catalog from './textcodes.json' with { type: 'json' };
 
 export type Tr = (text: string, args: unknown[]) => string;
-export type TrData = (s: string) => string;
+/** `before`: the value in front of it. A word that the server chose by a number ("2 steps") has more than two forms in some languages. */
+export type TrData = (s: string, before?: unknown) => string;
 
 export const CODES = catalog.codes as Record<string, { kind: 'log' | 'err'; text: string }>;
 
 /** English: fill {0}, {1}... */
 export const plainTr: Tr = (s, a) => s.replace(/\{(\d+)\}/g, (m, i) => (Number(i) < a.length ? String(a[Number(i)] ?? '') : m));
 const same: TrData = (s) => s;
+/** A word inside a line, in the player's language. The article ("A " or "a " before a monster) and the ending of "3 souls" are English only. */
+export const lineWord = (s: string, lang: string, td: TrData): string => (lang !== 'en' && /^([Aa]n? |s)$/.test(s) ? '' : td(s));
 
 const num = (v: unknown) => Number(v ?? 0);
 
@@ -22,10 +25,10 @@ export const CUSTOM: Record<string, (p: unknown[], tr: Tr, td: TrData) => string
     tr('{0} for {1}{2}{3}{4}{5}.', [
       td(String(label ?? '')),
       dmg,
-      dtype && dtype !== 'physical' ? ' ' + td(String(dtype)) : '',
+      dtype && dtype !== 'physical' ? td(` ${dtype}`) : '',
       crit ? tr(' (critical!)', []) : '',
       num(r) < 0 ? tr(' (weak spot!)', []) : num(r) >= 0.3 ? tr(' (resisted)', []) : '',
-      note ?? '',
+      String(note ?? '').replace(/\([^()]+\)/g, (n) => td(n)),   // " (long shot) (it is guarding)"
     ]) + (num(drain) > 0 ? tr(' You drain {0} HP.', [drain]) : ''),
   // A skill's name as you use it: [skill name]
   l_skill_used: ([name], tr, td) => tr('{0}!', [td(String(name ?? ''))]),
@@ -38,7 +41,7 @@ export function renderCode(k: string, p: unknown[] | null | undefined, fallback:
   if (custom) return custom(vals, tr, td);
   const c = CODES[k];
   if (!c) return fallback;
-  return tr(c.text, vals.map((v) => (typeof v === 'string' ? td(v) : v === null ? '' : v)));
+  return tr(c.text, vals.map((v, i) => (typeof v === 'string' ? td(v, vals[i - 1]) : v === null ? '' : v)));
 }
 
 /** A log line's text: from its code when there is one, else the server's English. */

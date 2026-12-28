@@ -47,7 +47,7 @@
       {/if}
     </span>
     <span class="btns">
-      <button class="primary" onclick={go}>{first ? 'Save' : app.canInstall ? 'Install' : 'How?'}</button>
+      <button onclick={go}>{first ? 'Save' : app.canInstall ? 'Install' : 'How?'}</button>
       <button class="link small" onclick={close}>Not now</button>
     </span>
   </div>
@@ -55,16 +55,10 @@
 
 <style>
   .hint {
-    position: fixed; left: 50%; bottom: 0.8rem; transform: translateX(-50%); z-index: 20; /* under open windows (24+) and the phone tab bar */
     display: flex; align-items: center; gap: 0.5rem 0.8rem; flex-wrap: wrap; justify-content: center;
-    width: max-content; max-width: min(560px, calc(100vw - 1.2rem)); padding: 0.55rem 0.8rem;
-    background: var(--panel); border: 1px solid var(--accent); border-radius: 8px;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); font-size: max(0.9rem, var(--fs-min));
+    margin: 0 0.6rem 0.5rem; padding: 0.4rem 0.7rem;
+    background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; font-size: max(0.9rem, var(--fs-min));
   }
   .txt { flex: 1 1 16rem; min-width: 0; }
   .btns { display: flex; gap: 0.5rem; align-items: center; }
-  @media (max-width: 860px) {
-    /* Above the phone's tab bar. */
-    .hint { bottom: calc(4.9rem + env(safe-area-inset-bottom)); width: calc(100vw - 1.2rem); }
-  }
 </style>

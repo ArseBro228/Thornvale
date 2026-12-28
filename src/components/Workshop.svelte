@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** v0.42.1: phones: the bench that is open, or was when its place was built anew. A page that still loads does that once: first the city comes, then its quarters. */
+  let left: { station: string; gone: number } | null = null;
+</script>
+
 <script lang="ts">
   import { store } from '../lib/store';
   import { tick } from 'svelte';
@@ -12,15 +17,19 @@
   // v0.15.3: jewelry has a workshop of its own, and alchemy is done at the Herb Garden.
   import { act, game, serverNow } from '../lib/game.svelte';
   import ProfProgress from './ProfProgress.svelte';
-  import { __t, trObj } from '../lib/i18n/index.svelte';
-  import { above, bench, canMake, dur, goldOf, have, lacks, loadQuality, needs } from '../lib/bench.svelte';
+  import { __t, fmtDur, trObj } from '../lib/i18n/index.svelte';
+  import { above, bench, canMake, goldOf, have, loadQuality, needs } from '../lib/bench.svelte';
   import BrewBench from './BrewBench.svelte';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import Forge from './Forge.svelte';
+  import BenchCost from './BenchCost.svelte';
   import HScroll from './HScroll.svelte';
   import MadePieces from './MadePieces.svelte';
+  import OneLine from './OneLine.svelte';
   import PhoneSheet from './PhoneSheet.svelte';
+  import RunBar from './RunBar.svelte';
+  import { splitRecipes, type RecipeRow } from '../lib/recipelist';
   import { screen } from '../lib/screen.svelte';
   import ReforgeBench from './ReforgeBench.svelte';
   import TemperBench from './TemperBench.svelte';
@@ -28,7 +37,7 @@
   import TownOrders from './TownOrders.svelte';
   import { ownAt } from '../lib/homes.svelte';
   import { temperOf } from '../lib/temper';
-  import { rarityName, PROF_LABEL, RESOURCE_KIND, profLevel, TIER_LEVELS, type ItemTemplate, type Recipe, type Station, tierName } from '../lib/types';
+  import { rarityName, PROF_LABEL, RESOURCE_KIND, profLevel, profXpFor, TIER_LEVELS, type ItemTemplate, type Recipe, type Station, tierName } from '../lib/types';
 
   let { npc = 'tilda', station: at = null, head = false }: { npc?: string | null; station?: Station | null; /** its own heading: it stands under something else */ head?: boolean } = $props();
 
@@ -36,7 +45,7 @@
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
   type Kind = Recipe['kind'];
-  const KIND_LABEL: Record<Kind, string> = trObj({ material: 'Materials', tool: 'Tools', medicine: '⚗ Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows', gear: 'Belts and backpacks', jewelry: 'Jewelry' });
+  const KIND_LABEL: Record<Kind, string> = trObj({ material: 'Materials', tool: 'Tools', medicine: 'Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows', gear: 'Belts and backpacks', jewelry: 'Jewelry' });
   const KIND_BLURB: Record<string, string> = {
     'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
     'alchemy:material': 'Transmute three herbs of a tier into one of the next.',
@@ -80,11 +89,10 @@
   });
   function pick(k: View) { picked = k; store.set(`tv-workshop-${station}`, k); }
 
-  // v0.15.4: what a recipe makes, in full, under its row.
+  /** The recipe that is shown with all it takes. null: none was picked yet, '': it was closed again. */
   let openRecipe = $state<string | null>(null);
   let tier = $state<number | 0>(0);
   let group = $state('');
-  let onlyCan = $state(false);
 
   let now = $state(serverNow());
   $effect(() => { const t = setInterval(() => (now = serverNow()), 500); return () => clearInterval(t); });
@@ -93,10 +101,14 @@
   const jobEnd = $derived(job && me.character.action_ends_at ? new Date(me.character.action_ends_at).getTime() : 0);
   const jobDone = $derived(job ? Math.min(job.n, Math.floor((now - jobStart) / 1000 / Math.max(1, job.secs))) : 0);
   const jobLeft = $derived(Math.max(0, (jobEnd - now) / 1000));
-  // v0.39.3: on a phone the result takes a good part of the screen, so it can be put away.
+  // v0.39.3: what came of the last job can be put away.
   let put = $state(store.get('tv-craft-seen'));
   function putAway() { put = me.character.craft_last?.at ?? null; store.set('tv-craft-seen', put ?? ''); }
-  const last = $derived(screen.phone && me.character.craft_last?.at === put ? null : (me.character.craft_last ?? null));
+  const last = $derived(me.character.craft_last?.at === put ? null : (me.character.craft_last ?? null));
+  // v0.42.1: one line says what came out. The pieces themselves stand under it when they are new: made while the bench is open, or in the minute before.
+  const came = serverNow();
+  let made = $state<Record<string, boolean>>({});
+  const showMade = $derived(!!last && (made[last.at ?? ''] ?? new Date(last.at ?? 0).getTime() > came - 60_000));
   $effect(loadQuality);
   /** The groups of the materials, in the order they stand in. */
   const MADE: Record<string, string> = trObj({ ingot: 'Ingots', plank: 'Planks', leather: 'Leather', cutgem: 'Cut gems', cloth: 'Cloth', up: 'Fuse essence', down: 'Split essence' });
@@ -116,26 +128,31 @@
     const r = mine.find((x) => x.id === recipe);
     if (!r) return;
     pick(r.kind);
-    if (!FORGED.includes(r.kind)) { group = groupOf(r).key; tier = r.tier; onlyCan = false; }
-    if (screen.phone) { atBench = true; if (!FORGED.includes(r.kind)) openRecipe = r.id; return; }
-    void tick().then(() => (root?.querySelector('.recipe.wanted') ?? root)?.scrollIntoView({ behavior: 'smooth', block: root?.querySelector('.recipe.wanted') ? 'center' : 'start' }));
+    if (!FORGED.includes(r.kind)) { group = ''; tier = 0; openRecipe = r.id; }
+    if (screen.phone) { atBench = true; return; }
+    void tick().then(() => { const row = root?.querySelector('.ln.on'); (row ?? root)?.scrollIntoView({ behavior: 'smooth', block: row ? 'center' : 'start' }); });
   }
   const groupsAll = $derived.by(() => {
     const m = new Map<string, { key: string; label: string; order: number; n: number }>();
     for (const r of inTab) { const g = groupOf(r); const e = m.get(g.key); if (e) e.n++; else m.set(g.key, { ...g, n: 1 }); }
     return [...m.values()].sort((a, b) => a.order - b.order);
   });
-  const groups = $derived.by(() => {
-    const list = inTab.filter((r) => (!tier || r.tier === tier) && (!onlyCan || canMake(r) > 0) && (!group || groupOf(r).key === group));
-    const m = new Map<string, { key: string; label: string; order: number; items: Recipe[] }>();
-    for (const r of list) { const g = groupOf(r); const e = m.get(g.key); if (e) e.items.push(r); else m.set(g.key, { ...g, items: [r] }); }
-    const out = [...m.values()].sort((a, b) => a.order - b.order);
-    for (const g of out) g.items.sort((a, b) => a.tier - b.tier || a.sort - b.sort);
-    return out;
-  });
-  const shownCount = $derived(groups.reduce((a, g) => a + g.items.length, 0));
+  /** v0.42.1: what can be made now comes first, whatever its kind; the rest under it, in the order of a book. */
+  const lists = $derived(splitRecipes(inTab.filter((r) => (!tier || r.tier === tier) && (!group || groupOf(r).key === group)), canMake, (r) => groupOf(r).order));
+  const shownCount = $derived(lists.now.length + lists.missing.length);
+  /** The panel is wide enough for the list and the recipe beside it. */
+  let roomy = $state(0);
+  const beside = $derived(roomy >= 600);
+  const sel = $derived(openRecipe === '' && !beside ? null : inTab.find((r) => r.id === openRecipe) ?? (screen.phone ? null : (lists.now[0] ?? lists.missing[0])?.r ?? null));
+  let allOf = $state(false);
   // v0.39.3: phones: the building shows what can be done here as tiles, and the work itself has the whole screen (PhoneSheet), one choice a line.
-  let atBench = $state(false);
+  // svelte-ignore state_referenced_locally
+  let atBench = $state(left?.station === station && (!left.gone || Date.now() - left.gone < 5000));
+  $effect(() => {
+    if (!atBench) { left = null; return; }
+    const open = left = { station: station as string, gone: 0 };
+    return () => { open.gone = Date.now(); };
+  });
   interface Way { id: string; label: string; icon?: string; tint?: string; of?: ItemTemplate | null }
   /** What stands for a kind on its tile: a piece everybody knows, from the middle of the tiers. */
   const KNOWN = ['slash1', 'bow', 'staff', 'chest', 'pick', 'backpack', 'ring'];
@@ -143,51 +160,83 @@
     const known = (t: ItemTemplate) => { const i = KNOWN.findIndex((x) => x === t.wtype || x === t.slot || x === t.tool_kind); return i < 0 ? 99 : i; };
     return mine.filter((r) => r.kind === k && r.tier <= 7).map((r) => ({ r, t: game.itemBrief[r.out_id] })).filter((x) => x.t).sort((a, b) => known(a.t) - known(b.t) || b.r.tier - a.r.tier || a.r.sort - b.r.sort)[0]?.t ?? null;
   };
-  const ways = $derived<Way[]>([...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k].replace('⚗ ', ''), of: sample(k), icon: k === 'material' ? 'ingot' : k === 'medicine' ? 'potion' : undefined, tint: k === 'medicine' ? '#7fb069' : undefined })),
+  const ways = $derived<Way[]>([...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], of: sample(k), icon: k === 'material' ? 'ingot' : k === 'medicine' ? 'potion' : undefined, tint: k === 'medicine' ? '#7fb069' : undefined })),
     ...extra.map((x) => ({ ...x, icon: x.id === 'temper' ? 'gem' : 'tool', tint: x.id === 'temper' ? '#b58cff' : '#e8973a' }))]);
   const place = $derived(own ? S.name : head && station === 'alchemy' ? __t('Alchemy') : S.name);
   /** The pattern whose sheet is open in the list of materials. */
-  const opened = $derived(screen.phone ? (mine.find((r) => r.id === openRecipe) ?? null) : null);
+  const opened = $derived(screen.phone ? sel : null);
   // The work has begun: what was chosen is behind us, the bar of the job is what counts.
   $effect(() => { if (job && screen.phone) openRecipe = null; });
   const outName = (r: Recipe) => (r.out_qty > 1 ? `${r.out_qty} × ${r.name}` : r.name);
 </script>
 
+{#snippet stop()}<button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button>{/snippet}
 {#snippet jobBox()}{#if job}
     <div class="job stack">
-      <div class="spread"><strong>⚒ Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [dur(jobLeft)]) : 'finishing…'}</span></div>
-      <div class="jbar"><i style:transform="scaleX({jobEnd > jobStart ? Math.max(0, Math.min(1, (now - jobStart) / (jobEnd - jobStart))) : 1})"></i></div>
-      <div class="spread small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {dur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
-        <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>
-      {#if job.prof}<ProfProgress prof={job.prof} />{/if}
+      <div class="jl"><strong>Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span class="jt">{jobLeft > 0 ? __t('{0} left', [fmtDur(jobLeft)]) : 'finishing…'}{#if !screen.phone}{@render stop()}{/if}</span></div>
+      <RunBar from={jobStart} to={jobEnd} high={9} />
+      <div class="jl small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {fmtDur(job.secs)} each. Materials are used and results rolled when the work ends.</span>{#if screen.phone}{@render stop()}{/if}</div>
+      {#if job.prof && screen.phone}<ProfProgress prof={job.prof} />{/if}
     </div>
 {/if}{/snippet}
-{#snippet lastBox()}{#if last}
-    <div class="job stack" class:failed={!!last.error || ((last.ok ?? 0) === 0 && (last.failed ?? 0) > 0)}>
-      {#if screen.phone}<button class="away" aria-label="Close" onclick={putAway}>✕</button>{/if}
-      {#if last.error}
-        <div><strong>{last.name}</strong>: the work came to nothing. <span class="muted">{last.error}</span></div>
-      {:else}
-        <div><strong>{last.name}</strong>{#if last.aim}{' '}<span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart}{' '}<span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk}{' '}<span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
-        {#if last.made?.length}<MadePieces made={last.made} count={(last.units ?? 0) + (last.junk ?? 0)} />{/if}
-      {/if}
-      {#if last.prof}<ProfProgress prof={last.prof} />{/if}
+{#snippet lastBox()}{#if last}{@const lost = !!last.error || ((last.ok ?? 0) === 0 && (last.failed ?? 0) > 0)}
+    <div class="last">
+      <OneLine tone={lost ? 'bad' : 'good'} onclose={putAway}>
+        {#if last.error}<strong>{last.name}</strong>: the work came to nothing. <span class="muted">{last.error}</span>
+        {:else}<strong>{last.name}</strong>{#if last.aim}{' '}<span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart}{' '}<span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk}{' '}<span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.{/if}
+        {#if last.prof}{@const lv = profLevel(me.profs?.[last.prof])}{' '}<span class="muted small">{PROF_LABEL[last.prof] ?? last.prof} {lv}{#if lv < 100}{' '}· {((me.profs?.[last.prof] ?? 0) - profXpFor(lv)).toLocaleString()} / {(profXpFor(lv + 1) - profXpFor(lv)).toLocaleString()} XP{/if}</span>{/if}
+        {#snippet act()}{#if last.made?.length}<button aria-expanded={showMade} onclick={() => (made = { ...made, [last.at ?? '']: !showMade })}>{showMade ? 'Hide' : 'Show'}</button>{/if}{/snippet}
+      </OneLine>
+      {#if last.made?.length && showMade}<MadePieces made={last.made} count={(last.units ?? 0) + (last.junk ?? 0)} />{/if}
     </div>
 {/if}{/snippet}
 {#snippet about()}
     <Info>{#if !own}<p><em>"{S.quote}"</em> {station === 'alchemy' && npc === 'mag' ? 'Old Mag\'s bench' : S.who}</p>{/if}
       <p>{KIND_BLURB[`${station}:${tab}`] ?? ''} Tap a recipe's name to see everything about what it makes.</p>
-      <p>Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].replace('⚗ ', '').toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p></Info>
+      <p>Other benches: {#each Object.entries(STATIONS).filter(([id]) => id !== station) as [id, o], i (id)}{i ? ' · ' : ''}<strong>{o.name}</strong> ({o.kinds.map((k) => KIND_LABEL[k].toLowerCase()).join(', ')}){/each}. Enchanting, runes and upgrades are at the Enhancement Center.</p></Info>
 {/snippet}
 {#snippet takes(r: Recipe)}
-        <div class="small inputs">
-          {#each Object.entries(needs(r)) as [k, v] (k)}
-            <span class:bad={have(k) < v} class:good={have(k) >= v}>{v} × {resName(k)} <span class="muted">({have(k)})</span></span>
-          {/each}
-          {#if above(r)}<span class="bad">needs a better workshop</span>{/if}
-          {#if goldOf(r, '')}<span class:bad={me.character.gold < goldOf(r, '')}>{goldOf(r, '').toLocaleString()} gold</span>{/if}
-          {#if r.prof}<span class:bad={lacks(r)} class:muted={!lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${profLevel(me.profs?.[r.prof])})` : ''}</span>{/if}
-        </div>
+        <BenchCost mats={Object.entries(needs(r)).map(([id, n]) => ({ id, n, color: RESOURCE_TINT[game.resources[id]?.kind ?? ''] }))} gold={goldOf(r, '')} skill={r.prof ? { name: PROF_LABEL[r.prof], need: r.prof_level ?? 0, have: profLevel(me.profs?.[r.prof]) } : null} above={above(r)} />
+{/snippet}
+<!-- v0.42.1: one recipe, one line: what it makes, what goes in (in red what is missing, with what you have of it), and how many it is enough for. -->
+{#snippet row({ r, n }: RecipeRow<Recipe>)}
+  {@const k = game.resources[r.out_id]?.kind ?? 'ore'}{@const fee = goldOf(r, '')}
+  <button class="ln" class:on={!screen.phone && sel?.id === r.id} class:off={!n} aria-haspopup={screen.phone ? 'dialog' : undefined} aria-pressed={!screen.phone && beside ? sel?.id === r.id : undefined} aria-expanded={!screen.phone && !beside ? sel?.id === r.id : undefined}
+    onclick={() => (openRecipe = !screen.phone && !beside && sel?.id === r.id ? '' : r.id)}>
+    <ItemIcon kind={RESOURCE_GLYPH[k] ?? 'ore'} tint={RESOURCE_TINT[k]} size={screen.phone ? 38 : 32} />
+    <span class="tx"><strong>{outName(r)}</strong><span class="small sub"><Metal t={r.tier} coin /> {#each Object.entries(needs(r)) as [id, v], i (id)}{i ? ', ' : ''}<span class={have(id) < v ? 'bad' : 'muted'}>{v} × {resName(id)}{have(id) < v ? ` (${have(id).toLocaleString()})` : ''}</span>{/each}{#if me.character.gold < fee}, <span class="bad">{fee.toLocaleString()} gold</span>{/if}</span></span>
+    {#if n}<span class="small good nr">× {n.toLocaleString()}</span>{:else if above(r)}<span class="small bad nr">needs a better workshop</span>{/if}
+    {#if screen.phone}<span class="ch" aria-hidden="true">›</span>{/if}
+  </button>
+{/snippet}
+{#snippet recipe(r: Recipe)}
+  {@const k = game.resources[r.out_id]?.kind ?? 'ore'}
+  <div class="det">
+    {#if beside}<div class="oh"><ItemIcon kind={RESOURCE_GLYPH[k] ?? 'ore'} tint={RESOURCE_TINT[k]} size={40} /><div><h4>{outName(r)}</h4><div class="small"><Metal t={r.tier} /> <span class="muted">you have {have(r.out_id).toLocaleString()}</span></div></div></div>{/if}
+    {@render takes(r)}
+    <CraftOdds {r} brief />
+    <CraftActs {r} aim="" onaim={() => {}} onstart={() => (openRecipe = r.id)} working={!!job} blocked={above(r) ? __t('Your workshop is not good enough for this pattern yet') : null} />
+    {#if r.out_kind === 'resource'}
+      <button class="link small" aria-expanded={allOf} onclick={() => (allOf = !allOf)}>{allOf ? 'Hide details ▴' : 'All details ▾'}</button>
+      {#if allOf}<ItemDetails resource={r.out_id} qty={r.out_qty} head={false} />{/if}
+    {/if}
+  </div>
+{/snippet}
+{#snippet rows()}
+  <div class="lines">
+    {#each [{ id: 'now', name: __t('You can make now'), list: lists.now }, { id: 'missing', name: __t('Something is missing'), list: lists.missing }] as part (part.id)}
+      {#if part.list.length}
+        <h5 class="ghead">{part.name} <span class="muted">{part.list.length}</span></h5>
+        {#each part.list as x (x.r.id)}{@render row(x)}{#if !screen.phone && !beside && sel?.id === x.r.id}{@render recipe(x.r)}{/if}{/each}
+      {/if}
+    {/each}
+  </div>
+{/snippet}
+{#snippet filters()}
+  <div class="chips">
+    {#if groupsAll.length > 1}<HScroll role="group" label="Type"><button class="chip" class:on={!group} aria-pressed={!group} onclick={() => (group = '')}>All</button>{#each groupsAll as g (g.key)}<button class="chip" class:on={group === g.key} aria-pressed={group === g.key} onclick={() => (group = g.key)}>{g.label}</button>{/each}</HScroll>{/if}
+    <div class="row tierrow"><select bind:value={tier} aria-label="Tier"><option value={0}>Every tier</option>{#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}</select>{#if !screen.phone}{@render about()}{/if}</div>
+  </div>
 {/snippet}
 {#snippet tabRow()}
     <Tabs label="What to make" value={tab} onpick={(v) => { pick(v as typeof tab); group = ''; }} tabs={[...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], count: FORGED.includes(k) ? undefined : mine.filter((r) => r.kind === k).length })), ...extra]} />
@@ -201,26 +250,11 @@
     <BrewBench working={!!job} />
   {:else if tab !== 'material'}
     {#key tab + station}<Forge {station} kind={tab} working={!!job} />{/key}
-  {:else if screen.phone}
-    <div class="chips">
-      {#if groupsAll.length > 1}<HScroll role="group" label="Type"><button class="chip" class:on={!group} aria-pressed={!group} onclick={() => (group = '')}>All</button>{#each groupsAll as g (g.key)}<button class="chip" class:on={group === g.key} aria-pressed={group === g.key} onclick={() => (group = g.key)}>{g.label}</button>{/each}</HScroll>{/if}
-      <div class="row"><button class="chip" class:on={onlyCan} aria-pressed={onlyCan} onclick={() => (onlyCan = !onlyCan)}>{onlyCan ? '✓ ' : ''}{__t('Only what I can make')}</button>
-        <select bind:value={tier} aria-label="Tier"><option value={0}>Every tier</option>{#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}</select></div>
-    </div>
-    {#if !shownCount}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
-    <div class="lines">
-    {#each groups as g (g.key)}
-      {#if groups.length > 1 || !group}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
-      {#each g.items as r (r.id)}
-        {@const n = canMake(r)}{@const k = game.resources[r.out_id]?.kind ?? 'ore'}
-        <button class="line" class:dim={!n} aria-haspopup="dialog" onclick={() => (openRecipe = r.id)}>
-          <ItemIcon kind={RESOURCE_GLYPH[k] ?? 'ore'} tint={RESOURCE_TINT[k]} size={38} />
-          <span class="tx"><strong>{outName(r)}</strong><span class="small"><Metal t={r.tier} coin /> {#each Object.entries(needs(r)) as [k, v], i (k)}{i ? ', ' : ''}<span class={have(k) < v ? 'bad' : 'muted'}>{v} × {resName(k)}</span>{/each}</span></span>
-          <span class="small {n ? 'good' : 'muted'}">{n ? `× ${n.toLocaleString()}` : '–'}</span><span class="ch" aria-hidden="true">›</span>
-        </button>
-      {/each}
-    {/each}
-    </div>
+  {:else}
+    {@render filters()}
+    {#if !shownCount}<p class="small muted">Nothing here.</p>{/if}
+    {#if screen.phone}
+    {@render rows()}
     {#if opened}{@const r = opened}{@const k = game.resources[r.out_id]?.kind ?? 'ore'}
       <PhoneSheet title={outName(r)} onclose={() => (openRecipe = null)}>
         <div class="one stack">
@@ -231,54 +265,18 @@
         </div>
       </PhoneSheet>
     {/if}
-  {:else}
-  <div class="row small filters">
-    {#if groupsAll.length > 1}
-    <label>Type
-      <select bind:value={group}>
-        <option value="">All ({inTab.length})</option>
-        {#each groupsAll as g (g.key)}<option value={g.key}>{g.label} ({g.n})</option>{/each}
-      </select>
-    </label>
-    {/if}
-    <label>Tier
-      <select bind:value={tier}>
-        <option value={0}>All</option>
-        {#each TIER_LEVELS as lv, i (i)}<option value={i + 1}>{tierName(i + 1)} (lv {lv})</option>{/each}
-      </select>
-    </label>
-    <label><input type="checkbox" bind:checked={onlyCan} /> Only what I can make</label>
-    {@render about()}
-  </div>
-
-  {#if !shownCount}<p class="small muted">Nothing here{onlyCan ? ' you can make with what you carry' : ''}.</p>{/if}
-  {#each groups as g (g.key)}
-  {#if groups.length > 1 || !group}<h5 class="ghead">{g.label} <span class="muted">{g.items.length}</span></h5>{/if}
-  {#each g.items as r (r.id)}
-    {@const k = game.resources[r.out_id]?.kind ?? 'ore'}
-    <div class="recipe" class:wanted={bench.order?.recipe === r.id}>
-      <ItemIcon kind={RESOURCE_GLYPH[k] ?? 'ore'} tint={RESOURCE_TINT[k]} size={32} />
-      <div class="grow">
-        <button class="link name" title="Show all details" aria-expanded={openRecipe === r.id} onclick={() => (openRecipe = openRecipe === r.id ? null : r.id)}><strong>{outName(r)}</strong> <span class="muted">{openRecipe === r.id ? '▴' : '▾'}</span></button>
-        <span class="small"><Metal t={r.tier} /></span>
-        {@render takes(r)}
-        <CraftOdds {r} />
-      </div>
-      <CraftActs {r} aim="" onaim={() => {}} working={!!job} />
-      {#if openRecipe === r.id}
-        <div class="full">
-          {#if r.out_kind === 'resource'}<ItemDetails resource={r.out_id} qty={r.out_qty} head={false} />{/if}
-        </div>
-      {/if}
+    {:else}
+    <div class="book" class:beside bind:clientWidth={roomy}>
+      {@render rows()}
+      {#if beside && sel}<aside>{@render recipe(sel)}</aside>{/if}
     </div>
-  {/each}
-  {/each}
+    {/if}
   {/if}
 {/snippet}
 
 {#if screen.phone}
 <div class="panel stack bench-door">
-  <h3>{head && station === 'alchemy' ? __t('⚗ Alchemy') : __t('Workbench')}{@render about()}</h3>
+  <h3>{head && station === 'alchemy' ? __t('Alchemy') : __t('Workbench')}{@render about()}</h3>
   {#if job}{@render jobBox()}{:else if last}{@render lastBox()}{/if}
   <div class="ways">
     {#each ways as w (w.id)}<button onclick={() => { pick(w.id as View); group = ''; atBench = true; }}><ItemIcon of={w.icon ? null : w.of} kind={w.icon} tint={w.tint} size={36} /><span>{w.label}</span></button>{/each}
@@ -296,7 +294,7 @@
 {:else}
 {#if npc && !own}<TownOrders {station} onmake={(o) => toOrder(o.recipe)} />{/if}
 <div class="panel stack" bind:this={root}>
-  {#if head}<h3>{station === 'alchemy' ? '⚗ Alchemy' : S.name}</h3>{/if}
+  {#if head}<h3>{station === 'alchemy' ? __t('Alchemy') : S.name}</h3>{/if}
   {#if job}
     {@render jobBox()}
   {:else if last}
@@ -311,12 +309,15 @@
 {/if}
 
 <style>
-  .filters { gap: 0.5rem 1rem; align-items: center; }
-  .filters label { display: inline-flex; gap: 0.4rem; align-items: center; }
-  .filters select { max-width: 11rem; }
-  @media (max-width: 860px) { .filters select { max-width: 7rem; } }
-  .recipe { display: flex; gap: 0.6rem; align-items: center; padding: 0.45rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
-  .recipe.wanted { padding-left: 0.6rem; box-shadow: inset 3px 0 0 var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  /* v0.42.1: the recipes on a PC: lines, and the one that is chosen beside them (from 600 px) or right under its line. */
+  .book.beside { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem; align-items: start; }
+  aside { position: sticky; top: 0; }
+  .det { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.7rem 0.75rem; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--panel-2); }
+  .det h4 { margin: 0; font-size: var(--fs-5); line-height: 1.2; overflow-wrap: anywhere; }
+  .det > .link { justify-self: start; }
+  .lines > .det { margin-bottom: 0.35rem; }
+  .ghead { margin: 0.5rem 0 0.1rem; font-size: var(--fs-4); }
+  .ghead:first-child { margin-top: 0; }
   /* v0.39.3: phones */
   .bench-door h3 { margin: 0; }
   .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
@@ -324,23 +325,35 @@
   @media (max-width: 380px) { .ways button { font-size: 0.88rem; gap: 0.4rem; } }
   .ways button:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .was { flex: none; margin-bottom: 0.6rem; }
-  .chips { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
-  .chips select { flex: 1; min-width: 8rem; }
-  .lines { display: grid; gap: 0.35rem; margin-top: 0.4rem; }
-  .line { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 3.5rem; padding: 0.35rem 0.6rem; border-radius: 10px; text-align: left; line-height: 1.3; white-space: normal; }
-  .line.dim strong, .line.dim :global(.tile) { opacity: 0.6; }
+  .chips { display: flex; align-items: center; gap: 0.5rem; }
+  .chips > :global(.hs) { flex: 1; }
+  .chips .chip { flex: none; white-space: nowrap; }
+  .chips select { min-width: 0; max-width: 8.5rem; min-height: var(--h-2); }
+  .tierrow { flex: none; margin-left: auto; flex-wrap: nowrap; }
+  .lines { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; min-width: 0; }
+  .ln { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: var(--h-4); padding: 0.2rem 0.7rem 0.2rem 0.35rem; border-radius: var(--r-2); text-align: left; line-height: 1.25; white-space: normal; }
+  .ln.on { border-color: var(--accent); background: var(--chosen); }
+  .ln.off { border-style: dashed; }
+  .ln.off > :global(.tile) { opacity: 0.5; filter: grayscale(0.65); }
+  .ln.off strong { color: var(--muted); }
+  .nr { flex: none; max-width: 34%; text-align: right; font-variant-numeric: tabular-nums; }
+  @media (max-width: 860px) {
+    .chips { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .tierrow { margin: 0; }
+    .chips select { flex: 1; max-width: none; min-height: var(--h-3); }
+    .lines { gap: 0.35rem; margin-top: 0.4rem; }
+    .ln { min-height: 3.5rem; padding: 0.35rem 0.6rem; border-radius: 10px; line-height: 1.3; }
+  }
   .tx { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
   .ch { font-size: 1.35rem; line-height: 1; color: var(--accent); }
   .oh { display: flex; gap: 0.8rem; align-items: center; }
-  .grow { flex: 1; min-width: 12rem; }
-  .inputs { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; margin-top: 0.15rem; }
   .aimed { color: #b58cff; }
-  .name { text-decoration: none; color: var(--text); text-align: left; padding: 0; min-height: 0; }
-  .full { flex-basis: 100%; }
-  .job { border: 1px solid var(--accent, #c9a14a); border-radius: 8px; padding: 0.55rem 0.7rem; background: var(--panel-2); }
-  .job:has(.away) { position: relative; padding-right: 2.9rem; }
-  .away { position: absolute; right: 0; top: 0; width: 2.8rem; height: 2.8rem; min-height: 0; padding: 0; border: 0; background: none; color: var(--muted); }
-  .job.failed { border-color: var(--danger, #c0564b); }
-  .jbar { height: 9px; border-radius: 5px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
-  .jbar i { display: block; height: 100%; background: var(--good); transform-origin: left; transition: transform 0.5s linear; will-change: transform; } /* see TurnClock */
+  .job { border: 1px solid var(--accent); border-radius: 8px; padding: 0.55rem 0.7rem; background: var(--panel-2); }
+  .jl { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .jt { flex: none; display: flex; align-items: center; gap: 0.7rem; }
+  /* On a PC the bench stands right under it, so it is two lines and the bar. */
+  @media (min-width: 861px) { .job { padding: 0.35rem 0.7rem 0.45rem; } .job > :global(* + *) { margin-top: 0.3rem; } }
+  .last { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); }
+  .last :global(.ol > p) { white-space: normal; line-height: 1.35; }
+  @media (max-width: 860px) { .last :global(.ol > p) { display: block; } }
 </style>

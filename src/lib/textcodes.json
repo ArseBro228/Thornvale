@@ -661,6 +661,10 @@
    "kind": "err",
    "text": "There is no such charter"
   },
+  "e_chat_line_gone": {
+   "kind": "err",
+   "text": "That line is gone"
+  },
   "e_choose_side_first": {
    "kind": "err",
    "text": "Choose your side first"
@@ -1881,10 +1885,6 @@
    "kind": "err",
    "text": "Make room in your Resource Bag first"
   },
-  "e_masteries_on_branch": {
-   "kind": "err",
-   "text": "Masteries now grow on your subclass branch of the Skill tree"
-  },
   "e_merchant_already": {
    "kind": "err",
    "text": "You are already a registered merchant"
@@ -2048,10 +2048,6 @@
   "e_no_master_teaches_that": {
    "kind": "err",
    "text": "No Master teaches that"
-  },
-  "e_no_one_by_that": {
-   "kind": "err",
-   "text": "No one by that trade here"
   },
   "e_no_one_hears_out": {
    "kind": "err",
@@ -2316,10 +2312,6 @@
   "e_only_companion_can_fight": {
    "kind": "err",
    "text": "Only {0} companion{1} can fight beside you{2}. Send one back first"
-  },
-  "e_only_follows_heroes_level": {
-   "kind": "err",
-   "text": "A {0} only follows heroes of level {1} or more"
   },
   "e_only_gear_can_be": {
    "kind": "err",
@@ -3033,6 +3025,26 @@
    "kind": "err",
    "text": "Send up to 20000 translations at once"
   },
+  "e_set_bag": {
+   "kind": "err",
+   "text": "Your bag needs {0} more free places for that"
+  },
+  "e_set_duel": {
+   "kind": "err",
+   "text": "Your challenge is still open. Wait for the answer, or take it back"
+  },
+  "e_set_empty": {
+   "kind": "err",
+   "text": "You wear nothing that could be saved"
+  },
+  "e_set_none": {
+   "kind": "err",
+   "text": "Nothing is saved there yet"
+  },
+  "e_set_places": {
+   "kind": "err",
+   "text": "You can keep {0} sets"
+  },
   "e_set_price_from_1": {
    "kind": "err",
    "text": "Set a price from 1 to 100,000,000 gold"
@@ -3040,6 +3052,14 @@
   "e_set_price_from_1_2": {
    "kind": "err",
    "text": "Set a price from 1 to 10,000,000 gold each"
+  },
+  "e_set_sea": {
+   "kind": "err",
+   "text": "Not in the middle of a battle at sea"
+  },
+  "e_set_trade": {
+   "kind": "err",
+   "text": "Finish your open trade first"
   },
   "e_shape_none": {
    "kind": "err",
@@ -3204,6 +3224,10 @@
   "e_shop_unknown": {
    "kind": "err",
    "text": "No such workshop"
+  },
+  "e_show_only_yours": {
+   "kind": "err",
+   "text": "You can only show what is yours"
   },
   "e_side_already_chosen": {
    "kind": "err",
@@ -3753,6 +3777,10 @@
    "kind": "err",
    "text": "There is no gold in the till"
   },
+  "e_title_not_earned": {
+   "kind": "err",
+   "text": "You have not earned that title yet"
+  },
   "e_toll_rank": {
    "kind": "err",
    "text": "Only the guild leader and officers can set the caravan toll"
@@ -4048,6 +4076,50 @@
   "e_walls_are_down_battle": {
    "kind": "err",
    "text": "The walls are down. The battle for the land decides it now"
+  },
+  "e_want_closed": {
+   "kind": "err",
+   "text": "That order is closed"
+  },
+  "e_want_dear": {
+   "kind": "err",
+   "text": "Offer 10,000,000 gold for one at most"
+  },
+  "e_want_gold": {
+   "kind": "err",
+   "text": "That takes {0} gold: {1} for the goods and a fee of {2}"
+  },
+  "e_want_gone": {
+   "kind": "err",
+   "text": "Nobody asks for that any more"
+  },
+  "e_want_max": {
+   "kind": "err",
+   "text": "You can have {0} orders at a time"
+  },
+  "e_want_own": {
+   "kind": "err",
+   "text": "That is your own order"
+  },
+  "e_want_price": {
+   "kind": "err",
+   "text": "Offer at least {0} gold for one, as the Junk Dealer does"
+  },
+  "e_want_purse": {
+   "kind": "err",
+   "text": "Your purse cannot hold {0} more gold"
+  },
+  "e_want_qty": {
+   "kind": "err",
+   "text": "Ask for 1 to {0} pieces"
+  },
+  "e_want_sell_one": {
+   "kind": "err",
+   "text": "Sell at least 1"
+  },
+  "e_want_total": {
+   "kind": "err",
+   "text": "An order can be worth 2,000,000,000 gold at most. Ask for fewer"
   },
   "e_wanted_city": {
    "kind": "err",

@@ -20,12 +20,12 @@ export function beltNums(e: Numbered): { uses: number; carry: number } {
   };
 }
 
-/** Everything a piece gives, as numbers: its own stats after quality, and every line on it (rolled, enchanted, runes, temper, heart). */
+/** Everything a piece gives, as numbers: its own stats after quality, and every line on it (rolled, enchanted, runes, temper, heart). Mirrors item_lines(). */
 export function itemNums(e: Numbered): Record<string, number> {
   const t = e.item as unknown as Record<string, number>, q = e.quality_mult ?? 1, o: Record<string, number> = {};
   for (const k of PLAIN) if (t[k]) o[k] = Math.round(Number(t[k]) * q);
   if (t.speed) o.speed = Number(t.speed);
-  if (t.spell_power) o.spell_power = Number(t.spell_power);
+  if (t.spell_power) o.spell_power = Number(t.spell_power) * q;
   if (t.mount_speed) o.mount_speed = Number(t.mount_speed);
   if (e.item.slot === 'belt') { const b = beltNums(e); o.belt_uses = b.uses; o.belt_carry = b.carry; }
   for (const [k, v] of Object.entries((e.item.mods ?? {}) as Record<string, number>)) o[k] = (o[k] ?? 0) + Number(v) * q;
@@ -33,6 +33,7 @@ export function itemNums(e: Numbered): Record<string, number> {
   for (const [k, v] of Object.entries(e.bonus ?? {})) o[k] = (o[k] ?? 0) + Number(v);
   return o;
 }
+export const sumNums = (all: Record<string, number>[]): Record<string, number> => all.reduce((o, n) => { for (const [k, v] of Object.entries(n)) o[k] = (o[k] ?? 0) + v; return o; }, {} as Record<string, number>);
 /** The rows two pieces need: everything that at least one of them has. */
 export const numRows = (a: Record<string, number>, b: Record<string, number>): NumRow[] => ROWS.filter((r) => Math.abs(a[r.key] ?? 0) > 1e-6 || Math.abs(b[r.key] ?? 0) > 1e-6);
 export function numText(r: NumRow, v: number): string {

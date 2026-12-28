@@ -3,12 +3,12 @@
   // stat by stat, with what you wear in that slot.
   import { __t } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
-  import { against as weaker, wornOf } from '../lib/gearslots';
-  import { itemNums, numRows, numText } from '../lib/itemnums';
-  import { PROF_LABEL, SLOT_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry } from '../lib/types';
+  import { freeWords, PLACE_LABEL, placeOf, placesOf, swapDiff, swapNums, swapOf, swapWords, together, wornOf } from '../lib/gearslots';
+  import { numRows, numText } from '../lib/itemnums';
+  import { PROF_LABEL, SLOT_LABEL, profLevel, rarityName, wearLevel, type EquipSlot, type InventoryEntry } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
 
-  let { e, compare = false }: { e: InventoryEntry; compare?: boolean } = $props();
+  let { e, compare = false, place = null }: { e: InventoryEntry; compare?: boolean; /** where it would go, when that is settled */ place?: EquipSlot | null } = $props();
   const me = $derived(game.me!);
   const c = $derived(me.character);
 
@@ -26,18 +26,20 @@
     return out;
   });
 
-  /** What you wear in the place this item would go (both rings, both hands...). */
-  const worn = $derived.by(() => {
-    const s = e.item.slot;
-    const same = me.inventory.filter((w) => w.equipped && (w.item.slot === s ||
-      ((s === 'weapon' || s === 'shield') && (w.equip_slot === 'hand1' || w.equip_slot === 'hand2'))));
-    return same;
-  });
-  let against = $state<number | null>(null);
-  const vs = $derived(worn.find((w) => w.id === against) ?? weaker(wornOf(me.inventory), e)?.on ?? worn[0] ?? null);
-  const a = $derived(itemNums(e));
-  const b = $derived(vs ? itemNums(vs) : {});
+  // v0.42.1: measured with what really comes off: a free finger is a gain, a two-handed weapon stands against both hands. Another worn
+  // piece can be picked for a look; a two-hander takes both off whatever is picked.
+  const on = $derived(wornOf(me.inventory));
+  /** What you wear in the places this item could go to (both rings, both hands...). */
+  const worn = $derived(placesOf(e).flatMap((s) => on[s] ?? []));
+  let picked = $state<EquipSlot | null>(null);
+  const swap = $derived(swapOf(on, e, picked ?? place));
+  const a = $derived(together(e));
+  const b = $derived(swapNums(swap));
+  // In the hands the change is not always the difference of the two pieces: swapWords() says why.
+  const diff = $derived(swapDiff(on, e, swap));
   const rows = $derived(numRows(a, b));
+  const free = $derived(swap.free && rows.every((r) => Math.abs((diff[r.key] ?? 0) - (a[r.key] ?? 0)) < 1e-6));
+  const nameOf = (w: InventoryEntry) => w.name ?? w.item.name;
 </script>
 
 {#if reqs.length}
@@ -51,32 +53,37 @@
 
 {#if compare}
   <div class="cmp">
-    {#if vs}
+    {#if free}
+      <p class="small"><span class="good">▲</span> <strong>{freeWords(on, swap)}:</strong>{' '}everything it gives is a gain.</p>
+    {:else}
       <div class="cols">
         <span></span>
         <span class="hd">This</span>
         <span class="hd">
-          {#if worn.length > 1}
-            <select value={vs?.id} onchange={(ev) => (against = Number(ev.currentTarget.value))} aria-label="Compare with">
-              {#each worn as w (w.id)}<option value={w.id}>{w.name ?? w.item.name}</option>{/each}
+          {#if !swap.on}{PLACE_LABEL[swap.at!]}
+          {:else if swap.also}<span class="wn"><ItemIcon e={swap.on} size={18} /><ItemIcon e={swap.also} size={18} /> {__t('Both hands')}</span>
+          {:else if worn.length > 1}
+            <select value={placeOf(swap.on)} onchange={(ev) => (picked = ev.currentTarget.value as EquipSlot)} aria-label="Compare with">
+              {#each worn as w (w.id)}<option value={placeOf(w)}>{nameOf(w)}</option>{/each}
             </select>
           {:else}
-            <span class="wn"><ItemIcon e={vs} size={18} /> {vs.name ?? vs.item.name}</span>
+            <span class="wn"><ItemIcon e={swap.on} size={18} /> {nameOf(swap.on)}</span>
           {/if}
         </span>
         <span class="hd">±</span>
         {#each rows as r (r.key)}
-          {@const d = (a[r.key] ?? 0) - (b[r.key] ?? 0)}{@const same = Math.abs(d) < 1e-6}
+          {@const d = diff[r.key] ?? 0}{@const same = Math.abs(d) < 1e-6}
           <span class="lb">{r.label}</span>
           <span>{numText(r, a[r.key] ?? 0)}</span>
           <span class="muted">{numText(r, b[r.key] ?? 0)}</span>
           <span class:good={!same && (r.low ? d < 0 : d > 0)} class:bad={!same && (r.low ? d > 0 : d < 0)}>{same ? '=' : `${d > 0 ? '▲' : '▼'} ${numText(r, Math.abs(d))}`}</span>
         {/each}
       </div>
-      <p class="small muted">Worn: {rarityName(vs.rarity ?? vs.item.rarity)} {SLOT_LABEL[vs.item.slot] ?? vs.item.slot}{vs.max_durability ? `, durability ${vs.durability}/${vs.max_durability}` : ''}.</p>
-    {:else}
-      <p class="small muted">You wear nothing in that slot: everything it gives is a gain.</p>
+      {#if swap.on && swap.also}<p class="small muted">{__t('It takes both hands: instead of {0} and {1}.', [nameOf(swap.on), nameOf(swap.also)])}</p>
+      {:else if swap.on}<p class="small muted">Worn: {rarityName(swap.on.rarity ?? swap.on.item.rarity)} {SLOT_LABEL[swap.on.item.slot] ?? swap.on.item.slot}{swap.on.max_durability ? `, durability ${swap.on.durability}/${swap.on.max_durability}` : ''}.{#if picked && swapOf(on, e, place).free}{' '}<button class="link small" onclick={() => (picked = null)}>{__t('Put it on the free place instead')}</button>{/if}</p>{/if}
+      {#each swapWords(on, e, swap) as w}<p class="small muted">{w}.</p>{/each}
     {/if}
+    {#if swap.free}{#each worn as w (w.id)}<button class="link small inst" onclick={() => (picked = placeOf(w)!)}>{__t('Instead of {0}', [nameOf(w)])} ▾</button>{/each}{/if}
   </div>
 {/if}
 
@@ -91,4 +98,6 @@
   .hd select { font-size: max(0.75rem, var(--fs-min)); max-width: 100%; padding: 0.1rem; }
   .wn { display: inline-flex; gap: 0.25rem; align-items: center; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .lb { color: var(--muted); }
+  .inst { display: block; min-height: 32px; text-align: left; }
+  .good { color: var(--good); } .bad { color: var(--bad-text); }
 </style>

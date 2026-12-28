@@ -2,7 +2,7 @@
   import { DISCORD } from './lib/contact';
   import { screen } from './lib/screen.svelte';
   import { store, visit } from './lib/store';
-  import { holdFocus, revealed } from './lib/modal';
+  import { adrift, holdFocus, revealed, topWindow } from './lib/modal';
   import Safe from './components/Safe.svelte';
   import { ahead, lazy } from './lib/lazy';
   import { loadArt } from './lib/gearart.svelte';
@@ -12,7 +12,10 @@
   import { hasNews } from './lib/versions';
   const TradeWindow = lazy('TradeWindow');
   const HeroLook = lazy('HeroLook');
+  const ShownPiece = lazy('ShownPiece');
   import { seen } from './lib/herolook.svelte';
+  const Ladders = lazy('Ladders');
+  import { ladders } from './lib/ladders.svelte';
   import AskWindow from './components/AskWindow.svelte';
   const AutoDismantleSheet = lazy('AutoDismantleSheet');
   import { salv } from './lib/autosalv.svelte';
@@ -28,14 +31,14 @@
   import InstallHint from './components/InstallHint.svelte';
   import SaveCard from './components/SaveCard.svelte';
   import { saveStep } from './lib/authlink';
-  import { app, escapeClosesTopWindow, handleBackButton, installApp, installable, startServiceWorker } from './lib/pwa.svelte';
+  import { app, closeWindows, escapeClosesTopWindow, handleBackButton, installApp, installable, startServiceWorker } from './lib/pwa.svelte';
   import { pvp, startPvpWatch } from './lib/pvp.svelte';
   import { trade } from './lib/trade.svelte';
   import { loadWars } from './lib/guildwar.svelte';
   import { onPulse } from './lib/pulse';
   import { myShip, resetShips, ships, startShips } from './lib/ships.svelte';
   import { resetSea, seaFight } from './lib/seabattle.svelte';
-  import { configured } from './lib/supabase';
+  import { configured, kept } from './lib/supabase';
   import { line } from './lib/line.svelte';
   import { game, initAuth, onIsle, refresh, retryLogin, leave, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
@@ -91,7 +94,9 @@
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
   import { city, dialogue, loadCity, myQuests, refreshQuests, story, PROLOGUE } from './lib/city.svelte';
   import { cityKey, followHero } from './lib/citykey';
-  import { shortcut } from './lib/shortcuts';
+  import { dropHull, keepFrame } from './lib/frame';
+  import { shortcut, typing } from './lib/shortcuts';
+  import { show } from './lib/showpiece.svelte';
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'friends' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
@@ -290,7 +295,7 @@
   $effect(() => { if (!narrow) moreOpen = false; });
   $effect(kingsHour);
 
-  const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>([
+  const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>((i18n.turn, [
     { id: 'adventure', label: 'Adventure' },
     { id: 'quests', label: 'Quests' },
     { id: 'hero', label: 'Hero' },
@@ -301,7 +306,29 @@
     { id: 'chat', label: 'Chat', mobileOnly: true },
     // v0.5.5: on phones the Admin tab is not in the row of tabs (v0.22.17: it is a tile of the "More" sheet).
     ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin', desktopOnly: true }] : []),
-  ]);
+  ]));
+  /** The screens in the order of the menu on a PC: the keys 1 to 7 (admins: 8). */
+  const railTabs = $derived(tabs.filter((t) => !t.mobileOnly));
+  let asideEl = $state<HTMLElement>(), mainEl = $state<HTMLElement>();
+  /** Opens the chat if it is folded and puts the cursor into its line. */
+  async function toChat() {
+    if (narrow) tab = 'chat';
+    else if (chatFolded) setChatHidden(false);
+    await tick();
+    asideEl?.querySelector<HTMLInputElement>('form input')?.focus();
+  }
+  // v0.42.3: until here the page showed the frame as it stood last time (index.html).
+  $effect(() => { if (!configured || game.ready) dropHull(); });
+  // A piece was put beside the message box ("Show in the chat"): there the hero adds a word and sends it. The end of a fight, a report or a bench would lie over it.
+  $effect(() => { if (show.asked) untrack(() => void closeWindows().then(toChat)); });
+  /** The first link of the page: past the menu to the panel of the place, or to the screen that is open. */
+  function skip(e: MouseEvent) {
+    e.preventDefault();
+    const to = (tab === 'adventure' && mainEl?.querySelector<HTMLElement>('aside')) || mainEl;
+    if (!to) return;
+    to.tabIndex = -1;
+    to.focus({ preventScroll: true });
+  }
   const mainTabs = $derived(tabs.filter((t) => MAIN_TABS.includes(t.id)));
   const moreTabs = $derived(tabs.filter((t) => !MAIN_TABS.includes(t.id)));
   const moreDot = $derived(moreTabs.some((t) => tabDot(t.id)));
@@ -320,9 +347,18 @@
       else if (game.guideOpen) game.guideOpen = false;
       else if (game.pouchOpen) game.pouchOpen = false;
       else if (game.cookOpen) game.cookOpen = false;
+      else if (typing(t) && t?.closest('aside')) t.blur();   // out of the chat, and the keys are shortcuts again
+      else return;
+      e.preventDefault();   // one press closes one window: the card of a fight below it hears it too
       return;
     }
     if (!shortcut(e)) return;
+    // v0.42.3: 1 to 7 are the screens of the menu, Enter goes to the line where you write. Not over a window or a fight, which have keys of their own.
+    if (!topWindow() && !inFight) {
+      const to = railTabs[Number(e.key) - 1];
+      if (to && !narrow) { e.preventDefault(); openTab(to.id); return; }
+      if (e.key === 'Enter' && !narrow && adrift()) { e.preventDefault(); void toChat(); return; }
+    }
     if (e.key.toLowerCase() === 'p') { e.preventDefault(); game.pouchOpen = !game.pouchOpen; }
     if (e.key.toLowerCase() === 'k') { e.preventDefault(); game.cookOpen = !game.cookOpen; }  // v0.33.9 Cooking & camp
   }
@@ -362,6 +398,10 @@
   t.closest('.story')?.toggleAttribute('data-open');
 }} />
 
+{#snippet cards(line: boolean)}
+  <SaveCard {line} onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} guest={unsaved} onsave={() => openSettings('account')} /></SaveCard>
+{/snippet}
+
 {#if !configured}
   <SetupNeeded />
 {:else if !game.ready}
@@ -390,9 +430,13 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
-  <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
+  {#key i18n.turn}<!-- (words that came after the game: everything here says itself anew) -->
+  <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView} {@attach keepFrame(() => narrow, () => i18n.lang, () => kept()?.id === game.session?.user.id)}>
+    <a class="skip" href="#game" onclick={skip}>{tab === 'adventure' ? 'Skip to the place' : 'Skip to the screen'}</a>
     <header bind:offsetHeight={headH}>
-      <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)} /></Safe>
+      <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)}>{#snippet extra()}{#if !notesOpen}{@render cards(true)}{/if}{/snippet}</HeroBar></Safe>
+      <!-- v0.42.5: on a phone under the hero bar, where they cover no button (not in the chat, and not while you type). v0.42.3: on a PC they are a line in it. -->
+      {#if narrow && !notesOpen && tab !== 'chat'}<div class="cards">{@render cards(false)}</div>{/if}
     </header>
     {#if narrow}
       <nav class="tabbar" bind:clientHeight={navH}>
@@ -413,13 +457,11 @@
          windows that open over any screen (Pouch, Cooking, Guide, Settings) below the line. It never moves. -->
     <nav class="rail" bind:offsetWidth={railW}>
       <div class="rg">
-        {#each tabs as t (t.id)}
-          {#if !t.mobileOnly}
-            <button class:active={tab === t.id} aria-current={tab === t.id ? 'page' : undefined} onclick={() => openTab(t.id)}>
-              <span class="ic"><NavIcon name={TAB_ICON[t.id]} size={22} />{#if tabDot(t.id)}<span class="dot"></span>{/if}</span>
-              <span class="tl">{t.label}</span>
-            </button>
-          {/if}
+        {#each railTabs as t, i (t.id)}
+          <button class:active={tab === t.id} aria-current={tab === t.id ? 'page' : undefined} aria-keyshortcuts={prefs.keys ? String(i + 1) : undefined} title={prefs.keys ? `${t.label} (key ${i + 1})` : t.label} onclick={() => openTab(t.id)}>
+            <span class="ic"><NavIcon name={TAB_ICON[t.id]} size={22} />{#if tabDot(t.id)}<span class="dot"></span>{/if}</span>
+            <span class="tl">{t.label}</span>
+          </button>
         {/each}
       </div>
       <div class="rg low">
@@ -432,19 +474,19 @@
       </div>
     </nav>
     {/if}
-    <main class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
+    <main id="game" bind:this={mainEl} class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
       <h1 class="sr">{tabs.find((t) => t.id === tab)?.label}</h1>
       <Safe what="The {tab} screen">
       <!-- v0.26.4: the map is built once and kept: other tabs only hide it, so coming back to Adventure is instant
            instead of rebuilding the whole map (it took 1-2 s). -->
       {#if advSeen}<div class="advhost" class:off={tab !== 'adventure' && tab !== 'chat'}><Adventure /></div>{/if}
       <!-- v0.34.2: the next step of a new hero's story, on the tabs it may send you to. -->
-      {#if tab === 'quests' || tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} brief={tab !== 'quests'} />{/if}
+      {#if tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} brief />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
         <div class="subnav"><Tabs label="Skills" value={skillsView} onpick={(v) => (game.perksView = v as typeof game.perksView)}
-          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }, ...(mimic ? [{ id: 'echoes', label: 'Echo book' }] : []), { id: 'combos', label: 'Combo book' }]} /></div>
+          tabs={[{ id: 'skills', label: 'Skills' }, { id: 'perks', label: 'Skill tree', dot: skillsDot }, ...(mimic ? [{ id: 'echoes', label: 'Echo book' }] : []), { id: 'combos', label: 'Combo book' }]} />{#if treeView && chatFolded && !narrow}{@render chatButton()}{/if}</div>
         {#if skillsView === 'skills' || skillsView === 'echoes'}<Skills echoes={skillsView === 'echoes'} />{:else if skillsView === 'combos'}<ComboBook />{:else}<SkillTree />{/if}
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
@@ -453,7 +495,7 @@
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
       </Safe>
     </main>
-    <aside class:show-on-mobile={tab === 'chat'} class:folded={chatFolded}>
+    <aside bind:this={asideEl} class:show-on-mobile={tab === 'chat'} class:folded={chatFolded}>
       <Safe what="Chat"><Chat visible={chatVisible} onhide={narrow ? undefined : () => setChatHidden(true)} /></Safe>
     </aside>
     {#if moreOpen && narrow}
@@ -483,13 +525,17 @@
         </div>
       </div>
     {/if}
-    {#if chatFolded && !narrow}
-      <button class="chat-open" class:left={treeView} title="Show the chat" onclick={() => setChatHidden(false)}>
-        💬 Chat{#if chat.unreadTotal > 0}<span class="cn">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{/if}
-      </button>
-    {/if}
+    {#if chatFolded && !narrow && !treeView}{@render chatButton()}{/if}
   </div>
+  {/key}
 {/if}
+
+<!-- The chat is folded away: this brings it back. Beside the tree it stands in the row of the tabs, where it covers nothing. -->
+{#snippet chatButton()}
+  <button class="chat-open" class:inrow={treeView} title="Show the chat" onclick={() => setChatHidden(false)}>
+    💬 Chat{#if chat.unreadTotal > 0}<span class="cn">{chat.unreadTotal > 99 ? '99+' : chat.unreadTotal}</span>{/if}
+  </button>
+{/snippet}
 
 {#if game.me && !game.me.character.race}
   <RacePicker />
@@ -509,16 +555,14 @@
   {#if dialogue.with}<DialogueWindow onclose={() => (dialogue.with = null)} />{/if}
   {#if (autoS.showing || autoS.away) && !autoS.hold}<AutoSummary />{/if}
   {#if trade.current || trade.offers.length}<TradeWindow />{/if}
+  {#if ladders.open}<Ladders onclose={() => (ladders.open = null)} />{/if}
   {#if seen.hero}{#key seen.hero.id}<HeroLook onclose={() => (seen.hero = null)} />{/key}{/if}
+  {#if show.card}<ShownPiece onclose={() => (show.card = null)} />{/if}
   {#if pvp.fight || pvp.challenges.length}<PvpArena />{/if}
   {#if atSea}<SeaBattle />{/if}
   <Safe what="Secret found" window><SecretFound /></Safe>
   <Safe what="Calls for help"><HelpCards /></Safe>
   <NewVersion />
-  <!-- v0.40.3: on a phone these cards lay over the line where you write: not in the chat, and not while you type. -->
-  {#if !notesOpen && !(narrow && tab === 'chat')}
-    <div class="cards"><SaveCard onsave={() => openSettings('account')}><InstallHint onsteps={() => openSettings('app')} guest={unsaved} onsave={() => openSettings('account')} /></SaveCard></div>
-  {/if}
 {/if}
 
 <AskWindow />
@@ -581,10 +625,14 @@
   }
   .layout.wide, .layout.mapmode { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'header header' 'nav main'; }
   aside.folded { display: none; }
+  /* The first stop of the Tab key: seen only while it has the focus. */
+  .skip { position: fixed; top: 0; left: 50%; z-index: var(--z-toast); transform: translate(-50%, -110%); padding: var(--s-2) var(--s-4); border-radius: 0 0 var(--r-2) var(--r-2); background: var(--accent); color: #1a1408; font-weight: 600; }
+  .skip:focus { transform: translate(-50%, 0); }
+  main:focus { outline: none; }
   .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
   .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
-  .chat-open.left { right: auto; left: calc(var(--rail, 5.4rem) + 1rem); bottom: 1.6rem; }
+  .chat-open.inrow { position: static; flex: none; padding: 0.3rem 0.9rem; box-shadow: none; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
   .layout.mapmode aside:not(.folded) { position: fixed; left: calc(var(--rail, 5.4rem) + 0.6rem); bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }
@@ -614,7 +662,8 @@
   /* Reading width: on a very wide screen the screen stays a column in the middle, not a line of 200 letters. */
   main:not(.mapmain):not(.treemain) > :global(*) { max-width: 1080px; margin-left: auto; margin-right: auto; }
   aside { grid-area: aside; padding: 0.75rem 1rem 1rem 0; min-height: 0; }
-  .subnav { margin-bottom: 0.75rem; }
+  .subnav { display: flex; align-items: center; gap: var(--s-3); margin-bottom: 0.75rem; }
+  .subnav > :global(:first-child) { flex: 1; min-width: 0; }
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .dot.alert { background: var(--bad); }
 

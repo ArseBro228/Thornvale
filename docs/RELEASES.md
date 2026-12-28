@@ -164,8 +164,8 @@ players who stand about, run Auto-Battle, fight by hand and click:
 | 60 who all reload at the same moment | 1 of 100 (the game asks again) | 2.2 s, all in after 20 s | |
 | 30 who come back together after 8 hours of Auto-Battle, 30 who play | none | 0.6 s; the replays take turns | 67% of a core |
 
-v0.42.0 needs a fifth less processor for the same 60 players (20 -> 16% of a core on a copy with 600 MB), a third less for ten players with twenty test heroes, and 2 instead of
-15 seconds for an hour in which nobody plays. The more a hero owns, the more it is.
+v0.42.5 needs two fifths less processor for the same 60 players (31 -> 19% of a core on a copy with 0.8 of a core and 600 MB, both versions measured in turn), a third
+less for ten players with twenty test heroes, and 3 instead of 14 seconds for an hour in which nobody plays. The more a hero owns, the more it is.
 
 The hosted server is slower than that machine, and its core is shared. What a month of the free plan allows, for all databases of the
 organization together:

@@ -1,5 +1,6 @@
 // v0.36.4: what a job at a workshop takes and what comes of it, in one place: the lists of Workshop.svelte and the forge (Forge.svelte) count with it.
 // `aim` is a rarity above the pattern's own (v0.16.2), `temper` the material a piece gets its temper from.
+import { city } from './city.svelte';
 import { game } from './game.svelte';
 import { supabase } from './supabase';
 import { __t } from './i18n/index.svelte';
@@ -68,9 +69,11 @@ const bagFree = () => { const b = me().bag; return b ? Math.max(0, b.capacity - 
 const resFree = () => Math.max(0, (me().res_cap ?? 10000) - Object.values(me().resources ?? {}).reduce((a, b) => a + b, 0));
 const resGrow = (r: Recipe, aim: string) => (r.out_kind === 'resource' ? r.out_qty - Object.values(needs(r, aim)).reduce((a, v) => a + v, 0) : 0);
 export const resBound = (r: Recipe, aim = ''): boolean => resGrow(r, aim) > 0;
+/** v0.42.5: how many more of a brew the pouch takes; each form is a stack of its own. Nobody knows before the city has told. */
+export const pouchFree = (r: Recipe): number => (r.out_kind === 'consumable' && city.state ? Math.max(0, city.state.pouch_max - (city.state.pouch[r.out_id] ?? 0)) : Infinity);
 /** Everything that materials, gold and room allow. */
 export const maxOf = (r: Recipe, aim = '', temper: string | null = null, heart: string | null = null): number =>
-  Math.max(0, Math.min(BATCH_MAX, canMake(r, aim, temper, heart), bagBound(r) ? bagFree() : Infinity, resBound(r, aim) ? Math.floor(resFree() / resGrow(r, aim)) : Infinity));
+  Math.max(0, Math.min(BATCH_MAX, canMake(r, aim, temper, heart), bagBound(r) ? bagFree() : Infinity, Math.floor(pouchFree(r) / r.out_qty), resBound(r, aim) ? Math.floor(resFree() / resGrow(r, aim)) : Infinity));
 
 // v0.16.5: the quality bonus of a piece, from the profession sheet (skill, crafting tool, its upgrades, Fine Finish).
 let qsheet = $state<ProfSheet['quality'] | null>(null);

@@ -22,7 +22,7 @@ test('every material goes up with its tier; what is not a material keeps its pri
   assert.deepEqual(rows.find((r) => r.kind === 'ore').v, [4, 13, 22, 27, 30, 32, 34, 36, 39, 42, 44, 47, 49, 52, 54, 70, 85, 110]);
   const [k] = await sql(`select (select value from public.resources where id = 'ing_golden_fish') fish, (select value from public.resources where id = 'ing_well_water') water,
     (select value from public.resources where id = 'charter_1') charter, (select value from public.resources where id = 'oath_1') oath`);
-  assert.deepEqual(k, { fish: 1500, water: 0, charter: 300, oath: 40 });
+  assert.deepEqual(k, { fish: 1500, water: 0, charter: 300, oath: 20 });
 });
 
 test('a tier opens every five levels up to 70, then at item levels 75, 80 and 90: gear, brews, lands and the client agree', async () => {

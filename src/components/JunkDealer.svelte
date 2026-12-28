@@ -4,6 +4,8 @@
   import MatMark from './MatMark.svelte';
   import Price from './Price.svelte';
   import Metal from './Metal.svelte';
+  import NavIcon from './NavIcon.svelte';
+  import Fold from './Fold.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { screen } from '../lib/screen.svelte';
   import Tabs from './Tabs.svelte';
@@ -14,17 +16,17 @@
   import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
+  import SetMark from './SetMark.svelte';
+  import { inSets, loadSets, setLoss } from '../lib/gearsets.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { onMount } from 'svelte';
   import { resTint } from '../lib/hearts';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
-  import { game, sell, sellBulk, sellResource, serverNow } from '../lib/game.svelte';
+  import { game, sellBulk, serverNow } from '../lib/game.svelte';
   import { whileSeen } from '../lib/seen';
   import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
-  import { baseStatList } from '../lib/itemtext';
-  import { precious } from '../lib/precious';
-  import { prefs } from '../lib/prefs.svelte';
+  import { baseStatList, dearest } from '../lib/itemtext';
   import { RESOURCE_KIND, SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
 
@@ -33,7 +35,7 @@
   const gold = $derived(c.gold);
   // v0.12.4: lots are auctioned, so keep the cart fresh while it is open.
   onMount(() => {
-    void loadJunk();
+    void loadJunk(); void loadSets();
     return whileSeen(() => { if (!game.busy) return loadJunk(); }, 15_000);
   });
 
@@ -98,16 +100,16 @@
 
   // ---- selling ----
   const bag = $derived(me.inventory.filter((e) => !e.equipped));
-  // v0.9.9: sorted and grouped like the bag.
+  // v0.42.1: one table, the cheapest first (what is thrown out most), or the dearest; the search and the filters of the bag stand above it.
   const sellView = new ItemView<InventoryEntry>('junk-sell', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot);
-  const sellGroups = $derived(sellView.apply(bag, game.weaponTypes));
+  let dear = $state(store.get('tv-junk-dear') === '1');
+  function turn() { dear = !dear; store.set('tv-junk-dear', dear ? '1' : ''); }
+  /** A few things need no search and no filters: the prices stand right under the first line, also for the errand on the isle. */
+  const tools = $derived(bag.length >= 8 || !!sellView.query || sellView.cat !== 'all' || sellView.sub !== 'all' || sellView.advCount > 0);
+  const sellRows = $derived(bag.filter((e) => sellView.pass(e, game.weaponTypes)).sort((x, y) => (valueOf(x) - valueOf(y)) * (dear ? -1 : 1) || x.id - y.id));
   /** v0.41.0: on a phone the first twenty; the list is part of the page there, not a box that scrolls inside it. */
   let allSell = $state(false);
-  const sellCount = $derived(sellGroups.reduce((a, g) => a + g.items.length, 0));
-  const sellShown = $derived.by(() => {
-    let left = allSell || !screen.phone || sellCount <= 24 ? Infinity : 20;
-    return sellGroups.map((g) => { const items = g.items.slice(0, left); left -= items.length; return { ...g, items, n: g.items.length }; }).filter((g) => g.items.length);
-  });
+  const sellShown = $derived(allSell || !screen.phone || sellRows.length <= 24 ? sellRows : sellRows.slice(0, 20));
   const rank = (e: InventoryEntry) => RARITY_RANK[e.rarity ?? e.item.rarity] ?? 1;
   const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
   let picked = $state<Set<number>>(new Set());
@@ -119,7 +121,14 @@
     else n.add(id);
     picked = n;
   }
-  const pickWhere = (fn: (e: InventoryEntry) => boolean) => (picked = new Set(bag.filter((e) => !e.locked && fn(e)).map((e) => e.id)));
+  /** Ticks what the search and the filters show, all of it on a phone too, and leaves out what stands in a saved set. */
+  async function pickWhere(fn: (e: InventoryEntry) => boolean) {
+    await loadSets();
+    allSell = true;
+    picked = new Set(sellRows.filter((e) => !e.locked && !inSets(e.id) && fn(e)).map((e) => e.id));
+  }
+  /** Ticked by hand before the filter was changed: still for sale, so the foot says it. */
+  const unseen = $derived(pickedList.filter((e) => !sellRows.includes(e)).length);
   // v0.17.4: materials and spare consumables join the same sale, in any amount.
   let resPick = $state<Record<string, number>>({});
   let consPick = $state<Record<string, number>>({});
@@ -135,7 +144,6 @@
   const pouch = $derived(Object.entries(city.state?.pouch ?? {}).filter(([id, n]) => n > 0 && consInfo[id]).map(([id, n]) => ({ ...consInfo[id], n })));
   const consPicked = $derived(Object.fromEntries(Object.entries(consPick).map(([k, q]) => [k, clampQty(q, city.state?.pouch?.[k] ?? 0)]).filter(([, q]) => (q as number) > 0)) as Record<string, number>);
   const consGold = $derived(Object.entries(consPicked).reduce((a, [k, q]) => a + q * consPrice(k), 0));
-  let showCons = $state(false);
   const pickedCount = $derived(pickedList.length + Object.values(resPicked).reduce((a, q) => a + q, 0) + Object.values(consPicked).reduce((a, q) => a + q, 0));
   const totalGold = $derived(pickedGold + resGold + consGold);
   const pickedWhat = $derived([
@@ -145,15 +153,15 @@
   ].filter(Boolean).join(' + '));
   async function sellPicked() {
     if (!pickedCount) return;
-    if (!await confirm(`Sell ${pickedWhat} for ${totalGold.toLocaleString()} gold?`, { yes: 'Sell' })) return;
+    await loadSets();
+    const all = [...pickedList.map((e) => ({ name: e.name ?? e.item.name, gold: valueOf(e) })),
+      ...Object.entries(resPicked).map(([k, q]) => ({ name: `${num(q)} × ${game.resources[k]?.name ?? k}`, gold: q * (game.resources[k]?.value ?? 0) })),
+      ...Object.entries(consPicked).map(([k, q]) => ({ name: `${num(q)} × ${consInfo[k]?.name ?? k}`, gold: q * consPrice(k) }))];
+    if (!await confirm(`Sell ${all.length === 1 ? all[0].name : pickedWhat} for ${totalGold.toLocaleString()} gold?` + dearest(all) + setLoss(pickedList), { yes: 'Sell' })) return;
     if (await sellBulk(pickedList.map((e) => e.id), resPicked, consPicked)) {
       picked = new Set(); resPick = {}; consPick = {};
       void loadCity();
     }
-  }
-  async function sellOne(e: InventoryEntry) {
-    if ((prefs.confirmSell || (prefs.confirmGood && precious(e))) && !await confirm(`Sell ${e.name ?? e.item.name} for ${num(valueOf(e))} gold?`, { yes: 'Sell' })) return;
-    void sell(e.id);
   }
   const mats = $derived(
     Object.entries(me.resources ?? {})
@@ -163,7 +171,6 @@
       .sort((a, b) => a.r.sort - b.r.sort),
   );
   const matsGold = $derived(mats.reduce((a, x) => a + x.n * x.r.value, 0));
-  let showMats = $state(false);
   const sellItems = $derived(bag.filter((e) => !e.locked).length);
   // v0.13.1: filter the materials too (kind, tier, name).
   let matKind = $state('all');
@@ -173,13 +180,12 @@
   const matTiers = $derived([...new Set(mats.map((x) => x.r.tier))].sort((a, b) => a - b));
   const matsShown = $derived(mats.filter((x) => (matKind === 'all' || x.r.kind === matKind) && (!matTier || x.r.tier === matTier) &&
     (!matQ.trim() || x.r.name.toLowerCase().includes(matQ.trim().toLowerCase()))));
-  /** The ready-made picks of the Sell tab. */
-  const PICKS: Record<string, () => void> = {
+  /** The ready-made picks over the table: each takes the place of what was ticked before. */
+  const PICKS: Record<'junk' | 'common' | 'uncommon' | 'low' | 'none', () => unknown> = {
     junk: () => pickWhere((e) => rank(e) === 0 && !e.enchanted),
     common: () => pickWhere((e) => rank(e) <= 1 && !e.enchanted),
     uncommon: () => pickWhere((e) => rank(e) <= 2 && !e.enchanted),
     low: () => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted),
-    shown: () => pickWhere((e) => sellView.pass(e, game.weaponTypes)),
     none: () => { picked = new Set(); resPick = {}; consPick = {}; },
   };
 </script>
@@ -250,85 +256,89 @@
   </div>
   {:else}
   <div class="panel stack">
+    <p class="small">He buys items, materials and spare consumables.<Info><p>Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.</p><p>Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.</p><p>The buttons that tick many things at once take only what the list shows, and leave out your saved sets.</p></Info></p>
     {#if bag.length}
-      <div class="row small">
-        <select aria-label="Pick what to sell" value="" onchange={(ev) => { const s = ev.currentTarget as HTMLSelectElement; PICKS[s.value]?.(); s.value = ''; }}>
-          <option value="" disabled>Pick for me…</option>
-          <option value="junk">All junk</option>
-          <option value="common">Junk + common</option>
-          <option value="uncommon">Up to uncommon</option>
-          <option value="low">Low level</option>
-          <option value="shown">All shown below</option>
-          <option value="none">None</option>
-        </select>
-        <button class="primary" disabled={game.busy || !pickedCount} onclick={sellPicked}>{pickedCount ? `Sell ${pickedWhat} for ${totalGold.toLocaleString()}g` : 'Sell'}</button>
-        <Info><p>He pays ready gold for items, materials and spare consumables. Tap a price to sell one thing at once, or tick several and sell them together.</p><p>Locked 🔒 items are never sold. Lock items on the Hero tab.</p></Info>
-      </div>
-      <ItemTools view={sellView} items={bag} placeholder="Search your bag" />
-      <div class="sell">
-        {#each sellShown as g (g.key)}
-        {#if g.label}<h5 class="ghead">{g.label} <span class="muted">{num(g.n)}</span></h5>{/if}
-        {#each g.items as e (e.id)}
-          <div class="line" class:on={picked.has(e.id)}>
-            <input type="checkbox" checked={picked.has(e.id)} disabled={e.locked} onchange={() => toggle(e.id)} aria-label="Pick {e.name}" />
-            <ItemIcon e={e} size={26} />
-            <button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openSell === e.id} onclick={() => (openSell = openSell === e.id ? null : e.id)}>{e.locked ? '🔒 ' : ''}{e.name ?? e.item.name} <span class="muted">{openSell === e.id ? '▴' : '▾'}</span></button>
-            <span class="small muted">{SLOT_LABEL[e.item.slot] ?? e.item.slot} <Metal t={itemTier(e.item)} of={e.item} coin /></span>
-            <button class="small" disabled={game.busy || e.locked} onclick={() => sellOne(e)}>{valueOf(e).toLocaleString()}g</button>
-          </div>
-          {#if openSell === e.id}<div class="lined"><ItemDetails entry={e} head={false} /></div>{/if}
-        {/each}
-        {/each}
-      </div>
-      {#if sellShown.reduce((a, g) => a + g.items.length, 0) < sellCount}<button onclick={() => (allSell = true)}>{__t('Show all {0}', [sellCount])}</button>{/if}
+      {#if tools}
+        <div class="chips" role="group" aria-label={__t('Pick many at once')}>
+          <span class="small muted">{__t('Tick all:')}</span>
+          <button class="chip small" onclick={PICKS.junk}>{__t('Junk')}</button>
+          <button class="chip small" onclick={PICKS.common}>{__t('Junk + common')}</button>
+          <button class="chip small" onclick={PICKS.uncommon}>{__t('Up to uncommon')}</button>
+          <button class="chip small" title={__t('Up to uncommon, and 5 levels or more below yours')} onclick={PICKS.low}>{__t('Low level')}</button>
+          <button class="chip small" disabled={!pickedCount} onclick={PICKS.none}>{__t('None')}</button>
+        </div>
+        <ItemTools view={sellView} items={bag} placeholder={__t('Search your bag')} modes={[]} />
+      {/if}
+      {#if !sellRows.length}<p class="small muted">Nothing in your bag matches.</p>
+      {:else}
+        <div class="tw"><table class="tab">
+          <thead><tr><th class="c-t"><span class="sr">{__t('Sell')}</span></th><th class="c-i"></th><th>{__t('Thing')}</th><th class="c-k">{__t('Kind')}</th><th class="c-p"><button class="link" onclick={turn} title={dear ? __t('The dearest first') : __t('The cheapest first')} aria-label={dear ? __t('He pays: the dearest first. Turn around') : __t('He pays: the cheapest first. Turn around')}>{__t('He pays')} {dear ? '▾' : '▴'}</button></th></tr></thead>
+          <tbody>
+            {#each sellShown as e (e.id)}
+              {@const nm = e.name ?? e.item.name}{@const kind = SLOT_LABEL[e.item.slot] ?? e.item.slot}
+              <tr class:on={picked.has(e.id) && !e.locked} class:locked={e.locked}>
+                <td class="c-t"><label class="tick"><input type="checkbox" checked={picked.has(e.id) && !e.locked} disabled={e.locked} onchange={() => toggle(e.id)} aria-label={e.locked ? __t('{0} is locked', [nm]) : __t('Sell {0}', [nm])} /></label></td>
+                <td class="c-i">{#if e.locked}<span class="lk" title="Locked: it is never sold"><NavIcon name="lock" size={16} /></span>{:else}<ItemIcon {e} size={28} />{/if}</td>
+                <td class="c-n"><button class="ln link {e.rarity ?? e.item.rarity}" title="Show all details" aria-expanded={openSell === e.id} onclick={() => (openSell = openSell === e.id ? null : e.id)}>{nm} <span class="muted" aria-hidden="true">{openSell === e.id ? '▴' : '▾'}</span></button><span class="small"><SetMark id={e.id} words /></span><span class="nk small muted">{kind} <Metal t={itemTier(e.item)} of={e.item} coin /></span></td>
+                <td class="c-k small muted">{kind} <Metal t={itemTier(e.item)} of={e.item} coin /></td>
+                <td class="c-p"><Price n={valueOf(e)} /></td>
+              </tr>
+              {#if openSell === e.id}<tr class="det"><td colspan="5"><ItemDetails entry={e} head={false} /></td></tr>{/if}
+            {/each}
+          </tbody>
+        </table></div>
+        {#if sellShown.length < sellRows.length}<button onclick={() => (allSell = true)}>{__t('Show all {0}', [sellRows.length])}</button>{/if}
+      {/if}
     {:else}
       <p class="muted small">Your bag is empty. Worn gear can't be sold; take it off first.</p>
     {/if}
     {#if mats.length}
-      <div class="spread">
-        <span class="small">Materials: {mats.length} {mats.length === 1 ? "kind" : "kinds"}, worth {matsGold.toLocaleString()}g</span>
-        <button class="link small" onclick={() => (showMats = !showMats)}>{showMats ? 'Hide' : 'Sell materials'}</button>
-      </div>
-      {#if showMats}
+      <Fold id="junkmats" title={__t('Materials')} note={__t('{0}, worth {1} gold', [plural(mats.length, 'kind', 'kinds'), num(matsGold)])}>
         <div class="row small matf">
           <select bind:value={matKind} aria-label="Material kind"><option value="all">Every kind</option>{#each matKinds as k (k)}<option value={k}>{RESOURCE_KIND[k]}</option>{/each}</select>
           <select bind:value={matTier} aria-label="Tier"><option value={0}>Every tier</option>{#each matTiers as t (t)}<option value={t}>{tierName(t)}</option>{/each}</select>
           <input type="search" bind:value={matQ} placeholder="Search materials" aria-label="Search materials" />
-          <span class="muted">{matsShown.length} shown, worth {matsShown.reduce((a, x) => a + x.n * x.r.value, 0).toLocaleString()}g</span>
-          <button class="small" title="Put every material shown into the sale, all of each" onclick={() => { for (const x of matsShown) resPick[x.id] = x.n; }}>Pick all shown</button><Info>Type how many of each to sell (any amount), then use the Sell button above to sell them with everything else you picked, or sell one kind at once.</Info>
+          <button class="small" title="Put every material shown into the sale, all of each" onclick={() => { for (const x of matsShown) resPick[x.id] = x.n; }}>{__t('All shown: {0} gold', [num(matsShown.reduce((a, x) => a + x.n * x.r.value, 0))])}</button>
         </div>
-        <div class="mats">
-          {#each matsShown as x (x.id)}
-            <span class="mat">
-              <ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={22} />
-              {x.r.name} <span class="small"><MatMark r={x.r} /></span> <strong>{x.n}</strong>
-              <input type="number" class="qty" min="0" max={x.n} placeholder="0" value={resPick[x.id] ?? ''} aria-label="How many {x.r.name} to sell"
-                oninput={(e) => (resPick[x.id] = clampQty(Number(e.currentTarget.value), x.n))} />
-              <button class="link small" onclick={() => (resPick[x.id] = x.n)}>all</button>
-              <button class="link small" disabled={game.busy} title="Sell this many now" onclick={() => { const q = clampQty(resPick[x.id] ?? 1, x.n) || 1; void sellResource(x.id, q).then(() => { delete resPick[x.id]; }); }}>sell {clampQty(resPick[x.id] ?? 1, x.n) || 1} ({((clampQty(resPick[x.id] ?? 1, x.n) || 1) * x.r.value).toLocaleString()}g)</button>
-            </span>
-          {/each}
-        </div>
-      {/if}
+        <div class="tw"><table class="tab amt">
+          <tbody>
+            {#each matsShown as x (x.id)}
+              {@const q = clampQty(resPick[x.id] ?? 0, x.n)}
+              <tr class:on={q > 0}>
+                <td class="c-i"><ItemIcon kind={RESOURCE_GLYPH[x.r.kind] ?? 'ore'} tint={resTint(x.r, RESOURCE_TINT)} size={26} /></td>
+                <td class="c-n">{x.r.name} <span class="small"><MatMark r={x.r} /></span><span class="nk small muted">{__t('{0} gold each', [num(x.r.value)])}</span></td>
+                <td class="c-q"><input type="number" class="qty" min="0" max={x.n} placeholder="0" value={resPick[x.id] ?? ''} aria-label="How many {x.r.name} to sell"
+                  oninput={(e) => (resPick[x.id] = clampQty(Number(e.currentTarget.value), x.n))} /><button class="small" onclick={() => (resPick[x.id] = x.n)}>{__t('of {0}', [num(x.n)])}</button></td>
+                <td class="c-p">{#if q}<Price n={q * x.r.value} />{:else}<span class="muted small">{num(x.r.value)}</span>{/if}</td>
+              </tr>
+            {:else}<tr><td class="small muted" colspan="4">No material matches.</td></tr>{/each}
+          </tbody>
+        </table></div>
+      </Fold>
     {/if}
     {#if pouch.length}
-      <div class="spread">
-        <span class="small">Consumables in your pouch: {plural(pouch.length, 'kind', 'kinds')} <span class="muted">(he pays a quarter of the Apothecary price)</span></span>
-        <button class="link small" onclick={() => (showCons = !showCons)}>{showCons ? 'Hide' : 'Sell consumables'}</button>
+      <Fold id="junkcons" title={__t('Consumables from your pouch')} note={__t('{0}, he pays a quarter of the Apothecary price', [plural(pouch.length, 'kind', 'kinds')])}>
+        <div class="tw"><table class="tab amt">
+          <tbody>
+            {#each pouch as k (k.id)}
+              {@const q = clampQty(consPick[k.id] ?? 0, k.n)}
+              <tr class:on={q > 0}>
+                <td class="c-i"><BrewIcon {k} size={26} /></td>
+                <td class="c-n">{k.name}<span class="nk small muted">{__t('{0} gold each', [num(consPrice(k.id))])}</span></td>
+                <td class="c-q"><input type="number" class="qty" min="0" max={k.n} placeholder="0" value={consPick[k.id] ?? ''} aria-label="How many {k.name} to sell"
+                  oninput={(e) => (consPick[k.id] = clampQty(Number(e.currentTarget.value), k.n))} /><button class="small" onclick={() => (consPick[k.id] = k.n)}>{__t('of {0}', [num(k.n)])}</button></td>
+                <td class="c-p">{#if q}<Price n={q * consPrice(k.id)} />{:else}<span class="muted small">{num(consPrice(k.id))}</span>{/if}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table></div>
+      </Fold>
+    {/if}
+    {#if bag.length || mats.length || pouch.length}
+      <div class="foot" class:has={pickedCount > 0}>
+        <span class="small">{#if pickedCount}{__t('{0} picked', [pickedWhat])}{#if unseen}{' '}<span class="muted">{__t('({0} not in the list now)', [unseen])}</span>{/if}{:else}<span class="muted">{__t('Tick what you want to sell. Locked items are never sold.')}</span>{/if}</span>
+        <button class:primary={pickedCount > 0} disabled={game.busy || !pickedCount} onclick={sellPicked}>{pickedCount ? __t('Sell for {0} gold', [num(totalGold)]) : __t('Sell')}</button>
       </div>
-      {#if showCons}
-        <div class="mats">
-          {#each pouch as k (k.id)}
-            <span class="mat">
-              <BrewIcon {k} size={24} />
-              {k.name} <strong>{k.n}</strong> <span class="muted small">{num(consPrice(k.id))}g each</span>
-              <input type="number" class="qty" min="0" max={k.n} placeholder="0" value={consPick[k.id] ?? ''} aria-label="How many {k.name} to sell"
-                oninput={(e) => (consPick[k.id] = clampQty(Number(e.currentTarget.value), k.n))} />
-              <button class="link small" onclick={() => (consPick[k.id] = k.n)}>all</button>
-            </span>
-          {/each}
-        </div>
-      {/if}
     {/if}
   </div>
   {/if}
@@ -336,25 +346,12 @@
 
 <style>
   .warn { color: #e58a77; }
-  .head { background: linear-gradient(135deg, color-mix(in srgb, #8a6d3b 18%, var(--panel)), var(--panel) 60%); }
-  .who { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.4rem; }
-  .face { font-size: 2rem; width: 3rem; height: 3rem; display: grid; place-items: center; border-radius: 50%; border: 2px dashed #8a6d3b; flex: none; }
-  .quote { margin: 0; font-style: italic; }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
-  .side { display: flex; align-items: center; gap: 0.6rem; text-align: left; padding: 0.55rem 0.7rem; border-radius: 10px; min-width: 0; }
-  .side.on { border-color: var(--accent); background: var(--chosen); }
-  .side .coin { font-size: 1.5rem; line-height: 1; color: var(--accent); flex: none; }
-  .side .cartc { font-size: 1.3rem; }
-  .sl { display: flex; flex-direction: column; min-width: 0; }
-  .sl .small { color: var(--muted); overflow-wrap: anywhere; }
-  .also { margin-left: 0.3em; }
-  @media (max-width: 500px) { .side { padding: 0.5rem; gap: 0.4rem; } }
   .clock { padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-variant-numeric: tabular-nums; }
   .cart { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
   .offer { --rc: var(--common); color: var(--text); position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.7rem;
     border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--rc) 45%, var(--line));
-    background: linear-gradient(170deg, color-mix(in srgb, var(--rc) 9%, var(--panel-2)), var(--panel) 65%); }
-  .offer.out { opacity: 0.45; }
+    background: linear-gradient(170deg, color-mix(in srgb, var(--rc) 6%, var(--panel-2)), var(--panel) 65%); }
+  .offer.out { border-style: dashed; filter: saturate(0.5); }
   .trash { --rc: var(--trash); } .common { --rc: var(--common); } .uncommon { --rc: var(--uncommon); } .rare { --rc: var(--rare); }
   .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); }
   .kind { position: absolute; top: 0.45rem; right: 0.5rem; font-size: max(0.66rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.06em;
@@ -377,26 +374,37 @@
   .bid input { width: 7.5rem; min-height: 36px; }
   .gold { color: var(--accent); font-size: 1.05rem; }
   .qty { width: 4.5rem; }
-  .sell .ghead { padding-left: 0.5rem; padding-right: 0.5rem; }
-  .sell { container-type: inline-size; max-height: 22rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
-  @media (max-width: 860px) { .sell { max-height: none; overflow: visible; } }
-  .line { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--line); }
-  .line:last-child { border-bottom: none; }
-  .line.on { background: rgba(201, 161, 74, 0.08); }
-  .ln { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rc); text-align: left; text-decoration: none; }
-  .line button.ln { min-height: 30px; padding: 0; }
-  /* v0.22.12: on a phone, and since v0.41.0 beside the map too, the name has the row, what it is stands under it, and the price at the end of both. */
-  @container (max-width: 500px) {
-    .line { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: 0; }
-    .ln { white-space: normal; overflow-wrap: anywhere; }
-    .line > .small.muted { grid-area: 2 / 3; }
-    .line > button.small { grid-area: 1 / 4 / 3; min-height: 38px; }
-  }
-  .lined { padding: 0.3rem 0.5rem 0.5rem; border-bottom: 1px solid var(--line); }
-  .more { align-self: flex-start; }
-  .line button { min-height: 30px; padding: 0 0.6rem; }
-  .mats { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
-  .mat { display: inline-flex; align-items: center; gap: 0.3rem; }
-  .matf { flex-wrap: wrap; gap: 0.35rem; align-items: center; }
+  .chips { align-items: center; }
+  .tw { container-type: inline-size; }
+  .tab { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .tab th { font-size: var(--fs-1); font-weight: 600; text-align: left; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--line); }
+  .tab th .link { font: inherit; color: var(--muted); min-height: 28px; padding: 0; text-transform: inherit; letter-spacing: inherit; }
+  .tab td { height: 38px; padding: 0.15rem 0.4rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .tab tr:last-child td { border-bottom: 0; }
+  .tab .c-t { width: 40px; padding: 0; } .tab .c-i { width: 34px; padding: 0 0.2rem; line-height: 0; } .tab .c-p { text-align: right; white-space: nowrap; } .tab th.c-p { padding-right: 0.4rem; }
+  .tab .c-n { width: 100%; } .tab .c-k { white-space: nowrap; } .tab .c-q { white-space: nowrap; text-align: right; }
+  .tab .c-q button { min-width: 4rem; margin-left: 0.3rem; }
+  .tick { display: grid; place-items: center; min-height: 38px; cursor: pointer; } .tick input { width: 18px; height: 18px; margin: 0; }
+  .tab tr.on td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  .lk { display: grid; place-items: center; color: var(--muted); height: 28px; }
+  .tab .ln { width: 100%; min-height: 32px; padding: 0; text-align: left; text-decoration: none; color: var(--rc, var(--text)); overflow-wrap: anywhere; line-height: 1.25; }
+  .tab .ln.trash { --rc: var(--trash); } .tab .ln.common { --rc: var(--common); } .tab .ln.uncommon { --rc: var(--uncommon); } .tab .ln.rare { --rc: var(--rare); } .tab .ln.epic { --rc: var(--epic); } .tab .ln.legendary { --rc: var(--legendary); } .tab .ln.mythical { --rc: var(--mythical); }
+  .tab .nk { display: none; }
+  .tab .det td { padding: 0.3rem 0 0.5rem; }
+  .tab.amt .nk { display: inline; margin-left: 0.4rem; }
+  .qty { width: 5rem; min-height: 34px; }
+  .matf { flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.3rem; }
   .matf input { flex: 1; min-width: 8rem; }
+  .foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; margin: 0.2rem -0.2rem 0; padding: 0.5rem 0.6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); }
+  .foot.has { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+  .foot button { min-height: var(--h-4); min-width: 9rem; }
+  @media (max-width: 860px) { .foot { flex-wrap: nowrap; padding-block: 0.35rem; } .foot button { min-height: var(--h-3); min-width: 0; flex: none; } }   /* v0.42.5: one row, it lies over the list */
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* Beside the map and on a phone: what it is stands under the name. */
+  @container (max-width: 480px) {
+    .tab .c-k { display: none; }
+    .tab .nk { display: block; margin: 0; }
+    .tab td { height: 46px; }
+    .qty { width: 4rem; } .tab .c-q button { min-width: 3.4rem; }
+  }
 </style>

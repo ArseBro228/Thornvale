@@ -175,7 +175,7 @@ test('a skill of the one inside brings it out; it is closed when they have chang
   await again(p, { oh: 1000 }); b = await use(p, 'left_you_some'); assert.equal(cm(b).oh, 1000 + 4000 * (0.14 + 0.04), 'a share for the one inside, and its rest');
   await again(p, { n: 1 }); b = await use(p, 'ten_minutes'); assert.equal(cm(b).n, 4);
   const hit = {};
-  for (const n of [0, 5]) { await again(p, { a: 'n', n }); hit[n] = dealt(await use(p, 'the_same_dream')); }
+  for (const n of [0, 5]) { await again(p, { a: 'n', n }); await sql('select setseed(0.42)'); hit[n] = dealt(await use(p, 'the_same_dream')); }   // the same dice for both
   assert.ok(hit[5] / hit[0] > 1.35 && hit[5] / hit[0] < 1.75, JSON.stringify(hit));
   await again(p, { a: 'n' }); b = await use(p, 'two_against_one'); assert.equal(b.log.filter((l) => l.x?.startsWith('The Day joins in')).length, 1);
   await again(p, { a: 'n', al: 1, oh: 0 }); const n0 = b.log.filter((l) => l.x?.startsWith('The Day joins in')).length;

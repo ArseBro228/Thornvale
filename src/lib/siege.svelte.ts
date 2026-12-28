@@ -1,11 +1,10 @@
 import { __t, U } from './i18n/index.svelte';
-import { errText } from './logtext.svelte';
 // Sieges (v0.4.5): guilds declare a siege on a land. Since v0.33.0 a 30 minute encirclement starts at once:
 // attackers wear down the walls and defenders repair them, then the battle for the land begins.
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { watchLands } from './realtime';
-import { fetchRows, game, refresh, toast } from './game.svelte';
+import { act, fetchRows, game, toast } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import { loadEngines } from './charters.svelte';
 import type { Region } from './types';
@@ -168,20 +167,7 @@ export function countdown(iso: string, now = serverMs()): string {
   return U(s, 's');
 }
 
-async function call<T>(fn: string, args: Record<string, unknown> = {}): Promise<T | null> {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    await Promise.all([loadSieges(), refresh()]);
-    return (data ?? true) as T;
-  } finally {
-    game.busy = false;
-  }
-}
+const call = <T>(fn: string, args: Record<string, unknown> = {}) => act<T>(fn, args, true, { also: [loadSieges, 'siege_state'] });
 
 export async function declareSiege(r: Region) {
   if (await call('siege_declare', { p_region: r.id })) {
@@ -228,7 +214,7 @@ async function strikeDone(r: StrikeResult | null) {
   } else if (r.engine === 'trebuchet') {
     toast(`Your trebuchet strikes the garrison for ${r.amount.toLocaleString()}.`);
   } else if (r.side === 'attack') {
-    toast(`You hit the garrison for ${r.amount.toLocaleString()}${r.crit ? ' (critical!)' : ''}.${r.taken ? __t(' The walls hit back: -{0} HP.', [r.taken]) : ''}`);
+    toast(`You hit the garrison for ${r.amount.toLocaleString()}${r.crit ? __t(' (critical!)') : ''}.${r.taken ? __t(' The walls hit back: -{0} HP.', [r.taken]) : ''}`);
   } else {
     toast(`You shore up the walls: +${r.amount.toLocaleString()} garrison.`);
   }

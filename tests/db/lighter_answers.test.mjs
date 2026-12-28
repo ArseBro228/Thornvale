@@ -231,7 +231,7 @@ test('what a hero\'s instinct says of a skill, the weight of a tier and a line o
   const cms = [null, {}];
   for (const [i, k] of kinds.entries()) for (const [j, m] of marks.entries()) cms.push({ k, c: classes[(i + j) % classes.length], n: (i * 3 + j) % 11, ...m });
   const [r] = await sql(`select count(*)::int n, count(*) filter (where public.cm_priority(c.v, s) is distinct from pg_temp.ref_cm_priority(c.v, s))::int bad, count(distinct pg_temp.ref_cm_priority(c.v, s))::int kinds
-    from public.skills s cross join (select nullif(e.value, 'null') v, e.i from jsonb_array_elements($1::jsonb) with ordinality e(value, i)) c where (hashtext(s.id) + c.i) % 29 = 0`, [JSON.stringify(cms)]);
+    from public.skills s cross join (select nullif(e.value, 'null') v, e.i from jsonb_array_elements($1::jsonb) with ordinality e(value, i)) c where (hashtext(s.id) + c.i) % 29 = 0 and s.description not like '% It also strikes for 70% damage.'`, [JSON.stringify(cms)]);   // 0347: these blessings strike now
   assert.equal(r.bad, 0);
   assert.ok(r.n > 3000 && r.kinds >= 15, `${r.n} answers, ${r.kinds} different ones`);
   assert.deepEqual(await one(`select array_agg(t) from (select generate_series(-1, 20, 0.25) t union all select null) x where public.tier_pow(t) is distinct from pg_temp.ref_tier_pow(t)`), null);
@@ -256,6 +256,7 @@ test('the city tells every hero in every land what it told them before', { timeo
     if (i % 2) await sql(`insert into public.character_quests (character_id, quest_id, status, progress, times_done, claimed_at) select $1, id, (array['active', 'ready', 'claimed'])[1 + length(id) % 3], 1, length(id) % 2, now() - interval '3 hours'
       from public.quests order by md5(id || $2) limit 90`, [id, zone]);
     const [r] = await sql(`select public.get_city_state_core() n, pg_temp.ref_get_city_state_core() o from (select set_config('request.jwt.claim.sub', $1, true)) x`, [p.userId]);
+    for (const x of [r.n, r.o]) x.quests = x.quests.filter((q) => q.npc !== 'surveyor');   // v0338: hers came later (unfinished.test.mjs)
     // (two quests of one person with the same number stood in the order of the disk; now the id decides)
     const by = (a, b) => (a.npc < b.npc ? -1 : a.npc > b.npc ? 1 : 0) || sorts.get(a.id) - sorts.get(b.id) || (a.id < b.id ? -1 : 1);
     assert.deepEqual(r.n.quests.map((q) => [q.npc, sorts.get(q.id)]), r.o.quests.map((q) => [q.npc, sorts.get(q.id)]), `${zone}, hero ${i}: the order`);

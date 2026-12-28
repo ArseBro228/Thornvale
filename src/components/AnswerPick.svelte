@@ -34,8 +34,9 @@
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
   .card { display: flex; flex-direction: column; gap: 0.2rem; align-items: stretch; text-align: left; min-width: 0; overflow-wrap: anywhere; padding: 0.5rem 0.6rem; border-radius: 10px;
     border: 1px solid var(--line); border-left: 4px solid var(--c); background: var(--panel-2); color: var(--text); font-weight: 400; line-height: 1.35; }
-  .card.on { outline: 2px solid var(--accent); outline-offset: 1px; opacity: 1; }
-  .card.locked { border-style: dashed; opacity: 0.55; }
+  .card.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .card.locked { border-style: dashed; background: none; }
+  .card.locked strong, .card.locked .when { color: var(--muted); }
   .top { display: flex; justify-content: space-between; gap: 0.5rem; align-items: baseline; flex-wrap: wrap; }
   .when { color: var(--accent); }
   @media (max-width: 860px) { .cards { grid-template-columns: minmax(0, 1fr); } }

@@ -1,11 +1,11 @@
 import { trObj } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
-// Guilds (v0.4.4): found or join at a city's Guild hall, then roster, requests and guild chat from anywhere.
+// Guilds (v0.4.4): founded at a city's Guild hall; asking, joining, roster, requests and guild chat work from anywhere.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { listen, unlisten } from './realtime';
-import { game, refresh, toast } from './game.svelte';
+import { act, toast } from './game.svelte';
 import type { ChatMessage } from './types';
 
 /** v0.33.8: the open tab of the Guild page (kept while the game is open). */
@@ -42,11 +42,14 @@ export interface GuildListing {
   members: number;
   max_members: number;
   leader: string | null;
+  leader_name?: string | null;
   avg_level: number | null;
   lands: string[];
   created_at: string;
   side?: string | null;
   independent?: boolean;
+  /** v0.42.2: the day somebody of it was here last ("2026-12-28"). */
+  seen?: string | null;
 }
 
 export interface GuildMember {
@@ -57,18 +60,21 @@ export interface GuildMember {
   rank: GuildRank;
   joined_at: string;
   side?: string | null;
+  /** v0.42.2: the day this hero was here last. */
+  seen_at?: string | null;
 }
 
 export interface GuildRequest {
   id: string;
   name: string;
+  hero_name?: string;
   level: number;
   class: string | null;
   created_at: string;
 }
 
 /** v0.40.6: guilds that invite this hero. They come with the guild, wherever the hero stands. */
-export interface InviteToGuild { guild_id: string; name: string; tag: string; color: string; motto: string; members: number; by: string; at: string }
+export interface InviteToGuild { guild_id: string; name: string; tag: string; color: string; motto: string; members: number; by: string; /** v0.42.2: the same hero; under this key the name stays as the player chose it, whatever the language */ hero_name?: string; at: string }
 
 export interface MyGuild {
   guild: Guild | null;
@@ -79,7 +85,7 @@ export interface MyGuild {
   members?: GuildMember[];
   requests?: GuildRequest[];
   lands?: { id: string; name: string; since: string | null }[];
-  my_requests: { guild_id: string; name: string; tag: string; created_at: string }[];
+  my_requests: { guild_id: string; name: string; tag: string; created_at: string; /** v0.42.2: then it falls away */ until?: string }[];
   invites?: InviteToGuild[];
   /** v0.20.0: what breaking away costs now (0 while free), and when an independent guild may swear to a kingdom. */
   independence_cost?: number;
@@ -110,9 +116,11 @@ export async function loadGuild() {
   });
 }
 
-export async function loadGuildList(search = '') {
-  const { data, error } = await supabase.rpc('guild_list', { p_search: search });
-  if (!error) { guild.list = (data ?? []) as GuildListing[]; guild.listed = true; }
+let searched = '';
+/** Without a text: the same search again. */
+export async function loadGuildList(search = searched) {
+  searched = search;
+  await loadInto<GuildListing[] | null>('guild_list', (d) => { guild.list = d ?? []; guild.listed = true; }, { args: { p_search: search } });
 }
 
 async function watchChat(gid: string | null) {
@@ -128,7 +136,7 @@ async function watchChat(gid: string | null) {
   // v0.10.3: talk and guild system messages are loaded apart, so neither crowds out the other.
   const load = async () => {
     const q = (sys: boolean) => {
-      const b = supabase.from('guild_chat').select('id, author, kind, body, created_at, character_id').eq('guild_id', gid);
+      const b = supabase.from('guild_chat').select('id, author, kind, body, created_at, character_id, shown').eq('guild_id', gid);
       return (sys ? b.eq('kind', 'system') : b.neq('kind', 'system')).order('id', { ascending: false }).limit(80);
     };
     const [talk, sys] = await Promise.all([q(false), q(true)]);
@@ -161,21 +169,8 @@ export function stopGuild() {
   guild.chat = [];
 }
 
-async function call<T>(fn: string, args: Record<string, unknown> = {}, ok?: string): Promise<T | null> {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    if (ok) toast(ok);
-    await Promise.all([loadGuild(), refresh()]);
-    return (data ?? true) as T;
-  } finally {
-    game.busy = false;
-  }
-}
+/** An action of the guild: the hero and the guild are read again with it. */
+const call = <T>(fn: string, args: Record<string, unknown> = {}, ok?: string) => act<T>(fn, args, true, { ok, also: [loadGuild, 'my_guild'] });
 
 export const foundGuild = (name: string, tag: string, motto: string) =>
   call<string>('guild_found', { p_name: name, p_tag: tag, p_motto: motto }, `You founded ${name}.`);
@@ -196,8 +191,8 @@ export const joinKingdom = () => call('guild_join_kingdom', {}, 'Your guild serv
 export const guildSettings = (motto: string | null, open: boolean | null, color: string | null) =>
   call('guild_settings', { p_motto: motto, p_open: open, p_color: color }, 'Saved.');
 
-export async function guildSay(body: string): Promise<boolean> {
-  const { error } = await supabase.rpc('guild_say', { p_body: body });
+export async function guildSay(body: string, item?: number): Promise<boolean> {
+  const { error } = await supabase.rpc('guild_say', { p_body: body, ...(item ? { p_item: item } : {}) });
   if (error) {
     toast(errText(error), 'error');
     return false;

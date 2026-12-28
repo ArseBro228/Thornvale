@@ -2,6 +2,63 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.42.5 — Fair Fights (2026-12-28)
+
+- Duels between high heroes last as long as others again. Above level 20 a blow between heroes counts a little less with every level, so at level 50 or 70 a duel takes five or six rounds, not three.
+- Rulers of lands and dungeons from level 19 to 74 are as strong as the creatures around them: take bandages and tonics along. A Wanted notice now pays about half: as much as twelve fights of its level, in the lands above level 72 more.
+- 53 blessings also strike: they raise your attack or your critical hits and hit for 70% in the same turn, if your weapon reaches the foe. They are ready from the first turn, and you can still give them to an ally.
+- On ordinary days the Briar King measures himself by the heroes who strike him: from level 7 on a hero alone brings him down with about forty strikes, and ten heroes together need about as many each.
+- The Merchant Embassy sells the Pack Mule alone until the trade posts can take bigger loads. A wagon you own stays yours. The Junk Dealer pays only a fifth of the old price for most of the relics companions ascend with.
+- Stop a Group Auto-Battle or leave it after hours away, and every fight up to that moment still counts, also when the server is busy. When its leader leaves, the next hero leads on.
+- A fight by hand costs the server a third less work, one of Auto-Battle a quarter less. That leaves more room in the busy hours. Your blows and the dice are what they were.
+- The card with your next step puts the story first, with one gold button, and on a phone it scrolls away with the place. When the connection breaks in the middle of something, the game says so and looks what went through.
+- Old faults repaired: every hero gets the file with their own data, the inbox shows first what you can still take out, and a quest that asks you to spend a point counts the points you spent before.
+- (Developers) Migrations `0345_clean_up.sql` (the king of ordinary days, a minute that saves each land by itself, ten functions nothing called are gone, and every server function has a test now: `tests/db/untested.json` is empty), `0346_lighter_blows.sql` (a blow is worked out in one pass; docs/DEVELOPMENT.md, "What a blow costs"), `0347_fair_fights.sql` (six balance changes), `0348_groups_get_there.sql` and `0350_second_look.sql` (what a second look at v0.42.1 to v0.42.5 found; docs/DEVELOPMENT.md has the rules in the chapters they belong to).
+
+## v0.42.4 — True Faces (2026-12-28)
+
+- More than 260 new paintings. Every monster shows what it is: a wyvern, a yeti, a siren, a king of the barrows, and sixteen rulers have a painting of their own. In a fight the wolf, the stag and the walking dead no longer end at the shoulders.
+- The Artificer, the Augur, the Hourkeeper, the Marshal, the Mimic, the Oathsworn and the Twinsoul have portraits: a man and a woman of every people. Put on a closed helmet or a deep hood, and the portrait hides its face too.
+- Hired companions have a painted face in the tavern, in a fight and in the ring. So have the horses and carts of the stables, the houses, the crests of the kingdoms, 27 cities and the trees of fourteen subclasses.
+- (Developers) Migration `0344_companion_faces.sql`. The pictures were painted with ComfyUI from the lists in `scripts/art/order-*.json`; the game needs none of that to run. `tests/db/pictures.test.mjs` holds every monster's name against its picture and every picture against a place that shows it. The build writes the lists of pictures itself (`scripts/lib/pictures.mjs`).
+
+## v0.42.3 — Wanted Goods (2026-12-28)
+
+- Wanted goods: at the auction house you can now ask for a material. Say how many and what you pay for one, and the gold is set aside. Whoever carries it sells it to you, in part too, at any auction house or village board, and is paid at once. A cart brings the goods to your city.
+- The quartermaster of your capital asks for three materials every day, those the market offers least of, and pays up to 1.6 times what the Junk Dealer does. Look at the tab Wanted, or under the board of a village.
+- The auction house is a list now, a line for each lot, and the line says whether the piece is better than yours. Everything of your own, lots, stacks and orders, stands behind one tab, My own. Gear and materials are found by the name you read, in Ukrainian too.
+- Show what you found: the card of every piece you own has a button that puts it into the chat. Whoever taps its name sees the piece as it was at that moment, beside what they wear.
+- Whoever comes back sees the bar and the menu at once, and the skill tree opens about five times faster on a phone.
+- On a PC the keys 1 to 7 open the screens, Enter goes to the chat and Escape comes back. "Save your hero" and the other lines of the bar stand side by side and cover nothing.
+- Friends and mail share one look, an empty screen tells you what to do first, messages go away by themselves, and materials are sold only after a question.
+- (Developers) Migrations `0340_show_it.sql` (`chat_pieces`; the four ways to say something take the piece as a second value) and `0343_wanted_goods.sql` (`want_orders`; the kept gold is held to exactly the price of what is missing). docs/DEVELOPMENT.md, "Wanted goods".
+
+## v0.42.2 — The Unfinished (2026-12-28)
+
+- The Unfinished: from level 31 to 70 the story goes on. Perpetua Thwaite, surveyor of the Accord, has measured the thorns for eleven years and sits at a table in every capital and in the cities beyond the sea. Fifteen tasks lead from your own lands over Varrow Landing, Dustwater and Last Wharf to the Briar King, with the fare for the ships and four keepsakes on the way. You hand them in wherever you stand.
+- The Hall of Names: the first fifty of this week, by level, by duels, and of the guilds, with your own line always at the foot. The week counts what you win at your own level, so a hero of level 12 can stand before one of level 70. It opens from Social, from the World news and from the Duel ladder. Experience past level 70 is counted now: it pays nothing, but it keeps your place in the Hall.
+- Feats: a page of the Hero tab counts what you have done since your first day, 24 feats with three seals each. They bring titles, no power: wear one under your name, and everybody around reads it.
+- Saved sets: the Hero tab keeps what you wear, your skills with their Sigils and your belt, and one tap puts it all on again. You have three sets, and five from level 40. What is missing is named, the rest goes on, and what you wore until then waits under Before.
+- The quest log is a list now: what is ready first, then your story, then the nearest. Beside it, or behind a tap on a phone, stands one quest with everything about it and one gold button that takes you there.
+- Ask any guild to take you, from wherever you are. The list says when somebody of a guild was last there and names those of this week first. A request nobody answers falls away after 7 days, and your journal tells you.
+- The Guild page begins with what waits for you. Every member is one line, with the day they were last here, and the treasury has a page of its own. What cannot be undone asks first, with its price and what follows.
+- On a phone, Gear and Bag are two pages of the Hero tab: your whole figure on one, everything you found on the other.
+- (Developers) Migrations `0338_hall_of_names.sql`, `0339_ask_from_anywhere.sql` and `0342_sets_and_deeds.sql`. `ladder_page()` answers for all ladders, `questOrder()` sorts the log, `deeds_state()` works the feats out from what is counted anyway. docs/DEVELOPMENT.md has a chapter for each.
+
+## v0.42.1 — Room to Work (2026-12-28)
+
+- On a PC a building has room now: what it offers takes most of the window and begins right under its name, with the painting beside it and the map next to it.
+- Every workbench is a desk: the piece, what it takes, the odds and the button stay in sight at the left, and at the right you choose, one line for each choice. The list of materials starts with what you can make now, and the kitchen says why a pot cannot be cooked and what helps.
+- Shops show one line per thing, with the numbers that change against what you wear in green or red, and the price at the end. A ring counts as a gain while a finger is free, and a two-handed weapon stands against both hands together.
+- The Junk Dealer is one table now, cheapest first: tick what you want to sell and press one button at the bottom. The pouch opens with your things on top. The trade window says who has accepted and, in words, what the other side changed since you looked.
+- The end of a fight shows what it brought: XP, gold, the piece you found with its picture and whether it is better than yours, and the materials. One gold button is what is wise now: the next fight, looking after your wounds, or your next step.
+- On phones nothing you need in your own turn lies under the buttons any more. The card of your class is one line above your skills, with what you can do right now; a tap opens the whole card. Duels look and play like every other fight, with the same keys.
+- On a hunting ground the monsters come first, with a full party too, and one Fight button is gold: at the monster your quest asks for, or at the one that is a fair fight for your level. A button that is off says why, in words under it.
+- Race, side, class, subclass and specialization are chosen in one window: all the names at once, what the one you look at gives and what it costs. A side says how many heroes were there in the last two weeks and how many guilds take newcomers, so you can go where the people are.
+- Everything you do with a building of your guild stands on one card. The Royal Court says on every task which fights count for you, Enchanting shows what a piece gets and loses before you pay, and the shipyard does one job at a time with the materials you have first.
+- Ukrainian: the first steps, the story of the isle, the towns and the whole fight log say «ти», and every place and king there has one name.
+- (Developers) Migrations `0333_two_words.sql`, `0334_places_and_reasons.sql`, `0335_workbench_words.sql`, `0336_shop_words.sql` and `0341_town_words.sql` hold only Ukrainian texts, `0337_first_choices.sql` also `sides_people()`. New shared parts: `BenchDesk`, `Versus`, `Chooser`, `FightEnd`, `ClassLine`, `held.ts`. Texts are written by one tool now: `npm run l10n -- <number>`. docs/DEVELOPMENT.md, "The parts".
+
 ## v0.42.0 — Plain Words (2026-12-28)
 
 - On a PC every screen begins higher: its painting stands small beside the name, and what you came for is on the first page.

@@ -9,6 +9,9 @@
   import { lazy } from '../lib/lazy';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
+  import Why from './Why.svelte';
+  import { goldShort, heldBy } from '../lib/held';
+  import { clearOf, type At } from '../lib/placeview';
   import { TRADE_SIZE } from '../lib/trade';
   import { trObj, fmtDur, __t, plural, trData } from '../lib/i18n/index.svelte';
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
@@ -37,6 +40,7 @@
   import { capitalId, loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
+  import { store as kept } from '../lib/store';
   import { TileStore } from '../lib/maptiles';
   import type { Fog } from '../lib/maptiledraw';
   import { drawMap, hitAt, landRadius, tilesWanted, whenPicture, type BigName, type Hit, type LandMark, type PlaceMark, type RoadLine, type Scene } from '../lib/mapdraw';
@@ -55,6 +59,7 @@
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
   import { climeData, lampOf, loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
   const WorldNews = lazy('WorldNews');
+  import { faceHidden } from '../lib/gearslots';
   import { mountMul } from '../lib/types';
   import { onMount, untrack, type Snippet } from 'svelte';
 
@@ -65,7 +70,7 @@
   const me = $derived(game.me!);
   const c = $derived(me.character);
   // v0.29.6: your portrait marks where you stand (the 🧝 until you pick one).
-  const myPic = $derived(heroArt(c.race, c.class, c.portrait));
+  const myPic = $derived(heroArt(c.race, c.class, c.portrait, faceHidden(me.inventory)));
   const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
@@ -369,7 +374,7 @@
         const mid = ls.reduce((a, r) => (Math.hypot(r.x - mx, r.y - my) < Math.hypot(a.x - mx, a.y - my) ? r : a));
         [x, y] = [mid.x * STEP, mid.y * STEP];
       }
-      return { side, name: s ? trData(s.name) : side, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', edges, x, y };
+      return { side, name: s ? trData(s.name) : '' /* (v0.42.1: no id over the water while the sides are on their way) */, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', edges, x, y };
     });
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
@@ -424,14 +429,21 @@
   $effect(() => {
     const el = frame;
     if (!el) return;
-    const size = () => {
+    const size = () => untrack(() => {   // (nothing of the camera may start this effect again: a second watcher in the same drawing makes the browser complain)
       if (!el.clientWidth) return; // the map is hidden behind another screen
+      const was = cam.w;
       cam.w = el.clientWidth;
       cam.h = el.clientHeight;
-    };
+      seeDock();
+      if (was && room !== hadRoom) newWidth(was);
+      hadRoom = room;
+    });
     size();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size);
     ro?.observe(el);
+    // The chat folded away or back: another part of the map can be seen. (Its size is not watched: it changes in the same step as the map's, and the browser would complain.)
+    const chat = document.querySelector('.layout > aside'), mo = chat && new MutationObserver(seeDock);
+    if (chat) mo?.observe(chat, { attributes: true, attributeFilter: ['class'] });
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       const [x, y] = at(e);
@@ -442,6 +454,7 @@
     el.addEventListener('wheel', wheel, { passive: false });
     return () => {
       ro?.disconnect();
+      mo?.disconnect();
       el.removeEventListener('wheel', wheel);
     };
   });
@@ -455,6 +468,29 @@
   });
   /** On a phone the panel covers the lower part of the map: how far above its middle the middle of what you see lies. */
   const lift = () => (visibleH() - cam.h) / 2;
+
+  // v0.42.1: a building gets most of the window ("the room", see AreaPanel), and the map what is left beside it.
+  let hadRoom = false;
+  /** When the map was last tapped. */
+  let tapped = -1e9;
+  /** The lower left corner of the map lies under the docked chat of a PC: how much of it. Measured when the map or the chat changes its size, never while the map moves. */
+  let dock = $state.raw({ w: 0, h: 0 });
+  function seeDock() {
+    const a = narrow ? null : document.querySelector('.layout.mapmode > aside:not(.folded)')?.getBoundingClientRect(), f = frame?.getBoundingClientRect();
+    const now = a?.width && f?.width ? { w: Math.max(0, a.right - f.left), h: Math.max(0, f.bottom - a.top) } : { w: 0, h: 0 };
+    if (now.w !== dock.w || now.h !== dock.h) dock = now;
+  }
+  /** This camera, but with the point clear of the chat (beside a room the map ends above the chat anyway). */
+  const clear = (to: At, p: readonly number[] | undefined) => (!p || visibleH() < cam.h ? to : clearOf(to, p, cam, dock));
+  /**
+   * The panel took a part of the map, or gave it back. All of it in one step, so that the map is drawn once. What you just tapped stays under the
+   * pointer, or the second click of a double click would meet another land; otherwise the opened land, or the one you stand in, comes to the middle.
+   */
+  function newWidth(was: number) {
+    if (performance.now() - tapped > 900) return focus ? fitLand(focus, false) : centreOn(hereRegion, cam.zoom, false);
+    cam.goTo({ ...cam.at, x: cam.at.x + (cam.w - was) / 2 / cam.at.z }, false);
+    if (focus) fitLand(focus);
+  }
 
   /** Fingers and the mouse button on the map now, by pointer. */
   const hands = new Map<number, { x: number; y: number }>();
@@ -510,6 +546,7 @@
     if (dragging) setTimeout(() => (dragging = false), 0);
   }
   function swallow(e: MouseEvent) {
+    if (!dragging) tapped = performance.now();
     if (dragging) {
       e.stopPropagation();
       e.preventDefault();
@@ -524,9 +561,9 @@
     else return;
     e.preventDefault();
   }
-  function centreOn(id: string | null, z = cam.zoom) {
+  function centreOn(id: string | null, z = cam.zoom, fly = true) {
     const r = id ? byId[id] : null;
-    if (r) cam.goTo({ x: r.x * STEP, y: r.y * STEP - lift() / z, z });
+    if (r) cam.goTo(clear({ x: r.x * STEP, y: r.y * STEP - lift() / z, z }, [r.x * STEP, r.y * STEP]), fly);
   }
 
   let selected = $state<string | null>(null);
@@ -571,16 +608,18 @@
 
   // --- v0.12.6: areas, the region layer and the side panel ----------------------------------
   let narrow = $state(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
+  /** Wide enough for a room beside the map (v0.42.1). */
+  let broad = $state(typeof window !== 'undefined' && window.matchMedia('(min-width: 1100px)').matches);
   onMount(() => {
     void loadNews();
     void loadSkyMap();
     if (!diplo.data) void loadDiplo();   // v0.33.3: the war layer
     if (!wars.data) void loadWars();
     void loadBanners().then((b) => (banners = b));
-    const mq = window.matchMedia('(max-width: 860px)');
-    const on = () => (narrow = mq.matches);
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
+    const mq = window.matchMedia('(max-width: 860px)'), big = window.matchMedia('(min-width: 1100px)');
+    const on = () => { narrow = mq.matches; broad = big.matches; };
+    for (const q of [mq, big]) q.addEventListener('change', on);
+    return () => { for (const q of [mq, big]) q.removeEventListener('change', on); };
   });
   /**
    * Every open land split into its areas (same split for everyone).
@@ -654,8 +693,8 @@
   let areaKey = $state<string | null>(null);
   let sheetOpen = $state(true);
   // v0.13.0: on a phone the sheet has three heights: folded, half and full; drag the handle or tap it.
-  /** v0.42.0: whether the hero stands in a building of a city (its gate is none). */
-  const inside = () => { const id = standsAt(), sp = id ? city.spots.find((s) => s.id === id) : null; return !!sp && sp.kind !== 'gate' && c.action !== 'travel'; };
+  /** v0.42.0: whether the hero stands in a building of a city (its gate is none). By the id alone: the list of the places comes later than the first drawing. */
+  const inside = () => { const id = standsAt(); return !!id && !id.endsWith('_gate') && c.action !== 'travel'; };
   let sheetFull = $state(untrack(() => narrow && inside()));   // (from the first drawing on: a sheet that grows afterwards moves everything under the thumb)
   let dragY: number | null = null;
   function grabDown(e: PointerEvent) {
@@ -967,19 +1006,34 @@
     if (id === hereRegion) { areaKey = myAreaKey; panel = 'area'; }
     // On phones the sheet folds away so the whole land shows; tapping an area opens it again.
     if (narrow) sheetOpen = false;
+    fitLand(id);
+  }
+  /** The whole of a land in what you can see of the map, and the place you stand in not under the chat. */
+  function fitLand(id: string, fly = true) {
+    const t = territories.find((x) => x.r.id === id);
+    if (!t || !cam.w) return;
     const xs = t.poly.map((q) => q[0]), ys = t.poly.map((q) => q[1]);
     const bw = Math.max(...xs) - Math.min(...xs), bh = Math.max(...ys) - Math.min(...ys);
     const vh = visibleH();
     const z = Math.min(cam.max, cam.w / (bw * 1.3), vh / (bh * 1.3));
-    cam.goTo({ x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 - lift() / z, z });
+    cam.goTo(clear({ x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 - lift() / z, z }, id === hereRegion ? findArea(myAreaKey)?.c : undefined), fly);
   }
   $effect(() => {
     void sheetOpen;
     untrack(() => cam.w && cam.refit());
   });
-  /** The height of the map you can see: on phones the panel sheet covers the lower part. */
+  /** The height of the map you can see: on phones the panel sheet covers the lower part, beside a room (v0.42.1) the chat. */
   function visibleH() {
-    return narrow ? cam.h * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : cam.h;
+    return narrow ? cam.h * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : cam.h - (dock.w > cam.w * 0.6 && dock.h < cam.h * 0.7 ? dock.h : 0);
+  }
+  /** ⌂: back to where the hero is, with the map and (v0.42.1) with the panel: it stayed at the land you had looked at, and a building had no way back. */
+  function home() {
+    if (seaOn) { focus = null; panel = 'area'; return toShip(); }
+    if (!hereRegion) return;
+    if (focus) openRegion(hereRegion);
+    else { selected = null; centreOn(hereRegion); }
+    areaKey = myAreaKey;
+    panel = 'area';
   }
   /** Out of an opened land to the lands around it; from there (v0.40.3) to the whole world. */
   function toWorld() {
@@ -1098,6 +1152,11 @@
     const z = atSea() ? game.zones.find((x) => x.id === `sea_${c.action === 'sail' ? (waterOf(c.action_zone) ?? seaNow) : seaNow}`) : null;
     return z ? { key: z.id, zone: z, land: '', name: z.name, type: 'sea', level: z.min_level, monsters: [] } : null;
   });
+  /**
+   * v0.42.1: the room. In a building of a city what it offers is what you came for, so on a PC its panel gets most of the window. It stays while you walk
+   * from one building to the next, and ends when the panel shows another place or land. Known before the first drawing; its width is never animated.
+   */
+  const room = $derived(broad && panel === 'area' && !planning && !seaArea && (areaKey ?? c.location).split(':')[0] === c.location && inside());
   const seaWay = $derived.by((): [number, number][] | null => {
     if (!boat || boat.state === 'sailing' || !boat.mine) return null;
     const way = chart.dock ? wayTo(boat, { city: chart.dock }) : chart.pick != null && chart.pick !== boat.water ? wayTo(boat, { water: chart.pick }) : null;
@@ -1257,7 +1316,7 @@
     });
   });
   const bigNames = $derived<BigName[]>([
-    ...kingdoms.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.36, '#000000') })),
+    ...kingdoms.filter((x) => x.name).map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.36, '#000000') })),
     ...continents.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: x.kind, color: '#c3cdbf' })),
     ...seaLabels.map((x) => ({ text: x.r.name, x: x.x, y: x.y, kind: 'sea' as const, color: '#a9bbb2' })),
     ...(hasSea ? [{ text: __t('The Open Sea'), x: Math.sin(2.36) * (DISC_R + 1.8) * STEP, y: -Math.cos(2.36) * (DISC_R + 1.8) * STEP, kind: 'sea' as const, color: '#a9bbb2' }] : []),
@@ -1390,8 +1449,12 @@
   function openAt(e: MouseEvent) {
     if (focus || !frame) return;
     const [x, y] = at(e), what = hit(x, y, 7), r = what && 'land' in what ? byId[what.land.id] : what ? null : landAt(x, y);
-    if (r && seen(r)) openRegion(r.id);
+    if (!r || !seen(r)) return;
+    openRegion(r.id);
+    if (!taught) { taught = true; kept.set('tv-map-taught', '1'); }
   }
+  /** v0.42.1: how a land is opened is said until it was done once. */
+  let taught = $state(kept.get('tv-map-taught') === '1');
   /** Zoom out until the whole world fits the screen. */
   function fitAll() {
     focus = null;
@@ -1649,13 +1712,13 @@
         <button class="link" onclick={toWorld} title={focus ? undefined : 'Show the whole map'}>🌍 World</button>
         {#if focus}<span class="muted">›</span><button class="link" onclick={() => pickLand(focus!)}>{byId[focus]?.name}</button>{/if}
         {#if focus && pickedArea && pickedArea.area.land === focus}<span class="muted">›</span><span>{pickedArea.area.name}</span>{/if}
-        {#if !focus}<span class="muted small hint">{seaOn ? (narrow ? 'tap a water to sail there' : 'click a water to plan the way there') : narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
+        {#if !focus && !room && (seaOn || !taught)}<span class="muted small hint">{seaOn ? (narrow ? 'tap a water to sail there' : 'click a water to plan the way there') : narrow ? 'tap a land, then open it' : 'click a land to see it, double-click to open its region'}</span>{/if}
       </div>
       <div class="ov tools">
         <button class="zoomb" onclick={() => cam.zoomBy(1.5)} aria-label="Zoom in" title="Zoom in">＋</button>
         <button class="zoomb" onclick={() => cam.zoomBy(1 / 1.5)} aria-label="Zoom out" title="Zoom out">－</button>
         <button onclick={fitAll} title="Show the whole map" aria-label="Show the whole map">⛶</button>
-        <button onclick={() => (seaOn ? (focus = null, panel = 'area', toShip()) : focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I" aria-label="Where am I">⌂</button>
+        <button onclick={home} title="Where am I" aria-label="Where am I">⌂</button>
         <button onclick={() => (news.open = true)} title="World news" aria-label="World news">📰</button>
       </div>
       {#if news.open}<WorldNews modal />{/if}
@@ -1668,7 +1731,7 @@
         <strong>🧭 Your route to {zoneName(walkPlan.dest)}</strong>
         <button class="link small" onclick={planEnd}>Cancel</button>
       </div>
-      <p class="small muted">Tap places on the map to pass through them, in the order you tap. Tap one again to take it out. Each leg takes the shortest path.</p>
+      <p class="small muted">{#if narrow}Tap places on the map to pass through them, in the order you tap. Tap one again to take it out. Each leg takes the shortest path.{:else}Click places on the map to pass through them, in the order you click. Click one again to take it out. Each leg takes the shortest path.{/if}</p>
       {#if walkPlan.vias.length}
         <ol class="small">
           {#each walkPlan.vias as v (v)}<li>{zoneName(v)} <button class="link small" onclick={() => planToggle(v)} aria-label="Remove stop">✕</button></li>{/each}
@@ -1681,7 +1744,7 @@
         <p class="small bad">No known path links those places.</p>
       {/if}
       <div class="row">
-        <button class="primary" disabled={!walkDraft?.zones.length || !!c.action || game.busy} onclick={goWalk}>Walk this route</button>
+        <Why text={heldBy()}>{#snippet children(by)}<button class="primary" disabled={!walkDraft?.zones.length || !!c.action || game.busy} aria-describedby={by} onclick={goWalk}>Walk this route</button>{/snippet}</Why>
       </div>
     </div>
   {:else if walkNow.length > 1}
@@ -1717,17 +1780,16 @@
         {@const short = wayGold(plan.lands) > c.gold}
         {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
         {#if fareOf(plan.lands)}<p class="small" class:bad={short}>⛵ Ship passage on this way: {num(fareOf(plan.lands))} gold, paid when each ship sails.</p>{/if}
-        {#if short}<p class="small bad">{__t('You do not have enough gold.')}</p>{/if}
       {/if}
       <div class="row">
-        <button class="primary" disabled={!!plan.broken || !plan.lands.length || wayGold(plan.lands) > c.gold || busy} onclick={goPlan}>Set out on this route</button>
+        <Why text={plan.broken || !plan.lands.length ? null : heldBy() ?? goldShort(wayGold(plan.lands))}>{#snippet children(by)}<button class="primary" disabled={!!plan.broken || !plan.lands.length || wayGold(plan.lands) > c.gold || busy} aria-describedby={by} onclick={goPlan}>Set out on this route</button>{/snippet}</Why>
       </div>
     </div>
   {/if}
       </div>
     </div>
   </div>
-  <aside class="side panel" class:open={sheetOpen} class:full={sheetOpen && sheetFull}>
+  <aside class="side panel" class:open={sheetOpen} class:full={sheetOpen && sheetFull} class:room>
     {#if narrow}
       <div class="grab-row">
         <button class="grab" onpointerdown={grabDown} onpointerup={grabUp} aria-label={sheetOpen ? 'Fold the panel' : 'Open the panel'}><i></i></button>
@@ -1743,7 +1805,7 @@
     {:else if panel === 'area' && seaArea}
       <AreaPanel area={seaArea} phone={narrow} onpick={pickKey} />
     {:else if panel === 'area' && pickedArea}
-      <AreaPanel area={pickedArea.area} phone={narrow} onpick={pickKey} />
+      <AreaPanel area={pickedArea.area} phone={narrow} {room} onpick={pickKey} />
     {:else if sel}
     {@const why = blocker(sel)}
     {@const rd = road(hereRegion, sel.id)}
@@ -1801,12 +1863,11 @@
           {@const short = wayGold(path) > c.gold}
           {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
           {#if fareOf(path)}<p class="small" class:bad={short}>⛵ Ship passage on this way: {num(fareOf(path))} gold, paid when each ship sails.</p>{/if}
-          {#if short}<p class="small bad">{__t('You do not have enough gold.')}</p>{/if}
         {/if}
         <div class="row">
-          <button class="primary" disabled={!!why || busy || (!!path?.length && wayGold(path) > c.gold)} onclick={() => go(sel)}>
+          <Why text={why ? null : heldBy() ?? (path?.length ? goldShort(wayGold(path)) : null)}>{#snippet children(by)}<button class="primary" disabled={!!why || busy || (!!path?.length && wayGold(path) > c.gold)} aria-describedby={by} onclick={() => go(sel)}>
             {path && path.length > 1 ? `Set out (${path.length} roads, ${fmt(legSecs(path))})` : rd ? `Set out (${fmt(legSecs([sel.id]))})` : 'Set out'}
-          </button>
+          </button>{/snippet}</Why>
           {#if !fogged(sel)}
             <button disabled={stops[stops.length - 1] === sel.id} onclick={() => (stops = [...stops, sel.id])}>
               {stops.length ? '+ Add as next stop' : '+ Plan a route with stops'}
@@ -1900,6 +1961,7 @@
   :global(.layout.mapmode:has(aside:not(.folded))) .umap:not(.narrow) .ov.floats { max-height: calc(100% - 3.4rem - min(34vh, 320px) - 0.75rem); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
   .float { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); background: rgba(29, 26, 22, 0.96); padding: 0.55rem 0.7rem; margin: 0; }
   .side { width: 410px; flex: none; padding: 0; margin: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .side.room { width: clamp(640px, 65%, 900px); }   /* v0.42.1: never with a transition: every step of it would draw the map anew */
   .land-side { overflow-y: auto; padding: 0.2rem; }
   .land-side .detail { border: none; border-left: 4px solid var(--c); box-shadow: none; margin: 0; }
   .sea-plan { padding: 0.8rem 0.9rem; }
@@ -1915,6 +1977,7 @@
   .umap.narrow .side { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 62%; z-index: 5; border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55); transition: height 0.2s; }
   .umap.narrow .side:not(.open) { height: 4.6rem; }
+  .umap.narrow .grab { height: 40px; margin-bottom: -14px; padding: 11px 0 24px; }   /* v0.42.1: 40 px for a thumb: the head under it lets a touch beside its buttons through */
   .umap.narrow .side > .siege-card { flex: none; max-height: 48%; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.5rem 0.4rem; }
   .umap.narrow .side.full { height: calc(100% - 0.5rem); }
   .umap.narrow .ov.tools { top: auto; bottom: calc(62% + 0.5rem); transform: none; }

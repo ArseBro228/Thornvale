@@ -39,7 +39,7 @@ test('a real change raises the count of its table only; rewriting the same value
 test('the every-minute jobs do not look like changes to the world', async () => {
   const a = await revs();
   await sql(`select public.junk_settle(), public.pvp_settle_all(), public.siege_tick(), public.party_auto_tick(), public.city_builds_settle()`);
-  await sql(`select public.economy_tick_all()`);
+  await sql(`select public.economy_tick(id) from public.regions where exists (select 1 from public.settlements s where s.region = regions.id)`);
   assert.deepEqual(await revs(), a);
 });
 

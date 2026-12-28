@@ -527,6 +527,10 @@
    "pvp_do_v0170"
   ],
   [
+   "{0} did not answer in {1} days. Your request to join is withdrawn.",
+   "guild_requests_fade"
+  ],
+  [
    "{0} does not suffer a new crown on its border: a front opens between {1} and {2}.",
    "crown_fronts",
    "chat"
@@ -975,6 +979,10 @@
   [
    "{0} of your pots burnt.",
    "cook_core"
+  ],
+  [
+   "{0} only takes heroes of its own side. Your request to join is withdrawn.",
+   "guild_requests_fade"
   ],
   [
    "{0} opens the gate, and the Moon pulls. The water stands higher than it is allowed to.",
@@ -1544,7 +1552,7 @@
   ],
   [
    "%You dodge.",
-   "battle_monster_strike_v0225"
+   "battle_monster_strike_v0345"
   ],
   [
    "^(You recover|A shield of)",
@@ -1811,6 +1819,10 @@
    "pvp_attack"
   ],
   [
+   "Auction house",
+   "want_sell"
+  ],
+  [
    "Auto-combat stopped after a defeat.",
    "sync_core_v0166"
   ],
@@ -1917,6 +1929,10 @@
   [
    "Both wands flare",
    "attack_label"
+  ],
+  [
+   "Bought {0} {1} for {2} gold.",
+   "buy_consumable_core"
   ],
   [
    "Bound Wraith",
@@ -2583,6 +2599,10 @@
    "auto_salvage_check"
   ],
   [
+   "Nobody of {0} has been seen for {1} days. Your request to join is withdrawn.",
+   "guild_requests_fade"
+  ],
+  [
    "Nobody was left to defend the land.",
    "siege_battle"
   ],
@@ -2776,7 +2796,7 @@
   ],
   [
    "Riposte: you answer the blow and hit",
-   "battle_monster_strike_v0225"
+   "battle_monster_strike_v0345"
   ],
   [
    "rise",
@@ -2873,6 +2893,10 @@
   [
    "snatches at",
    "battle_monster_strike_v0170"
+  ],
+  [
+   "Sold {0} × {1} for {2} gold.",
+   "want_sell"
   ],
   [
    "Sold {0} to the Junk Dealer for {1} gold.",
@@ -3155,6 +3179,10 @@
   [
    "The charter",
    "charter_unlock"
+  ],
+  [
+   "The city took less tax than you set aside for your order: {0} gold is back in your purse.",
+   "want_sell"
   ],
   [
    "The coronation of {0} has failed: {1}. {2} [{3}] will not wear a crown.",
@@ -3980,6 +4008,14 @@
    "sync_core_v0166"
   ],
   [
+   "You ask for {0} × {1} at {2} gold each. Set aside: {3} gold (fee {4}).",
+   "want_post"
+  ],
+  [
+   "You ask for {0} × {1} at {2} gold each. Set aside: {3} gold, {4} of it for the city tax (fee {5}).",
+   "want_post"
+  ],
+  [
    "You avenged {0}, who fell to {1}. The Watch pays you a purse of {2} gold.",
    "auto_ff_wins"
   ],
@@ -4274,14 +4310,6 @@
   [
    "You hired {0} ({1}) for {2} gold. They will fight at your side.",
    "tavern_hire_recruit"
-  ],
-  [
-   "You hired {0} the {1} for {2} gold. They wait at the tavern until you call them.",
-   "tavern_hire_v0206"
-  ],
-  [
-   "You hired {0} the {1} for {2} gold. They will fight at your side.",
-   "tavern_hire_v0206"
   ],
   [
    "You hit again",
@@ -4786,6 +4814,22 @@
   [
    "Your oath goes with the blow: {0} Weight.",
    "cm_pre_skill"
+  ],
+  [
+   "Your order for {0} has run out: {1} of {2} came. {3} gold is back in your purse.",
+   "want_close"
+  ],
+  [
+   "Your order for {0} has run out: {1} of {2} came. {3} gold waits for you in the auction house.",
+   "want_close"
+  ],
+  [
+   "Your order is filled: the last {0} of {1} × {2} are on their way to {3}.",
+   "want_sell"
+  ],
+  [
+   "Your order: {0} × {1} are on their way to {2}, {3} are still missing.",
+   "want_sell"
   ],
   [
    "Your party defeated {0} (lv {1}) in {2} turns. +{3} XP, +{4} gold.",

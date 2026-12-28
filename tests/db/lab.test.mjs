@@ -266,7 +266,7 @@ test('the list of actions, a bot seen in full, saved scenarios', async () => {
   const boss = await admin();
   const cat = await boss.call('lab_catalog');
   const chat = cat.find((c) => c.fn === 'send_chat');
-  assert.deepEqual(chat.args, [{ n: 'p_body', t: 'text', opt: false }]);
+  assert.deepEqual(chat.args, [{ n: 'p_body', t: 'text', opt: false }, { n: 'p_item', t: 'bigint', opt: true }]);
   const fa = cat.find((c) => c.fn === 'fight_action');
   assert.deepEqual(fa.args.map((a) => [a.n, a.opt]), [['p_action', false], ['p_since', true], ['p_battle', true], ['p_held', true]]);
   assert.ok(cat.length > 300);

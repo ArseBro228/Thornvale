@@ -9,6 +9,7 @@ import { fill, forEveryPage } from './scripts/headers.mjs';
 import { chunkNames } from './scripts/lib/chunks.mjs';
 import { partsOf } from './scripts/lib/parts.mjs';
 import { patchNotes } from './scripts/lib/patchnotes.mjs';
+import { pictures } from './scripts/lib/pictures.mjs';
 import { fillShelf } from './scripts/lib/shelf.mjs';
 import { pieceOf } from './scripts/lib/wordcut.mjs';
 import { createClient } from '@supabase/supabase-js';
@@ -159,7 +160,7 @@ function theShelf(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [i18nVite(), svelte(), patchNotes(fileURLToPath(new URL('./src/lib/patchnotes.ts', import.meta.url))), versionFile(), i18nCatalog(), startPage(), serviceWorker(), headers(), theShelf()],
+  plugins: [i18nVite(), svelte(), patchNotes(fileURLToPath(new URL('./src/lib/patchnotes.ts', import.meta.url))), pictures(fileURLToPath(new URL('.', import.meta.url))), versionFile(), i18nCatalog(), startPage(), serviceWorker(), headers(), theShelf()],
   define: {
     // v0.40.1: read from the start page (startPage above), in dev and in the build.
     __APP_VERSION__: 'document.documentElement.dataset.version',

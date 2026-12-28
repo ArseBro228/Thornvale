@@ -51,6 +51,7 @@ export function chunkNames(ids, importsOf) {
     // (The tiny page /watch must not load the libraries of the game for this.)
     if (id.includes('modulepreload-polyfill')) return undefined;
     if (id.endsWith('virtual:patchnotes-older')) return 'older-notes';
+    if (id.startsWith('\0virtual:pictures/')) return start.has(id) ? 'pics' : undefined;   // scripts/lib/pictures.mjs
     if (/\/node_modules\//.test(id) || id.startsWith('\0')) return boot.has(id) || start.has(id) ? 'vendor' : undefined;
     if (id === main || id.endsWith('/src/lib/screens.ts') || (id.endsWith('.css') && !raw.includes('?'))) return undefined;
     if (id.endsWith('/textcodes.json')) return 'codes';
@@ -58,7 +59,6 @@ export function chunkNames(ids, importsOf) {
     if (/\/(shapesdata|brewsdata)\.ts$/.test(id)) return 'words';
     if (boot.has(id)) return 'boot';
     if (!start.has(id)) return undefined;
-    if (/\.webp(\?|$)/.test(raw)) return 'pics';
     if (gate.has(id)) return 'gate';
     if (id === app) return 'App';
     if (LIB.test(id) && !id.endsWith('/lazy.ts')) {

@@ -38,7 +38,7 @@ if (!todo.length) fail(`Nothing to run after ${before.at(-1)}.`);
 const q = (s) => `'${s.replaceAll("'", "''")}'`;
 const texts = todo.map((name) => ({ name, text: readFileSync(join(dir, name), 'utf8') }));
 // What stands between comments, texts and function bodies: those may say begin; or commit; themselves.
-const bare = (t) => t.replace(/--.*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|\$(\w*)\$[\s\S]*?\$\1\$/g, ' ');
+const bare = (t) => t.replace(/--.*|\/\*[\s\S]*?\*\/|\bE'(?:\\[\s\S]|''|[^'\\])*'|'(?:[^']|'')*'|\$(\w*)\$[\s\S]*?\$\1\$/g, ' ');
 const alone = texts.filter((t) => /(^|;)\s*(begin|start\s+transaction|commit|end|rollback|vacuum)\b|\bconcurrently\b/i.test(bare(t.text)));
 if (alone.length) fail(`${alone.map((t) => t.name).join(', ')}: has its own begin or commit, or cannot run in a transaction. Release up to the one before (--to), run it by itself, note it in migration_log, then go on after it.`);
 

@@ -2,7 +2,7 @@
 // One ItemView per list; ItemTools.svelte draws its controls. Choices are remembered per list.
 import { store } from './store';
 import { compareBy, itemCat, savedSort, saveSort, type Group, type SortMode, type Sortable } from './itemsort';
-import { BONUS_INFO, type WeaponType } from './types';
+import { BONUS_INFO, rarityName, type WeaponType } from './types';
 
 /** v0.10.8: advanced filters, every group multi-select (Arsen's update 6, point 13). */
 export interface AdvFilter {
@@ -164,8 +164,9 @@ export class ItemView<T> {
       if (c.cat !== this.cat) return false;
       if (this.sub !== 'all' && c.sub !== this.sub) return false;
     }
-    const q = this.query.trim().toLowerCase();
-    if (q && !`${s.name ?? s.t.name} ${s.rarity ?? s.t.rarity} ${this.text(x)}`.toLowerCase().includes(q)) return false;
+    const q = this.query.trim().toLowerCase(), r = s.rarity ?? s.t.rarity;
+    // v0.42.5: in another language a piece is found by its own name there and by the English one.
+    if (q && !`${s.name ?? s.t.name} ${s.t.name_en ?? ''} ${rarityName(r)} ${r} ${this.text(x)}`.toLowerCase().includes(q)) return false;
     return this.advPass(s) && this.extra(x, types);
   }
   /** Per-list extra filter hook. */

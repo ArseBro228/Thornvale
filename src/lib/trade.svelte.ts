@@ -73,8 +73,8 @@ export async function loadTrade() {
   if (error || !data) return;
   const before = trade.current;
   show(data.trade as Trade | null);
-  // Any change to the offer makes an old refusal stale.
-  if (before?.updated_at !== trade.current?.updated_at) trade.error = null;
+  // Any change to the offer makes an old refusal stale. It also brings back a window that was put away: until then it stays away (v0.42.5).
+  if (before?.updated_at !== trade.current?.updated_at || before?.joined !== trade.current?.joined) { trade.error = null; trade.open = !!trade.current; }
   trade.offers = (data.offers ?? []) as TradeOffer[];
   const r = data.recent as { id: number; status: string; other: string } | null;
   if (r && r.id !== lastDone && before && before.id === r.id) {
@@ -82,8 +82,6 @@ export async function loadTrade() {
     toast(r.status === 'done' ? `Trade with ${r.other} done.` : `The trade with ${r.other} was called off.`);
     if (r.status === 'done') await refresh();
   }
-  if (trade.current) trade.open = true;
-  else trade.error = null;
 }
 
 async function call(fn: string, args: Record<string, unknown>): Promise<Trade | null | undefined> {

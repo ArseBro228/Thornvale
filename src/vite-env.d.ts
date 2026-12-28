@@ -9,3 +9,8 @@ declare module 'virtual:patchnotes' {
 declare module 'virtual:patchnotes-older' {
   export const OLDER_NOTES: import('./lib/patchnotes').PatchNote[];
 }
+// v0.42.4: name -> address of every picture in src/assets/art and src/assets/stage (scripts/lib/pictures.mjs).
+declare module 'virtual:pictures/*' {
+  const urls: Record<string, string>;
+  export default urls;
+}

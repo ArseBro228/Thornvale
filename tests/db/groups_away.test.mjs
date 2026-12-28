@@ -1,5 +1,6 @@
 // v0.42.0 (migration 0324): a Group Auto-Battle whose heroes are all away is looked at now and then: one real fight, and the others since the last look
 // worked out from the latest real ones. While one of its players is at the game every fight is fought. Two requests at the same moment: groups_away_queue.test.mjs.
+// Migration 0350: a leader who goes for good leaves the run to the others.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, Player, sql, clime } from './helpers.mjs';
@@ -37,7 +38,8 @@ const real = async (g) => Number(await one(`select count(*) from public.party_fi
 /** As if so many minutes had passed since; `at` = those who have been at the game all the time. */
 async function pass(g, min, at = []) {
   const v = [g.id, `${min} minutes`];
-  await sql(`update public.party_autos set started_at = started_at - $2::interval, next_at = next_at - $2::interval, look_at = look_at - $2::interval where id = $1`, v);
+  await sql(`update public.party_autos set started_at = started_at - $2::interval, next_at = next_at - $2::interval, look_at = look_at - $2::interval,
+      asks = coalesce((select jsonb_agg(x || jsonb_build_object('at', (x ->> 'at')::timestamptz - $2::interval)) from jsonb_array_elements(asks) x), '[]') where id = $1`, v);
   await sql(`update public.characters set seen_at = case when id = any($3) then now() else seen_at - $2::interval end, hp_updated_at = hp_updated_at - $2::interval, mana_updated_at = mana_updated_at - $2::interval,
       action_started_at = action_started_at - $2::interval, action_ends_at = action_ends_at - $2::interval where group_auto = $1`, [...v, at]);
   await sql(`update public.auto_sessions set started_at = started_at - $2::interval where group_run = $1`, v);
@@ -177,7 +179,7 @@ test('what the heroes have is what their sessions say', async () => {
     assert.deepEqual(s[i].res, found);
     assert.ok(Object.keys(found).length >= 2 && s[i].items.length > 10, JSON.stringify([found, s[i].items.length]));   // (a third kind is a matter of luck)
   }
-  assert.equal(new Set(s.map((x) => x.gold)).size, 3, 'each hero finds something else');
+  assert.equal(new Set(s.map((x) => JSON.stringify([x.gold, x.items, x.res]))).size, 3, 'each hero finds something else');   // (two with the same sum of gold: that is luck)
 });
 
 test('worked-out fights pay what real ones pay: XP, practice, kills and the share of a group', async () => {
@@ -466,6 +468,123 @@ test('the leader stops while the group is far behind: nobody loses a fight, and 
   assert.equal(await errors(), '');
 });
 
+// ---------------------------------------------------------------- 0348: a slow server
+
+const tune = (k, v) => sql(`update public.combat_tune set val = $2 where key = $1`, [k, v]);
+/** As if the server were so slow that its seconds for looking are over at once (`rest`) and nobody can wait any longer after the first step (`wait`). */
+async function slow(fn, { rest = 0, wait = 6 } = {}) {
+  await tune('group_rest_secs', rest); await tune('group_wait_secs', wait);
+  try { return await fn(); } finally { await tune('group_rest_secs', 3); await tune('group_wait_secs', 6); }
+}
+/** Seconds of one fight, rest and way included. */
+const pace = (r) => (r.next_at - r.started_at) / 1000 / r.fights;
+
+test('a slow server and an edge that is nearer than two fights: one real fight, and on it goes to the end', async () => {
+  const g = await away('Edges', 3);
+  const r = await run(g), each = pace(r);
+  await pass(g, 40);
+  // The weather turns, and again 1.7 fights after that, all the time: a block passes the first edge by less than a fight, and then stands too close to the next one.
+  const t0 = (await run(g)).next_at;
+  await sql(`create or replace function public.clime_until(p_zone text, t timestamptz) returns timestamptz language sql stable as $$
+    select min(e) from (select '${t0.toISOString()}'::timestamptz + make_interval(secs => ${each} * (n * 11.7 + o)) e from generate_series(0, 200) n, unnest(array[10, 11.7]) o) q where e > t $$`);
+  const n = await real(g);
+  await slow(() => g.ps[0].call('party_auto_stop'), { wait: 60 });
+  const r1 = await agree(g), more = r1.fights - r.fights;
+  assert.equal(r1.end_reason, 'stopped');
+  assert.ok(Math.abs(more * each / 2400 - 1) < 0.2, `${more} fights of ${each} s in forty minutes`);
+  assert.ok(await real(g) > n, 'where nothing was known a real fight showed it');
+  assert.equal(await errors(), '');
+  await sql(`create or replace function public.clime_until(p_zone text, t timestamptz) returns timestamptz language sql stable as $$ select t + interval '1 day' $$`);
+});
+
+test('nobody waits any longer: what is open stays in the books, and the next requests go on from there up to the moment of the stop', async () => {
+  const g = await away('Patience', 3);
+  const r = await run(g), each = pace(r);
+  await pass(g, 300);
+  const st = await slow(() => g.ps[0].call('party_auto_stop'), { wait: 0 });
+  const r1 = await agree(g);
+  assert.deepEqual([r1.status, st.run.status, r1.asks.map((x) => x.who)], ['active', 'active', [g.ids[0]]]);
+  assert.ok(r1.fights > r.fights && !r1.ahead, `${r1.fights - r.fights} fights`);
+  // A minute later he asks once more: it goes on, and he still goes at the moment he asked for first.
+  await pass(g, 1);
+  const asks = (await run(g)).asks, at = new Date(asks[0].at);
+  await slow(() => g.ps[0].call('party_auto_stop'), { wait: 0 });
+  const r2 = await run(g);
+  assert.equal(await errors(), '');
+  assert.ok(r2.fights > r1.fights, `${r1.fights} -> ${r2.fights}`);
+  assert.deepEqual(r2.asks, asks);
+  // Somebody else of the group asks for something: that is the rest.
+  await g.ps[1].call('sync');
+  const r3 = await agree(g), s = await sessions(g);
+  assert.deepEqual([r3.status, r3.end_reason, s.map((x) => x.end_reason)], ['ended', 'stopped', ['stopped', 'stopped', 'stopped']]);
+  assert.deepEqual([r3.ended_at, r3.asks], [at, []]);
+  assert.ok(r3.next_at >= at && r3.next_at - at < 5 * 60_000, 'and no fight after that moment');
+  assert.ok(Math.abs((r3.fights - r.fights) * each / 18000 - 1) < 0.15, `${r3.fights - r.fights} fights of ${each} s in five hours`);
+  assert.deepEqual((await heroes(g)).map((h) => [h.group_auto, h.action]), [[null, null], [null, null], [null, null]]);
+  assert.equal(await errors(), '');
+});
+
+test('a member leaves the party of a group that is far behind: out at once, his fights follow, and the others go on without him', async () => {
+  const g = await away('Farewell', 3);
+  const r = await run(g);
+  await pass(g, 120);
+  await slow(() => g.ps[2].call('party_leave'), { wait: 0 });
+  assert.equal(await one('select count(*)::int from public.party_members where character_id = $1', [g.ids[2]]), 0);
+  assert.deepEqual([(await heroes(g))[2].group_auto, (await run(g)).asks.length], [String(g.id), 1]);
+  await g.ps[2].call('sync');
+  const [r1, s] = [await run(g), await sessions(g)], h = await heroes(g);
+  assert.deepEqual([h[2].group_auto, h[2].action, s[2].end_reason, h[0].group_auto], [null, null, 'left', String(g.id)]);
+  assert.ok(s[2].fights - r.fights > 60 && s[2].fights <= r1.fights, `${s[2].fights - r.fights} of ${r1.fights - r.fights}`);
+  assert.deepEqual([r1.status, r1.asks], ['active', []]);
+  const n = await real(g);
+  await pass(g, 30); await settle(g);
+  assert.ok(await real(g) - n >= 3, 'what was known about three does not count for two');
+  assert.equal(await errors(), '');
+});
+
+test('a party of two parts while it is far behind: the job of the minute writes down the rest for both of them', async () => {
+  const g = await away('Sundered', 2);
+  const r = await run(g), each = pace(r);
+  await pass(g, 120);
+  await slow(() => g.ps[1].call('party_leave'), { wait: 0 });
+  assert.deepEqual([await one('select count(*)::int from public.parties where id = $1', [g.party]), (await run(g)).asks.map((x) => x.who).sort()], [0, [...g.ids].sort()]);
+  for (let i = 0; i < 20 && (await run(g)).status === 'active'; i++) await minute();
+  const [r1, s] = [await agree(g), await sessions(g)];
+  assert.deepEqual([r1.end_reason, s.map((x) => x.end_reason)], ['alone', ['alone', 'left']]);
+  assert.ok(Math.abs((r1.fights - r.fights) * each / 7200 - 1) < 0.2, `${r1.fights - r.fights} fights of ${each} s in two hours`);
+  assert.equal(await errors(), '');
+});
+
+test('a group that falls far behind: the job of the minute works out the rest, up to half an hour before now', async () => {
+  const g = await away('Laggard', 3);
+  const r = await run(g), each = pace(r);
+  await tune('group_min_sample', 1000);      // only real fights would do, and the server does not get through with those
+  await pass(g, 180);
+  let looks = 0, behind = 180;
+  for (; looks < 8 && behind > 30; looks++) {
+    await sql('update public.party_autos set look_at = null where id = $1', [g.id]);
+    await minute();
+    behind = Number(await one('select extract(epoch from now() - next_at) / 60 from public.party_autos where id = $1', [g.id]));
+  }
+  const r1 = await agree(g), left = Math.max(0, behind) * 60;
+  assert.ok(behind <= 30, `${Math.round(behind)} minutes behind after ${looks} looks`);
+  assert.ok(Math.abs((r1.fights - r.fights) * each / (10800 - left) - 1) < 0.15, `${r1.fights - r.fights} fights of ${each} s`);
+  assert.equal(r1.status, 'active');
+  assert.equal(await errors(), '');
+});
+
+test('the rest of a group that falls again and again: a real fight follows every defeat', async () => {
+  const g = await away('Toppled', 2, { keep: true });
+  for (const i of [0, 1]) await doctored(g, i, LOST);
+  const n = await real(g);
+  await pass(g, 15);
+  await slow(() => g.ps[0].call('party_auto_stop'), { wait: 60 });
+  const r1 = await agree(g), fell = Number(await one(`select count(*) from public.party_fights where party_id = $1 and status = 'lost' and m_state ? 'ff'`, [g.party]));
+  assert.equal(r1.end_reason, 'stopped');
+  assert.ok(fell >= 1 && fell <= await real(g) - n + 1, `${fell} defeats worked out, ${await real(g) - n} real fights`);
+  assert.equal(await errors(), '');
+});
+
 test('two in a party and one leaves: the run ends for both, after the fights up to that moment', async () => {
   const g = await away('Parting', 2);
   const r0 = await run(g);
@@ -494,6 +613,132 @@ test('a hero who is called to the battle for a land has the fights up to that mo
   assert.deepEqual(s.map((x) => [x.fights, x.end_reason]), [[r1.fights, null], [r1.fights, null], [r1.fights, 'called to the battle for the land']]);
   assert.equal((await heroes(g))[2].group_auto, null);
   assert.ok(await one('select battle is not null from public.sieges where id = $1', [sid]));
+});
+
+// ---------------------------------------------------------------- 0350: the leader goes for good
+
+/** Nobody stands in a run that is no longer there. */
+const nobodyStuck = async () => assert.equal(await one(`select count(*)::int from public.characters c where group_auto is not null and not exists (select 1 from public.party_autos r where r.id = c.group_auto and r.status = 'active')`), 0);
+const deletes = (g, i) => g.ps[i].call('delete_my_account', { p_name: g.names[i] });
+/** A group that everybody left `min` minutes ago; then this happens, on a server that is too slow to work it all out at once. */
+async function behind(prefix, n, min, act) {
+  const g = await away(prefix, n), r = await run(g);
+  g.names = (await heroes(g)).map((h) => h.name); g.each = pace(r); g.had = r.fights;
+  await pass(g, min);
+  await slow(() => act(g), { wait: 0 });
+  return g;
+}
+/** The fights since then, as minutes. */
+const minutes = async (g) => ((await run(g)).fights - g.had) * g.each / 60;
+
+test('the leader deletes his account while hours are open: the others get all of them, and from then on it is their run', async () => {
+  const g = await behind('Heirs', 4, 300, (x) => deletes(x, 0));
+  let r = await run(g);
+  assert.equal((await heroes(g)).length, 3);
+  assert.deepEqual([r.status, r.ahead, g.ids.slice(1).includes(r.leader_id), r.asks.length], ['active', false, true, 1]);
+  await settle(g);
+  r = await agree(g);
+  assert.ok(Math.abs(await minutes(g) / 300 - 1) < 0.15, `${await minutes(g)} of 300 minutes`);
+  assert.deepEqual([r.status, r.asks], ['active', []]);
+  // A member leaves for himself, the new leader stops it for everybody.
+  const [boss, ...rest] = [g.ids.indexOf(r.leader_id), ...[1, 2, 3].filter((i) => g.ids[i] !== r.leader_id)];
+  await g.ps[rest[0]].call('party_auto_stop');
+  assert.deepEqual([(await run(g)).status, (await g.ps[rest[0]].hero()).group_auto, (await g.ps[rest[1]].hero()).group_auto], ['active', null, String(g.id)]);
+  await g.ps[boss].call('party_auto_stop');
+  assert.deepEqual([(await run(g)).end_reason, (await heroes(g)).map((h) => [h.group_auto, h.action])], ['stopped', [[null, null], [null, null], [null, null]]]);
+  await nobodyStuck();
+  assert.equal(await errors(), '');
+});
+
+for (const [what, act] of [
+  ['deletes his account', (g) => deletes(g, 0)],
+  ['is taken out by an administrator', (g) => sql('delete from auth.users where id = $1', [g.ps[0].userId])],
+]) {
+  test(`the leader of two ${what} while hours are open: the other one gets them, is sent into no fight alone, and is free`, async () => {
+    const g = await behind('Widow', 2, 120, act), { last_fight: fought } = await run(g);
+    await settle(g);
+    const r = await agree(g), [h] = await heroes(g);
+    assert.deepEqual([r.status, r.end_reason, h.group_auto, h.action], ['ended', 'alone', null, null]);
+    assert.ok(Math.abs(await minutes(g) / 120 - 1) < 0.15, `${await minutes(g)} of 120 minutes`);
+    assert.equal(r.last_fight, fought);
+    await nobodyStuck();
+    assert.equal(await errors(), '');
+  });
+}
+
+test('whoever is left alone with open hours gets past every change of the weather', async () => {
+  const g = await behind('Sheds', 2, 120, async (x) => {
+    const t0 = (await run(x)).next_at;      // it turns, and again 1.7 fights after that, all the time
+    await sql(`create or replace function public.clime_until(p_zone text, t timestamptz) returns timestamptz language sql stable as $$
+      select min(e) from (select '${t0.toISOString()}'::timestamptz + make_interval(secs => ${x.each} * (n * 11.7 + o)) e from generate_series(0, 200) n, unnest(array[10, 11.7]) o) q where e > t $$`);
+    await deletes(x, 0);
+  });
+  await settle(g);
+  await agree(g);
+  assert.ok(Math.abs(await minutes(g) / 120 - 1) < 0.15, `${await minutes(g)} of 120 minutes`);
+});
+
+test('whoever is left alone with open hours: where his bandages end the run ends, and he is sent into no fight alone', async () => {
+  const g = await behind('Spare', 2, 120, (x) => deletes(x, 0)), r = await run(g);
+  await doctored(g, 1, { uh: 2 });
+  await sql(`update public.character_consumables set qty = 5 where character_id = $1 and consumable_id = $2`, [g.ids[1], (await sessions(g))[0].sample_ctx.belt]);
+  await settle(g);
+  const r1 = await agree(g);
+  assert.deepEqual([r1.fights - r.fights, r1.end_reason, r1.last_fight, (await g.ps[1].hero()).group_auto], [2, 'alone', r.last_fight, null]);
+  assert.deepEqual([r.asks.some((x) => x.who === g.ids[0]), r1.asks], [true, []], 'the hero who left is named nowhere after that');
+  assert.equal(await errors(), '');
+});
+
+test('the leader leaves the party while hours are open, and deletes his account after that: they are there for the others all the same', async () => {
+  const g = await behind('Early', 3, 200, (x) => x.ps[0].call('party_leave'));
+  assert.equal(g.ids.indexOf((await run(g)).leader_id), 0);
+  await slow(() => deletes(g, 0), { wait: 0 });
+  await settle(g);
+  await agree(g);
+  assert.ok(Math.abs(await minutes(g) / 200 - 1) < 0.15, `${await minutes(g)} of 200 minutes`);
+  await nobodyStuck();
+});
+
+test('a leader who is called away, or banned, holds nobody: the others go on, and each of them can go', async () => {
+  const g = await away('Holder', 4);
+  await sql(`select public.party_auto_release($1, $2, 'called to the battle for the land')`, [g.ids[0], g.id]);
+  const r = await run(g), next = g.ids.indexOf(r.leader_id);
+  assert.ok(r.status === 'active' && next > 0, `${next}`);
+  await sql(`update public.characters set banned_until = now() + interval '1 day' where id = $1`, [r.leader_id]);
+  for (const i of [1, 2, 3].filter((x) => x !== next)) {
+    await g.ps[i].call('party_auto_stop');
+    assert.equal((await g.ps[i].hero()).group_auto, null);
+  }
+  assert.equal((await run(g)).end_reason, 'alone');
+  await nobodyStuck();
+});
+
+test('whoever asks to go is at the game at that moment: the hours since the others were there are booked up to it', async () => {
+  const g = await away('Longago', 3);
+  g.each = pace(await run(g)); g.had = (await run(g)).fights;
+  await pass(g, 300);
+  await sql(`update public.characters set seen_at = now() - interval '13 hours' where group_auto = $1`, [g.id]);      // longer than fights are made up for
+  await slow(() => g.ps[0].call('delete_my_account', { p_name: 'Longagoa' }), { wait: 0 });
+  await settle(g);
+  await agree(g);
+  assert.ok(Math.abs(await minutes(g) / 300 - 1) < 0.15, `${await minutes(g)} of 300 minutes`);
+});
+
+test('whoever left the party while hours are open sees the run on his page until they are in the books, also in a party of his own, and can stop it there', async () => {
+  const g = await behind('Lingers', 3, 200, (x) => x.ps[2].call('party_leave'));
+  const own = await one(`insert into public.parties (leader_id) values ($1) returning id`, [g.ids[2]]);
+  await sql(`insert into public.party_members (party_id, character_id) values ($1, $2)`, [own, g.ids[2]]);
+  await sql('savepoint busy');
+  await sql(`create or replace function public.party_auto_run(rid bigint, p_wait boolean default false, p_job boolean default false) returns void language plpgsql as $$ begin end $$`);   // somebody else is at it
+  for (const [fn, auto] of [['party_state', (r) => r.auto], ['party_auto_state', (r) => r]]) {
+    const { run: r } = auto(await g.ps[2].call(fn));
+    assert.deepEqual([r?.id, r?.status, r?.members.find((m) => m.id === g.ids[2])?.active], [g.id, 'active', true], fn);
+  }
+  await sql('rollback to savepoint busy');
+  await pass(g, 1);
+  await g.ps[2].call('party_auto_stop');
+  assert.deepEqual([(await sessions(g))[2].end_reason, (await g.ps[2].hero()).group_auto, (await g.ps[2].call('party_state')).auto.run], ['left', null, null]);
+  assert.equal((await run(g)).status, 'active');
 });
 
 // ---------------------------------------------------------------- who counts, and what must not be in anybody's way

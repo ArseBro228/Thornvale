@@ -49,7 +49,7 @@ test('pack mounts: rank-locked, slow on roads, and a huge Resource Bag', async (
   const p = await atEmbassy('Drover');
   await assert.rejects(p.call('embassy_buy_mount', { p_id: 'pack_mule' }), /merchant of rank/);
   await p.call('embassy_register');
-  await assert.rejects(p.call('embassy_buy_mount', { p_id: 'ox_cart' }), /merchant of rank/);
+  await assert.rejects(p.call('embassy_buy_mount', { p_id: 'ox_cart' }), /no such pack beast/);   // off the shelf
   const [{ cap0 }] = await sql(`select public.res_cap($1) cap0`, [p.heroId]);
   const [{ sp0 }] = await sql(`select public.mount_speed($1)::float sp0`, [p.heroId]);
   await p.call('embassy_buy_mount', { p_id: 'pack_mule' });

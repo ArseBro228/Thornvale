@@ -42,7 +42,7 @@ export function openChannel(c: Channel) {
   store.set('tv-chat-channel', c);
 }
 
-const SEL = 'id, author, kind, body, created_at, character_id';
+const SEL = 'id, author, kind, body, created_at, character_id', SEL_SHOWN = 'id, author, kind, body, created_at, character_id, shown';
 
 /** Adds a broadcast line to a list unless it is there already (a reload can race the broadcast). */
 export function pushLine(list: ChatMessage[], m: ChatMessage, keep = 150): ChatMessage[] {
@@ -66,7 +66,7 @@ async function twice(load: () => Promise<unknown>) {
   if ((await load()) === false) setTimeout(() => void load(), 4000);
 }
 async function loadParty(pid: number) {
-  const { data, error } = await supabase.from('party_chat').select(SEL).eq('party_id', pid).order('id', { ascending: false }).limit(80);
+  const { data, error } = await supabase.from('party_chat').select(SEL_SHOWN).eq('party_id', pid).order('id', { ascending: false }).limit(80);
   if (partyFor !== pid) return;
   if (error) return false;
   chat.party = ((data ?? []) as ChatMessage[]).reverse();
@@ -94,7 +94,7 @@ let placeCh: RealtimeChannel | null = null;
 async function loadPlace(zone: string) {
   // Lines of the last two hours: what was said here before you came, but not yesterday's talk.
   const since = new Date(serverNow() - 2 * 3600 * 1000).toISOString();
-  const { data, error } = await supabase.from('place_chat').select(SEL).eq('zone', zone).gte('created_at', since).order('id', { ascending: false }).limit(80);
+  const { data, error } = await supabase.from('place_chat').select(SEL_SHOWN).eq('zone', zone).gte('created_at', since).order('id', { ascending: false }).limit(80);
   if (placeFor !== zone) return;
   if (error) return false;
   chat.place = ((data ?? []) as ChatMessage[]).reverse();
@@ -149,8 +149,8 @@ export async function watchAdmin(on: boolean) {
   }, () => { void loadAdmin(); supportNews(); });
 }
 
-async function say(fn: string, body: string) {
-  const { error } = await supabase.rpc(fn, { p_body: body });
+async function say(fn: string, body: string, item?: number) {
+  const { error } = await supabase.rpc(fn, { p_body: body, ...(item ? { p_item: item } : {}) });
   if (error) {
     toast(errText(error), 'error');
     if (errorCode(error)?.startsWith('e_muted')) void loadChatStatus();
@@ -158,8 +158,8 @@ async function say(fn: string, body: string) {
   }
   return true;
 }
-export const partySay = (b: string) => say('party_say', b);
-export const placeSay = (b: string) => say('place_say', b);
+export const partySay = (b: string, item?: number) => say('party_say', b, item);
+export const placeSay = (b: string, item?: number) => say('place_say', b, item);
 export const adminSay = (b: string) => say('admin_say', b);
 
 // ---------------------------------------------------------------------------

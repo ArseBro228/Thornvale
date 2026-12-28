@@ -110,7 +110,7 @@
       <div class="ahead" role="group" aria-label={__t('Still to come')} style="--k:{cells.length}">
         {#each cells as c (c.i)}
           <div class="cell" class:foe={c.owe > 0} class:mine={c.mine.length > 0 && !c.owe}>
-            <span class="small when">{c.i === 0 ? __t('now') : __t('in {0}', [c.i])}</span>
+            <span class="small when">{c.i === 0 ? __t('now') : __t('turn +{0}', [c.i])}</span>
             {#if c.owe}<span class="claw" title={__t('The foe strikes once more')}>{#each { length: c.owe } as _}{@render claw()}{/each}</span>{/if}
             {#each c.mine as b}<span class="small later" title={__t('A blow of yours lands')}>✦ {b.pct}%</span>{/each}
           </div>

@@ -7,12 +7,12 @@
   import LoadLine from './LoadLine.svelte';
   import Meter from './Meter.svelte';
   import { equippedSkills, game, liveMana, serverNow } from '../lib/game.svelte';
-  import { king, KING_LEVEL, loadKing, strikeKing, watchKing } from '../lib/king.svelte';
+  import { king, KING_LEVEL, kingSays, loadKing, strikeKing, watchKing } from '../lib/king.svelte';
   import { figureOf, loadFigures } from '../lib/figures.svelte';
   import { outfit, wornOf } from '../lib/gearslots';
   import { heroUrl } from '../lib/stage';
   import { DMG_INFO, type DmgType } from '../lib/types';
-  import { __t, plural } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { num } from '../lib/num';
   import SkillIcon from './SkillIcon.svelte';
   import SkillFacts from './SkillFacts.svelte';
@@ -39,7 +39,7 @@
     const at = me.character.boss_cds?.[id];
     return at ? Math.max(0, Math.ceil((new Date(at).getTime() - now) / 1000)) : 0;
   };
-  const clock = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`);
+  const clock = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : fmtDur(s));
   let listOpen = $state(false);
 
   // v0.39.5: every skill as a picture, as in any fight.
@@ -56,9 +56,11 @@
   let blow = $state.raw<Blow | null>(null);
   let n = 0;
   const tell = (b: Omit<Blow, 'n'>) => (blow = { n: ++n, ...b });
+  /** What the last strike did and what the king answered: it stands on the button for as long as the hero catches their breath. */
+  let said = $state<[string, string] | null>(null);
   async function strike(skill?: string) {
     const r = await strikeKing(skill);
-    if (r) tell({ foe: r.damage, crit: r.crit, hero: r.taken, heal: r.healed });
+    if (r) { tell({ foe: r.damage, crit: r.crit, hero: r.taken, heal: r.healed }); said = kingSays(r); }
   }
   // The blows of the others arrive as a new sum of damage on the board.
   let sums: Map<string, number> | null = null;
@@ -88,8 +90,10 @@
         {#if !tooLow && tiles.length}<SkillBar {tiles} busy={game.busy || wait > 0} keys={false} onuse={(sk) => void strike(sk.id)} />{/if}
         <button class="primary go" disabled={tooLow || wait > 0 || game.busy} onclick={() => void strike()}>
           {#if wait > 0 && !tooLow}<i class="rest" style:transform="scaleX({Math.min(1, (wait * 1000) / COOLDOWN_MS)})"></i>{/if}
-          <span>{tooLow ? 'Reach level 3 to fight' : wait > 0 ? `Catch your breath (${wait}s)` : 'Strike the king'}</span>
+          {#if said && wait > 0}<span class="said">{said[0]}{#if said[1]}{' '}<span class="nb2">{said[1]}</span>{/if}</span>{/if}
+          <span class:small={!!said && wait > 0}>{tooLow ? 'Reach level 3 to fight' : wait > 0 ? `Catch your breath (${wait}s)` : 'Strike the king'}</span>
         </button>
+        <p class="sr" role="status">{said ? said.join(' ') : ''}</p>
         {#if !tooLow}
           {#if skills.length === 0}
             <p class="small muted">Learn and equip skills on the Skills tab to use them here.</p>
@@ -158,7 +162,11 @@
   .ttl { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.8rem; }
   .fight :global(.stage) { --h: clamp(210px, 36vh, 430px); }
   h2, h4, p { margin: 0; }
-  .go { position: relative; overflow: hidden; width: 100%; min-height: 3rem; font-size: 1.05rem; }
+  /* Always as high as the longest answer that stands on it, so that nothing below it moves. */
+  .go { position: relative; overflow: hidden; width: 100%; min-height: 4.4rem; font-size: 1.05rem; display: grid; align-content: center; justify-items: center; gap: 0.15rem; line-height: 1.25; }
+  .said { font-size: var(--fs-4, 1rem); }
+  .nb2 { display: inline-block; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .go span { position: relative; }
   .go:disabled { opacity: 1; background: color-mix(in srgb, var(--accent) 28%, var(--panel)); color: var(--text); }
   .rest { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.28); transform-origin: left; transition: transform 0.5s linear; will-change: transform; } /* see TurnClock */

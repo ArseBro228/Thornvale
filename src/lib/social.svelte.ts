@@ -1,16 +1,17 @@
 import { trObj } from './i18n/index.svelte';
-import { errText } from './logtext.svelte';
 // Heroes here, guild invites and PvP (v0.7.2).
 import { supabase } from './supabase';
 import { onBeat, setHot } from './pulse';
 import { screen } from './screen.svelte';
-import { game, refresh, refreshParty, toast, serverNow } from './game.svelte';
+import { act, game, refresh, refreshParty, serverNow } from './game.svelte';
 import { loadGuild } from './guild.svelte';
 import { acceptLive, attackLive, pvpPollNow } from './pvp.svelte';
 
 export interface HeroHere {
   id: string;
   name: string;
+  /** v0342: the title they wear. */
+  title?: string | null;
   level: number;
   class: string | null;
   subclass: string | null;
@@ -178,21 +179,7 @@ export function watchNearby(): () => void {
   };
 }
 
-async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): Promise<T | null> {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    if (ok) toast(ok);
-    await loadNearby();
-    return (data ?? true) as T;
-  } finally {
-    game.busy = false;
-  }
-}
+const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, false, { ok, also: [loadNearby, 'nearby'] });
 
 export async function inviteParty(h: HeroHere) {
   if (await call('party_invite_id', { p_char: h.id }, `Party invite sent to ${h.name}.`)) await refreshParty();

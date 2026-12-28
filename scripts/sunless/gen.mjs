@@ -6,7 +6,7 @@
 // fauna.mjs and items.mjs hold the names, written by hand; scripts/lib/farland.mjs works out who lives where, the roads and the landings; engine.sql has the rules of the lamps and the two
 // new tricks, body.sql turns the rows into the land. Run it on a database without the migration.
 // Where the places stand inside their lands: npx tsx scripts/placegen.ts --shore --rows > scripts/sunless/spots.txt, on a database with the migration, then this again.
-// At the end `node scripts/l10n0294/gen.mjs` appends the Ukrainian.
+// The Ukrainian at its end stays; that of a new land is a word list: `npm run l10n -- <number>`.
 import { readFileSync } from 'node:fs';
 import { farland, PATCH } from '../lib/farland.mjs';
 import { DISTRICTS, FAMS, PORT, VILLAGES } from './fauna.mjs';

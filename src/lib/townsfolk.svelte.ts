@@ -24,6 +24,9 @@
 //   carry in the fallen. From dusk to dawn every beast hunts; dusk is 20:00 at midwinter, 22:00 at midsummer.
 // - Old Mag is 57 (17 at the Waking) and has been "Old Mag" since she was thirty.
 // - Mag's notion, never confirmed: thorns grow where something was left unfinished.
+// - v0338: Perpetua Thwaite is 61 and the surveyor of the Accord. She has measured the thorns for eleven years; Mag wrote her the notion
+//   above, and she can neither prove it nor disprove it. She travels ahead of the hero (level 31 to 70): the capitals, Varrow Landing,
+//   Dustwater, Last Wharf. Nobody has heard the end of the Briar King's sentence, and nobody ever says what it would be.
 import { store } from './store';
 import { game } from './game.svelte';
 import { city } from './city.svelte';

@@ -109,6 +109,29 @@ test('client and server count the same lines and give them the same worth', asyn
   pairs.forEach((p, i) => { assert.equal(N.linesBeat(...p), says[i].v, JSON.stringify(p)); if (N.allBetter(p[0], p[1])) assert.equal(N.linesBeat(p[1], p[0], p[2]), false, 'a green arrow is always kept'); });
 });
 
+test('the spell power of a piece grows with its quality: in its lines, on the hero, and when better is weighed against worn', async () => {
+  const [p] = await heroes(['Spellhand']);
+  await sql('update public.characters set level = 60, str = 900, dex = 900, agi = 900, intellect = 900 where id = $1', [p.heroId]);
+  await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) select $1, id, public.prof_xp_for(100) from public.proficiencies on conflict (character_id, prof_id) do update set xp = excluded.xp`, [p.heroId]);
+  await sql('delete from public.inventory where character_id = $1', [p.heroId]);
+  const [{ id: staff, spell_power: own }] = await sql(`select id, spell_power::float8 from public.item_templates where wtype = 'staff' and spell_power > 0.1 and mods = '{}' and min_level < 50 order by spell_power, id limit 1`);
+  const add = async (q, at = null) => (await sql(`insert into public.inventory (character_id, item_id, quality_mult, equipped, equip_slot) values ($1, $2, $3, $4, $5) returning id`, [p.heroId, staff, q, !!at, at]))[0].id;
+  const lines = async (id) => (await sql(`select public.item_lines(i, t) l, to_jsonb(t) t, i.quality_mult::float8 q from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = $1`, [id]))[0];
+  const worn = await add(1.1, 'hand1'), fine = await add(1.3), poor = await add(0.9);
+  for (const [id, q] of [[worn, 1.1], [fine, 1.3], [poor, 0.9]]) {
+    const { l, t } = await lines(id);
+    near({ s: l.spell_power }, { s: own * q });
+    near({ s: N.itemNums({ item: t, quality_mult: q, bonus: {} }).spell_power }, { s: own * q });
+  }
+  const has = Number((await sql(`select public.gear_info_v0110($1) ->> 'spell_bonus' n`, [p.heroId]))[0].n);
+  assert.ok(Math.abs(has - own * 1.1) < 0.0006, `${has} / ${own * 1.1}`);
+  // attack aside (it is the same for all three then), the finer one stays in the bag and the poorer one goes
+  await sql(`update public.item_templates set atk = 0 where id = $1`, [staff]);
+  const cfg = JSON.stringify({ on: true, keep: { better: true }, rules: [{ slots: ['weapon'] }] });
+  const says = async (id) => { const r = (await sql('select public.auto_salvage_check($1, i, $3) r from public.inventory i where id = $2', [p.heroId, id, cfg]))[0].r; return r.keep ?? 'taken'; };
+  assert.deepEqual([await says(fine), await says(poor)], ['better', 'taken']);
+});
+
 test('Auto-Dismantle keeps what may be better: belts by use and load, rings by their shares', async () => {
   const [p] = await heroes(['Keeper']);
   await sql('update public.characters set level = 60 where id = $1', [p.heroId]);

@@ -120,7 +120,7 @@
     if (p && q.kind === 'do' && q.target === 'talk') hearOut(p.id); // whoever sends you round is the first of them
   }
   async function handIn(q: Quest) {
-    const r = await claimQuest(q.id);
+    const r = await claimQuest(q.id, true);
     if (r !== null) {
       focus = null;
       say({ who: 'note', text: `Quest done: ${q.title}. ${questRewards(q)}` }, { who: 'them', text: 'Well done. That is worth more than the coin, though the coin is yours.' });

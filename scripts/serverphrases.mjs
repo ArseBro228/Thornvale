@@ -27,8 +27,10 @@ export const PHRASES = join(root, 'src', 'lib', 'serverphrases.json');
 // lab_*: the staff test lab, English only, test servers only (v0.31.4)
 const SKIP_FNS = /^(monster_kin|admin_tr_content|tr_content_rows|log_ev|err_ev|log_entry|tc_|pg_temp|minute_tick|rt_can_listen$|poke_trg$|name_out$|while_away$|order_parcel$|party_fights_late$|rng_|lab_|play(_|$))/;
 
-/** Prose a player reads: has two letters in a row and a space, or is a capitalised word or more. */
-const prose = (s) => !/^[a-z_]+:[a-z_]+$/.test(s) && /[A-Za-z]{2,}/.test(s.replace(/\{\d+\}/g, '')) && (/[A-Za-z]{2,}[ ,.!?:;'’][ A-Za-z]/.test(s) || /^[A-Z][a-z]+[.!]?$/.test(s));
+/** Prose a player reads: has two letters in a row and a space, or is a capitalised word or more. v0.42.5: or a whole sentence whose words all
+ *  have a value between them ('Bought {0} {1} for {2} gold.'). */
+const prose = (s) => !/^[a-z_]+:[a-z_]+$/.test(s) && /[A-Za-z]{2,}/.test(s.replace(/\{\d+\}/g, '')) && (/[A-Za-z]{2,}[ ,.!?:;'’][ A-Za-z]/.test(s) || /^[A-Z][a-z]+[.!]?$/.test(s)
+  || /^[A-Z][a-z]+ \{\d+\}.* [a-z]{2,}[.!]$/.test(s));
 // SQL / identifier-like strings that slip through.
 // SQL keywords are lowercase here: 'With {0} gone, ...' is a sentence.
 const NOT_SQL = /^(select|insert|update|delete|create|drop|alter|with|begin|grant|revoke)\b/;

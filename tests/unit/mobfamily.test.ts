@@ -100,12 +100,13 @@ test('every family has a picture, or a stand-in that has one', () => {
   const has = (k: string) => existsSync(new URL(`../../src/assets/art/mob-${k}.webp`, import.meta.url));
   const all = new Set([...RULES.map(([f]) => f), ...Object.keys(IS), ...Object.keys(STAND_IN)]);
   assert.deepEqual([...all].filter((f) => ![f, ...(STAND_IN[f] ?? [])].some(has)), []);
+  assert.deepEqual(Object.keys(STAND_IN).filter(has), [], 'painted by now: its line in STAND_IN can go');
 });
 
 test('its own picture goes first, dungeon kin share it, and the picture of a family belongs to nobody alone', () => {
   assert.equal('Brass-Bound Cave Spider'.replace(DUNGEON, ''), 'Cave Spider');
   assert.equal(monsterFamily('Brass-Bound Cave Spider'), 'spider');
   assert.deepEqual(mobKeys('Burrow Thorn Rabbit').slice(0, 3), ['burrow-thorn-rabbit', 'thorn-rabbit', 'plant']);
-  assert.deepEqual(mobKeys('Old Mother Bramble').slice(0, 3), ['old-mother-bramble', 'caster', 'dryad']);
-  assert.deepEqual(mobKeys('Pale Serpent'), ['pale-serpent', 'snake', 'serpent']);
+  assert.deepEqual(mobKeys('Old Mother Bramble'), ['old-mother-bramble', 'dryad']);
+  assert.deepEqual(mobKeys('Pale Serpent'), ['pale-serpent', 'snake']);
 });

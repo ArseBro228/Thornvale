@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// v0.39.2: writes the new names of the plain patterns (data.mjs) into 0300_true_names.sql, between ">>> names" and "<<< names", and prints the English and Ukrainian ones for scripts/l10n0300.
+// v0.39.2: writes the new names of the plain patterns (data.mjs) into 0300_true_names.sql, between ">>> names" and "<<< names", and prints the English and Ukrainian ones for the word list of the release.
 //   KEEP_DB=1 npm run test:db   (a database with every migration up to 0299: which number an id has in which tier)
 //   node scripts/names/gen.mjs
 import pg from 'pg';

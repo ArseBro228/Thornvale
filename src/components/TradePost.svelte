@@ -12,9 +12,10 @@
   import { act, game, serverNow } from '../lib/game.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { effectLine, TRADE_GROUP, TRADE_SIZE, type TradeBoard, type TradeGood, type TradeSeen } from '../lib/trade';
-  import { trData } from '../lib/i18n/index.svelte';
+  import { __t, trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
   const WorldNews = lazy('WorldNews');
+  import Price from './Price.svelte';
   import QtyInput from './QtyInput.svelte';
   import TradeRow from './TradeRow.svelte';
 
@@ -111,7 +112,7 @@
   <Tabs label="Trade post" value={view} onpick={(v) => (view = v as typeof view)}
     tabs={[{ id: 'post', label: 'Prices here' }, { id: 'ledger', label: 'Price ledger' }, { id: 'news', label: 'World news' }]} />
   {#if view === 'post' && board}
-    <p class="small">Your Resource Bag has room for <strong class:bad={full}>{board.free.toLocaleString()}</strong>.<Info>
+    <p class="small">Your Resource Bag has room for <strong class:bad={full}>{num(board.free)}</strong>.{#if full}{' '}<span class="bad">It is full, so you cannot buy: sell something here first.</span>{/if}<Info>
       {TRADE_SIZE[board.size] ?? board.size} · {board.land}.
       Makes {board.makes.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'little'}; short of {board.needs.map((g) => TRADE_GROUP[g] ?? g).join(', ') || 'nothing'}.
       The post sells {Math.round(board.spread * 100)}% above its price and buys {Math.round(board.spread * 100)}% below it.
@@ -145,7 +146,7 @@
       {#each grp.goods as g (g.id)}
         {@const n = qty[g.id] ?? 10}
         {@const note = stockNote(g)}
-        <TradeRow two={g.have > 0}>
+        <TradeRow two={g.have > 0} why={!full && gold < g.ask ? __t('Not enough gold.') : ''}>
           {#snippet pic()}<ItemIcon kind={RESOURCE_GLYPH[g.kind] ?? 'herb'} tint={RESOURCE_TINT[g.kind]} size={40} />{/snippet}
           {#snippet name()}{g.name}{/snippet}
           {#snippet sub()}<Metal t={g.tier} /> · {TRADE_GROUP[g.grp] ?? g.grp}{note === 'glutted' ? ' · glutted' : note === 'scarce' ? ' · scarce' : ''}{g.have ? ` · you have ${num(g.have)}` : ''}{/snippet}
@@ -169,7 +170,7 @@
       <h5 class="sub">Best offers you have seen for what you carry</h5>
       {#each carried as g (g.id)}
         {@const b = best(g.id)}
-        <div class="small">{g.name} × {g.have}: {#if b}<strong class="good">{num(b.bid)}g</strong> at {trData(b.name)} ({ago(b.seen)}){:else}<span class="muted">no other post seen</span>{/if}</div>
+        <div class="small">{g.name} × {g.have}: {#if b}<Price n={b.bid} /> at {trData(b.name)} ({ago(b.seen)}){:else}<span class="muted">no other post seen</span>{/if}</div>
       {/each}
     {/if}
     <h5 class="sub">Posts you have visited ({ledger.length})<Info>Prices you saw at each trade post, with when you saw them. Prices move, so old notes may be wrong.</Info></h5>
@@ -184,6 +185,7 @@
 </div>
 
 <style>
+  .bad { color: var(--bad-text); }
   .grow { flex: 1; min-width: 9rem; }
   .ev { display: flex; gap: 0.45rem; align-items: flex-start; padding: 0.35rem 0.5rem; border-radius: 8px; background: rgba(224, 144, 106, 0.08); }
   .ev.k { background: rgba(127, 200, 184, 0.08); align-items: center; flex-wrap: wrap; }

@@ -3,6 +3,7 @@
   // In a harbour it plans the voyage of a ship that lies there.
   import RunBar from './RunBar.svelte';
   import Fold from './Fold.svelte';
+  import { screen } from '../lib/screen.svelte';
   import Info from './Info.svelte';
   import GalleonActs from './GalleonActs.svelte';
   import ShipHead from './ShipHead.svelte';
@@ -201,7 +202,7 @@
       <div class="spread"><strong>Where to?</strong>
         <select value={chart.dock ?? ''} onchange={(e) => choosePort(e.currentTarget.value)} aria-label="A port"><option value="">To a port…</option>{#each allPorts as p (p.city)}<option value={p.city}>{p.name} ({p.land})</option>{/each}</select></div>
       {#if !asked}
-        <p class="small muted">Tap any water on the map, or choose a port. The quickest way goes from water to water and around the storms you can see.</p>
+        <p class="small muted">{#if screen.phone}Tap any water on the map, or choose a port. The quickest way goes from water to water and around the storms you can see.{:else}Click any water on the map, or choose a port. The quickest way goes from water to water and around the storms you can see.{/if}</p>
       {:else}
         {#if picked}
           {@const s = st.sights[picked.id]}
@@ -262,6 +263,7 @@
   .danger { border-color: #a33; color: #ef5a5a; }
   .mood select { max-width: 100%; }
   .lev { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; align-items: center; }
+  .see button { min-height: var(--h-2); }
   .see { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; }
   .nums { font-variant-numeric: tabular-nums; }
   .bar.thin { height: 6px; }

@@ -505,6 +505,33 @@ function freeContext(parent, pkey, node) {
   return true;
 }
 
+/**
+ * v0.42.3: the labels of a table that stands in a module, { id: 'global', label: 'Global' }, are read when they are shown and not once when the
+ * file loads: `get label() { return (__t("Global")); }`. So they follow words that come later and a change of the language. Only plain texts in
+ * a `const` of the module itself: what a function builds is built anew anyway, and what another function made of a table at the start stays as it was.
+ */
+function liveLabels(program, src, out) {
+  const found = [];
+  const bare = (n) => { while (n && /^TS(As|Satisfies|NonNull)Expression$/.test(n.type)) n = n.expression; return n; };
+  const text = (n) => out.some(([a, b]) => a >= n.start && b <= n.end) || /\b__t\(/.test(src.slice(n.start, n.end));
+  const plain = (n) => { n = bare(n); return !n || ['Literal', 'TemplateLiteral', 'Identifier', 'MemberExpression'].includes(n.type) || (n.type === 'CallExpression' && calleeName(n.callee) === '__t')
+    || (n.type === 'ConditionalExpression' && plain(n.consequent) && plain(n.alternate)) || (n.type === 'BinaryExpression' && plain(n.left) && plain(n.right)) || (n.type === 'ArrayExpression' && n.elements.every(plain)); };
+  const look = (n) => {
+    n = bare(n);
+    if (n?.type === 'ArrayExpression') n.elements.forEach(look);
+    if (n?.type !== 'ObjectExpression') return;
+    for (const p of n.properties) {
+      if (p.type !== 'Property' || p.kind !== 'init' || p.method || p.shorthand || p.computed || !text(p.value)) continue;
+      if (plain(p.value)) found.push(p); else look(p.value);
+    }
+  };
+  for (const s of program.body) {
+    const d = s.type === 'ExportNamedDeclaration' ? s.declaration : s;
+    if (d?.type === 'VariableDeclaration' && d.kind === 'const') for (const v of d.declarations) look(v.init);
+  }
+  return found;
+}
+
 /** Same for a plain .ts module (src/lib), parsed through Svelte's TypeScript-aware parser. */
 export function transformTs(code, filename = '') {
   const keys = new Set();
@@ -513,7 +540,8 @@ export function transformTs(code, filename = '') {
   const ast = parse(pre + code + '</script>', { modern: true, filename });
   const out = [];
   scriptEdits(ast.instance.content, pre + code, out, keys);
-  if (!out.length) return { code, keys, changed: false };
+  const live = /notes\b/.test(filename) ? [] : liveLabels(ast.instance.content, pre + code, out);   // (the patch notes are read in a window that comes after the words)
+  if (!out.length && !live.length) return { code, keys, changed: false };
   const s = new MagicString(code);
   out.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   let lastEnd = -1;
@@ -521,6 +549,11 @@ export function transformTs(code, filename = '') {
     if (a < lastEnd) continue;
     s.overwrite(a - pre.length, b - pre.length, text);
     lastEnd = b;
+  }
+  for (const p of live) {
+    const from = p.start - pre.length, key = code.slice(from, p.key.end - pre.length);
+    s.overwrite(from, code.indexOf(':', p.key.end - pre.length) + 1, `get ${key}() { return (`);
+    s.appendLeft(p.end - pre.length, '); }');
   }
   if (!/import \{[^}]*__t[^}]*\} from/.test(code)) s.prepend(IMPORT + '\n');
   return { code: s.toString(), keys, changed: true, map: s.generateMap({ hires: true, source: filename }) };

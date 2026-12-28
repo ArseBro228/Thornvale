@@ -5,12 +5,13 @@
    */
   import { store } from '../lib/store';
   import Info from './Info.svelte';
+  import OneLine from './OneLine.svelte';
   import OrderCard from './OrderCard.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { bench } from '../lib/bench.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { fmtDur } from '../lib/i18n/index.svelte';
-  import { fillTownOrder, loadTownOrders, orderLine, RANKS, recipeOf, toldFirst, townOrders, type TownOrder } from '../lib/townorders.svelte';
+  import { fillTownOrder, loadTownOrders, orderLine, orderName, RANKS, recipeOf, toldFirst, townOrders, type TownOrder } from '../lib/townorders.svelte';
   import { screen } from '../lib/screen.svelte';
   import type { Station } from '../lib/types';
   let { station, onmake }: { station: Station; onmake: (o: TownOrder) => void } = $props();
@@ -29,9 +30,9 @@
   const full = $derived(!!here && here.today >= here.limit);
   const left = $derived(here ? fmtDur(Math.max(60, Math.round((new Date(here.day_ends).getTime() - serverNow()) / 60000) * 60)) : '');
 
-  // v0.39.3: a phone begins with them folded (the bench is what you came for), and remembers its own choice.
-  const KEEP = screen.phone ? 'tv-town-orders-phone' : 'tv-town-orders';
-  let open = $state(screen.phone ? store.get(KEEP) === 'open' : store.get(KEEP) !== 'closed');
+  // v0.39.3: they begin folded, because the bench is what you came for; v0.42.1: on a PC too, as one line that says what is asked for. Each device remembers its own choice.
+  const KEEP = screen.phone ? 'tv-town-orders-phone' : 'tv-town-orders-pc';
+  let open = $state(store.get(KEEP) === 'open');
   $effect(() => store.set(KEEP, open ? 'open' : 'closed'));
 
   async function hand(o: TownOrder) {
@@ -46,14 +47,16 @@
 </script>
 
 {#if here && list.length}
-  <div class="panel stack orders">
-    <div class="spread">
-      <h3>📜 Orders of the town{#if !open && ready}<span class="good small rdy">{ready} ready</span>{/if}<Info label="Orders of the town">
+  <div class="stack orders">
+    <OneLine tone={ready ? 'good' : 'line'}>
+      <strong>Orders of the town</strong>{' '}<Info label="Orders of the town">
         <p>The craftsmen of every city ask you for pieces you know how to make, and pay well above what the Junk Dealer gives. An order waits until the end of the next day. A filled one is replaced the day after.</p>
         <p>The pieces must be made by hand, by you or by another player. Only your own work teaches you the craft. Worn, locked, upgraded, enchanted, socketed and spoiled pieces are never taken, and the plainest one goes first.</p>
-        <p>You can fill {here.limit} orders a day in all cities together. The better they know you, the more they pay (10% with every rank) and the more they take in a day (one more with every rank). From the rank "Known" on they also ask for special work.</p></Info></h3>
-      <button class="link small" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>
-    </div>
+        <p>You can fill {here.limit} orders a day in all cities together. The better they know you, the more they pay (10% with every rank) and the more they take in a day (one more with every rank). From the rank "Known" on they also ask for special work.</p></Info>
+      {#if ready}{' '}<span class="good small">{ready} ready</span>{/if}
+      {#if !open}{' '}<span class="muted small">{list.filter((o) => !o.done).map((o) => `${o.qty} × ${orderName(o)}`).join(' · ')}</span>{/if}
+      {#snippet act()}<button aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide' : 'Show'}</button>{/snippet}
+    </OneLine>
     {#if open}
       <div class="rank small">
         <span><strong>{RANKS[here.rank].name}</strong> <span class="muted">{here.filled.toLocaleString()} {#if next}/ {next.at}{:else}filled{/if}</span></span>
@@ -76,8 +79,7 @@
 {/if}
 
 <style>
-  h3, .hint { margin: 0; }
-  .rdy { margin-left: 0.6rem; letter-spacing: 0; text-transform: none; }
+  .hint { margin: 0; }
   .rank { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; }
   .bar { flex: 1 1 6rem; max-width: 16rem; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .bar i { display: block; height: 100%; background: var(--accent); }

@@ -2,7 +2,7 @@
 // again with every heartbeat. Nobody else hears of him. The rules are on the server (migrations 0308 and 0327).
 import { untrack } from 'svelte';
 import { city } from './city.svelte';
-import { act, game, refresh, serverNow, toast } from './game.svelte';
+import { act, game, refresh, serverNow } from './game.svelte';
 import { __t, trData } from './i18n/index.svelte';
 import { loadInto } from './loading.svelte';
 import { onBeat } from './pulse';
@@ -69,21 +69,21 @@ export function kingsHour() {
   calm = !!city.state;
 }
 
+export interface KingAnswer {
+  now?: KingNow; damage: number; crit: boolean; taken: number; killed: boolean;
+  skill?: string | null; hits?: number; healed?: number; stunned?: boolean; shielded?: boolean;
+}
+/** One strike. The answer brings the king as he is now, so the bar, the board and the strikes of the night move at once; what it says stands on the button (kingSays). */
 export async function strikeKing(skill?: string) {
-  const r = await act<{
-    now?: KingNow; damage: number; crit: boolean; taken: number; killed: boolean;
-    skill?: string | null; hits?: number; healed?: number; stunned?: boolean; shielded?: boolean;
-  }>('attack_boss', skill ? { p_skill: skill } : undefined);
-  if (r) {
-    if (r.now) king.now = r.now;
-    const dmg = r.damage.toLocaleString();
-    const how = r.skill ? __t('{0} hits for {1}{2}', [trData(r.skill), dmg, (r.hits ?? 1) > 1 ? __t(' in {0} hits', [r.hits]) : '']) : `You hit for ${dmg}`;
-    const back = r.stunned ? 'The king reels and cannot answer.' : r.taken > 0 ? `The king lashes you for ${r.taken}${r.shielded ? __t(' through your shield') : ''}.` : r.shielded ? 'Your shield takes the king\'s answer.' : 'You slip the king\'s answer.';
-    toast(
-      r.killed
-        ? `Final blow! ${how}.`
-        : `${how}${r.crit ? ' (critical!)' : ''}.${r.healed ? ` You recover ${r.healed} HP.` : ''} ${back}`,
-    );
-  }
+  const r = await act<KingAnswer>('attack_boss', skill ? { p_skill: skill } : undefined);
+  if (r?.now) king.now = r.now;
   return r;
+}
+/** The two halves of the answer: what the strike did, and what the king did. */
+export function kingSays(r: KingAnswer): [string, string] {
+  const dmg = r.damage.toLocaleString();
+  const how = r.skill ? __t('{0} hits for {1}{2}', [trData(r.skill), dmg, (r.hits ?? 1) > 1 ? __t(' in {0} hits', [r.hits]) : '']) : __t('You hit for {0}', [dmg]);
+  if (r.killed) return [__t('Final blow! {0}.', [how]), ''];
+  return [`${how}${r.crit ? __t(' (critical!)') : ''}.${r.healed ? __t(' You recover {0} HP.', [r.healed.toLocaleString()]) : ''}`,
+    r.stunned ? __t('The king reels and cannot answer.') : r.taken > 0 ? __t('The king lashes you for {0}{1}.', [r.taken.toLocaleString(), r.shielded ? __t(' through your shield') : '']) : r.shielded ? __t("Your shield takes the king's answer.") : __t("You slip the king's answer.")];
 }

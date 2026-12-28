@@ -13,6 +13,7 @@
   import Mannequin from './Mannequin.svelte';
 
   const h = $derived(seen.hero!);
+  const ROMAN = ['', 'I', 'II', 'III'];
   const mine = $derived(h.id === game.me?.character.id);
   const worn = $derived(wornBy(h));
   const look = $derived(outfit(worn));
@@ -40,6 +41,7 @@
     <header>
       <div>
         <h2>{#if h.guild}<span class="tag" style:border-color={h.guild.color ?? undefined} title={h.guild.name}>{h.guild.tag}</span>{' '}{/if}{h.name}</h2>
+        {#if h.title}<div class="ttl">{h.title}{#if (h.title_step ?? 0) > 1}{' '}<span title={__t('{0} of 3 seals', [h.title_step])}>{ROMAN[h.title_step!]}</span>{/if}</div>{/if}
         <div class="small muted">{line}{#if side}{' · '}<span style:color={side.color}>{side.crest} {side.name}</span>{/if}</div>
       </div>
       <button class="x" onclick={close} aria-label="Close">✕</button>
@@ -65,6 +67,7 @@
   .modal.wide { max-width: 790px; }
   header { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.6rem; }
   header h2 { margin: 0; overflow-wrap: anywhere; }
+  .ttl { color: var(--accent); font-style: italic; line-height: 1.3; }
   .tag { font-size: 0.75rem; vertical-align: middle; border: 1px solid var(--line); border-radius: 5px; padding: 0.05rem 0.35rem; }
   .x { background: transparent; border: 0; font-size: 1.1rem; min-height: 0; width: 2.2rem; height: 2.2rem; padding: 0; flex: none; }
   .body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

@@ -27,7 +27,7 @@ export interface LiveFighter {
   weak: { p: number; t: number } | null;
   dots: { name: string; d: number; t: number }[];
   buffs: { k: 'atk' | 'crit' | 'ward'; name: string; t: number }[];
-  pets: { name: string; turns?: number; part?: number | null }[];
+  pets: { name: string; turns?: number; part?: number | null; /** v0.42.4: which companion of the taverns */ merc?: string | null; /** v0.42.4: only of a wolf and a thornling */ id?: string | null }[];
   out: 'ko' | 'yield' | null;
   swings: number;
   swings_total?: number;
@@ -128,11 +128,6 @@ export interface LiveFight {
   siege?: { id: number; region: string; land: string; attacker: string; attacker_tag: string; defender: string | null } | null;
 }
 
-export interface Ladder {
-  top: { name: string; level: number; class: ClassId | null; rating: number; wins: number; losses: number }[];
-  me: { rating: number; wins: number; losses: number } | null;
-}
-
 export const pvp = $state({
   /** The fight on screen: mine, or one I am watching. Stays after it ends until closed. */
   fight: null as LiveFight | null,
@@ -141,8 +136,6 @@ export const pvp = $state({
   /** Local ms when `fight` was fetched and the server's clock then, for the turn timer. */
   fetchedAt: 0,
   acting: false,
-  ladder: null as Ladder | null,
-  ladderOpen: false,
 });
 
 
@@ -341,10 +334,4 @@ export async function refuseLive(id: number, mine: boolean) {
   if (error) toast(errText(error), 'error');
   pvp.challenges = pvp.challenges.filter((c) => c.id !== id);
   void poll();
-}
-
-export async function openLadder() {
-  pvp.ladderOpen = true;
-  const { data, error } = await supabase.rpc('pvp_ladder');
-  if (!error && data) pvp.ladder = data as Ladder;
 }

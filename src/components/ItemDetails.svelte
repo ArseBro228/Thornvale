@@ -17,11 +17,11 @@
   import { prefs } from '../lib/prefs.svelte';
   import { shapeIn } from '../lib/shapes';
   import {
-    ARMOR_INFO, QUALITY_LABEL, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName,     type InventoryEntry, type ItemTemplate,
+    ARMOR_INFO, QUALITY_LABEL, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName, type EquipSlot, type InventoryEntry, type ItemTemplate,
     elWord, modsText, tierName, plainValue,
   } from '../lib/types';
 
-  let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, compareOpen = false, head = true, rarity = null }: {
+  let { item = null, itemId = null, entry = null, resource = null, consumable = null, qty = 0, compare = true, compareOpen = false, place = null, head = true, rarity = null }: {
     /** A plain template (shop stock, a recipe's result, a lot on the cart). */
     item?: ItemTemplate | null;
     /** Or just its id: the whole template is fetched (lists keep only a few columns). */
@@ -38,6 +38,8 @@
     compare?: boolean;
     /** v0.39.0: the comparison is open from the start (the card of the bag). */
     compareOpen?: boolean;
+    /** The place it would go to, when that is settled: the comparison is measured there. */
+    place?: EquipSlot | null;
     /** Draw the icon and name row (off when the caller's row already shows them). */
     head?: boolean;
     /** v0.16.4: preview a template as it comes out at this rarity (the Workshop's Rarity picker). */
@@ -133,7 +135,7 @@
       </div>
     {/if}
     {#each modsText(t.mods, entry?.quality_mult ?? 1) as m}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
-    {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power))} spell damage</div>{/if}
+    {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power) * (e.quality_mult ?? 1))} spell damage</div>{/if}
     {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${elWord(t.atk_type)} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
     {#if wt}
       <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
@@ -146,7 +148,7 @@
     {#if campInfo}<div class="small"><span class="muted">{campInfo.icon} {campInfo.name}:</span> {campInfo.does(t.tool_tier ?? 1, shapeIn(t.id)?.k)} {__t('Pack it into your Camp kit (one of each kind): it leaves your bag and works at your camp, for everyone at your fire. Quality does not count.')}</div>{/if}
     {#if t.slot === 'tome'}<div class="small">Spent when you learn one of the strongest skills.</div>{/if}
     {#if t.slot !== 'tome' && t.slot !== 'arrows' && t.slot !== 'camp'}
-      <ItemCompare {e} compare={cmp && canCompare} />
+      {#key e.id}<ItemCompare {e} {place} compare={cmp && canCompare} />{/key}
       {#if canCompare}<button class="link small" onclick={() => (cmp = !cmp)}>{cmp ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>{/if}
     {/if}
     {#if entry?.curse}<div class="small cursed" class:bargain={entry.curse.bargain}>{entry.curse.bargain ? '⚖' : '☠'} {entry.curse.name}: {curseList(entry).join(', ')}.{#if entry.curse_lift}{' '}Lift it at the Enhancement Center ({entry.curse_lift.toLocaleString()}g).{/if}</div>{/if}

@@ -80,7 +80,7 @@ test('a bounty from the board of a capital is taken, won and paid there', async 
 
 test('the story of every banner runs from level 6 to 30, one quest after another', async () => {
   for (const side of SIDES) {
-    const qs = await sql(`select * from public.quests where id like 'first\\_' || $1 || '\\_%' order by min_level, id`, [side]);
+    const qs = await sql(`select * from public.quests where id like 'first\\_' || $1 || '\\_%' and min_level <= 30 order by min_level, id`, [side]);   // from level 31 on: unfinished.test.mjs
     assert.equal(qs.length, 15, side);
     assert.equal(Math.max(...qs.map((q) => q.min_level)), 30, side);
     // One chain: walking `requires` from the last quest meets every other but the letter (_2), a side step.
@@ -100,7 +100,7 @@ test('the story of every banner runs from level 6 to 30, one quest after another
 
 test('Proctor Varian does not outheal the hero any more', async () => {
   const v = await one(`select hp, traits from public.monsters where id = 'dg_buried_archive_4_g'`);
-  assert.ok(v.hp <= 7060 && !v.traits.includes('regrowth'));
+  assert.ok(v.hp <= 7060 * 1.9 && !v.traits.includes('regrowth'));   // 0347: rulers of his level have 1.9 times the health
 });
 
 test('the crown pays three gifts to every class', async () => {

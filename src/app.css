@@ -98,6 +98,8 @@ button:disabled, button[aria-disabled='true'] { opacity: 0.45; cursor: default; 
 /* A window takes the focus when it opens (lib/modal.ts); the ring belongs to what is inside. */
 [role='dialog']:focus { outline: none; }
 button.primary { background: var(--accent); color: #1a1408; border-color: var(--accent); font-weight: 600; }
+/* v0.42.5: gold is the story. While the step card holds a gold button, every other one in the panel of the place is plain (AreaPanel, NextStep). */
+.area-panel:has(.step-of-place .primary) button.primary:not(.step-of-place *) { background: var(--panel-2); color: var(--text); border-color: var(--line); }
 /* v0.41.0: a round chip that filters or picks, the same on every screen: `<button class="chip" class:on={…} aria-pressed={…}>`.
    Filled gold = the one action of a screen. Gold outline = chosen. Green = you are here, or ready. */
 button.chip { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; min-height: var(--h-2); padding: 0.15rem 0.75rem; border-radius: 999px; font-size: var(--fs-2); }
@@ -165,5 +167,3 @@ html[data-text='xlarge'] { --fs-scale: 1.25; }
   h3 { font-size: 0.9rem; }
   .ghead, h4.sub, h5.sub, button.chip.small { font-size: var(--fs-1); }
 }
-/* v0.41.0: the bar "Save your hero" lies over the sheet of a place on a phone: its last lines can be scrolled out from under it. */
-@media (max-width: 860px) { body:has(.save:not(.sail)) .pb { padding-bottom: 5rem; } }

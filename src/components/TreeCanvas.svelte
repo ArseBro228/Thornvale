@@ -4,7 +4,7 @@
   // While you zoom, the sheet is only stretched (cheap, also on phones); it is drawn anew when you stop.
   import { flushSync, tick, untrack } from 'svelte';
   import { CREST_DEFS } from '../lib/crests';
-  import { GROW_RING, gateLink, goldVine, lightOf, nodeColor, openFog, type TreeMap, type TreePicture } from '../lib/treeart';
+  import { GROW_RING, gateLink, goldVine, lightOf, nodeColor, openFog, type Bit, type TreeMap, type TreePicture } from '../lib/treeart';
   import { paintWood, type Wood } from '../lib/crowns';
   import { WIDE } from '../lib/treespace';
 
@@ -74,14 +74,66 @@
 
   let els: { id: string; node: SVGGElement; base: string; name: SVGGElement | null; now: string }[] = [];
   let hidden: { el: SVGGElement; sec: number; fog: boolean }[] = [];
+  // v0.42.3: the shared tree has 1,100 nodes, ten elements each, and a phone shows thirty of them. A node is put on the sheet when the window
+  // comes near it, and stays there: those in sight at once, those around them in the frames after that. With a mouse the rest follows while nothing else is to be done, so that
+  // the Tab key and the search of the browser find them all.
+  const NEAR = 260, AT_ONCE = 140, A_FRAME = 50;   // px around the window; nodes in sight, and nodes at its margin, that are drawn in one go
+  let layers: (SVGGElement | undefined)[] = $state([]);
+  let waiting: Bit[] = [];
+  let later = 0, idle = 0;
+  const lazy = 'requestIdleCallback' in globalThis;   // (not in Safari)
+  const calm = () => { cancelAnimationFrame(later); if (lazy) cancelIdleCallback(idle); else clearTimeout(idle); later = idle = 0; };
+  const sectors = (from: ParentNode) => { for (const el of from.querySelectorAll<SVGGElement>('[data-sec], [data-fog]')) hidden.push({ el, sec: Number(el.dataset.sec ?? el.dataset.fog), fog: 'fog' in el.dataset }); };
   $effect(() => {
-    void picture;
-    if (!sheet) return;
-    const nm = new Map([...sheet.querySelectorAll<SVGGElement>('.lg')].map((g) => [g.dataset.n!, g]));
-    els = [...sheet.querySelectorAll<SVGGElement>('.n')].map((node) => ({ id: node.dataset.i!, node, base: node.getAttribute('class')!.replace(/ (own|open|sel|route|off|dim|lit)\b/g, ''), name: nm.get(node.dataset.i!) ?? null, now: '' }));
-    hidden = [...sheet.querySelectorAll<SVGGElement>('[data-sec], [data-fog]')].map((el) => ({ el, sec: Number(el.dataset.sec ?? el.dataset.fog), fog: 'fog' in el.dataset }));
-    untrack(() => { dress(); lift(); });
+    const all = picture.bits;
+    if (!sheet || layers.length < 4) return;
+    untrack(() => {
+      calm();
+      for (const l of layers) l!.textContent = '';
+      els = []; hidden = [];
+      sectors(sheet!);
+      lift();
+      waiting = all.slice();
+      if (shown) fill();   // the first look goes to its place, and fills it (look)
+    });
+    return calm;
   });
+  /** Puts nodes on the sheet: the nearest to the middle of the window first. */
+  function put(list: Bit[]) {
+    if (!list.length) return;
+    const now = new Set(list), had = layers.map((l) => l!.childElementCount);
+    waiting = waiting.filter((b) => !now.has(b));
+    for (const on of [0, 1, 2]) layers[on]!.insertAdjacentHTML('beforeend', list.map((b) => (b.on === on ? b.html : '')).join(''));
+    layers[3]!.insertAdjacentHTML('beforeend', list.map((b) => b.sign).join(''));
+    const fresh = (i: number) => [...layers[i]!.children].slice(had[i]) as SVGGElement[];
+    const names = new Map(fresh(3).map((g) => [g.dataset.n!, g]));
+    for (const node of [0, 1, 2].flatMap(fresh)) els.push({ id: node.dataset.i!, node, base: node.getAttribute('class')!, name: names.get(node.dataset.i!) ?? null, now: '' });
+    for (const g of [0, 1, 2, 3].flatMap(fresh)) if (g.dataset.sec) hidden.push({ el: g, sec: Number(g.dataset.sec), fog: false });
+    dress(); lift();
+  }
+  function fill() {
+    if (!scroller || !sheet || !waiting.length) return;
+    calm();
+    const s = live ?? { x: 0, y: 0, s: 1 }, z = zoom * s.s, w = scroller.clientWidth, h = scroller.clientHeight;
+    const l = scroller.scrollLeft - sheet.offsetLeft - s.x, t = scroller.scrollTop - sheet.offsetTop - s.y;
+    const near: { b: Bit; d: number }[] = [];
+    let seen = 0;
+    for (const b of waiting) {
+      const x = (b.x - box.x) * z - l, y = (b.y - box.y) * z - t, out = Math.max(-x, x - w, -y, y - h);   // px outside the window
+      if (out > NEAR) continue;
+      if (out < 40) seen++;
+      near.push({ b, d: out < 40 ? Math.hypot(x - w / 2, y - h / 2) / 1e6 : out });   // what is in sight comes first, from the middle on
+    }
+    const now = seen ? Math.min(seen, AT_ONCE) : A_FRAME;
+    put(near.sort((a, b) => a.d - b.d).slice(0, now).map((n) => n.b));
+    if (near.length > now) later = requestAnimationFrame(fill);
+    else if (waiting.length && matchMedia('(hover: hover)').matches) {
+      const rest = () => { idle = 0; put(waiting.slice(0, 60)); if (waiting.length) idle = soon(rest); };
+      idle = soon(rest);
+    }
+  }
+  const soon = (f: () => void): number => (lazy ? requestIdleCallback(f, { timeout: 3000 }) : window.setTimeout(f, 200));
+  const scrolled = () => { if (waiting.length && !later) later = requestAnimationFrame(() => { later = 0; fill(); }); };
   function dress() {
     for (const e of els) {
       const hit = lit ? lit.has(e.id) : false;
@@ -97,8 +149,9 @@
   function lift() {
     for (const h of hidden) h.el.style.display = fogOpen.has(h.sec) === h.fog ? 'none' : '';
   }
-  $effect(() => { void [own, open, route, off, lit, selected, startId, grown]; dress(); });
-  $effect(() => { void fogOpen; lift(); });
+  $effect(() => { void [own, open, route, off, lit, selected, startId, grown]; untrack(dress); });
+  $effect(() => { void fogOpen; untrack(lift); });
+  $effect(() => { void wide; untrack(() => { if (shown) fill(); }); });
 
   // The wood is painted once and only stretched after that. A look at the shared tree takes the canvas away: the new one is painted again.
   let canvas = $state<HTMLCanvasElement>();
@@ -131,6 +184,7 @@
     sheet.style.transform = `translate(${live.x}px, ${live.y}px) scale(${live.s})`;
     clearTimeout(settle);
     if (wait) settle = setTimeout(draw, wait); else draw();
+    if (k < 1) scrolled();   // more of the tree comes into sight
   }
   function draw() {
     clearTimeout(settle);
@@ -142,6 +196,7 @@
     flushSync(() => (zoom = z));
     scroller.scrollLeft = x * z + sheet.offsetLeft;
     scroller.scrollTop = y * z + sheet.offsetTop;
+    fill();
   }
   /** What "Whole tree" shows: the shared tree without the land that still lies in the fog, so that the rest is bigger. */
   const inView = $derived.by(() => {
@@ -158,6 +213,7 @@
     if (!scroller || !sheet) return;
     scroller.scrollTo({ left: (x - box.x) * z + sheet.offsetLeft - scroller.clientWidth / 2, top: (y - box.y) * z + sheet.offsetTop - scroller.clientHeight / 2,
       behavior: smooth && same && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
+    fill();
   }
   export function whole() { look(inView.x + inView.w / 2, inView.y + inView.h / 2, fitZoom()); }
   export function centreOn(id: string | null | undefined, z?: number) {
@@ -184,8 +240,9 @@
   let drag: { x: number; y: number; sl: number; st: number; moved: boolean } | null = null;
   let grabbing = $state(false);
   let gap = 0;
-  let dragged = false;
+  let dragged = false, finger: PointerEvent | null = null;   // where it came down: the browser moves the click itself to what it takes for the target
   function onDown(e: PointerEvent) {
+    finger = e.pointerType === 'mouse' ? null : e;
     if (!scroller || (e.pointerType === 'mouse' && e.button !== 0) || (e.target as Element).closest('.keys')) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) { draw(); drag = { x: e.clientX, y: e.clientY, sl: scroller.scrollLeft, st: scroller.scrollTop, moved: false }; }
@@ -222,9 +279,22 @@
     const r = scroller.getBoundingClientRect();
     zoomBy(Math.exp(-Math.max(-120, Math.min(120, e.deltaY)) * 0.0016), e.clientX - r.left, e.clientY - r.top);
   }
+  /** A finger means the node whose middle is nearest, for its size: your crest would take the taps of the small nodes around it. */
+  function touched(e: PointerEvent): string | undefined {
+    const r = sheet!.getBoundingClientRect();
+    let best = 1, id: string | undefined;
+    for (const n of els) {
+      const p = map.at[n.id];
+      if (Math.hypot((p.x - box.x) * zoom + r.left - e.clientX, (p.y - box.y) * zoom + r.top - e.clientY) > 160) continue;
+      const h = n.node.querySelector('.hit')!.getBoundingClientRect(), far = Math.hypot(h.x + h.width / 2 - e.clientX, h.y + h.height / 2 - e.clientY) / (h.width / 2 + 6);
+      if (h.width && far < best) { best = far; id = n.id; }
+    }
+    return id;
+  }
   function onClick(e: MouseEvent) {
-    const g = (e.target as Element).closest<SVGGElement>('.n[data-i]');
-    if (g && !dragged) onpick(g.dataset.i!);
+    if (dragged) return;
+    const id = (finger && e.detail && touched(finger)) || (e.target as Element).closest<SVGGElement>('.n[data-i]')?.dataset.i;
+    if (id) onpick(id);
   }
   function onKey(e: KeyboardEvent) {
     if (!scroller) return;
@@ -246,23 +316,23 @@
     const el = scroller;
     if (!el) return;
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => { el.removeEventListener('wheel', onWheel); clearTimeout(settle); };
+    return () => { el.removeEventListener('wheel', onWheel); clearTimeout(settle); calm(); };
   });
 </script>
 
 <div class="stage" class:art={!!backdrop} class:branch={!web} style={backdrop ? `--bg:url("${backdrop}")` : undefined}>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
   <div class="scroller" class:grabbing bind:this={scroller} bind:clientWidth={wide} tabindex="0" role="region" aria-label="Skill tree: drag to move, wheel or pinch to zoom, + and − keys"
-    onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onkeydown={onKey} onclick={onClick}>
+    onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onkeydown={onKey} onclick={onClick} onscroll={scrolled}>
     <div class="sheet {lod}" bind:this={sheet} style="width:{box.w * zoom}px; height:{box.h * zoom}px; --cs:{crest.toFixed(3)}; --ns:{node.toFixed(3)}; --ls:{names.toFixed(1)}px; --cl:{crestNames.toFixed(1)}px">
       {#if wood}<canvas class="wood" class:hush={!!lit} bind:this={canvas} aria-hidden="true"></canvas>{/if}
       <svg viewBox="{box.x} {box.y} {box.w} {box.h}" role="group" aria-label="Skill tree">
         <defs>{@html CREST_DEFS}{@html picture.defs}</defs>
         <g class="ground" class:hush={!!lit}>{@html picture.ground}</g>
         <g class="ground" class:hush={!!lit}>{@html gold}</g>
-        <g>{@html picture.nodes}</g>
+        {#each [0, 1, 2] as i (i)}<g bind:this={layers[i]}></g>{/each}
         <g class="mist">{@html picture.fog}</g>
-        <g>{@html picture.names}</g>
+        <g bind:this={layers[3]}></g>
       </svg>
     </div>
   </div>

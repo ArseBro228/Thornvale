@@ -99,5 +99,5 @@ test('no text is taken for a list of style names', () => {
     const src = readFileSync(f, 'utf8');
     if (!src.includes('i18n:skip')) (f.endsWith('.ts') ? transformTs : transform)(src, f);
   }
-  assert.deepEqual([...classy].sort(), ['bonus kind', 'bonus lines', 'empty slot', 'no rules'], "ids of the server are fine here; a text needs __t('…') around it");
+  assert.deepEqual([...classy].sort(), ['bonus kind', 'bonus lines', 'empty slot', 'no rules', 'other member', 'other members'], "ids of the server and what stands in __t.w(…) are fine here; a text needs __t('…') around it");
 });

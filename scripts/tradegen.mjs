@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // v0.26.6: places the trading villages and writes their data block into
-// supabase/migrations/0198_trade_posts.sql (between the two "tradegen" marks), and their Ukrainian names into
-// scripts/l10n0198/villages.json for the Ukrainian seed.
+// supabase/migrations/0198_trade_posts.sql (between the two "tradegen" marks). With --names it says their Ukrainian names.
 //
 //   KEEP_DB=1 npm run test:db          (a database with every migration before 0198)
 //   node scripts/tradegen.mjs
@@ -10,7 +9,7 @@
 // Names are built from an adjective and a place noun so each also reads naturally in Ukrainian
 // ("Saltford" = "Солоний Брід"). Everything is seeded from the land id, so a re-run gives the same world.
 import pg from 'pg';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const OUT = ROOT + 'supabase/migrations/0198_trade_posts.sql';
@@ -119,6 +118,5 @@ const i = sql.indexOf(A), j = sql.indexOf(B);
 if (i < 0 || j < 0) throw new Error('marks not found in ' + OUT);
 sql = sql.slice(0, i) + block + sql.slice(j + B.length);
 writeFileSync(OUT, sql);
-mkdirSync(ROOT + 'scripts/l10n0198', { recursive: true });
-writeFileSync(ROOT + 'scripts/l10n0198/villages.json', JSON.stringify(rows.map((r) => [r.name, r.ua]), null, 1) + '\n');
+if (process.argv.includes('--names')) console.log(JSON.stringify(rows.map((r) => [r.name, r.ua]), null, 1));
 console.log(`0198: ${rows.length} villages`);

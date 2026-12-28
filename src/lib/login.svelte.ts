@@ -15,11 +15,15 @@ export const door = $state({
   toast: null as { text: string; kind: 'error' | 'ok' } | null,
 });
 
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export function toast(text: string, kind: 'error' | 'ok' = 'ok') {
   door.toast = { text, kind };
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (door.toast = null), kind === 'error' ? 6000 : 3500); // errors stay longer (v0.18.0)
+}
+/** v0.42.3: the one clock of these messages, whoever wrote them (`game.toast = {…}` too): 3.5 seconds, an error 6. An effect of Toasts.svelte. */
+export function toastClock() {
+  const t = door.toast;
+  if (!t) return;
+  const gone = setTimeout(() => { if (door.toast === t) door.toast = null; }, t.kind === 'error' ? 6000 : 3500);
+  return () => clearTimeout(gone);
 }
 
 let again: () => unknown = () => location.reload();

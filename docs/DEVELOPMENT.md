@@ -465,6 +465,8 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 - **A new screen or window**: a line in `src/lib/screens.ts`, and `const Name = lazy('Name');` instead of the import where it is used. It is then used like
   the component itself, only `bind:` does not reach through. One plain import of it anywhere puts it back into the start (`tests/unit/screens.test.ts`).
   A window that decides by itself whether it shows must be mounted only when there is something to show (see `PvpArena`, `SeaBattle` in `App.svelte`), with `quiet`.
+- **The addresses of the painted pictures** come from `virtual:pictures/art` and `virtual:pictures/stage`, which `scripts/lib/pictures.mjs` writes in the build: every file of the two folders in one short text.
+  Do not list pictures with `import.meta.glob`: it writes every name three times. The start page does not load the list, it imports its one painting by itself (`Backdrop.svelte`).
 - **Which file a module goes into**: `scripts/lib/chunks.mjs`. The files form layers and import only downwards. `boot` stays apart from the game because labels are
   built while modules load, and the language must be there first.
 - **What a release costs**: only files whose own content changed. A file that merely names a changed file has a new name too, but the service worker makes it out of the old one
@@ -493,6 +495,25 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 - A pack stands around the hero from round 1. Only helpers who hear the noise, are called or belong to a Group Auto-Battle of several heroes come later.
 - `npm run sim -- --packs` measures fights with packs. v0.41.4 against v0.41.3: the same share of wins, 5 to 15% more damage taken.
 
+## What a blow costs (migration 0346)
+
+A blow by hand takes the server 4 to 5 ms of processor time, the start of a fight 11 to 12, its last blow about 20, an exchange in a duel about 10. The way of a blow: `fight_action()` → `fight_step()` (reads the row once and locks it) → `battle_act()` → the monster's round → `battle_save()` → `fight_parts()`.
+
+- **The class is asked once, in front.** `battle_act()` sends the four classes that change every action to their own layer (`_v0358` tidecaller, `_v0357` deathless, `_v0356` augur, `_v0355` hourkeeper) and everybody else to `_v0354`; `battle_use_skill()` asks the same way which skills an addition belongs to. A new class gets a branch there, not one more layer around all the others: every function that takes and returns `public.battles` copies the whole row, hero sheet and log included, and costs each class its share.
+- **Only its own lines.** `fight_step()` takes the lines of earlier turns off `b.log` and puts them back at the end. Inside a blow the log therefore begins with this blow: count from `jsonb_array_length(b.log)` at the start of your function, never from the start of the fight.
+- **One skill, not the list.** `battle_skill(b, id)` is the row that `battle_skills(b)` has for it. Whoever needs one skill asks for one. A step that changes skills goes into both (`tests/db/lighter_blows.test.mjs` compares them).
+- **`battle_save()` names `status` and `ended_at` only when the fight has ended.** Postgres fires a trigger `after update of status` whenever the column is named, changed or not; there are sixteen of them. So a trigger that should see every blow must not wait for `status`, and a function that ends a fight sets `ended_at`, too.
+- **`fight_parts()` is `play_parts()` for a fight alone**: it knows which fields are large. A new large field (jsonb) of `battles` belongs on its list; a column that is not on the list is sent whole when it changes.
+- **`language sql` is planned anew at every call unless Postgres can build it into the query that calls it.** It cannot when the function has a `set` or `security definer`, reads a table, or says `immutable` and uses something that is not (`jsonb_build_object()`, `format()`, `concat_ws()`, `ct()`): 0.1 to 0.2 ms for a small one, 1.2 ms for the list of a duel's skills. Then write it in plpgsql, which keeps the plan. The other way round, every connection keeps its plans, and wide rows make them large: `battle_skill()` as one statement with all its steps side by side kept twice as much as the same steps one after the other.
+- **Dice.** The number and the order of `rnd()` in a blow are part of its result: a change for speed leaves them alone, and `npm run test:golden` shows when it did not.
+
+## Blows between heroes, blessings and rulers (migration 0347)
+
+- **A blow between heroes** counts `pvp_dmg_scale(level)` of what it would do to a creature: 45% from level 7 to 20, then less with the root of the level (28% at 50, 24% at 70), so that a duel lasts about five rounds at every level. Companies of a siege have a scale of their own: whatever a class adds to a blow asks `pvp_scale_vs(fight, target)`, which knows both.
+- **A support skill stays one when it also strikes.** Ask `kind = 'support'`, not `mult = 0`: 53 blessings of attack and critical hits also hit for 70%. A blow of its own is `mult > 0 and kind <> 'support'`: only that opens a fight on half its waiting time, spends or gathers what a class saves up (Grit, Chi, Aim, Zeal, the tide), and closes a combo. A blessing can be given to an ally, a group's supporter keeps it up, and the Monk's harmony counts it. It strikes what its hero's weapon reaches: from further away `skill_no_blow()` hands on the same skill without its blow (in a group's fight and in a siege nobody stands far away), and against the Briar King it raises the hero's own strike. Outside a fight it only blesses. For whoever watches (`skill_move()`, `plan_judge()`) it is a rally, not a blow. The client asks the same in `src/lib/targeting.ts`, `combos.ts` and `tides.ts`.
+- **Rulers** of level 19 to 74 took one step up (`combat_tune.rulers_step`); a ruler that is added later is written with its final numbers. A notice about one pays 12 `fight_income()` of its level (`quest_gold()`).
+- `pack_mounts.on_sale`: what the embassy sells. Whoever owns a beast that is not on sale sees it there and drives it.
+
 ## Time away (v0.38.9)
 
 - Auto-Battle and Auto-Gathering of a hero whose player was away are worked out over several requests: each one stops after about 1.5 to 4 seconds, `characters.action_ends_at` then still lies in the past, and `sync()` answers `catching_up`.
@@ -502,9 +523,11 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 ### A group whose heroes are all away (v0.42.0)
 
 - **When a fight may be worked out.** `party_auto_run()` fights every fight of a Group Auto-Battle for real while one of its players is at the game (`party_auto_seen()`: `seen_at` within five minutes; test heroes that live on the server do not count). It works fights out (`party_auto_ff()`) when nobody can have seen them: all players have been away for five minutes, or the fight is overdue by more than three (the server stood still, or a group of more than six cannot keep up).
-- **Looks.** For a group that nobody watches the job of the minute comes by every `group_look_mins` (`party_autos.look_at`), fights one fight for real and works out the rest since the last look. Three real fights under the same circumstances (`group_min_sample`) are enough for a block of nine, four for sixteen and so on; what starts the sample over is in `party_auto_sample()` and `auto_sample_add()`. A block also ends at a level, a defeat, a broken piece, an empty belt or quiver and at the next night, weather or meal, and a real fight follows. `party_autos.known` lets the first request of a hero who comes back settle everything without waiting for a real fight.
+- **Looks.** For a group that nobody watches the job of the minute comes by every `group_look_mins` (`party_autos.look_at`), fights one fight for real and works out the rest since the last look. Three real fights under the same circumstances (`group_min_sample`) are enough for a block of nine, four for sixteen and so on; what starts the sample over is in `party_auto_sample()` and `auto_sample_add()`. A block also ends at a level, a defeat, a broken piece, an empty belt or quiver, at the next night, weather or meal and where the week does (Monday 00:00 UTC, for the ladder), and a real fight follows. `party_autos.known` lets the first request of a hero who comes back settle everything without waiting for a real fight.
 - **Mana goes on through a block from fight to fight** (`ms` and `mp` in the sample, a tonic below 30%). Whatever takes many fights to settle has to be followed like this: taken from the fight that was drawn last, it would stay for hours where the first real fights had it. HP settles within a fight or two and comes from the draw.
-- **Between two looks the heroes are up to a quarter of an hour behind**, a big group whose gear breaks piece by piece up to an hour or two at the end of a night (every broken piece, like every change of weather, asks for three real fights, and a group gets at most 1/240 of the server): do not judge them by `now()` (see above). Before a hero is taken out of a run (stopping, leaving, a siege) call `party_auto_settle(run)`, or the fights since the last look are missing.
+- **Between two looks the heroes are up to a quarter of an hour behind**, a group whose gear breaks piece by piece up to `group_lag_mins` and one look (every broken piece, like every change of weather, asks for three real fights, and a group gets at most 1/240 of the server; further behind than that the rest is worked out from what is known): do not judge them by `now()` (see above). Before a hero is taken out of a run (a siege) call `party_auto_settle(run)`, or the fights since the last look are missing.
+- **Whoever stops or leaves by himself goes through `party_auto_part(run, hero)`** (0348). For `group_rest_secs` the fights are looked at as always, then the rest is worked out; where nothing is known one real fight shows it. After `group_wait_secs` he has his answer in any case. What is open then stays open: `party_autos.asks` remembers who has asked to go and when, the next request of anybody in the group or the job of the minute goes on from `next_at` (up to there everything is booked) to that moment, and then he goes. Until then he is still in the run, also when his party has parted, and `party_state()` shows it to him. Asking counts as a visit (`party_auto_seen()`).
+- **A run belongs to its leader, and it goes on without him.** Whoever goes for good (leaves, is kicked or banned, deletes the hero) hands it on with `party_auto_hand_on()`, to somebody who has not asked to go himself; the trigger `party_auto_on_death` catches a hero who is deleted by any other hand. `party_auto_heads()` says how many a run counts, with those who have left Thornvale while hours with them are still open.
 - **What a won fight gives stands in two places**: in `battle_conclude()` and the triggers of `battles` for real fights, in `auto_ff_wins()` (what is found and learned) and `auto_ff_book()` (records, deeds, gold, wear, XP, the session) for worked-out ones, alone and in a group. Something new belongs into both.
 - **Rare things come in clusters.** A worked-out fight repeats one of the latest real ones, and one fight in five to fifteen is real. On average everything is as often as in real fights, but what happens once in a thousand fights (somebody falls while the others win) comes less often and then several times. Finds are rolled anew for every fight. More looks (`group_look_mins`) make it smoother and cost more.
 - **Locks** are taken in the order party, run, heroes. The job goes past a group or a hero that is held; only a hero who stops or leaves waits (`party_auto_settle()` takes the party and the run also when there is nothing to do). Heroes are held `for no key update`, never `for update`: a request writes down the hero's visit, which refers to the hero, before it asks for the hero's row, and a stronger lock later on in the group's transaction would make the two wait for each other.
@@ -523,6 +546,10 @@ The map is one canvas the size of its window, drawn once per frame while somethi
   screen pixels. Draw text and markers through `sprite()`, never with `fillText` in a frame.
 - **Camera** (`mapcam.svelte.ts`): the only thing that moves the map. Layout that is costly follows `cam.zoom` (set when it
   comes to rest), not `cam.at` (every frame).
+- **The room** (v0.42.1). In a building of a city the panel beside the map takes 65 % of the frame (640 to 900 px, a PC from 1100 px on): `room` in `WorldMap.svelte`, true from the
+  first drawing on, never with a transition, because every step of a width would draw the map anew. The map then gets its new size once, and `newWidth()` moves the camera in the same
+  step: what you just tapped stays under the finger, otherwise the place of the hero is in the middle. `clearOf()` (`placeview.ts`) keeps that place out from under the docked chat (`dock`).
+  The effect that measures the frame must not read the camera: a second watcher in the same drawing makes the browser complain in the console, and the journeys fail on that.
 - **The region view and guild buildings** are SVG over the canvas, moved as a whole by the same camera.
 - **Sections of guild cities** (`CityWards.svelte`): one ward for each section, at least three, between as many main streets
   (`wardSeats` and `cityWards` in `plots.ts`). A new section needs an entry in `DISTRICTS` and a rule in `districtOf`; its
@@ -553,7 +580,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **Far lands** (71 to 100): `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database. A far land without rows in `regions` is a drawing only; all three have them now: Whalefall since v0.38.2, the Sunless Coast since v0.38.6, Worldsend since v0.38.8 (see below).
 - The migration is made in three steps, on a database that has every migration before it:
   `node scripts/islegen.mjs > supabase/migrations/0276_islands.sql`; run it; `npx tsx scripts/placegen.ts --shore --rows > scripts/lib/islespots.txt`, then the
-  first step again on a database without it. At the end `node scripts/l10n0276/gen.mjs` appends the Ukrainian. Names are in `scripts/lib/islefauna.mjs`,
+  first step again on a database without it. The Ukrainian of a new part comes with `npm run l10n`. Names are in `scripts/lib/islefauna.mjs`,
   the rules in `scripts/islegen-body.sql`.
 
 ## Ships and the open sea (v0.37.2)
@@ -631,7 +658,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **121 lands** with `continent = 'whalefall'`, no side, not contestable, ruled by the lord who lives there. `isle_land()` holds for them, so contracts, trade news and road bandits leave them out; for robbery between heroes they are open land, not home waters. Heroes stay level 70: a check against `min_level` must go through `wear_level()`.
 - **The beat** (`beat_no`, `beat_wait`, `beat_open`; mirror `src/lib/beat.ts`, compared by the test): blocks of three hours. `region_roads.beat` null = always open, else closed when `(block + beat) % 3 = 0`; a closed road is no error, `journey_leg_untolled()` adds the waiting. `regions.beat` is the number of the land; its ground is open when `(beat * 7 + block * 5) % 11 = 0`. Nothing is stored and no job runs.
 - **What is found:** `foe_tier(monster, level)` instead of `level_tier(level)`: the far lands leave tiers 16, 17 and 18, all others 15 at most. Named pieces are `wf_*`.
-- **The migration** is written by `scripts/whalefall/gen.mjs` (see its head for the steps) from `engine.sql`, `body.sql`, `fauna.mjs` (names) and `items.mjs`; `node scripts/l10n0288/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- **The migration** is written by `scripts/whalefall/gen.mjs` (see its head for the steps) from `engine.sql`, `body.sql`, `fauna.mjs` (names) and `items.mjs`; `npm run l10n` appends the Ukrainian. Edit these, not the file.
 - **Landings** are the lands in `sea_waters.shore`; the list is `LANDINGS` in `gen.mjs`.
 
 ## The Sunless Coast (v0.38.6)
@@ -644,7 +671,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **What is found:** tier 17 (`foe_tier()`), named pieces `sl_*`. All monsters of one name share a piece.
 - **Boards:** on the far lands `board_posts()` shows twelve hunts and twelve lords a day, picked by the date.
 - **Numbers** were tuned with simulated Group Auto-Battle of level-70 heroes in gear of item level 80: alone 0 of 64 won, pairs 10 of 48, three heroes about half, four with a healer nearly always. She Who Ate the Sun: four heroes won 3 of 4, eight 2 of 4, twelve 2 of 3 (with `party_turns`: 5 turns more for every hero past the fourth). No player has tried it yet.
-- **The migration** is written by `scripts/sunless/gen.mjs` (its head has the steps) from `engine.sql`, `body.sql`, `fauna.mjs` and `items.mjs` through `scripts/lib/farland.mjs`, which the next far land can use too; `node scripts/l10n0294/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- **The migration** is written by `scripts/sunless/gen.mjs` (its head has the steps) from `engine.sql`, `body.sql`, `fauna.mjs` and `items.mjs` through `scripts/lib/farland.mjs`, which the next far land can use too; `npm run l10n` appends the Ukrainian. Edit these, not the file.
 - `tests/db/sunless.test.mjs` covers all of it, and the numbers the client has.
 
 ## Worldsend (v0.38.8)
@@ -656,7 +683,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **Two more tricks of giants:** `chain` (turn 3: one pair for every five heroes, exactly one of the two must Defend: `giant_chain()`, `giant_break()`) and `ledge` (turn 6: at least half of the heroes who stand must Defend: `gi_stand()`). `gi_duty(fight, hero)` tells Group Auto-Battle who holds and who strikes. `GIANT.chain` and `GIANT.ledge` in `src/lib/giants.ts` are the mirror.
 - **What is found:** tier 18 (`foe_tier()`), named pieces `we_*`; the pieces of the Leviathan are in `maw_pieces`.
 - **Numbers** were tuned with simulated Group Auto-Battle of level-70 heroes in gear of item level 80: alone 0 of 88 won, pairs about a quarter, three heroes 4 to 6 of 9, four nearly always, at level 100 only with gear of item level 90. The Last Titan (gear 90): eight heroes won twice, after 100 and 128 of their 140 turns, twelve after about 80; four ran out of turns while it had 4% left. No player has tried it yet.
-- **The migration** is written by `scripts/worldsend/gen.mjs` (its head has the steps) from `engine.sql`, `galleon.sql`, `leviathan.sql`, `body.sql`, `fauna.mjs` and `items.mjs`; `npx tsx scripts/l10n0296/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- **The migration** is written by `scripts/worldsend/gen.mjs` (its head has the steps) from `engine.sql`, `galleon.sql`, `leviathan.sql`, `body.sql`, `fauna.mjs` and `items.mjs`; `npm run l10n` appends the Ukrainian. Edit these, not the file.
 - `tests/db/worldsend.test.mjs` covers this section and the next two.
 
 ## The galleon of a guild (v0.38.8)
@@ -754,7 +781,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
   (`Swear to {0}`, not `Swear to` and then the name): the Ukrainian row then puts it behind a colon or in brackets («Присягнути: {0}»).
   One English word with two meanings is two texts ("Keep as a friend", not "Keep", which is also the tower of a castle).
 - The make of a piece and its temper stand behind its name when the language has the rows "Fine make", "Superior make" and so on (`trServer()`): «Залізний меч +1 · добротна якість».
-- New Ukrainian texts come with a migration of the release: `scripts/l10n0328/uk.mjs` holds the pairs, `gen.mjs` checks every key and writes the SQL, which leaves an admin's own wording as it is.
+- New Ukrainian texts come with a migration of the release: `scripts/l10n<number>/uk.mjs` holds the pairs, `npm run l10n -- <number>` checks every key and writes them to the end of the migration (`scripts/l10n.mjs`). What an admin typed stays; what an admin loaded from a file, twenty texts and more in a second, is corrected like the texts of a migration.
 - **Ukrainian speaks to the player with "ти", and one thing has one name** (migration 0328 put the old texts right; `tests/unit/ukrainian-names.test.ts` finds an old name in new ones):
 
   | English | Ukrainian |
@@ -768,7 +795,8 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
   | map, sea chart, playing card | мапа, морська карта, карта |
   | Guide, party, banner, camp fire | Посібник, загін, стяг, табірне вогнище |
   | bounty, Bounty board, a price on a hero's head | винагорода, Дошка винагород, нагорода за голову |
-  | steward, governor | управитель, намісник |
+  | steward, governor, surveyor | управитель, намісник, землемірка |
+  | feat, its seals, title, saved set | звитяга, її ступені, титул, набір |
 
   English endings have no place in a Ukrainian sentence: put a number or a name behind a colon («Солдатів: {0}», «Не для твого класу: {0}»), so that no word has to bend.
 - `<!-- i18n:rich -->` on a component's first line (the guide) keeps `<strong>`/`<em>`/`<br>` inside one sentence
@@ -790,6 +818,29 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - Pay = 1.25 x `town_order_worth()` (what the Junk Dealer pays) + 24 / 36 / 54 x `fight_income()` of the tier's level (v0.39.2; before it 1 x and 8 / 12 / 18). The day's limit (6 to 10 orders) keeps it in bounds. Ranks: `town_rank()` in SQL and `RANKS` in `src/lib/townorders.svelte.ts` must agree.
 - `town_order_pick()` chooses the pieces. A new way to make a piece dear to its owner (like runes or enchantments) must be left out there too.
 
+## Wanted goods (migration 0343)
+
+- **An order** is a row of `want_orders`: a hero (`buyer_id`) or the quartermaster of a side (`crown`) asks for `qty` of one material at `unit_price`. `want_post()` takes the gold for all of
+  it out of the purse at once, and a fee of 2% (`side_auction_fee()`, the same for every reach); `want_sell()` pays the seller out of `kept`, less the 5% of the auction house. The check
+  `want_orders_kept` holds `kept` to exactly the price of what is still missing and the tax for it: whoever writes a new way to change an order cannot lose a coin without an error.
+- **The city's tax** (`auction_tax`, `city_rate(settlement, hero, kind)`: nothing where no guild owns the city, nothing from its members) lies with the order too: `tax` is all of it, `tax_left` what is
+  still there, inside `kept`. With every sale the guild gets the part of those goods, all parts together are the whole tax, and what is left at the end goes back to the buyer.
+- **Locks:** the order first, then its heroes with `heroes_lock()`. `want_tick()` (a part of the minute) closes what has run out and leaves out what somebody holds, order or buyer, until the next minute. `hero_leaves()` locks the
+  orders of the hero who goes before the hero; the row goes with the hero, and so does the gold in it.
+- **The goods** travel as a parcel (`mail`) from the post of the seller to the city of the order, sent by "Auction house" without a `from_id`: it cannot be sent back to somebody who has been paid,
+  and waits until it is collected (like every parcel whose sender is gone).
+  Sales of the same quarter of an hour go into one parcel. `mail_post_gone()` moves the city of open orders along with the parcels, to the nearest city; every settlement that goes calls it
+  (`settlement_post_on_delete()`). A hero who sails from Hearthmoor Isle takes orders and parcels along to the capital (`choose_side()`), because no ship goes back.
+- **A full purse** (2,000,000,000): a sale and "Take back" are refused; an order that runs out keeps its gold (`status` expired, `kept` > 0) and its place until the hero takes it.
+- Orders are posted in an auction house and filled there or at the board of a village (`want_place()`). Who may not see a lot does not see an order either: `auction_can_see()`.
+- **The quartermasters** (`want_crown_day()`) ask for `want_crown_n` raw materials a day, one of tiers 1 to 5, 6 to 10 and 11 to 15: the ones the auction houses were offered least of in seven
+  days. They pay `want_crown_pay` times the Junk Dealer's price, but no more than the cheapest trade post asks for as much of it at that moment, so nobody carries goods from one counter to the next.
+  It is new gold, the goods are used up, and only their own kingdom sees them. `want_crown_n` 0 in `combat_tune` ends it.
+- `want_list()` is the only reading question; it is asked when the page opens and after a deal. Material searches (`want_list`, `auction_browse_resources`) take several names with `|`
+  between them (`name_marks()`, 400 at most): the client adds the English names that fit in the player's language (`src/lib/matsearch.ts`). Gear has too many names for that: `auction_browse()` gets
+  the language among its filters (`lang`) and looks the names up itself.
+- In the auction house every lot is a `TradeRow`; your own lots, stacks and orders stand under "My own" (`MyTrades.svelte`) and are left out of the lists of the others.
+
 ## The Day's Embers and the King's Night (migration 0327)
 
 - **A deed** is one line, `perform public.ember_do(hero, 'gather');`, after the thing is done: it never refuses, and a deed that counts already costs one look by key. The ten kinds are
@@ -801,11 +852,34 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - **The night** is `king_night(t)`: weekday, hour (20.5 is half past eight) and minutes from `combat_tune`, in Kyiv's time; `king_mins` 0 = no nights. A night that has begun keeps its hours
   (`king_nights`). `king_night_tick()` in `tick_parts()` rings the bells, begins, tires the king, closes and pays; the first strike begins the night, too, when it comes before the minute.
 - **His health in the night** is `king_strikes` strikes of everybody who struck him in the last ten minutes. `king_strike_each()` says what one strike of a hero does: all strikes of this
-  night count, those of the three days before weigh like five more. On other days it is `boss_health()` as before, which leaves the strikes of a night out (`boss_damage.night`).
+  night count, those of the three days before weigh like five more. On other days it is `boss_health()`, which leaves the strikes of a night out (`boss_damage.night`).
 - The device knows the hour from `king` in `get_city_state()` and the clock of the game (`serverNow()`, once a minute): there is no timer. Nobody asks for the king when the night begins.
 - **Who hears of the king:** only the topic `tv:boss`, joined by `watchKing()` while the Boss page is open; `boss_tell()` sends at most one message in two seconds, and one at once when he
   falls. `boss_now()` is the whole page in one question, and `attack_boss()` answers with it.
+- On the Quests tab the embers are one line (`Embers.svelte`); ▾ opens the panel, and the device remembers how it was left.
 - To see a night on a local copy: `update combat_tune set val = <hour now> where key = 'king_from'` (and `king_dow`), then `call minute_run()`. In tests `king_mins` is 0 unless a test sets it.
+
+## The surveyor's story and the Hall of Names (migration 0338)
+
+- **"The Unfinished"** goes on where the steward stops: `first_<side>_16` to `_30`, levels 31 to 70, giver `surveyor` (Perpetua Thwaite). The name does most of the work: the offer in
+  `get_city_state_core()`, the card "Next step", the scene when a quest is taken and the Chronicle look for `first_<side>_`. By whose name a hero has them says `story_side(hero, side)`: their own side's, and in
+  a kingdom of players, which has no quests of that kind, those they carry already (Ashcross for somebody who has not begun). No. 16 follows the fifteenth of any steward. No. 16 to 19 lie at home and differ by side, the others are the
+  same for everybody. Their list stands in the migration as two small tables; the pay is the steward's (20 or 33 fights and a tenth or 13% of the level), with the fare of the next ship on top.
+- Her tables have the kind `survey` in `city_spots`, because pages of older versions stop at a place with quests whose giver they do not know. `loadTown()` turns it into `quests`: nothing
+  else in the client knows the kind. They stand where a steward or the envoys have a hall. Every quest of hers is handed in from where the hero stands (`quest_afar()`).
+- The trigger `story_follow` takes her quests along, whatever way the banner changes: a choice, an admin, a crowning, a vassal's oath, the fall of a kingdom. What is under way at home begins again, the rest goes on.
+- `quest_do(hero, 'king')` is one strike at the Briar King; it tells the embers as well, so `attack_boss()` calls nothing else.
+- `story_ends` (hero, when) has a row for everybody who handed in no. 30. The end scene is `UNFINISHED` in `city.svelte.ts`.
+- **Experience past the last level** goes into `characters.xp_over`. It is counted and nothing is paid for it. `hero_days` keeps `level` and `xp` (the experience in the level, and `xp_over`)
+  of the start of a day: together they say where a hero stood, also after `xp_to_next()` has changed. The first visit of the day opens the line (`hero_visit()`), `hero_day_start()` fills it before the first
+  fight of this week is worked out, or when nothing is left to catch up: what was won on Sunday night belongs to the old week, also when it is booked on Monday.
+- **`ladder('week' | 'level' | 'duels' | 'guilds')`** is one question per tab, asked when the tab opens (`ladders.svelte.ts`). `ladder_fill()` works a list out when it is older than ten
+  minutes and writes only the lines that changed; `ladder_rank()` says who stands where, `ladder_places` keeps all of them, not only the fifty that are shown, for the caller's own place.
+  Names, classes and banners are read when somebody looks. Test heroes and banned ones are on no list.
+- The week begins on Monday at 00:00 UTC, like the days of `hero_days`, and counts wins at the hero's own level: experience divided by what a win gives at the level it was won at
+  (`ladder_week_wins()`). It runs from the first day in the week that has its numbers to now, for a week that is over to the first such day after it. A block of worked-out fights ends where the week does.
+- `ladder_week_turn()` (a part of the minute, and before anybody sees the list) writes the three first of a finished week into `ladder_firsts` (week, place, hero, wins); a banned hero is left out when somebody looks, and every line says its place. Whoever gives
+  something for it reads that table; this part gives nothing.
 
 ## What monsters leave, and cloth (v0.37.4)
 
@@ -893,7 +967,9 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 
 - `isle_quests_settle(hero)` runs when a hero sails: it pays ready quests of the isle through `quest_pay()` and strikes out the others. A quest for the mainland must therefore have a giver there. `no_dead_ends.test.mjs` fails for a quest that is given on the isle and done beyond the sea.
 - Trials of a class: on the isle only Mossy Hollow counts, with a side every monster of `trial_level()` or higher. Three functions count wins (`battle_quest_progress`, `kill_credit`, `auto_ff_wins`): a new way to win has to ask there too.
-- The Briar King: `boss_strike()` is what a hero of a level does with one strike, `boss_health()` his health from the heroes of the last three days, `boss_pay()` and `boss_drop()` what he leaves. The numbers are guesses; change them there and nowhere else.
+- The Briar King of ordinary days (0345): `boss_health()` is made of real strikes. What one strike of a hero does is the average of theirs of three days, never less than `boss_strike(level)`; `boss_strikes(level)`
+  of them (40, `boss_strikes` in `combat_tune`; more below level 7, where his flat gold is worth most) make a fall for a hero alone, and as many of each when there are ten. Weak strikes count in the average, so
+  mixing them in makes no fall cheaper; `tests/db/everyday_king.test.mjs` holds that, and that an hour of strikes pays less than an hour of fights. `boss_pay()` and `boss_drop()` say what he leaves.
 - `while_away()` gives what happened since the last visit (`hero_visits`), from tables that exist anyway. The client shows it once, in the same window as the report of Auto-Battle (`AutoReport.svelte`): do not add a second window at the start.
 - The journal keeps 50 fights and finds and 50 of everything else. A new kind of log line falls under "News" unless the function that trims it says otherwise.
 - `help_send()` tells party, guild and friends (`help_circle()`), `help_far()` lists their calls with the way there. Joining needs what it always needed: to stand in the same place.
@@ -914,7 +990,7 @@ the hero is the last of the guild (`e_leave_siege`), and for admins (`e_leave_ad
 
 | What | What happens |
 | --- | --- |
-| Hero, bags, skills, quests, journal, bank, homes, camps, own ships, own lots, court, deeds, days | go with the hero (cascade). A loan is written off |
+| Hero, bags, skills, quests, journal, bank, homes, camps, own ships, own lots, court, deeds, days, places on the ladders | go with the hero (cascade). A loan is written off |
 | Guild | led by the next in rank, then the longest in it; without anybody it ends like when its last member leaves. The galleon is handed on |
 | Party | goes on under another leader; `party_tidy` ends one of a single hero |
 | People aboard a ship of the hero | are brought to the nearest harbour, free |
@@ -947,20 +1023,27 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 - **Orders.** `guild_orders_on_leave()` locks the hero, then the orders, and only then adds up what goes back.
 - **Land economy.** `economy_tick(land)` may run as often as you like: what is less than a coin or a unit waits in `land_economy.tax_rest` and in the part of the hour that `stash_at` has not used yet. One long tick and many short ones pay the same (within 1%). Do not round a running amount.
 - **Lists only read.** `settlement_state()` and `siege_state()` are asked for by everybody. They bring only the land of the hero up to date (`economy_tick_here()`, `siege_tick_here()`); all others move with the parts `lands`, `garrisons` and `sieges` of `minute_run()`. An action works out its own land first (`siege_settle(id)`, `economy_tick(land)`).
-- **Sieges** are saved one by one: `siege_due()` lists the ones whose clock has run out, `siege_settle(id)` moves one on, and the minute commits after each.
+- **Sieges** are saved one by one: `siege_due()` lists the ones whose clock has run out, `siege_settle(id)` moves one on, and the minute commits after each. **Lands** the same way (0345): `lands_due()` lists at most 80, the oldest first, `land_turn(land)` works one out and gives way after half a second when somebody is busy with it, and the minute commits after each. Whoever acts on a land waits for that land at most. `lands_tick()` does them in one go, for `minute_tick()`.
 - **News.** A change of the walls alone goes out as `wall` (`{id, hp, sfx}`) on `tv:sieges` and the client writes it into the siege it has. `news` means: load the list again. Takings and stores of a building are no news.
 - **Before the gold is paid**: `siege_quote(land)` says how thick the walls are, how hard this hero strikes, how often, and how many strikes there is time for. It must follow `siege_strike()`; `siege_walls()` is used by both the quote and the declaration.
 - **Invites** are a part of `my_guild()` for a hero without a guild. The nudge and the stamp are called `guild` (see The heartbeat); `HelpCards.svelte` shows the card, and one for a land just taken.
 - `game.mapLand = <land>` opens the map on a land with its panel; `buildIn(land)` also opens the list of buildings.
+- **Asking and joining work from everywhere** (migration 0339), founding needs a Guild hall. `guild_join_now()` holds the row of the guild, so a guild never has more than `guild_max_members()` and nobody joins one that is just ending.
+- **Somebody was here last on a day, never at an hour**: `seen` in `guild_list()` and `seen_at` of the members in `my_guild()` are dates, worked out from `hero_visits` and `characters.seen_at`. `src/lib/lastseen.ts` turns them into words. The list names the guilds of the last seven days first.
+- **A request ends by itself**: `guild_requests_fade()` is a part of the hourly `retention_sweep()`. It takes requests older than `guild_ask_days()` and those a guild may no longer accept, and writes one line into the hero's journal for each.
+- **The Guild page** is put together in `Guild.svelte`: what waits for an answer first (`OneLine`), then `GuildMembers`, lands and settings; `GuildTreasury` is a page of its own and `GuildFinder` is what a hero without a guild sees. The ids of its pages (`guild`, `stores`, `diplomacy`, `hall`) are used from outside (`guildView.tab`).
+- A name a player chose must stand under a key that says so (`hero_name`, `leader_name`) or in a row that is known as a hero (`seen_at` and others, `HERO_MARKERS` in `lib/i18n/index.svelte.ts`). Under a plain `name` it is looked up in the dictionary and may come out as the name of a place.
 
 ## First steps (v0.40.9, migration 0316)
 
 - `isle_pace(hero, from, to)` is 0.5 for a hero without a side on the roads of the isle, else 1. `travel()`, `walk_leg_secs()` and `journey_leg_untolled()` multiply with it, the client with `isleMul()` (`src/lib/types.ts`): a new way to count a road needs both.
-- `quest_afar(quest)` says whether a steward's quest ends in another land than its capital. Such a quest is paid wherever the hero stands, only not in a fight; the town's state sends it as `afar`. Taking the next quest still needs the steward.
+- `quest_afar(quest)` says whether a steward's quest ends in another land than its capital. Such a quest is paid wherever the hero stands, only not in a fight; the town's state sends it as `afar`. Taking the next quest still needs the steward. Those of the surveyor (0338) are all paid that way.
 - The bounties `gate_<city>_1` (any win at the hunting ground by the capital) and `gate_<city>_2` (its level 8 monster) are paid by the formula of the `land_` bounties.
 - `while_away()` leaves defeats out, but not lines that begin with "While you were away": whoever writes such a line for a sleeping hero keeps that beginning.
 - The card "Next step" (`nextstep.svelte.ts`): what can be decided without the client's state (wounds, the open quest, the court) is in `nextpick.ts`, with `tests/unit/nextstep.test.ts`.
 - `FIRST_CLASSES` in `src/lib/classinfo.ts` are the four under "Good for a first hero". Every class on the list stays choosable.
+- **The first choices (0337)** stand in one frame, `Chooser.svelte`. A new people needs its line in `LINE` and in `FITS` (the classes it fits, the first one is its portrait) of `RacePicker.svelte`; `tests/unit/chooser.test.ts` misses it otherwise.
+- `sides_people()` says for every side how many heroes were here in the last two weeks and how many of its guilds take newcomers. It answers with numbers only, no names, and is asked once when the choice of a side opens. It reads `hero_visits` (one row for each hero). A guild counts when one of its heroes was here in the same two weeks.
 
 ## Work close to the hero (v0.42.0, migration 0326)
 
@@ -1030,10 +1113,12 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `Tabs` `tabs` `value` `onpick` `label` `fill?` | The views of a screen: words on a line. A tab is `{ id, label, icon?, count?, full?, points?, alert?, disabled? }`: `count` a quiet number, red when `full`; `points` a green one, something to spend or read. A filter is no tab but a chip: `<button class="chip" class:on={…} aria-pressed={…}>` (`.small` in tight rows). |
 | `HScroll` `role?` `label?` | A row that slides sideways and shows it. A row of tabs of your own is `role="tablist"` with `aria-label` and `use:tabKeys` (`src/lib/tabkeys.ts`; `HScroll` and `Tabs` have it): arrows, Home and End walk along it. |
 | `Window` `title` `onclose` `width?` `steady?` `book?` `at?` `z?` {`head` `info` `side` `tabs` `foot`} | A window: name and ✕, tabs, a middle that scrolls, a foot that stays. All hang at the same height; `steady` gives one whose content changes a least size (`tabs` does it by itself), `at` = which view is open: a new one begins at its top. On a phone a workbench or a choice is a `PhoneSheet` `title` `onclose` `full?` {`head` `foot`}. An `ArtSlot` right inside `Window` or `TradeRow` needs a `<div>` around it, because its property is called `slot`. |
+| `Chooser` `title` `kind` `rows` `pick` `yes` `onyes` `sub?` `note?` `busy?` `onclose?` `z?` {`detail` `heading` `intro` `tools`} | A choice that makes a hero: people, side, class, subclass, specialization. Names at the left, the one you look at on the right, and a foot with the only gold button and a line on what changing it later costs. On a phone the names come first and each opens as a page with a way back. `rows` are `Choice`s (`src/lib/choice.ts`): picture or sign, name, what it is good for in one line, a number at the end. The parts of a detail (`.top` `.say` `.pm` `.facts` `.lore`) are drawn by the frame. |
 | `confirm()` `alert()` `prompt()` | Questions, from `src/lib/ask.svelte.ts`: `await confirm('Sell it?', { yes: 'Sell', danger: true })`. `danger` = something is lost for good, so Enter says No. |
-| `OneLine` `tone?` `title?` `sub?` `role?` `onclose?` {`act`} | Something that goes on or waits, in one line with its button: the next step, a job that is done, what lies on the ground. `tone` is the edge: `accent` do this next, `good` done, `bad` something is wrong, `line` only to know. Several of them under each other instead of several cards. |
+| `OneLine` `tone?` `title?` `sub?` `role?` `whole?` `onclose?` {`act`} | Something that goes on or waits, in one line with its button: the next step, a job that is done, what lies on the ground. `tone` is the edge: `accent` do this next, `good` done, `bad` something is wrong, `line` only to know. `whole` cuts nothing: the button goes below the words where there is no room (an empty screen). Several of them under each other instead of several cards. |
 | `Fold` `id` `title` `note?` `start?` `plain?` {`info`} | A part of a screen that most visits do not need: one line with its main fact (`note`), opened by a tap and remembered. |
-| `TradeRow` `price?` `why?` `mine?` `two?` {`pic` `name` `sub` `left` `act`} | A row of a shop: picture, name, facts, then the amount (`left`) or the price and the buttons. On a phone they are a foot of its own. Requirements stand once, as chips; why nothing can be bought goes into `why`. How many: `QtyInput` `value` `max?` `onchange`. |
+| `TradeRow` `price?` `why?` `mine?` `two?` {`pic` `name` `sub` `left` `act`} | A row of a shop, one line per thing: picture, name, what it is (`sub`: tier, level, kind, numbers), then the price with its button at the end. Only an amount (`left`) or four buttons (`two`) take a foot of their own beside the map or on a phone. Requirements stand once, as chips; why nothing can be bought goes into `why`. How many: `QtyInput` `value` `max?` `onchange`. |
+| `Versus` `e?` `item?` | "Better or worse than yours" in one line: the two numbers that change the most, green or red, or that the place is free. For rows of a list; the whole table is `ItemCompare` on the card of a piece. |
 | `Price` `n` `short?` | Gold in a row, on a card, beside a button: `<Price n={30659} short={gold < 30659} />`. The button beside it is only the verb. In a sentence write "30,659 gold". |
 | `Why` `text` `end?` {`children(by)`} | A button that is off says why, under it: `<Why text={full ? 'All 3 places are taken: send one back first.' : null}>{#snippet children(by)}<button disabled={full} aria-describedby={by}>…`. Say what is missing and what helps. |
 | `Invitation` `icon` `art?` `secs?` `yes?` `no?` `busy?` `onyes` `onno` `ongone` | Another hero asks for something (a trade; a party, a duel). One card at the upper right, all of them in one stack; after a minute it goes (`ongone`) and `ownLine()` leaves a line in the chat that says how to answer later. |
@@ -1041,8 +1126,18 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `Info` `label?` | An explanation behind a small ⓘ, at the end of a title or a line |
 | `LoadLine` `of` `again` | Where a list will be while it loads, and "Try again" when it did not come |
 | `RunBar` `from` `to` `high?` `tone?` | A bar that runs with the clock: a walk, a rest, a building. Never a `width` that grows with a timer. |
+| `BenchDesk` `steps` `open` `color?` `light?` {`art` `about` `cost?` `odds?` `make` `body(id)`} | A workbench on a PC: the piece, what it takes and its one button stay in sight, the choices are lines beside it, one open at a time ("Workbenches on a PC"). |
+| `BenchCost` `mats` `gold?` `skill?` `above?` | What a piece of work takes, the same at every bench: green what you have, red what is missing. |
 | `ItemIcon` `e` or `of` `size?` | A piece of gear as it looks |
+| `MatIcon` `id` `kind` `size?` | A material as it looks: its sign in the colour of its kind, a heart in its own |
 | `NavIcon` `name` `size?` | The line icons. On a button they stand instead of an emoji: an emoji looks different on every system, keeps its colour when the button is off, and is read aloud. |
+
+**The panel of a place** (`AreaPanel.svelte`, v0.42.1). The one painting stands beside the name (`pic`: the building, its quarter, the city, the hunting ground), so what is inside a building
+draws none. The box is wide on a PC: an inside that wants columns asks its own box (`container-type: inline-size`), never the window. Next step, party and a group run that is over are one line
+each; the longer form is one tap away. At most one monster has the gold Fight button (`goldFight()` in `placeview.ts`): the one a quest asks for, otherwise the fair one for the level.
+
+**Why a button is off**, in words that exist already: `heldBy()` (a fight, Auto-Battle, a walk, gathering, a workbench, the sea) and `goldShort(price)` from `src/lib/held.ts`, both `null` when nothing is in the
+way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gives, tools too, comes from `upgradeGain()` (`src/lib/upgradegain.ts`); `tests/db/upgrade_gain.test.mjs` holds it to what the server does.
 
 **Titles in a panel** are `h4`/`h5` as they are; `class="sub"` makes the quiet line of capitals over a list. Links, checkboxes and sliders are gold by themselves. `class="sr"` = words only for a screen reader.
 
@@ -1073,15 +1168,34 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `store` | `localStorage` (`src/lib/store.ts` works in browsers that forbid it) |
 | `screens` | a big screen imported in the plain way: it has its line in `src/lib/screens.ts` and loads when it is opened ("What a player downloads") |
 
+## The frame of the game, its keys and a piece in the chat (v0.42.3, migration 0340)
+
+- **The kept frame.** `lib/frame.ts` keeps a picture of the bar and the menu whenever the page goes out of sight; the script in `index.html` shows it (`#hull`, paler, `inert`) from the first moment of the next
+  start, and `App.svelte` takes it away when the real one stands. Only for the account this device is logged in as, and only in the same release, language and kind of screen. What tells a time is emptied: give it
+  the class `tm`, `rp` or `lt`. A server on your own machine that reads `_headers` once has to be started anew after a build: the hash of this script is in the policy.
+- **Messages.** `game.toast = {…}` or `toast()`, whoever writes: one clock (`toastClock()`, an effect of `Toasts.svelte`) takes them away after 3.5 seconds, an error after 6. Nobody sets a clock of their own.
+- **Labels.** The build makes the texts of a table that stands in a module into getters (`liveLabels()` in `scripts/i18n-preprocess.js`): they are read when they are shown. A list made from such a table while the
+  file loads (`TABLE.map((x) => x.name)`) is still read once: make it in a function or a `$derived`. The start page changes its language in place (`i18n.turn`, `Gate.svelte`); in the game the page starts anew,
+  because the names of things came from the server in the language of that moment. Words that come after the game has begun (ten seconds without one) turn it too: `App.svelte` draws what stands on the screen anew, as
+  soon as no window is open and nobody writes.
+- **Keys on a PC.** 1 to 7 are the screens in the order of `railTabs`, Enter goes to the chat, Esc out of it; not over a window (`topWindow()`) or a fight, and only while Settings allow single keys (`shortcut()`).
+- **A piece in the chat.** `showPiece(entry)` lays it beside the message box; the four ways to speak take it as `p_item`. The server keeps two things with the line: `shown` (name and rarity, which goes to everybody)
+  and `item` (the whole card of that moment, asked for by a tap through `chat_item()`). A line without a word says `[name]`, so a client that knows only words shows something.
+- **The skill tree** (`TreeCanvas.svelte`) puts a node on the sheet when the window comes near it. Whoever needs a node goes there first (`centreOn(id)`); looking for it in the page finds only what is drawn.
+
 ## The scene of a fight (v0.39.4)
 
 - `BattleStage.svelte` draws a fight: the painting of the place (`sceneOf()`), the heroes in their gear, the monster, what the last turn did. It has no rules and no state of the server: `Fight.svelte` and `PvpArena.svelte` give it numbers, and blows are the differences between two of them. A new `foeKey` means somebody else stands in front, so nothing flies up.
-- The monsters are the portraits `assets/art/mob-*.webp` cut out of their background: `assets/stage/<family>.webp`, written by `scripts/art/cutouts.py` (how is said at its top). **A new family of monsters needs a cutout too**, and a line in `TALL` of `lib/stage.ts`; until there is one, the fight shows the next best picture that has a cutout. The same goes for one monster with a portrait of its own (`mob-<name>.webp`, like `mob-thorn-rabbit`): cutout and `TALL` under its name. `TURN` holds the pictures that look to the right.
-- Which portrait a monster has says `lib/mobfamily.ts`, by its English name: its own, its family's (the first rule that fits, on the name without its dungeon prefix), else a `STAND_IN` for a picture that is not painted yet. A new kind of creature is a line in `RULES`, a line in `STAND_IN` and a name in `tests/unit/mobfamily.test.ts`; its picture may come later, as a file alone.
-- New pictures: the lists are `scripts/art/order-*.json`, and `scripts/art/art.py` paints them on a PC with ComfyUI (two versions each), makes contact sheets and saves the chosen ones; `scripts/art/cutouts.py --from <folder>` cuts the figures out of the big pictures.
+- The monsters are the portraits `assets/art/mob-*.webp` cut out of their background: `assets/stage/<family>.webp`, written by `scripts/art/cutouts.py` (how is said at its top). **A new family of monsters needs a cutout too**, and a line in `TALL` of `lib/stage.ts` (as a ruler or a huge one it grows, but only so far that its head stays in the picture: `ROOM`); until there is one, the fight shows the next best picture that has a cutout. Beast, demon, stag, undead and wolf are cut out of a second painting of the whole body, because their portraits show only the head and the shoulders. The same goes for one monster with a portrait of its own (`mob-<name>.webp`, like `mob-thorn-rabbit`): cutout and `TALL` under its name. `TURN` holds the pictures that look to the right. What stands beside the hero shows its painting too: `petArt()` in `lib/art.ts`, by the `merc` that a hired companion carries in a fight and in the ring.
+- Which portrait a monster has says `lib/mobfamily.ts`, by its English name: its own, its family's (the first rule that fits, on the name without its dungeon prefix), else a `STAND_IN` for a picture that is not painted yet. A new kind of creature is a line in `RULES`, a line in `STAND_IN` and a name in `tests/unit/mobfamily.test.ts`; its picture may come later, as a file alone. Once it is there, its line in `STAND_IN` goes (since v0.42.4 the list is empty). `tests/db/pictures.test.mjs` goes through all names of the database: every monster needs a portrait and a figure of the same creature, a name with an animal in it that animal, every city, companion, mount, house and dungeon its painting; and a painting that nothing shows is an error as well.
+- New pictures: the lists are `scripts/art/order-*.json`, and `scripts/art/art.py` paints them on a PC with ComfyUI (two versions each), makes contact sheets and saves the chosen ones; `scripts/art/cutouts.py --from <folder>` cuts the figures out of the big pictures. Look at the sheets for letters: no painting may have any.
+- The portrait of a hero is `hero-<race>-<class>-<m or f>`. While something covers the face it is `hero-any-<class>`; what covers it says `OVER_FACE` in `lib/gearlook.ts`, and a new closed helmet of the mannequin needs its word there (`tests/unit/pictures.test.ts`). The first eight classes have no such painting and keep their face.
 - Other heroes: `lib/figures.svelte.ts` asks `hero_look()` once in ten minutes for a name, three heroes of a party at most.
 - The row of skills is `SkillBar.svelte`. Its tiles and the list under "Skills ▾" must agree on when a skill can be used: a new reason goes into both.
-- On phones the clock, the skills and the buttons (`.dock`) stay at the bottom of the screen. Everything above them has to fit into about 500 pixels, so chips are one line that slides, and a class with a card of its own (`.carded`) gets a lower scene.
+- On phones the clock, the skills and the buttons (`.dock`) stay at the bottom of the screen. Everything above them has to fit into about 400 pixels at 360x740, so chips are one line that slides, what is on the hero is the first line of the dock, and the lists of skills and items come up in a `PhoneSheet` with `z="var(--z-win)"`.
+- A class with a card of its own has one line in that dock instead: `classLine()` in `lib/classline.ts` gives the meter, a few words and at most two deeds that can be done now, each on its own side (`side`), and `ClassLine.svelte` draws it, always equally high. The card comes up whole in the sheet. A new card needs its case there and in `tests/unit/classline.test.ts`. On a PC the cards stand above the dock.
+- The end of a fight is `FightEnd.svelte`. What came of it is read out of the journal that came with the hero (`lib/fightend.ts`: its lines carry the moment of the end), so nothing more is asked. `leadOf()` says which one of its buttons is gold. `CompareCard` hangs the card of a piece from the bag over any window; the report of Auto-Battle uses it too.
+- A duel (`PvpArena.svelte`) stands in the same frame with the same words. Its buttons stay in their places while the other one moves (`aria-disabled`), so the keyboard and the thumb do.
 - On a PC the dock is held at the lower edge of the window too, and from 1100 px on the log stands in a column of its own (v0.40.8): it takes no height from the fight. Look at a change at 1366x768 as well, with twelve skills.
 - The world boss (v0.39.5) is part of his painting: `painted` says how far to the right he sits. There the two health bars tell nothing, because everybody strikes the same king: `Boss.svelte` hands over every blow as a `Blow`, its own from the answer of `attack_boss()`, those of the others from the new sums on the board.
 - Battles at sea keep `SeaScene.svelte` with the drawn ships and beasts, which show every wound. Their sky and water are `assets/stage/sea-*.webp`, cut out of our own paintings by `scripts/art/seas.py`. Heroes at a post stand on the deck at `POST_X`.
@@ -1093,8 +1207,23 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 - Colors: body = tier, trim = temper (without one the rarity), glow = heart. `richOf()` adds engraving (tier 6), a gilded edge (11) and the shine (15); legendary and mythical finds have it earlier.
 - `ItemIcon` takes `e={entry}` or `of={template}` and draws the piece. Give `kind` only for things that are not items. `gearUrl()` caches the picture of a look as a data URI.
 - The mannequin is `figureArt()` in `src/lib/dollart.ts`: where each kind of drawing sits on the body, in which order. A new drawing that sits badly gets a line there.
-- What goes where, what is better and what a tried-on piece takes off: `src/lib/gearslots.ts`. The view is `GearView.svelte` with `GearTile` and `GearCard`.
+- What goes where, what is better and what a tried-on piece takes off: `src/lib/gearslots.ts`. Whatever compares two pieces asks `swapOf(worn, e)`: a free ring finger is a gain, a two-handed weapon stands against both hands together, everything else against the weaker one of its kind. `bestPlace(worn, e)` is the place where a piece gains most, `swapDiff()` the numbers of that change (with what goes off beside it), `isBetter()` the verdict. The view is `GearView.svelte` with `GearTile` and `GearCard`.
 - `hero_look(name)` is all that others may see of a hero: name, race, class, level, side, guild and the worn gear without tools.
+
+## Saved sets, feats and titles (migration 0342)
+
+- A **set** (`hero_sets`) is a snapshot by id: pieces by their place, the skills with their Sigils, the belt. Three of them, five from level 40 (`gearset_max`). `gearset_wear(no)` puts it on and never fails for one piece: what cannot go on
+  is answered in `missing` with a reason (`w`, words in `src/lib/gearsets.svelte.ts`), the rest goes on. The places of gear and hands become exactly those of the set, but the hands stay as they are when its weapon is not at hand (`gear_armed()`): nobody ends up with a shield and no weapon. Tools, backpack and mount stay when the set has none. What was worn until then is
+  kept as **number 0** ("Before"), so a tap loses nothing. Pieces go on through `equip_item`, the same way as by hand, in up to four rounds, because one piece may lend the Strength for the next.
+- Whatever takes a piece away for good says so when it stands in a set: `inSets(id)` names the sets, `setLoss(list)` is the sentence for the question, `SetMark.svelte` the small hanger on the piece. Buttons that pick many pieces at once leave them out.
+- `gearset_free(c)` says when nobody changes their set: in a fight, in a battle at sea, in an open trade, while the own challenge waits for an answer. A set that would not fit into the bag stops before the first change. A new place where a hero
+  must not change gear gets its line there.
+- **Feats** (`deed_defs`, 24 rows in six groups; in the code and the database they are deeds, to players "deeds" are the tasks of the Day's Embers): `deed_counts(hero)` works every number out of what is counted anyway, only when the page is
+  opened. Nothing is written while somebody plays. A step that is reached waits until the player takes its seal (`deeds_seal`); what is sealed (`hero_titles`) stays, also when the number falls later. A new feat = a row in `deed_defs`, a line in
+  `deed_counts`, its texts in the l10n file. If its rows are swept (`retention_sweep()`), a bare number goes into `deed_tally` where it happens,
+  as `king_chest_pay` does with the chests of the King's Night: the privacy page says how long the rows themselves stay.
+- A **title** is the text `characters.title`, a key into `deed_defs(title)`: it travels in the state by itself, and in `hero_look`, `nearby` and the party beside the name. Titles give no power, and there is no gold for feats.
+- On a phone "Gear" and "Bag" are two views of the Hero tab (`GearView part="gear" | "bag"`); on a PC they stand side by side in one. Whoever sends the player there with `game.heroView = 'gear'` means the bag.
 
 ## Workbenches on phones (v0.39.3)
 
@@ -1103,6 +1232,29 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 - `PhoneBar` is the foot of a bench: the button and what is missing. It must be the last thing inside a `PhoneSheet`. `CraftActs` brings its own.
 - `PhoneSheet` hangs on `document.body`, so a panel cannot cut it off. Back and Escape close the topmost window (`pwa.svelte.ts` sends Escape to the last `role="dialog"`).
 - Do not name a class `.bar` in a component: `app.css` has a global one (a 10 px progress bar that hides what is taller).
+
+## Workbenches on a PC (v0.42.1)
+
+- `BenchDesk.svelte` is the frame of the Forge, of brewing, tempering and reforging. It asks its own box: from 600 px the desk stands at the left and sticks, the choices stand at the right; in a narrow panel the piece comes first, then the choices, and cost and button stick to the lower edge. The odds are in both forms once (`.odds` is there twice, CSS shows one).
+- A bench gives it `steps` (`BenchStep` in `src/lib/benchsteps.ts`) and one snippet `body(id)`. `stepAfter()` says what opens after a choice: the first time the next choice nobody has made, later nothing changes, so that two metals can be compared. `quiet` steps are only to read.
+- There is one gold button. When it is off, the reason stands under it (`aria-describedby`) and the missing things are red in the cost above it. `Max` only sets the number.
+- Words on a coloured tile (`Swatches.svelte`) use its own `--quiet`, `--ok` and `--no`; `tests/unit/bench.test.ts` counts their contrast on every material. A stronger colour of a tile fails there first.
+- Recipes of materials (`Workshop.svelte`): one line each, in the two lists of `splitRecipes()` (`src/lib/recipelist.ts`); the chosen one stands beside them, or under its line where it is narrow. Do not sort "now" by the number that can be made: the lines would jump while the work runs.
+- The kitchen names what stands in the way before it asks the server: `src/lib/pot.ts` (`potTrouble()`, `fitsMethod()`, `lacking()`). Its limits mirror `pot_dish()`; `tests/db/kitchen_words.test.mjs` cooks every family in every way and compares.
+
+## The quest log (v0.42.2)
+
+- `QuestLog.svelte` is a list and one quest. From 640 px of its own width the chosen quest stands beside the list (`QuestView`, with its buttons in `QuestActs`); in a narrower box a tap opens it in a `PhoneSheet`.
+- The order is `questOrder()` in `src/lib/questrows.ts`: ready to hand in, then the story, then the nearest by road, and it is the same for quests, tasks of the court and orders of a town. `stepRow()` moves the choice with the arrow keys.
+- One gold button: the main one of the chosen quest, unless the hearth chest of the embers waits. A new kind of quest needs a row there and its case in `QuestActs`, nothing else.
+- The next quest of the story that waits at its giver is a row as well (`storyStep()` in `nextstep.svelte.ts`), so the story never drops out of the list between two quests.
+
+## Buildings of a town on a PC (v0.42.1)
+
+- The panel asks its own box (container queries): about 820 px beside a city's map, about 410 px beside a land's. From 600 px on a screen has two columns: what you came for at the left, the rest at the right. One button is gold: the next thing that can be done. A button that is off says why (`Why`, `heldBy()`, `goldShort()`).
+- `SettlementActs.svelte` holds everything that is done with a building of a guild (collect, level, soldiers, improvements, laws, raid). The card of the building (`SettlementInside`, with `main`) and the list of a land (`SettlementsPanel`) both use it, so a new deed is written once. `src/lib/settleview.ts` says what waits there and what stands in the way, in the order the server asks.
+- Enchanting and the shipyard stand on `BenchDesk`. `ShipPart.svelte` picks the material of one part and shows first what the hero has (`src/lib/yard.ts`); the only gold button of the yard belongs to `job` in `Shipyard.svelte`: licence, bring, repair, build.
+- `countsFor()` in `court.svelte.ts` says in numbers which fights a task of the Royal Court counts. It mirrors `court_kills()`: change both.
 
 ## Reforging (v0.37.8)
 

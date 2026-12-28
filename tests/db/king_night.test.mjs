@@ -210,8 +210,7 @@ test('the crowd of one evening does not make the king of the next days', async (
   await struck(p, 100, 40, { night: 40 });
   assert.equal(await health(), 6000, 'as if nobody had struck him');
   await struck(p, 100, 41, { night: 40 });
-  const s = await num('select public.boss_strike(60)');
-  assert.equal(await health(), Math.round(s * 30));
+  assert.equal(await health(), await num('select round(public.boss_strike(60) * public.boss_strikes(60))'));
   await night(-1); await clean(); await strike(p); await strike(p);
   assert.deepEqual(await sql('select hits, night from public.boss_damage'), [{ hits: 2, night: 2 }]);
 });

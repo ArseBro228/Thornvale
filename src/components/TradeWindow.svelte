@@ -1,23 +1,27 @@
 <script lang="ts">
   // v0.13.1: trading with a hero standing in the same place. Both sides put in items and gold;
   // the swap happens when both accept the same offer (any change clears both accepts).
-  import { holdFocus } from '../lib/modal';
   import MatMark from './MatMark.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import Invitation from './Invitation.svelte';
+  import { untrack } from 'svelte';
   import { serverNow, game } from '../lib/game.svelte';
+  import { loadSets } from '../lib/gearsets.svelte';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { acceptTrade, answerTrade, cancelTrade, passTrade, setGoods, setOffer, trade, type Trade, type TradeGood } from '../lib/trade.svelte';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
+  import { emptyOffer, offerChanges, type OfferLook } from '../lib/tradechange';
   import { rarityName, SLOT_LABEL, type InventoryEntry } from '../lib/types';
   import ItemCompare from './ItemCompare.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
-  import PhoneBar from './PhoneBar.svelte';
-  import { screen } from '../lib/screen.svelte';
+  import Price from './Price.svelte';
+  import SetMark from './SetMark.svelte';
+  import Window from './Window.svelte';
+  import { num } from '../lib/num';
 
   const t = $derived(trade.current);
   const me = $derived(game.me);
@@ -38,7 +42,9 @@
       gold = t.my_gold;
     }
   });
-  const dirty = $derived(!!t && (gold !== t.my_gold || draft.size !== t.my_items.length || t.my_items.some((i) => !draft.has(i.id))));
+  /** What the box of gold comes to: a whole number you have. */
+  const pay = $derived(Math.max(0, Math.min(me?.character.gold ?? 0, Math.floor(Number(gold) || 0))));
+  const dirty = $derived(!!t && (pay !== t.my_gold || draft.size !== t.my_items.length || t.my_items.some((i) => !draft.has(i.id))));
   function toggle(id: number) {
     const n = new Set(draft);
     if (n.has(id)) n.delete(id);
@@ -61,6 +67,7 @@
     }
   });
   $effect(() => { if (t?.joined && !cooking.larder) void loadLarder(); });
+  $effect(() => { if (t?.joined) untrack(() => void loadSets()); });
   const goodsSent = $derived(Object.fromEntries((t?.my_goods ?? []).map((g) => [g.key, g.qty])));
   const goodsDirty = $derived(JSON.stringify(Object.entries(goods).filter(([, q]) => q > 0).sort()) !== JSON.stringify(Object.entries(goodsSent).sort()));
   const kinds = $derived(Object.values(goods).filter((q) => q > 0).length);
@@ -69,6 +76,11 @@
     if (q > 0 && !(goods[key] > 0) && kinds >= 12) return;
     goods = { ...goods, [key]: q };
   }
+  /** Materials and dishes you have picked, sent or not: they stand on your side like the pieces do. */
+  const giving = $derived(Object.entries(goods).filter(([, q]) => q > 0).flatMap(([key, qty]): TradeGood[] => {
+    const sent = t?.my_goods?.find((g) => g.key === key), d = larder.find((x) => 'dish:' + x.id === key), r = game.resources[key];
+    return sent ? [{ ...sent, qty }] : d ? [{ ...d, key, kind: 'dish', qty } as unknown as TradeGood] : r ? [{ key, kind: 'res', id: key, name: r.name, tier: r.tier, qty }] : [];
+  }));
   const goodName = (g: TradeGood) => g.kind === 'dish' ? dishName(g as never) + (g.quality ? ` (${QUALITY[g.quality]})` : '') : trData(g.name);
   async function sendGoods() {
     await setGoods(Object.fromEntries(Object.entries(goods).filter(([, q]) => q > 0)));
@@ -99,15 +111,40 @@
   const errLine = (e: string) =>
     e.replace(/\.?$/, '.') + (trade.bagFull ? ' Both bags need room for the items coming in; free some slots and accept again.' : '');
   const s = (n: number) => (n === 1 ? '' : 's');
-  /** v0.40.3: one side of the swap in a few words: "3 + 500 gold". */
-  const sum = (n: number, g: number) => [n ? n.toLocaleString() : '', g ? __t('{0} gold', [g.toLocaleString()]) : ''].filter(Boolean).join(' + ') || __t('nothing');
   const nothing = $derived(!!t && !t.my_items.length && !t.my_gold && !t.their_items.length && !t.their_gold && !(t.my_goods ?? []).length && !(t.their_goods ?? []).length);
-  let bagOpen = $state(!screen.phone), goodsOpen = $state(false);
-  $effect(() => { if (!screen.phone && t?.my_goods?.length) goodsOpen = true; });
+  let bagOpen = $state(true), goodsOpen = $state(false);
   async function sendAll() {
-    if (dirty) { await setOffer([...draft], gold); if (trade.error) return; }
+    if (dirty) { await setOffer([...draft], pay); if (trade.error) return; }
     if (goodsDirty) await sendGoods();
   }
+  // v0.42.1: what the other side changed since you last looked at their offer (or since you accepted it): in words, until you say you saw it.
+  const snap = (x: Trade): OfferLook => ({ id: x.id, gold: x.their_gold, items: x.their_items.map((i) => [i.id, i.name ?? i.item.name]), goods: (x.their_goods ?? []).map((g) => [g.key, goodName(g), g.qty]) });
+  let seen = $state.raw<OfferLook | null>(null);
+  /** Your last acceptance no longer counts because they changed something after it. */
+  let undone = $state(false);
+  let hadOk = false;
+  $effect(() => {
+    if (!t?.joined) { seen = null; undone = false; hadOk = false; return; }
+    const now = untrack(() => snap(t)), was = untrack(() => seen);
+    // The first things they put in are no change; from then on every change is told.
+    if (!was || was.id !== t.id || emptyOffer(was)) seen = now;
+    if (hadOk && !t.my_ok && JSON.stringify(now) !== JSON.stringify(was)) undone = true;
+    hadOk = t.my_ok;
+  });
+  /** Those changes in words. */
+  const changes = $derived(!t || !seen ? [] : offerChanges(seen, snap(t)).map((c) => c.k === 'in' ? __t('put in {0}', [c.name]) : c.k === 'out' ? __t('took back {0}', [c.name])
+    : c.k === 'gold' ? (c.to > c.from ? __t('gold up from {0} to {1}', [num(c.from), num(c.to)]) : __t('gold down from {0} to {1}', [num(c.from), num(c.to)]))
+      : !c.from ? __t('put in {0} × {1}', [num(c.to), c.name]) : !c.to ? __t('took back {0} × {1}', [num(c.from), c.name]) : __t('{0}: {1} instead of {2}', [c.name, num(c.to), num(c.from)])));
+  function saw() { if (t) seen = snap(t); undone = false; }
+  async function accept() { saw(); await acceptTrade(); }
+  /** Who has agreed, in words, and why the gold button rests. */
+  const word = $derived(!t ? '' : dirty || goodsDirty ? __t('You changed your side: send it first.')
+    : t.my_ok ? __t('You have accepted. Now {0} has to accept.', [t.other.name])
+      : t.their_ok ? __t('{0} has accepted. When you accept too, you trade.', [t.other.name])
+        : changes.length || undone ? __t('{0} changed the offer: see above.', [t.other.name])
+        : nothing ? __t('Nothing is in the trade yet.')
+          : resting ? __t('Their offer has just changed: look at it first.') : __t('Nobody has accepted yet.'));
+  const stateId = $props.id();
   const offers = $derived(trade.offers.filter((o) => !trade.passed.includes(o.id)));
   const left = $derived(t ? Math.max(0, Math.round((new Date(t.expires_at).getTime() - now) / 1000)) : 0);
 </script>
@@ -120,30 +157,28 @@
   {/each}
 {/if}
 
-<!-- v0.40.3: on a phone the two offers come first and Accept stays in sight with what changes hands; your bag is folded below them. -->
-{#snippet add(t: Trade)}
+<!-- What you put in: from the bag and the Resource Bag, under both sides. -->
+{#snippet add()}
   <details class="pickbox" bind:open={bagOpen}>
-    <summary class="small">Add from your bag ({draft.size}/12)</summary>
-    <ItemTools {view} items={bag} placeholder="Search your bag" />
-    <div class="grid">
-      {#each shown as e (e.id)}
-        <button class="cell {e.rarity ?? e.item.rarity}" class:on={draft.has(e.id)} onclick={() => toggle(e.id)} title="{e.name ?? e.item.name} · {e.value}g">
-          <ItemIcon e={e} size={30} />
-          <span class="nm">{e.name ?? e.item.name}</span>
-        </button>
-      {/each}
-    </div>
+    <summary>{__t('Add from your bag')} <span class="muted small">{__t('{0} of 12', [draft.size])}</span></summary>
+    {#if bag.length}
+      <ItemTools {view} items={bag} placeholder="Search your bag" />
+      <div class="grid">
+        {#each shown as e (e.id)}
+          <button class="cell {e.rarity ?? e.item.rarity}" class:on={draft.has(e.id)} aria-pressed={draft.has(e.id)} disabled={!draft.has(e.id) && draft.size >= 12} onclick={() => toggle(e.id)} title="{e.name ?? e.item.name} · {e.value}g">
+            <ItemIcon e={e} size={30} />
+            <span class="nm">{e.name ?? e.item.name}</span>
+          </button>
+        {/each}
+      </div>
+    {:else}<p class="muted small">Nothing in your bag can be traded.</p>{/if}
   </details>
-  {#if !screen.phone}<div class="row">
-    <button disabled={game.busy || !dirty} class:primary={dirty} onclick={() => setOffer([...draft], gold)}>Update offer</button>
-    {#if dirty}<span class="small warn">Not sent yet</span>{/if}
-  </div>{/if}
   <details class="pickbox" bind:open={goodsOpen}>
-    <summary class="small">Materials and dishes ({kinds}/12 kinds)</summary>
+    <summary>{__t('Add materials and dishes')} <span class="muted small">{__t('{0} of 12 kinds', [kinds])}</span></summary>
     {#if mats.length || larder.length}
       <ul class="mats">
         {#each mats as r (r.key)}
-          <li><span>{r.name} <span class="muted small"><MatMark r={{ id: r.key, tier: r.tier }} /> {r.n.toLocaleString()}</span></span>
+          <li><span>{r.name} <span class="muted small"><MatMark r={{ id: r.key, tier: r.tier }} /> {num(r.n)}</span></span>
             <input type="number" min="0" max={r.n} value={goods[r.key] ?? 0} aria-label="How many {r.name}"
               oninput={(ev) => setQty(r.key, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
         {/each}
@@ -154,10 +189,6 @@
         {/each}
       </ul>
     {:else}<p class="muted small">Your Resource Bag and Larder are empty.</p>{/if}
-    {#if !screen.phone}<div class="row">
-      <button disabled={game.busy || !goodsDirty} class:primary={goodsDirty} onclick={sendGoods}>Update goods</button>
-      {#if goodsDirty}<span class="small warn">Not sent yet</span>{/if}
-    </div>{/if}
   </details>
 {/snippet}
 
@@ -165,42 +196,39 @@
   {#if list?.length}
     <ul class="items">
       {#each list as g (g.key)}
-        <li><span>{g.kind === 'dish' ? (g.drink ? '🥤' : '🍲') : '📦'}</span><span>{goodName(g)}</span>
-          <span class="muted small">×{g.qty.toLocaleString()}{#if g.kind === 'res'}{' '}<Metal t={g.tier} coin />{:else if get}{' '}· to your Larder{/if}</span></li>
+        <li><span class="gi">{g.kind === 'dish' ? (g.drink ? '🥤' : '🍲') : '📦'}</span><span class="grow">{goodName(g)} <span class="muted small">×{num(g.qty)}{#if g.kind === 'res'}{' '}<Metal t={g.tier} coin />{:else if get}{' '}· to your Larder{/if}</span></span></li>
       {/each}
     </ul>
   {/if}
 {/snippet}
 
-{#snippet room_(t: Trade)}
+{#snippet ok(yes: boolean, who: string)}
+  <span class="ok" class:yes>{yes ? `✓ ${__t('{0} accepted', [who])}` : __t('not accepted yet')}</span>
+{/snippet}
+
+{#snippet warnings(t: Trade)}
   {#if t.joined && room > 0}
     <div class="alert warn" role="alert">
-      <span class="ai">🎒</span>
       <span><strong>Your bag is too full for this trade.</strong> You would get {t.their_items.length} item{s(t.their_items.length)} but have only {Math.max(0, free)} free slot{s(free)} after giving yours. Free {room} more slot{s(room)} (sell, dismantle or drop items), or ask {t.other.name} to offer fewer items.</span>
     </div>
   {/if}
   {#if t.joined && resIn - resOut > resFree}
     <div class="alert warn" role="alert">
-      <span class="ai">📦</span>
       <span><strong>Your Resource Bag is too full for this trade.</strong> {__t('You would get {0} units of materials but have room for {1}.', [resIn, Math.max(0, resFree + resOut)])}</span>
     </div>
   {/if}
-{/snippet}
-
-{#snippet refused()}
+  {#if changes.length || undone}
+    <div class="alert change" role="status">
+      <span><strong>{undone ? (changes.length ? __t('{0} changed the offer after you accepted:', [t.other.name]) : __t('{0} changed the offer after you accepted.', [t.other.name])) : __t('{0} changed the offer:', [t.other.name])}</strong>{changes.length ? ` ${changes.join(', ')}.` : ''}</span>
+      <button class="small" onclick={saw}>{__t('Got it')}</button>
+    </div>
+  {/if}
   {#if trade.error}
     <div class="alert bad" role="alert">
-      <span class="ai">⚠</span>
       <span><strong>The trade did not go through.</strong> {errLine(trade.error)}</span>
       <button class="link small" onclick={() => (trade.error = null)} aria-label="Dismiss">✕</button>
     </div>
   {/if}
-{/snippet}
-
-{#snippet accept(t: Trade)}
-  <button class="primary" disabled={game.busy || resting || dirty || goodsDirty || t.my_ok || nothing} onclick={acceptTrade}>
-    {t.my_ok ? 'Waiting for them…' : t.their_ok ? 'Accept and trade' : 'Accept'}
-  </button>
 {/snippet}
 
 {#if t && !trade.open}
@@ -208,109 +236,94 @@
 {/if}
 
 {#if t && trade.open}
-  <div class="backdrop" role="presentation">
-    <div class="panel win stack" role="dialog" aria-label="Trade" tabindex="-1" {@attach holdFocus} onkeydown={(e) => e.key === 'Escape' && (trade.open = false)}>
-      <div class="spread">
-        <h2>🤝 Trade with {t.other.name} <span class="muted small">lv {t.other.level}</span><Info>Put in items, materials, dishes and gold, then press <strong>Accept</strong>. The swap happens when you both accept the same offer; any change clears both accepts. When their offer changes, Accept rests for two seconds, so that you can look first.</Info></h2>
-        <button class="link" onclick={() => (trade.open = false)} title="Hide (the trade stays open)" aria-label="Hide">▁</button>
+  <Window title={__t('Trade with {0}', [t.other.name])} onclose={() => (trade.open = false)} width={760} steady={t.joined}>
+    {#snippet info()}<Info><p>Put in items, materials, dishes and gold, then press Accept. You trade when both of you have accepted the same offer: any change takes both acceptances back.</p><p>When their offer changes, Accept rests for two seconds, so that you can look first. ✕ only hides the window: the trade stays open until one of you cancels it or nothing changes for a while.</p></Info>{/snippet}
+    {#if !t.joined}
+      <p>{__t('Waiting for {0} to say yes.', [t.other.name])} <span class="muted">{__t('They see your request as a card on their screen, and under "Here now".')}</span></p>
+    {:else}
+      {@render warnings(t)}
+      <div class="sides">
+        <section class="side">
+          <h3>{__t('You give')} {@render ok(t.my_ok, __t('you'))}</h3>
+          <label class="gold">Gold <input type="number" min="0" max={me?.character.gold ?? 0} bind:value={gold} onchange={() => (gold = pay)} /> <span class="muted small">{__t('of {0}', [num(me?.character.gold ?? 0)])}</span></label>
+          <ul class="items">
+            {#each bag.filter((e) => draft.has(e.id)) as e (e.id)}
+              <li><ItemIcon e={e} size={26} /><span class="grow {e.rarity ?? e.item.rarity}">{e.name ?? e.item.name}<span class="small own"><SetMark id={e.id} words /></span></span>
+                <button class="link small x" onclick={() => toggle(e.id)} aria-label={__t('Take {0} back', [e.name ?? e.item.name])}>✕</button></li>
+            {/each}
+          </ul>
+          {@render stacks(giving, false)}
+          {#if !draft.size && !pay && !giving.length}<p class="muted small">{__t('Nothing yet. Pick below what you give.')}</p>{/if}
+        </section>
+        <section class="side">
+          <h3>{__t('You get')} {@render ok(t.their_ok, t.other.name)}</h3>
+          <p class="gold">Gold <strong class="goldc">{t.their_gold.toLocaleString()}</strong></p>
+          <ul class="items">
+            {#each t.their_items as e (e.id)}
+              <li class="theirs">
+                <div class="row1"><ItemIcon e={e} size={26} />
+                  <span class="grow"><span class={e.rarity ?? e.item.rarity}>{e.name ?? e.item.name}</span> <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)}, <Price n={e.value ?? 0} short={false} /></span></span>
+                  <button class="small" aria-expanded={cmp === e.id} onclick={() => (cmp = cmp === e.id ? null : e.id)}>{cmp === e.id ? __t('Hide') : __t('Compare')}</button></div>
+                <ItemCompare {e} compare={cmp === e.id} />
+              </li>
+            {/each}
+          </ul>
+          {@render stacks(t.their_goods, true)}
+          {#if !t.their_items.length && !t.their_gold && !t.their_goods?.length}<p class="muted small">{__t('{0} has put nothing in yet.', [t.other.name])}</p>{/if}
+        </section>
       </div>
-      {#if !t.joined}
-        <p class="muted">Waiting for {t.other.name} to accept your request… (they see it under Heroes here and as a card on their screen)</p>
-      {:else}
-        <p class="small muted">Closes in {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')} without changes.</p>
-        {#if screen.phone}{@render room_(t)}{/if}
-        <div class="sides">
-          <section class="side">
-            <h3>You give {#if t.my_ok}<span class="good small">✓ accepted</span>{/if}</h3>
-            <div class="row small"><label>Gold <input type="number" min="0" max={me?.character.gold ?? 0} bind:value={gold} /></label>
-              <span class="muted">of {(me?.character.gold ?? 0).toLocaleString()}</span></div>
-            <ul class="items">
-              {#each bag.filter((e) => draft.has(e.id)) as e (e.id)}
-                <li><ItemIcon e={e} size={26} />
-                  <span class={e.rarity ?? e.item.rarity}>{e.name ?? e.item.name}</span>
-                  <button class="link small" onclick={() => toggle(e.id)} aria-label="Take back">✕</button></li>
-              {:else}{#if !t.my_goods?.length}<li class="muted small">No items yet. Pick some below.</li>{/if}{/each}
-            </ul>
-            {@render stacks(t.my_goods, false)}
-            {#if !screen.phone}{@render add(t)}{/if}
-          </section>
-          <section class="side">
-            <h3>{t.other.name} gives {#if t.their_ok}<span class="good small">✓ accepted</span>{/if}</h3>
-            <p class="small"><strong class="goldc">{t.their_gold.toLocaleString()}</strong> gold</p>
-            <ul class="items">
-              {#each t.their_items as e (e.id)}
-                <li class="theirs">
-                  <div class="row1"><ItemIcon e={e} size={26} />
-                    <span class={e.rarity ?? e.item.rarity}>{e.name ?? e.item.name}</span>
-                    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · {e.value}g</span>
-                    <button class="link small" onclick={() => (cmp = cmp === e.id ? null : e.id)}>{cmp === e.id ? 'hide' : '⇄ compare'}</button></div>
-                  <ItemCompare {e} compare={cmp === e.id} />
-                </li>
-              {:else}{#if !t.their_goods?.length}<li class="muted small">{t.their_gold > 0 ? 'No items, only gold.' : 'Nothing yet.'}</li>{/if}{/each}
-            </ul>
-            {@render stacks(t.their_goods, true)}
-            <p class="small muted">Shop value: you give {val(t.my_items).toLocaleString()}g in items, you get {val(t.their_items).toLocaleString()}g in items.</p>
-          </section>
-          {#if screen.phone}<section class="side">{@render add(t)}</section>{/if}
-        </div>
+      {#if t.my_items.length || t.their_items.length}<p class="small muted worth">{__t('The Junk Dealer would pay {0} gold for your items and {1} for theirs.', [num(val(t.my_items)), num(val(t.their_items))])}</p>{/if}
+      {@render add()}
+    {/if}
+    {#snippet foot()}
+      {#if t?.joined}
+        {#if dirty || goodsDirty}<button class="primary" disabled={game.busy} onclick={sendAll}>Update offer</button>
+        {:else}<button class="primary" disabled={game.busy || resting || t.my_ok || nothing} aria-describedby={stateId} onclick={accept}>{t.my_ok ? __t('Accepted') : t.their_ok ? 'Accept and trade' : 'Accept'}</button>{/if}
+        <span class="word small" id={stateId}>{word}{#if left < 120}{' '}<span class="muted">{__t('Closes in {0}:{1} if nothing changes.', [Math.floor(left / 60), String(left % 60).padStart(2, '0')])}</span>{/if}</span>
       {/if}
-      {#if !screen.phone}{@render room_(t)}{@render refused()}{/if}
-      {#if screen.phone && t.joined}
-        <PhoneBar>
-          {@render refused()}
-          <p class="small sum">{__t('You give: {0}', [sum(draft.size + kinds, gold)])} · {__t('you get: {0}', [sum(t.their_items.length + (t.their_goods?.length ?? 0), t.their_gold)])}{#if dirty || goodsDirty}{' · '}<span class="warn">Not sent yet</span>{/if}</p>
-          <div class="row two">
-            <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
-            {#if dirty || goodsDirty}<button class="primary" disabled={game.busy} onclick={sendAll}>Update offer</button>{:else}{@render accept(t)}{/if}
-          </div>
-        </PhoneBar>
-      {:else}
-        <div class="row end">
-          <button class="danger" disabled={game.busy} onclick={cancelTrade}>Call it off</button>
-          {#if t.joined}{@render accept(t)}{/if}
-        </div>
-      {/if}
-    </div>
-  </div>
+      <button class="cancel" disabled={game.busy} onclick={cancelTrade}>{t?.joined ? __t('Cancel the trade') : __t('Take the request back')}</button>
+    {/snippet}
+  </Window>
 {/if}
 
 <style>
-  .pill { position: fixed; right: 1rem; bottom: 1rem; z-index: 70; border-radius: 999px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
-  .alert { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0.8rem; border-radius: 10px; border: 2px solid var(--accent); background: rgba(201, 161, 74, 0.12); animation: alert-in 0.25s ease-out; }
-  .alert.bad { border-color: var(--bad); background: rgba(200, 80, 60, 0.14); color: #f3d6cf; }
-  .alert .ai { flex: none; font-size: 1.2rem; line-height: 1.2; }
-  .alert .link { margin-left: auto; flex: none; }
-  @keyframes alert-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-  .backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); z-index: 65; display: flex; align-items: center; justify-content: center; padding: 0.6rem; }
-  .win { width: min(980px, 100%); max-height: 92vh; overflow-y: auto; margin: 0; }
-  h2 { margin: 0; font-size: 1.15rem; } h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
-  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
-  .sum { margin: 0; text-align: center; }
-  .two > button { flex: 1; }
+  .pill { position: fixed; right: calc(1rem + var(--notch-r)); bottom: 1rem; z-index: var(--z-call); border-radius: 999px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+  .alert { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; border-radius: var(--r-2); border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel-2)); line-height: 1.35; }
+  .alert.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--panel-2)); }
+  .alert.change { border-left-width: 3px; } .alert button { flex: none; }
+  .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+  .side { border: 1px solid var(--line); border-radius: var(--r-3); padding: 0.6rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+  h3 { margin: 0; font-size: var(--fs-5); display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.5rem; }
+  .ok { font-family: var(--font-body); font-size: var(--fs-2); font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: normal; } .ok.yes { color: var(--good); font-weight: 600; }
+  .gold { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-height: var(--h-3); font-variant-numeric: tabular-nums; }
+  .gold input { width: 8rem; min-height: var(--h-3); }
+  .goldc { color: var(--accent); font-size: var(--fs-5); }
+  .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .items li { display: flex; gap: 0.5rem; align-items: center; min-height: 40px; padding: 0.15rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .items li.theirs { flex-direction: column; align-items: stretch; gap: 0.25rem; padding: 0.35rem 0; }
+  .row1 { display: flex; gap: 0.5rem; align-items: center; }
+  .grow { flex: 1; min-width: 0; line-height: 1.3; }
+  .own { display: block; }
+  .gi { width: 26px; text-align: center; }
+  .x { min-width: 2.25rem; min-height: 36px; }
+  .worth { margin: 0; }
+  .pickbox { border: 1px solid var(--line); border-radius: var(--r-3); padding: 0 0.75rem; }
+  .pickbox[open] { padding-bottom: 0.6rem; }
+  .pickbox summary { min-height: var(--h-4); display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; }
+  .pickbox summary::before { content: '▸'; color: var(--muted); } .pickbox[open] summary::before { content: '▾'; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.35rem; margin-top: 0.35rem; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.35rem 0.25rem; min-width: 0; min-height: 60px; color: var(--text); }
+  .cell.on { border-color: var(--accent); background: var(--chosen); }
+  .cell .nm { font-size: var(--fs-1); line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mats { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0 1rem; }
+  .mats li { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; min-height: 40px; }
+  .mats input { width: 5.5rem; min-height: 36px; }
+  .word { flex: 1 1 12rem; min-width: 0; line-height: 1.35; }
+  .cancel { margin-left: auto; }
+  .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); } .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
   @media (max-width: 860px) {
     .pill { bottom: calc(4.9rem + env(safe-area-inset-bottom)); }   /* above the tab bar */
-    .backdrop { padding: 0; align-items: flex-end; }
-    .win { padding: 0.9rem 0.9rem 0; border-radius: 14px 14px 0 0; }
     .sides { grid-template-columns: minmax(0, 1fr); }
-    .win .grid, .win .mats { max-height: none; }   /* one part that scrolls, not two */
-    .pickbox summary { min-height: 2.6rem; display: flex; align-items: center; }
-    .pickbox summary::before { content: '▸'; width: 1.2rem; color: var(--muted); }
-    .pickbox[open] summary::before { content: '▾'; }
+    .word { flex-basis: 100%; order: -1; }
   }
-  .side { border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem; display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
-  .side input[type='number'] { width: 7rem; }
-  .items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
-  .items li { display: flex; gap: 0.4rem; align-items: center; }
-  .items li.theirs { flex-direction: column; align-items: stretch; border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 0.3rem; }
-  .row1 { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.3rem; max-height: 15rem; overflow-y: auto; margin-top: 0.3rem; }
-  .cell { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; padding: 0.3rem 0.2rem; min-width: 0; color: var(--text); }
-  .cell.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
-  .cell .nm { font-size: max(0.7rem, var(--fs-min)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .goldc { color: var(--accent); }
-  .mats { list-style: none; margin: 0.3rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; max-height: 14rem; overflow-y: auto; }
-  .mats li { display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }
-  .mats input { width: 5.5rem; }
-  .warn { color: var(--accent); }
-  .end { justify-content: flex-end; }
 </style>

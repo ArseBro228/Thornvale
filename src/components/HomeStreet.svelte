@@ -13,9 +13,12 @@
   import HomeVisit from './HomeVisit.svelte';
   import HouseArt from './HouseArt.svelte';
   import Stash from './Stash.svelte';
+  import Why from './Why.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';
+  import { goldShort, heldBy } from '../lib/held';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
+  import { num } from '../lib/num';
   import { buildHome, buyHome, DOOR_ORDER, DOORS, homes, loadHomes, pct, rested, restText, secsTo, sellHome, setDoor, sleepHome, storeHome, takeHome, type Door } from '../lib/homes.svelte';
 
   onMount(() => { void loadHomes(); });
@@ -39,6 +42,8 @@
   let asked = '';
   $effect(() => { if (home?.ready_at && buildLeft === 0 && asked !== home.ready_at) { asked = home.ready_at; setTimeout(() => void loadHomes(), 1200); } });
   const rest = $derived(rested(now));
+  /** v0.42.1: one gold button. Sleep is free and comes first; once rested, the gold goes to what the open page is for. */
+  const sleepFirst = $derived(rest.secs <= 0 && !me.character.action);
 
   /** The own house, or the doors of others. */
   let side_ = $state<'own' | 'others'>('own');
@@ -54,6 +59,7 @@
   // ---- the next size ----
   const have = (id: string) => (me.resources?.[id] ?? 0) + (home?.goods[id] ?? 0);
   const canBuild = $derived(!!next && !buildLeft && !roomLeft && gold >= next.gold && Object.entries(next.mats).every(([id, n]) => have(id) >= n));
+  const noBuild = $derived(!next ? null : roomLeft > 0 ? __t('The builders are busy with a room.') : goldShort(next.gold) ?? (canBuild ? null : __t('Something is missing: it stands in red.')));
   async function build() {
     if (next && (await confirm(__t('Pay {0} gold and the materials, and let the builders start? It takes {1}.', [next.gold.toLocaleString(), fmtDur(next.secs)])))) void buildHome();
   }
@@ -105,7 +111,7 @@
           <li>A bed: full health and mana at once, then +{pct(st.sizes[0].rested)} XP from fights, gathering and crafting for {st.rested_hours} hours.</li>
           <li>Builders in {cityName} take materials straight from the chest, for your own workshop too.</li>
         </ul>
-        <div class="row"><button class="primary" disabled={game.busy || gold < st.price} onclick={buy}>Buy for {st.price.toLocaleString()} gold</button>{#if gold < st.price}<span class="small bad">You have {gold.toLocaleString()}.</span>{/if}</div>
+        <Why text={goldShort(st.price)}>{#snippet children(by)}<button class="primary" disabled={game.busy || gold < st!.price} aria-describedby={by} onclick={buy}>Buy for {st!.price.toLocaleString()} gold</button>{/snippet}</Why>
       </div>
     </div>
   </div>
@@ -123,7 +129,7 @@
           <RunBar from={end - (z?.secs ?? 1) * 1000} to={end} tone="good" />
         {/if}
         <div class="row bed">
-          <button class:primary={rest.secs <= 0} disabled={game.busy || !!me.character.action} onclick={() => void sleepHome()}>🛏 Sleep</button>
+          <Why text={heldBy()}>{#snippet children(by)}<button class:primary={sleepFirst} disabled={game.busy || !!me.character.action} aria-describedby={by} onclick={() => void sleepHome()}>🛏 Sleep</button>{/snippet}</Why>
           <span class="small">{#if rest.secs > 0}<span class="good">Rested: {restText(rest)}, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{:else}Full health and mana, then +{pct(now_!.rested)} XP for {st.rested_hours} hours.{/if}<Info>Sleeping takes no time. The bonus counts for fights (Auto-Battle too), gathering and crafting, wherever you go. Sleep again at any time to start the {st.rested_hours} hours anew.</Info></span>
         </div>
       </div>
@@ -137,7 +143,7 @@
     {#if view === 'chest'}
       <Stash kind="chest" items={home.items} goods={home.goods} space={chest} store={storeHome} take={takeHome} />
     {:else if view === 'rooms'}
-      <HomeRooms {st} />
+      <HomeRooms {st} main={!sleepFirst} />
     {:else if view === 'guests'}
       <div class="row small door">
         <label>Who may come in <select value={home.door} disabled={game.busy} onchange={(e) => void setDoor(e.currentTarget.value as Door)}>{#each DOOR_ORDER as d (d)}<option value={d}>{DOORS[d]}</option>{/each}</select></label>
@@ -167,14 +173,14 @@
               {#each Object.entries(next.mats) as [id, n] (id)}<span class:bad={have(id) < n} class:good={have(id) >= n}>{n} × {game.resources[id]?.name ?? id} <span class="muted">({have(id).toLocaleString()})</span></span>{/each}
               <Info>Materials are taken from your Resource Bag first, then from the chest.</Info>
             </div>
-            <div class="row"><button class="primary" disabled={game.busy || !canBuild} onclick={build}>Build</button>{#if roomLeft > 0}<span class="small muted">The builders are busy with a room.</span>{/if}</div>
+            <Why text={noBuild}>{#snippet children(by)}<button class:primary={!sleepFirst} disabled={game.busy || !canBuild} aria-describedby={by} onclick={build}>Build</button>{/snippet}</Why>
           </div>
         </div>
       {:else}
         <p class="small good">There is no bigger house than yours.</p>
       {/if}
       <Fold id="home-sizes" plain title="All sizes">{@render growth()}</Fold>
-      <Fold id="home-sell" plain title="Sell this house" note={`${back.toLocaleString()}g`}>
+      <Fold id="home-sell" plain title="Sell this house" note={__t('{0} gold', [num(back)])}>
         <div class="row small"><button disabled={game.busy || !empty || buildLeft > 0 || roomLeft > 0} onclick={sell}>Sell for {back.toLocaleString()} gold</button><span class="muted">{buildLeft > 0 || roomLeft > 0 ? 'Not while the builders are at work.' : empty ? 'Half of the gold you put into it and its rooms.' : 'Empty the chest first.'}</span></div>
       </Fold>
     {/if}

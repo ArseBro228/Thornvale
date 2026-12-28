@@ -2,7 +2,7 @@
   import Window from './Window.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
-  import ArtSlot from './ArtSlot.svelte';
+  import ScreenHead from './ScreenHead.svelte';
   // v0.26.7: the World news: what is happening to trade across the world, and every crown's price levels.
   import { onMount } from 'svelte';
   import { trData } from '../lib/i18n/index.svelte';
@@ -10,6 +10,7 @@
   import { sideOf } from '../lib/sides.svelte';
   import { endsIn, loadNews, news } from '../lib/news.svelte';
   import { effectLine, TRADE_GROUP, type TradeEvent } from '../lib/trade';
+  import { showLadder } from '../lib/ladders.svelte';
 
   let { modal = false }: { modal?: boolean } = $props();
   let view = $state<'events' | 'crowns'>('events');
@@ -40,7 +41,8 @@
 
 {#snippet views()}<Tabs label="World news" value={view} onpick={(v) => (view = v as typeof view)} tabs={[{ id: 'events', label: 'Events' }, { id: 'crowns', label: 'Kingdom prices' }]} />{/snippet}
 {#snippet body()}
-  <div><ArtSlot slot="scene-world-news" /></div>
+  <!-- Inside a trade post the building has its painting already. -->
+  <ScreenHead art={modal ? 'scene-world-news' : null} flat>{#snippet sub()}<button class="link small" onclick={() => showLadder('week')}>🏆 Hall of Names: who leads this week</button>{/snippet}</ScreenHead>
   {#if !modal}{@render views()}{/if}
   {#if !d}
     <p class="muted small">Loading…</p>

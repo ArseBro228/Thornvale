@@ -5,7 +5,9 @@
   import HouseArt from './HouseArt.svelte';
   import Info from './Info.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
+  import Why from './Why.svelte';
   import { game, serverNow } from '../lib/game.svelte';
+  import { heldBy } from '../lib/held';
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { guestSleep, loadStreet, lookAt, pct, rested, restText, signBook, type HomesState, type Street, type StreetHouse, type Visit } from '../lib/homes.svelte';
   import { CLASSES, type ClassId } from '../lib/types';
@@ -76,9 +78,8 @@
     {#if visit.guests && !visit.mine}
       {@const g = visit.guests}
       <div class="row bed">
-        <button class:primary={rest.secs <= 0} disabled={game.busy || !!me.character.action || (!g.mine && g.taken >= g.beds)} onclick={sleep}>🛏 Sleep in the Guest room</button>
-        <span class="small">{#if !g.mine && g.taken >= g.beds}<span class="muted">Every bed is taken today.</span>
-          {:else if rest.secs > 0}<span class="good">Rested: {restText(rest)}, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>
+        <Why text={!g.mine && g.taken >= g.beds ? __t('Every bed is taken today.') : heldBy()}>{#snippet children(by)}<button class:primary={rest.secs <= 0} disabled={game.busy || !!me.character.action || (!g.mine && g.taken >= g.beds)} aria-describedby={by} onclick={sleep}>🛏 Sleep in the Guest room</button>{/snippet}</Why>
+        <span class="small">{#if rest.secs > 0}<span class="good">Rested: {restText(rest)}, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>
           {:else}Full health and mana, then +{pct(g.rest)} XP for {st.rested_hours} hours.{/if}<Info>There is room for {plural(g.beds, 'guest bed', 'guest beds')}, and each is made once a day. If you are still better rested from your own bed, that stays.</Info></span>
       </div>
     {/if}
@@ -114,7 +115,7 @@
 
 <style>
   .note { margin: 0; }
-  .list { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
   .house { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.35rem 0.6rem; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; min-width: 0; }
   .house:last-child { border-bottom: none; }
   .house:hover:not(:disabled) { background: var(--panel-2); }

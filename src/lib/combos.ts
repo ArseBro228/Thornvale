@@ -6,7 +6,7 @@ import type { DmgType } from './types';
 export type ComboState = 'burning' | 'chilled' | 'bleeding' | 'poisoned' | 'cursed' | 'offbalance' | 'marked';
 /** The fields of a skill that decide its combos (after Sigils: use effSkill()). */
 export interface ComboSkill {
-  mult?: number | string | null; stun?: boolean | null; dot_turns?: number | null; summon?: string | null; weak_turns?: number | null;
+  kind?: string | null; mult?: number | string | null; stun?: boolean | null; dot_turns?: number | null; summon?: string | null; weak_turns?: number | null;
   dmg_type?: string | null; fx?: Record<string, unknown> | null;
 }
 
@@ -39,14 +39,14 @@ export function opens(s: ComboSkill): ComboState | null {
 /** v0.35.9: the one state that a written skill cashes in ('*': whatever is there), or null. */
 export const reads = (s: ComboSkill): ComboState | '*' | null => ((s.fx?.reads as string | undefined) || null) as ComboState | '*' | null;
 
-/** A skill that only hits: it cashes in whatever is open. */
-export const cashes = (s: ComboSkill) => Number(s.mult ?? 0) > 0 && (reads(s) === '*' || (opens(s) === null && !reads(s)));
+/** A skill that only hits: it cashes in whatever is open. A blessing that also strikes (kind 'support') leaves it open. */
+export const cashes = (s: ComboSkill) => Number(s.mult ?? 0) > 0 && s.kind !== 'support' && (reads(s) === '*' || (opens(s) === null && !reads(s)));
 
 export type OpenStates = Partial<Record<ComboState, { t: number; by?: string }>>;
 
 /** What this skill would cash in now, or null. */
 export function closes(cs: OpenStates | null | undefined, s: ComboSkill, turn: number): ComboState | null {
-  if (!cs || Number(s.mult ?? 0) <= 0) return null;
+  if (!cs || Number(s.mult ?? 0) <= 0 || s.kind === 'support') return null;
   // v0.35.9: a skill of the Unwritten says which state it reads ('*': any), whatever it leaves behind.
   const rd = reads(s), op = rd === '*' ? null : rd ?? opens(s);
   if (op) return (cs[op]?.t ?? -1) >= turn ? op : null;

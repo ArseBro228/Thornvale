@@ -43,7 +43,7 @@
   <p class="small">Your Resource Bag has room for <strong class:bad={free <= 0}>{free.toLocaleString()}</strong>.<Info>Farm goods for the pot, by the sack: grain, vegetables, milk, eggs and cheese, up to the {tierName(tier)} tier here (lands of level {TIER_LEVELS[Math.max(0, tier - 1)]}). Well water costs nothing (you can also draw it at any city well from the Cooking &amp; camp window, 🍲). Everything goes into your Resource Bag ({free} free). Cooks will turn these into meals; fish, meat, herbs and fruit come from fishing, hunting and gathering. Birch Logs are firewood for a camp in the wild.</Info></p>
   {#each goods as g (g.id)}
     {@const n = qty[g.id] ?? 10}
-    <TradeRow why={free > 0 && gold < g.price ? __t('Not enough gold.') : ''}>
+    <TradeRow why={free <= 0 ? __t('Your Resource Bag is full: sell or store some materials first.') : gold < g.price ? __t('Not enough gold.') : gold < g.price * n ? __t('Not enough gold for {0}.', [num(n)]) : ''}>
       {#snippet pic()}{#if g.family === 'firewood'}<ItemIcon kind={RESOURCE_GLYPH.wood ?? 'ore'} tint={RESOURCE_TINT.wood} size={40} />{:else}<ItemIcon kind={RESOURCE_GLYPH.food} tint={RESOURCE_TINT.food} size={40} />{/if}{/snippet}
       {#snippet name()}{g.name}{/snippet}
       {#snippet sub()}<Metal t={g.tier} /> · {g.price ? `${num(g.price)}g each` : 'free'}{g.have ? ` · you have ${num(g.have)}` : ''}{g.family === 'firewood' ? ' · firewood for a camp' : ''}{/snippet}

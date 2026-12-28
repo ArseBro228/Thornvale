@@ -1,7 +1,7 @@
 {
   "name": "thornvale",
   "private": true,
-  "version": "0.42.0",
+  "version": "0.42.5",
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -14,6 +14,7 @@
     "check": "node scripts/spaces.mjs && svelte-check --tsconfig ./tsconfig.json",
     "i18n:catalog": "node scripts/i18n-extract.mjs",
     "db:local": "node scripts/db-local.mjs",
+    "l10n": "node scripts/l10n.mjs",
     "sql:current": "node scripts/sql-current.mjs",
     "size": "node scripts/size.mjs",
     "test:db": "node scripts/test-db.mjs",

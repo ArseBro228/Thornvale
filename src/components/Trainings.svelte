@@ -40,6 +40,7 @@
       {:else}Each rank is paid in gold and needs a level of {PROF_LABEL[master] ?? master} (you have <strong>{have}</strong>). The bonus is permanent.{/if}</Info></h3><span class="muted">{spent} of {total} ranks</span></div>
     {#each groups as g (g.id)}
       {#if g.title}<div class="gh small">{g.title}{#if g.id === 'mastery'}<Info>Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</Info>{/if}</div>{/if}
+      <div class="many">
       {#each g.items as t (t.id)}
         {@const r = rank(t)}
         {@const why = blocked(t)}
@@ -62,22 +63,29 @@
             {#if r >= t.max_rank}
               <span class="small good">Mastered</span>
             {:else}
-              <button disabled={game.busy || !!why} onclick={() => void act('train', { p_id: t.id })}>
+              <button disabled={game.busy || !!why} aria-describedby="tr-{t.id}" onclick={() => void act('train', { p_id: t.id })}>
                 Train · {trainingCost(t.cost, r + 1).toLocaleString()}g
               </button>
-              <span class="small" class:bad={!!why} class:muted={!why}>{why ?? (kind === 'class' ? `level ${need(t)}` : `${PROF_LABEL[master] ?? master} ${need(t)}`)}</span>
+              <span class="small" id="tr-{t.id}" class:bad={!!why} class:muted={!why}>{why ?? (kind === 'class' ? `level ${need(t)}` : `${PROF_LABEL[master] ?? master} ${need(t)}`)}</span>
             {/if}
           </div>
         </div>
       {/each}
+      </div>
     {/each}
   </div>
 {/if}
 
 <style>
   .gh { text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-top: 0.4rem; }
-  .t { align-items: center; gap: 0.6rem; padding: 0.45rem 0; border-top: 1px solid var(--border); }
-  .t.off { opacity: 0.55; }
+  .tr { container-type: inline-size; }
+  /* Two columns where the panel is wide (v0.42.1): a trainer teaches a dozen things. */
+  .many { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--s-4); }
+  @container (min-width: 700px) { .many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .t { align-items: center; gap: 0.6rem; padding: 0.45rem 0; margin: 0; border-top: 1px solid var(--line); flex-wrap: nowrap; }
+  .t.off { border-top-style: dashed; }
+  .t.off strong { color: var(--muted); }
+  .bad { color: var(--bad-text); }
   .grow { flex: 1; min-width: 0; }
   .buy { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; min-width: 7.5rem; }
   .pips { display: inline-flex; gap: 3px; margin-left: 0.3rem; vertical-align: middle; }

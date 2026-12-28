@@ -5,7 +5,8 @@
 // now, and leads the hero there: road, path and street, one after another, with one button. NextStep.svelte shows it.
 import { num } from './num';
 import { store, visit } from './store';
-import { allocate, craft, equip, game, gather, liveHp, planRoute, planWalk, startAuto, startFight, ISLE_REGIONS, serverNow, toast } from './game.svelte';
+import { allocate, craft, equip, game, gather, liveHp, planRoute, partyFight, planWalk, startAuto, startFight, ISLE_REGIONS, serverNow, toast, withMe } from './game.svelte';
+import { isGiant } from './giants';
 import { acceptQuest, chestWorn, city, claimQuest, dialogue, myQuests, questGiver, questGoal, story, trialLevel, upgradeItem, walkSeconds, walkTo, wearAgain, type Quest } from './city.svelte';
 import { shortestPath, zonesByRegion } from './areas';
 import { STORY } from './storyline';
@@ -13,6 +14,7 @@ import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
 import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, POST_LEVEL, postRide, roadMul, tradeGoods, type Battle, type ClassId, type InventoryEntry, type Monster, type Region, type Zone } from './types';
 import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
+import { isReady } from './fightend';
 import { careFor, courtLeads, HUNT_BELOW, huntOrder, lightestFirst, nearestPlace, offered, villageTab, type Care } from './nextpick';
 import { quickest, roadSeconds, type Pace } from './roads';
 import { roadSky, sky } from './clime.svelte';
@@ -27,7 +29,7 @@ export interface Target {
   /** What happens on arrival. */
   talk?: { who: string; quest?: string };
 }
-export interface StepAct { label: string; run: () => void; disabled?: boolean; /** It starts a fight: the card looks after wounds first. */ fight?: boolean; /** It only opens this tab: there, the card says what to do instead. */ tab?: string }
+export interface StepAct { label: string; run: () => void; disabled?: boolean; /** It starts a fight with this monster: the card looks after wounds first. */ fight?: string; /** It only opens this tab: there, the card says what to do instead. */ tab?: string }
 export interface Step {
   key: string;
   icon: string;
@@ -36,6 +38,8 @@ export interface Step {
   target?: Target;
   /** What to press once you are there (or anywhere, when there is no target). */
   act?: StepAct;
+  /** Instead of `act`: the button stands in the list below the card, and this sentence says which. */
+  inList?: string;
   /** Another way to do the same. */
   alts?: StepAct[];
   progress?: { n: number; of: number };
@@ -135,7 +139,7 @@ export function secondsTo(t: Target): number | null {
     secs += p.total * quick * mountMul(me.mount);
   }
   const goal = spotOf(t.spot);
-  if (goal) secs += from.id === to.id ? walkSeconds(spotOf(mySpot() ?? undefined), goal) : 5;
+  if (goal) secs += from.id === to.id ? walkSeconds(spotOf(mySpot() ?? undefined) ?? city.spots.find((s) => s.city === to.id && s.kind === 'gate'), goal) : 5;   // no spot yet = by the gate, as city_walk() has it
   return Math.round(secs);
 }
 
@@ -302,7 +306,7 @@ const huntable = (m: Monster) => {
 /** How long a monster takes to bring down, about: a shell eats most of the first blow, a phasing one slips away, a coward flees. */
 const effort = (m: Monster) => m.hp * m.atk * (m.traits?.includes('shell') ? 2 : 1) * (m.traits?.includes('phasing') ? 1.4 : 1) * (m.traits?.includes('coward') ? 3 : 1);
 /** The best monster for a hero of this level out of a list: of the highest level that is not above them, the easiest. */
-function fair(list: Monster[]): Monster | undefined {
+export function fair(list: Monster[]): Monster | undefined {
   const lvl = game.me?.character.level ?? 1;
   const by = [...list].sort((a, b) => a.level - b.level || effort(b) - effort(a));
   const top = by.filter((m) => m.level <= lvl).at(-1);
@@ -312,11 +316,12 @@ function fair(list: Monster[]): Monster | undefined {
 function fightAct(m: Monster | undefined): StepAct | undefined {
   if (!m) return undefined;
   const me = game.me!;
+  const together = withMe() > 0;
   return {
-    label: m.kind === 'boss' ? __t('⚔ Challenge {0}', [m.name]) : __t('⚔ Fight: {0}', [m.name]),
+    label: together ? __t('👥 Fight together: {0}', [m.name]) : m.kind === 'boss' ? __t('⚔ Challenge {0}', [m.name]) : __t('⚔ Fight: {0}', [m.name]),
     disabled: game.busy || !!me.character.action || !!me.character.auto_monster || liveHp() < 1,
-    run: () => { game.wantTab = 'adventure'; void startFight(m.id); },
-    fight: true,
+    run: () => { game.wantTab = 'adventure'; void (together || isGiant(m) ? partyFight(m.id) : startFight(m.id)); },
+    fight: m.id,
   };
 }
 
@@ -487,6 +492,8 @@ function doing(q: Quest): Step {
     }
     const text = m && m.level > lvl + 1
       ? __t('It is level {0} and you are level {1}: put on your best gear, take bandages, and call for help in the fight if it goes badly.', [m.level, lvl])
+      : m && lvl >= 10 ? (q.kind === 'kill' ? __t('Level {0}. It lives here: {1}.', [m.level, placeName({ zone: m.zone_id })])   // (v0.42.1: how to fight is for the first levels)
+        : __t('Every win there counts. A fair fight for you: {0}, level {1}. Place: {2}.', [m.name, m.level, placeName({ zone: m.zone_id })]))
       : __t('Attack each turn. When the monster gathers itself for a heavy blow, press Defend.');
     // Many wins of the same kind: Auto-Battle does them as well.
     const known = !!m && ((game.me!.records[m.id]?.kills ?? 0) >= autoKills(m, game.zones) || !!game.me!.character.side);
@@ -498,7 +505,7 @@ function doing(q: Quest): Step {
     case 'equip': {
       const worn = chestWorn();
       if (worn) return { ...base, text: __t('You wear it already: put it on once more, and the quest is done.'), act: { label: __t('🛠 Equip: {0}', [worn.name]), disabled: game.busy, run: () => { void wearAgain(); } } };
-      return { ...base, text: __t('On the Hero page, tap the empty Chest slot (or a piece in your bag, below) and press Equip.'), act: { tab: 'hero', label: __t('Open the Hero page'), run: () => { game.heroView = 'gear'; game.wantTab = 'hero'; } } };
+      return { ...base, text: __t('On the Hero page, tap the empty Chest slot (or a piece in your bag) and press Equip.'), act: { tab: 'hero', label: __t('Open the Hero page'), run: () => { game.heroView = 'gear'; game.wantTab = 'hero'; } } };
     }
     case 'talk': {
       const c = game.me!.character;
@@ -508,8 +515,8 @@ function doing(q: Quest): Step {
       return { ...base, text: __t('{0} is one of them. The People tab of every place lists who stands there.', [p.name]), target: { zone: 'hearthmoor', spot: p.spot, talk: { who: p.id } },
         act: { label: __t('💬 Talk to {0}', [p.name]), run: () => { dialogue.quest = null; dialogue.with = p.id; } } };
     }
-    case 'sell': return at('hm_junk', __t('Something you no longer need: your old weapon, for example. Press its price in the list below.'));
-    case 'buy': return at('hm_apothecary', __t('Bandages heal you in a fight, so they are a good first buy: press Buy in the list below. Any other shop counts too.'));
+    case 'sell': return { ...at('hm_junk', __t('Something you no longer need: your old weapon, for example.')), inList: __t('Tick it in the list below, then press Sell.') };
+    case 'buy': return { ...at('hm_apothecary', __t('Bandages heal you in a fight, so they are a good first buy. Any other shop counts too.')), inList: __t('Press Buy in the list below.') };
     case 'gather': case 'gather_herbs': return gatherStep(base);
     case 'craft': return craftStep(base);
     case 'level': return growStep(base.key, base.title, __t('Every win gives experience. So does every quest: people with a ❗ have work for you.'));
@@ -519,7 +526,7 @@ function doing(q: Quest): Step {
       const active = init.find((i) => i.status === 'active');
       if (ready) {
         const cls = CLASSES[ready.npc as ClassId]?.name ?? '';
-        return { ...base, icon: '🏛', title: __t('Join your class: {0}', [cls]), text: __t('You have proved yourself. Your trainer hands you the weapon and the first skill of the class.'),
+        return { ...base, key: `in:${ready.id}`, icon: '🏛', title: __t('Join your class: {0}', [cls]), text: __t('You have proved yourself. Your trainer hands you the weapon and the first skill of the class.'),
           target: { zone: 'hearthmoor', spot: `hm_${ready.npc}` }, act: { label: __t('🏛 Join: {0}', [cls]), disabled: game.busy, run: () => { void claimQuest(ready.id); } } };
       }
       if (active) return { ...doing({ ...active, repeatable: false } as unknown as Quest), key: `init:${active.id}`, icon: '🏛', progress: { n: active.progress, of: active.need } };
@@ -545,6 +552,7 @@ function doing(q: Quest): Step {
         ] };
     }
     case 'auto': return autoStep(base);
+    case 'king': return { ...base, icon: '👑', text: __t('Every strike counts, from wherever you are. Between two of them you catch your breath for half a minute.'), act: { tab: 'boss', label: __t('Strike the king'), run: openTab('boss') } };
     case 'role': return { ...base, icon: '🔀', text: __t('Two paths lead on from your class. Read both: the skills you get from now on follow the one you take.'), act: pathAct() };
     case 'spec': return { ...base, icon: '🔀', text: __t('Five specializations grow from your subclass. Each brings its own skills and its own branch of the tree.'), act: pathAct() };
     case 'mail': return { ...base, text: __t('A letter to any hero counts, also one to a friend from the isle.'), act: { tab: 'friends', label: __t('✉ Write a letter'), run: writeLetter } };
@@ -562,7 +570,7 @@ export const stepFor = (q: Quest): Step | null => (game.me && q.status === 'acti
 function handIn(q: Quest): Step {
   // v0.40.9: the steward's work in another land is paid where the hero stands.
   if (q.afar && q.status === 'ready')
-    return { key: `letter:${q.id}`, icon: '✔', title: __t('Hand in: {0}', [q.title]), text: __t('You hand this one in from where you stand: a letter goes to the steward.'),
+    return { key: `letter:${q.id}`, icon: '✔', title: __t('Hand in: {0}', [q.title]), text: q.npc === 'steward' ? __t('You hand this one in from where you stand: a letter goes to the steward.') : __t('You hand this one in from where you stand: {0} gets a letter.', [questGiver(q.npc)]),
       act: { label: __t('✔ Hand in'), disabled: game.busy, run: () => { void claimQuest(q.id); } } };
   const p = folk(q.npc);
   const t = giverTarget(q);
@@ -653,16 +661,18 @@ export function bleeding(now = serverNow()): Care {
   const k = sky(), ward = !!k?.ward_until && Date.parse(k.ward_until) > now;
   return careFor({ hp: liveHp(now), max: game.me.stats.max_hp, regen: k?.regen ?? 1, tick: ward ? 0 : (k?.tick ?? 0) });
 }
-/** What to do now: first the hero's own points and gear, then the story. */
-export function nextStep(): Step | null {
+/** What to do now: first the hero's own points and gear, then the story. Worked out once for everybody who asks: the card, the panel under it, the end of a fight. */
+const current = $derived.by((): Step | null => {
   let s = storyStep();
   // v0.40.3: on a slow line the kingdoms come after the quests: until then nobody knows where the steward stands, and "Accept" would only be refused.
   if (s && !s.target && /^(in|new):/.test(s.key)) s = null;
   // v0.40.9: out in the dark with open wounds the way to a hearth comes first (NextStep.svelte shows it); points can wait.
   if (s?.act?.fight && !game.me?.battle && bleeding()?.kind === 'dark') return s;
-  s = game.me && !game.me.battle && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL) ? getReady(s) ?? s : s;
+  // v0.42.5: what is done is handed in first: no fight lies on that way which points or gear would decide.
+  if (game.me && !game.me.battle && !isReady(s?.key) && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL)) s = getReady(s) ?? s;
   return (kingWaits() && kingsStep(s)) || s;
-}
+});
+export const nextStep = (): Step | null => current;
 
 /** The night the hero said "Later" to. */
 const skipped = $state({ night: '' });
@@ -774,14 +784,16 @@ export const noticesFirst = <Q extends Pick<Quest, 'kind' | 'target' | 'min_leve
 export const noticeSeconds = (q: Pick<Quest, 'kind' | 'target'>) =>
   landSeconds(q.kind === 'land' ? q.target : zoneOf(q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id)?.region);
 
-function storyStep(): Step | null {
+/** The story alone: the quest log shows its next part while it waits at its giver (`new:<quest>`). */
+export function storyStep(): Step | null {
   const me = game.me, st = city.state;
   if (!me || !st || !me.character.race || !city.spots.length) return null;
   const c = me.character;
-  const line = (id: string) => (c.side ? id.startsWith(`first_${c.side}_`) : !!STORY[id]?.main);
+  // The surveyor's part goes on in a kingdom of players too, by the name of the side the hero came from (story_side() on the server).
+  const line = (q: Quest) => (c.side ? q.id.startsWith(`first_${c.side}_`) || q.npc === 'surveyor' : !!STORY[q.id]?.main);
   // Whoever went past Auto-Battle before it was a part of the story is not sent back for it.
   const past = (q: Quest) => q.id === 'story_auto' && !q.status && !!st.story_done?.includes('story_teller');
-  const qs = st.quests.filter((q) => line(q.id) && !past(q)).sort((a, b) => order(a.id) - order(b.id));
+  const qs = st.quests.filter((q) => line(q) && !past(q)).sort((a, b) => order(a.id) - order(b.id));
   const of = (s: string) => qs.find((q) => q.status === s);
   const ready = of('ready');
   if (ready) return handIn(ready);
@@ -818,15 +830,15 @@ export function stepAfterFight(): Step | null {
   const s = nextStep();
   if (s && trail.to) return s;
   if (!s || (!s.target && !s.act)) return null;
-  return s.target && atTarget(s.target) && !s.target.talk ? null : s;
+  return s.target && atTarget(s.target) && !s.target.talk && (!s.act || s.act.fight) ? null : s;
 }
 
-/** Points a new hero has not spent yet: easy to miss, and the difference between a hard fight and an easy one. */
-export function unspent(): StepAct[] {
+/** Points a new hero has not spent yet: easy to miss, and the difference between a hard fight and an easy one. `step`: the step that already speaks of its own. */
+export function unspent(step = ''): StepAct[] {
   const me = game.me;
   if (!me) return [];
   const c = me.character, list: StepAct[] = [];
   if (c.stat_points > 0) list.push({ label: __t('⬆ Attribute points: {0}', [c.stat_points]), run: () => { game.heroView = 'stats'; game.wantTab = 'hero'; } });
-  if (c.class && me.perk_points > 0) list.push({ label: __t('✦ Skill tree points: {0}', [me.perk_points]), run: () => { game.perksView = 'perks'; game.wantTab = 'perks'; } });
+  if (c.class && me.perk_points > 0 && step !== 'tree') list.push({ label: __t('✦ Skill tree points: {0}', [me.perk_points]), run: () => { game.perksView = 'perks'; game.wantTab = 'perks'; } });
   return list;
 }

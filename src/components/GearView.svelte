@@ -1,12 +1,15 @@
 <script lang="ts">
   // v0.39.0: "Gear & bag": the hero on the left, dressed in the drawings of everything that is worn, with every place around; the bag on the right as drawn tiles.
   // A tap opens the card of a piece (GearCard) and the hero tries it on. Before: Paperdoll.svelte and the list in Hero.svelte.
+  import { onMount } from 'svelte';
   import { num } from '../lib/num';
   import { store } from '../lib/store';
   import { confirm } from '../lib/ask.svelte';
   import { atJunk, dismantle, equip, game, lockItem, resText, sellMany, unequip } from '../lib/game.svelte';
   import { bestPlace, canWear, heldBy, isBetter, outfit, PLACE_LABEL, placesOf, TOOL_PLACES, wornOf } from '../lib/gearslots';
+  import { inSets, loadSets, setLoss } from '../lib/gearsets.svelte';
   import { __t } from '../lib/i18n/index.svelte';
+  import { dearest } from '../lib/itemtext';
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
@@ -14,6 +17,7 @@
   import AutoDismantle from './AutoDismantle.svelte';
   import Fold from './Fold.svelte';
   import GearCard from './GearCard.svelte';
+  import GearSets from './GearSets.svelte';
   import GearTile from './GearTile.svelte';
   import Info from './Info.svelte';
   import ItemTools from './ItemTools.svelte';
@@ -22,6 +26,8 @@
   import Quiver from './Quiver.svelte';
   import ReqTag from './ReqTag.svelte';
 
+  let { part = 'both' }: { /** on a phone the figure and the bag are views of their own */ part?: 'both' | 'gear' | 'bag' } = $props();
+  onMount(() => void loadSets());   // the mark on the tiles, also in the phone's view of the bag, which has no row of sets
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const nameOf = (e: InventoryEntry) => e.name ?? e.item.name;
@@ -49,6 +55,10 @@
   const groups = $derived(bagView.apply(bag.filter((e) => !usableOnly || usable(e)), game.weaponTypes));
   const shownCount = $derived(groups.reduce((a, g) => a + g.items.length, 0));
   const better = $derived(new Set(bag.filter((e) => isBetter(worn, e)).map((e) => e.id)));
+  /** A handful of pieces needs no search and no filters. Once they are here they stay: one could be set. */
+  // svelte-ignore state_referenced_locally
+  let tools = $state(bag.length > 6);
+  $effect(() => { if (bag.length > 6) tools = true; });
   const free = $derived(Math.max(0, Math.min(12, bagInfo.capacity - bagInfo.used)));
   // What came in since the last visit gets a small light.
   // svelte-ignore state_referenced_locally
@@ -128,7 +138,13 @@
     if (next.has(e.id)) next.delete(e.id); else next.add(e.id);
     picked = next;
   }
-  const pickWhere = (fn: (e: InventoryEntry) => boolean) => { picked = new Set(bag.filter((e) => sellable(e) && fn(e)).map((e) => e.id)); };
+  /** The ready-made picks tick what the search and the filters show, and leave out what stands in a saved set. */
+  async function pickWhere(fn: (e: InventoryEntry) => boolean) {
+    await loadSets();
+    picked = new Set(groups.flatMap((g) => g.items).filter((e) => sellable(e) && !inSets(e.id) && fn(e)).map((e) => e.id));
+  }
+  /** What a question about many pieces names: the dearest of them, and those of a saved set. */
+  const names = (list: InventoryEntry[]) => dearest(list.map((e) => ({ name: nameOf(e), gold: valueOf(e) }))) + setLoss(list);
   // v0.11.2: dismantle anywhere; the materials go to the Resource Bag.
   const salvageList = $derived(pickedList.filter((e) => Object.keys(e.salvage ?? {}).length > 0));
   const salvageSum = $derived.by(() => {
@@ -139,12 +155,12 @@
   const done = () => { picked = new Set(); selecting = false; };
   async function dismantlePicked() {
     if (!salvageList.length) return;
-    if (!await confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?`, { yes: 'Dismantle', danger: true })) return;
+    if (!await confirm(`Dismantle ${salvageList.length} item${salvageList.length === 1 ? '' : 's'} into ${resText(salvageSum)}?` + names(salvageList), { yes: 'Dismantle', danger: true })) return;
     if (await dismantle(salvageList.map((e) => e.id))) done();
   }
   async function sellPicked() {
     if (!pickedList.length) return;
-    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${num(pickedGold)} gold?`, { yes: 'Sell' })) return;
+    if (!await confirm(`Sell ${pickedList.length} item${pickedList.length === 1 ? '' : 's'} for ${num(pickedGold)} gold?` + names(pickedList), { yes: 'Sell' })) return;
     if (await sellMany(pickedList.map((e) => e.id))) done();
   }
   /** Ready-made picks of the quick sell / dismantle box. */
@@ -167,8 +183,14 @@
     onpick={(el) => openPlace(s, el)} onquick={() => quick(worn[s])} ondrag={held ? undefined : (on) => (dragId = on && e ? e.id : null)} ondropin={() => { if (drag) void equip(drag.id, s); dragId = null; close(); }} />
 {/snippet}
 
+{#snippet about()}<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info>{/snippet}
+
+{#snippet usableBox()}<label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>{/snippet}
+
 <div class="room"><div class="gear">
+  {#if part !== 'bag'}
   <section class="panel hero">
+    <GearSets />
     <div class="stage" bind:this={stage}>
       <div class="col">{#each LEFT as s (s)}{@render cell(s)}{/each}</div>
       <div class="fig">
@@ -195,20 +217,24 @@
     </Fold>
     {#if (me.quiver?.length ?? 0) > 0 || me.gear?.grip === 'bow' || me.gear?.grip === 'bow_empty'}<Quiver />{/if}
   </section>
+  {/if}
 
+  {#if part !== 'gear'}
   <!-- A worn piece that is dropped on the bag comes off. -->
   <section class="panel bag" class:over={overBag && drag?.equipped} role="group" aria-label={__t('Bag')} ondragover={(ev) => { if (drag?.equipped) { ev.preventDefault(); overBag = true; } }} ondragleave={() => (overBag = false)}
     ondrop={(ev) => { overBag = false; if (drag?.equipped) { ev.preventDefault(); void unequip(drag.id); dragId = null; close(); } }}>
-    <div class="spread wrap">
-      <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info></h3>
+    {#if part !== 'bag' || bag.length || selecting}<div class="spread wrap">
+      <h3 class={{ bad: bagFull, sr: part === 'bag' }}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}){#if part !== 'bag'}{@render about()}{/if}</h3>
       <div class="row">
-        <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪</button>
+        {#if tools && part !== 'bag'}{@render usableBox()}{/if}
+        {#if part !== 'bag'}<button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={16} /></button>{/if}
         {#if bag.length}
           <button class="small" class:on={selecting} onclick={() => { selecting = !selecting; picked = new Set(); close(); }} title="Tick several items, then sell or dismantle them together">{selecting ? 'Cancel' : canSell ? 'Sell / dismantle many' : 'Dismantle many'}</button>
         {/if}
+        {#if part === 'bag'}{@render about()}{/if}
       </div>
-    </div>
-    <AutoDismantle />
+    </div>{/if}
+    {#if part !== 'bag'}<AutoDismantle />{/if}
     {#if bagFull}<p class="small bad full">{#if me.auto_salvage?.on}Your bag is full: drops your auto-dismantle rules don't take are left behind.{:else}Your bag is full: new loot is left behind. With auto-dismantle on, junk never needs a slot.{/if}</p>{/if}
     {#if selecting}
       <div class="quick stack">
@@ -223,7 +249,7 @@
             <option value="all">Everything</option>
             <option value="none">None</option>
           </select>
-          <span class="muted">Locked 🔒 items are never sold or dismantled.</span>
+          <span class="muted">Locked 🔒 items are never sold or dismantled. These picks leave out your saved sets.</span>
         </div>
         <div class="row">
           {#if canSell}
@@ -238,17 +264,17 @@
         {#if salvageList.length}<p class="small muted salv">Dismantling gives {resText(salvageSum)}.</p>{/if}
       </div>
     {/if}
-    {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>
+    {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.{#if part === 'bag'}{@render about()}{/if}</p>
     {:else}
-      <ItemTools view={bagView} items={bag} placeholder="Search">
+      {#if tools || bagView.advCount > 0}<ItemTools view={bagView} items={bag} placeholder="Search">
         {#snippet extra()}
-          <label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>
           <div class="seg" role="group" aria-label="How the bag looks">
             <button class:on={prefs.bagLook === 'grid'} aria-pressed={prefs.bagLook === 'grid'} title="Tiles" aria-label="Tiles" onclick={() => pickedLook('grid')}><NavIcon name="grid" size={16} /></button>
             <button class:on={prefs.bagLook === 'list'} aria-pressed={prefs.bagLook === 'list'} title="List" aria-label="List" onclick={() => pickedLook('list')}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
           </div>
+          {#if part === 'bag'}{@render usableBox()}{/if}
         {/snippet}
-      </ItemTools>
+      </ItemTools>{/if}
       {#if shownCount === 0}<p class="muted small">Nothing here matches.</p>{/if}
     {/if}
     {#each groups as g, gi (g.key)}
@@ -273,13 +299,16 @@
             </button>
             {#if !selecting}
               <button class="icon" class:on={e.locked} title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}><NavIcon name="lock" size={15} /></button>
-              {#if !cant && e.item.slot !== 'tome'}<button class="small" disabled={game.busy} onclick={() => equip(e.id)}>{e.item.slot === 'camp' ? __t('⛺ Pack') : 'Equip'}</button>{/if}
+              {#if !cant && e.item.slot !== 'tome'}<button class="small" disabled={game.busy} onclick={() => equip(e.id, bestPlace(worn, e))}>{e.item.slot === 'camp' ? __t('⛺ Pack') : 'Equip'}</button>{/if}
             {/if}
           </div>
         {/each}
       {/if}
     {/each}
+    <!-- on a phone the finds come first, and this setting after them -->
+    {#if part === 'bag'}<div class="after"><AutoDismantle /></div>{/if}
   </section>
+  {/if}
 </div></div>
 
 {#if openItem || place}
@@ -308,12 +337,16 @@
   .bag .on { border-color: var(--accent); color: var(--accent); }
   .bad { color: var(--bad-text); } .full { margin: 0.35rem 0 0; }
   .bag > .spread { margin-bottom: 0.5rem; }
+  .after { margin-top: 0.75rem; }
   .bag :global(.tools) { margin: 0.5rem 0 0.6rem; }
   /* first the search, the filters and how the bag looks; then sorting */
-  .bag :global(.tools .line .q) { order: 1; } .bag :global(.tools .line .fbtn) { order: 2; } .bag .seg { order: 3; } .bag :global(.tools .line select) { order: 4; max-width: 11rem; } .bag .usable { order: 5; }
+  .bag :global(.tools .line .q) { order: 1; } .bag :global(.tools .line .fbtn) { order: 2; } .bag .seg { order: 3; } .bag :global(.tools .line select) { order: 4; max-width: 11rem; }
+  .bag .usable { order: 5; }
+  /* all four on one line beside an open chat, in Ukrainian too */
+  .bag :global(.tools .line .q) { flex: 1 1 6rem; min-width: 6rem; } .bag :global(.tools .line select) { flex: 0 1 9rem; min-width: 7rem; }
   /* One slim line for auto-dismantle: the bag itself is what this side is for. */
   .bag :global(.strip) { min-height: 40px; padding: 0.25rem 0.7rem; }
-  .bag :global(.strip .tx) { flex-flow: row wrap; align-items: baseline; gap: 0 0.6rem; } .bag :global(.strip .tx > .muted) { flex: 1 1 11rem; } .bag :global(.strip .chev) { line-height: 1; }
+  .bag :global(.strip .tx) { flex-flow: row nowrap; align-items: baseline; gap: 0 0.6rem; } .bag :global(.strip .tx > :first-child) { flex: none; } .bag :global(.strip .tx > .muted) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bag :global(.strip .chev) { line-height: 1; }
   /* The kinds are signs with a number; only the open one says its name. */
   .bag :global(.tools .chip:not(.on):not(:first-child) > span:not(.n)) { display: none; }
   .bag :global(.adv .chip > span) { display: inline !important; }
@@ -335,8 +368,23 @@
   /* Side by side only where both have the room: the chat may take a part of a small screen. */
   @container (max-width: 700px) {
     .gear { grid-template-columns: minmax(0, 1fr); }
-    .hero { position: static; max-height: none; }
-    .stage { max-width: 420px; margin: 0 auto; }
+    .hero { position: static; max-height: none; display: flex; flex-direction: column; }
+    .stage { width: 100%; max-width: 420px; margin: 0 auto; }
+    /* the numbers first, then the figure with every place on the first page of a small phone */
+    .hero > :global(.sets), .hero > :global(.left) { order: -2; }
+    .nums { order: -1; justify-content: space-between; gap: 0.2rem 0.5rem; padding: 0 0.15rem 0.45rem; font-size: var(--fs-2); }
   }
-  @media (max-width: 860px) { .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); } }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+    /* search, filters and look on the first line, the order and "Usable now" on the second */
+    .bag :global(.tools .line .q) { flex-basis: 5rem; min-width: 5rem; padding-inline: 0.5rem; } .bag :global(.tools .line select) { flex: 1 1 8.2rem; }
+    .bag .usable { flex: 1 1 8rem; min-width: 0; white-space: normal; line-height: 1.15; }
+    .seg button { min-width: 40px; min-height: 40px; } .bag :global(.tools > .chips .chip) { min-height: 40px; }
+    .after :global(.strip .tx) { flex-flow: row wrap; } .after :global(.strip .tx > .muted) { flex: 1 1 100%; white-space: normal; }
+    /* 44 px for a finger, and all seven rows over the bar at the bottom */
+    .hero { padding: 0.5rem 0.7rem; }
+    .stage { grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 0.35rem; }
+    .col { gap: 0.28rem; }
+    .fig { margin: 0 -42px; } .fig :global(.mq) { max-height: 340px; }
+  }
 </style>

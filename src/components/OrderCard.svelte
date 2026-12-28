@@ -44,7 +44,8 @@
     background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--line); }
   .order.special { border-left-color: var(--accent); }
   .order.ready { border-left-color: var(--good); }
-  .order.done { opacity: 0.55; }
+  .order.done { border-style: dashed; background: none; }
+  .order.done strong { color: var(--muted); }
   .what { display: grid; gap: 0.2rem; min-width: 0; }
   .name { overflow-wrap: anywhere; line-height: 1.3; }
   .line, .where { margin: 0; }

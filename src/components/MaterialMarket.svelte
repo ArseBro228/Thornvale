@@ -1,25 +1,31 @@
 <script lang="ts">
   import { store } from '../lib/store';
-  import { fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import MatMark from './MatMark.svelte';
   import Price from './Price.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   // v0.15.4: materials at the auction house. Stacks are listed at a price per unit and buyers take
-  // any part of a stack. Drawn inside AuctionHouse.svelte under the same Buy / Sell / My listings tabs.
+  // any part of a stack. Drawn inside AuctionHouse.svelte under the same Buy / Sell tabs; your own stacks stand in MyTrades.svelte.
   import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { auctionCut, listingFee, SCOPE_ICON, SCOPE_LABEL, browseMats, buyMaterial, cancelMaterial, listDish, listMaterial, loadMyMats, matMarket, type AhScope, type MatListing } from '../lib/city.svelte';
+  import LoadLine from './LoadLine.svelte';
+  import MatIcon from './MatIcon.svelte';
+  import QtyInput from './QtyInput.svelte';
+  import TradeRow from './TradeRow.svelte';
+  import { num } from '../lib/num';
+  import { auctionCut, feePct, listingFee, SCOPE_ICON, SCOPE_LABEL, browseMats, buyMaterial, listDish, listMaterial, loadMyMats, matMarket, type AhScope, type MatListing } from '../lib/city.svelte';
   import { bonusText, cooking, dishName, loadLarder, METHOD_INFO, QUALITY, QUALITY_MULT, type Dish, type Method } from '../lib/cooking.svelte';
   import AuctionScope from './AuctionScope.svelte';
   import { sideOf } from '../lib/sides.svelte';
   import { game, serverNow } from '../lib/game.svelte';
+  import { trouble } from '../lib/loading.svelte';
   import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { RESOURCE_KIND, TIER_LEVELS, tierFull, type ResourceKind, tierName } from '../lib/types';
 
-  let { tab }: { tab: 'buy' | 'sell' | 'mine' } = $props();
+  let { tab, onmine }: { tab: 'buy' | 'sell'; /** opens "My own" */ onmine: () => void } = $props();
 
   const me = $derived(game.me!);
   const gold = $derived(me.character.gold);
@@ -75,8 +81,9 @@
   let sellPrice = $state(1);
   let sellScope = $state<AhScope>((store.get('tv-ah-scope') as AhScope) || 'global');
   $effect(() => store.set('tv-ah-scope', sellScope));
-  const auctionFee = (price: number) => listingFee(price, sellScope, sideOf(game.me?.character.side)?.fx);
   const picked = $derived(held.find((x) => x.id === sellId) ?? null);
+  const haggle = $derived((picked && matMarket.haggle[picked.r.kind]) || 0);
+  const auctionFee = (price: number) => listingFee(price, sellScope, sideOf(game.me?.character.side)?.fx, haggle);
   const total = $derived(Math.max(0, Math.floor(sellQty || 0)) * Math.max(0, Math.floor(sellPrice || 0)));
   const openMine = $derived(matMarket.mine.filter((l) => l.status === 'open').length);
   function pick(x: { id: string; n: number; r: { value: number } }) {
@@ -116,11 +123,13 @@
     const t = setInterval(() => (now = serverNow()), 15000);
     return () => clearInterval(t);
   });
-  function left(iso: string): string | null {
+  function ends(iso: string): string | null {
     const ms = new Date(iso).getTime() - now;
     if (ms <= 0) return null;
     return fmtDur(Math.ceil(ms / 60000) * 60);
   }
+  // Your own stacks stand under "My own": here is what others sell.
+  const others = $derived(matMarket.listings.filter((l) => !l.mine));
   const KINDS = Object.entries(RESOURCE_KIND) as [ResourceKind, string][];
 </script>
 
@@ -147,10 +156,23 @@
   {/if}
 {/snippet}
 
+{#snippet sum(dealer = 0)}
+  {#if total >= 1}
+    <div class="sum small">
+      <span>{num(Math.floor(sellQty))} × {num(Math.floor(sellPrice))}</span><Price n={total} />
+      <span>Listing fee now</span><Price n={auctionFee(total)} short={gold < auctionFee(total)} />
+      <span>House cut when all is sold (5%)</span><Price n={auctionCut(total)} />
+      <strong>You get when all is sold</strong><strong><Price n={total - auctionCut(total)} /></strong>
+      {#if dealer}<span class="muted">The Junk Dealer would pay</span><Price n={Math.floor(sellQty) * dealer} />{/if}
+    </div>
+  {/if}
+{/snippet}
+
 {#if tab === 'buy'}
   <div class="panel stack">
-    <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
-      <input type="search" bind:value={search} placeholder="Search materials by name" style="flex:1;min-width:9rem" />
+    <form class="row filters" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
+      <input type="search" bind:value={search} placeholder="Search materials by name" aria-label="Search materials by name" />
+      <button type="submit">Search</button>
       <select bind:value={kind} aria-label="Kind" onchange={() => doBrowse(0)}>
         <option value="">Every kind</option>
         {#each KINDS as [id, label] (id)}<option value={id}>{label}</option>{/each}
@@ -167,47 +189,28 @@
         <option value="tier">Highest tier</option>
         <option value="amount">Biggest stack</option>
       </select>
-      <button type="submit">Search</button>
-      <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={matMarket.browsing} onclick={() => doBrowse(page)}>↻</button>
+      <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={matMarket.browsing && !trouble.auction_browse_resources} onclick={() => doBrowse(page)}>↻</button>
     </form>
     <p class="small muted">Prices are for one unit, and you can buy any part of a stack. Your Resource Bag has room for {room.toLocaleString()} more. Dishes and drinks go to your Larder.</p>
-    {#if matMarket.listings.length === 0}
-      <p class="empty muted">{matMarket.browsing ? 'Looking…' : 'No materials for sale here yet. Be the first: list some on the Sell tab.'}</p>
-    {/if}
-    <div class="grid" class:dim={matMarket.browsing}>
-      {#each matMarket.listings as l (l.id)}
+    {#if trouble.auction_browse_resources || (matMarket.browsing && !others.length)}<LoadLine of="auction_browse_resources" again={() => doBrowse(page)}>Looking…</LoadLine>
+    {:else if !others.length}<p class="empty muted">No materials for sale here yet. Be the first: list some on the Sell tab.</p>{/if}
+    <div class:dim={matMarket.browsing}>
+      {#each others as l (l.id)}
         {@const n = qtyOf(l)}
         {@const cost = n * l.unit_price}
-        <article class="card">
-          {@render matHead(l, l.qty)}
-          <div class="small">
-            <strong class="gold"><Price n={l.unit_price} /></strong> each
-            {#if l.dish_id}<span class="muted">· whole stack {(l.qty * l.unit_price).toLocaleString()}g</span>
-            {:else}<span class="muted">· whole stack {(l.qty * l.unit_price).toLocaleString()}g · the Junk Dealer pays {l.value.toLocaleString()}g each</span>{/if}
-          </div>
-          {#if !l.dish_id}
-            <button class="link small more" aria-expanded={open === l.id} onclick={() => (open = open === l.id ? null : l.id)}>{open === l.id ? 'Hide details ▴' : 'All details ▾'}</button>
-            {#if open === l.id}<ItemDetails resource={l.resource_id} head={false} />{/if}
-          {/if}
-          <footer>
-            <div class="price">
-              <span class="small muted">{#if l.scope && l.scope !== 'global'}<span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]} {l.scope === 'guild' ? 'Guild' : 'Kingdom'}</span>{" "}{/if}{l.mine ? 'your listing' : `by ${l.seller}`} · {left(l.expires_at) ?? 'ending'}</span>
-              {#if !l.mine}<span class="small">Total <strong class="gold">{cost.toLocaleString()}g</strong></span>{/if}
-            </div>
-            {#if !l.mine}
-              <div class="buy">
-                <input type="number" min="1" max={l.qty} step="1" value={n} aria-label="How many"
-                  oninput={(e) => (want[l.id] = Math.floor(Number((e.currentTarget as HTMLInputElement).value) || 1))} />
-                <button class="small" title="As many as you can pay for and carry" onclick={() => (want[l.id] = maxOf(l))}>Max</button>
-                <button class="primary" disabled={game.busy || gold < cost || roomFor(l) < n}
-                  title={gold < cost ? `You need ${(cost - gold).toLocaleString()} more gold` : roomFor(l) < n ? 'Not enough room in your Resource Bag' : undefined}
-                  onclick={() => buy(l)}>{gold < cost ? 'Too dear' : roomFor(l) < n ? 'No room' : 'Buy'}</button>
-              </div>
-            {/if}
-          </footer>
-        </article>
+        {@const full = roomFor(l) < n}
+        <TradeRow price={l.unit_price} why={gold < cost ? __t('Not enough gold for {0}.', [num(n)]) : full ? __t('Not enough room in your Resource Bag') : ''}>
+          {#snippet pic()}{#if l.dish_id}<span class="dicon" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>{:else}<MatIcon id={l.resource_id} kind={l.kind} />{/if}{/snippet}
+          {#snippet name()}{#if l.dish_id}{num(l.qty)} × {dishName(l)}{#if l.quality}<span class="q q{l.quality}">{QUALITY[l.quality]}</span>{/if}{:else}<button class="link nmb" aria-expanded={open === l.id} onclick={() => (open = open === l.id ? null : l.id)}>{num(l.qty)} × {l.name}</button>{/if}{/snippet}
+          {#snippet sub()}{#if l.kind !== 'heart'}<Metal t={l.tier} />{' '}·{' '}{/if}{l.dish_id ? (l.drink ? 'Drink' : 'Meal') : (RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind)}{#if l.minutes}{' '}· {l.minutes} min{/if}{#if l.scope && l.scope !== 'global'}{' '}· <span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]}</span>{/if} · {l.seller}{/snippet}
+          {#if l.bonus}<span class="good">{bonusText(l.bonus)}</span>{/if}
+          <span class="much"><QtyInput value={n} max={l.qty} label={__t('How many: {0}', [lname(l)])} onchange={(v) => (want[l.id] = v)} /><button class="link small" title="As many as you can pay for and carry" onclick={() => (want[l.id] = maxOf(l))}>Max</button>{#if n > 1}<span>= <Price n={cost} short={gold < cost} /></span>{/if}</span>
+          {#snippet act()}<button disabled={game.busy || gold < cost || full} aria-label={__t('Buy {0} × {1}', [num(n), lname(l)])} onclick={() => buy(l)}>Buy</button>{/snippet}
+        </TradeRow>
+        {#if open === l.id && !l.dish_id}<div class="open"><p class="small">{__t('From {0}, on sale for another {1}.', [l.seller, ends(l.expires_at) ?? fmtDur(60)])}</p><ItemDetails resource={l.resource_id} head={false} /></div>{/if}
       {/each}
     </div>
+    {#if others.length < matMarket.listings.length}<p class="small muted">{plural(matMarket.listings.length - others.length, 'lot of your own is', 'lots of your own are')} not shown here: <button class="link" onclick={onmine}>{__t('My own')}</button></p>{/if}
     {#if matMarket.listings.length === 30 || page > 0}
       <div class="row pager">
         <button class="small" disabled={page === 0} onclick={() => doBrowse(page - 1)}>‹ Previous</button>
@@ -216,7 +219,7 @@
       </div>
     {/if}
   </div>
-{:else if tab === 'sell'}
+{:else}
   <div class="panel stack">
     {#if pickedDish}
       <article class="card big">
@@ -232,16 +235,9 @@
             <input id="dish-price" type="number" min="1" max="10000000" bind:value={sellPrice} style="width:7rem" />
           </div>
           <AuctionScope bind:scope={sellScope} price={total} />
-          {#if total >= 1}
-            <div class="sum small">
-              <span>{Math.floor(sellQty).toLocaleString()} × {Math.floor(sellPrice).toLocaleString()}g</span><span>{total.toLocaleString()}g</span>
-              <span>Listing fee now</span><span class="bad">−{auctionFee(total).toLocaleString()}g</span>
-              <span>House cut when all is sold (5%)</span><span class="bad">−{auctionCut(total).toLocaleString()}g</span>
-              <span><strong>You get when all is sold</strong></span><span class="good"><strong>{(total - auctionCut(total)).toLocaleString()}g</strong></span>
-            </div>
-          {/if}
+          {@render sum()}
           <div class="row">
-            <button class="primary" disabled={game.busy || !dishOk} onclick={confirmDish}>List {Math.floor(sellQty || 0).toLocaleString()} for {Math.floor(sellPrice || 0).toLocaleString()}g each</button>
+            <button class="primary" disabled={game.busy || !dishOk} onclick={confirmDish}>List {num(Math.floor(sellQty || 0))} for {num(Math.floor(sellPrice || 0))} gold each</button>
             <button onclick={() => (sellDishId = null)}>Cancel</button>
           </div>
           {#if sellQty > (pickedDish.qty ?? 0)}<p class="small bad">You hold only {(pickedDish.qty ?? 0).toLocaleString()}.</p>{/if}
@@ -267,19 +263,11 @@
             <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.r.value * 2))}>×2</button>
             <button class="small" onclick={() => (sellPrice = Math.max(1, picked!.r.value * 5))}>×5</button>
           </div>
-          {#if rival}<p class="small muted">Cheapest on the board now: {rival.unit_price.toLocaleString()}g each ({rival.qty.toLocaleString()} from {rival.seller}).</p>{/if}
-          <AuctionScope bind:scope={sellScope} price={total} />
-          {#if total >= 1}
-            <div class="sum small">
-              <span>{Math.floor(sellQty).toLocaleString()} × {Math.floor(sellPrice).toLocaleString()}g</span><span>{total.toLocaleString()}g</span>
-              <span>Listing fee now</span><span class="bad">−{auctionFee(total).toLocaleString()}g</span>
-              <span>House cut when all is sold (5%)</span><span class="bad">−{auctionCut(total).toLocaleString()}g</span>
-              <span><strong>You get when all is sold</strong></span><span class="good"><strong>{(total - auctionCut(total)).toLocaleString()}g</strong></span>
-              <span class="muted">The Junk Dealer would pay</span><span class="muted">{(Math.floor(sellQty) * picked.r.value).toLocaleString()}g</span>
-            </div>
-          {/if}
+          {#if rival}<p class="small muted">Cheapest on the board now: {num(rival.unit_price)} gold each ({num(rival.qty)} from {rival.seller}).</p>{/if}
+          <AuctionScope bind:scope={sellScope} price={total} {haggle} />
+          {@render sum(picked.r.value)}
           <div class="row">
-            <button class="primary" disabled={game.busy || !sellOk} onclick={confirmSell}>List {Math.floor(sellQty || 0).toLocaleString()} for {Math.floor(sellPrice || 0).toLocaleString()}g each</button>
+            <button class="primary" disabled={game.busy || !sellOk} onclick={confirmSell}>List {num(Math.floor(sellQty || 0))} for {num(Math.floor(sellPrice || 0))} gold each</button>
             <button onclick={() => (sellId = null)}>Cancel</button>
           </div>
           {#if sellQty > picked.n}<p class="small bad">You hold only {picked.n.toLocaleString()}.</p>{/if}
@@ -289,7 +277,7 @@
         </div>
       </article>
     {:else}
-      <p class="muted small">Pick what to sell.<Info>Pick a material from your Resource Bag or a dish from your Larder, then say how many and the price for one. Buyers can take any part of the stack. The fee (2% of the whole stack, at least 1g; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</Info></p>
+      <p class="muted small">Pick what to sell.<Info>Pick a material from your Resource Bag or a dish from your Larder, then say how many and the price for one. Buyers can take any part of the stack. The fee ({feePct(sideOf(me.character.side)?.fx)}% of the whole stack, at least 1 gold; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</Info></p>
     {/if}
     {#if dishes.length}
       <h5 class="ghead">From your Larder <span class="muted">{dishes.length}</span></h5>
@@ -324,43 +312,24 @@
       {/each}
     {/if}
   </div>
-{:else}
-  <div class="panel stack">
-    {#if matMarket.mine.length === 0}<p class="empty muted">You have no materials listed. Use the Sell tab.</p>{/if}
-    <div class="grid">
-      {#each matMarket.mine as l (l.id)}
-        {@const sold = l.qty_start - l.qty}
-        {@const st = l.status === 'sold' ? 'sold' : l.status === 'returned' ? 'back' : l.expired ? 'expired' : 'live'}
-        <article class="card st-{st}">
-          <span class="ribbon">{st === 'sold' ? 'Sold out' : st === 'back' ? 'Taken back' : st === 'expired' ? 'Expired' : 'On sale'}</span>
-          {@render matHead(l, l.qty_start)}
-          <div class="small"><strong class="gold"><Price n={l.unit_price} /></strong> each · sold {sold.toLocaleString()} of {l.qty_start.toLocaleString()}{l.earned ? ` · you got ${l.earned.toLocaleString()}g` : ''}</div>
-          <div class="timebar"><i class="soldbar" style="width:{(sold / l.qty_start) * 100}%"></i></div>
-          <footer>
-            <div class="price">
-              <span class="small muted">
-                {st === 'live' ? `${l.qty.toLocaleString()} left · ends in ${left(l.expires_at) ?? 'a moment'}`
-                : st === 'expired' ? `${l.qty.toLocaleString()} not sold. Collect them.`
-                : st === 'sold' ? 'Every one sold' : l.dish_id ? 'The rest is back in your Larder' : 'The rest is back in your Resource Bag'}
-              </span>
-            </div>
-            {#if l.status === 'open'}
-              <button class:primary={l.expired} disabled={game.busy} onclick={() => cancelMaterial(l.id, !!l.dish_id)}>{l.expired ? 'Collect' : 'Take back'}</button>
-            {/if}
-          </footer>
-        </article>
-      {/each}
-    </div>
-  </div>
 {/if}
 
 <style>
   .scopetag { color: var(--accent); font-weight: 600; }
   .icon { padding: 0.5rem 0.7rem; }
   .empty { text-align: center; padding: 1.5rem 0; margin: 0; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.6rem; transition: opacity 0.2s; }
-  .grid.dim { opacity: 0.5; }
-  .card { color: var(--text); position: relative; display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.75rem;
+  .dim { opacity: 0.5; }
+  .nmb { color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: none; min-height: 0; padding: 0; }
+  .nmb:hover { text-decoration: underline; }
+  @media (pointer: coarse) { .nmb { margin-inline: -0.4rem; } }
+  .filters { flex-wrap: wrap; gap: var(--s-1); }
+  .filters input { flex: 1 1 8rem; min-width: 0; }
+  .filters select { max-width: 10.4rem; }
+  @media (max-width: 500px) { .filters select { flex: 1 1 8rem; min-width: 0; max-width: none; } }
+  .much { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; }
+  .open p { margin: 0 0 0.4rem; }
+  .open { padding: 0.4rem 0.7rem 0.7rem; margin-bottom: 0.3rem; background: var(--panel-2); border-radius: var(--r-2); }
+  .card { color: var(--text); display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.75rem;
     border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid #8a6d3b;
     background: linear-gradient(160deg, color-mix(in srgb, #8a6d3b 10%, var(--panel-2)), var(--panel) 60%); }
   .card.big { max-width: 36rem; }
@@ -368,22 +337,7 @@
   .ttl { display: flex; flex-direction: column; min-width: 0; }
   .nm { font-weight: 600; }
   .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); }
-  .more { align-self: flex-start; }
-  footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed var(--line); flex-wrap: wrap; }
-  .price { display: flex; flex-direction: column; min-width: 0; }
-  .gold { color: var(--accent); }
   .good { color: var(--good); } .bad { color: var(--bad-text); }
-  .buy { display: flex; gap: 0.3rem; align-items: center; }
-  .buy input { width: 5.5rem; min-height: 36px; }
-  .ribbon { position: absolute; top: 0.5rem; right: 0.5rem; font-size: max(0.68rem, var(--fs-min)); text-transform: uppercase; letter-spacing: 0.06em;
-    padding: 0.05rem 0.45rem; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
-  .st-live .ribbon { color: var(--accent); border-color: var(--accent); }
-  .st-sold .ribbon { color: var(--good); border-color: var(--good); }
-  .st-expired .ribbon { color: var(--bad-text); border-color: var(--bad); }
-  .st-back, .st-sold { opacity: 0.8; }
-  article[class*='st-'] .top { padding-right: 4.8rem; }
-  .timebar { height: 4px; border-radius: 2px; background: var(--bg); overflow: hidden; }
-  .soldbar { display: block; height: 100%; background: var(--good); }
   .sellform { display: flex; flex-direction: column; gap: 0.45rem; border-top: 1px dashed var(--line); padding-top: 0.55rem; }
   .sellform .row { flex-wrap: wrap; align-items: center; }
   .sellform label { min-width: 5.5rem; }
@@ -394,10 +348,9 @@
   .bagitem.on { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
   .bn { font-size: max(0.78rem, var(--fs-min)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pager { justify-content: center; }
-  .dicon { font-size: 1.7rem; line-height: 1; width: 40px; text-align: center; }
+  .dicon { display: inline-block; font-size: 1.7rem; line-height: 1; width: 40px; text-align: center; }
   .q { font-size: 0.75rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; margin-left: 0.3rem; white-space: nowrap; }
   .q1 { color: #8fd18f; border-color: #4f7f4f; }
   .q2 { color: #7fb4ff; border-color: #3f6aa8; }
   .q3 { color: #e0b04f; border-color: #a07a2a; }
-  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
 </style>

@@ -30,7 +30,8 @@ const dictKey = (l: string) => `tv-dict-${l}`;
 /** Languages a player can pick (English first). Admins also get hidden ones, to preview them. */
 export const LANGS = $state<LangInfo[]>([ENGLISH, ...store.json<LangInfo[]>(LS_LANGS, []).filter((l) => l.code !== 'en')]);
 
-export const i18n = $state<{ lang: Lang; rev: number }>({ lang: store.get(LS_LANG) || 'en', rev: 0 });
+/** `turn` counts the times the words changed under what stands on the screen, which is drawn anew then (Gate.svelte, App.svelte). */
+export const i18n = $state<{ lang: Lang; rev: number; turn: number }>({ lang: store.get(LS_LANG) || 'en', rev: 0, turn: 0 });
 if (typeof document !== 'undefined') document.documentElement.lang = localeOf(i18n.lang);
 
 let UI: Dict | null = null;
@@ -124,8 +125,9 @@ function tell(share: number) {
  */
 async function firstWords(lang: string) {
   let late = false, on: Words | null = null;
-  const moved = () => wordsMove(() => { late = true; });
-  const all = (w: Words) => { if (w !== on) apply(w); on = w; wordsCame('start', 'ui', 'names'); };
+  const still = () => i18n.lang === lang;   // somebody may choose another one meanwhile
+  const moved = () => { if (still()) wordsMove(() => { late = true; }); };
+  const all = (w: Words) => { if (!still()) return; if (w !== on) apply(w); on = w; wordsCame('start', 'ui', 'names'); };
   expectWords('start', 'ui', 'names');
   setResponseHook(intoLanguage);
   moved();
@@ -139,7 +141,7 @@ async function firstWords(lang: string) {
         const w = await cut.read(n, (bytes) => { moved(); if (n < 2) tell((came += bytes) / (cut.bytes[0] + cut.bytes[1])); });
         if (n) await phrases;
         return w;
-      }, (piece, w) => { apply(w, piece); if (piece !== 'books') wordsCame(piece); });
+      }, (piece, w) => { if (!still()) return; apply(w, piece); if (piece !== 'books') wordsCame(piece); });
       if (on) return on;
     }
     await phrases;
@@ -150,14 +152,21 @@ async function firstWords(lang: string) {
     void keepAnywhere('data', dictKey(lang), got);
     all(got);
   }
+  if (!still()) return;
   wordsCame('start', 'ui', 'names');
   if (late && got) anewUnseen();
 }
 
-/** The words came after the game had begun without them, and many labels are read only once: the page starts anew while nobody looks at it, once per visit. */
+/**
+ * The words came after the game had begun without them. What stands on the screen is drawn anew as soon as nothing is open and nobody writes (App.svelte,
+ * Gate.svelte). What the server had told before that is in English: for it the page starts anew while nobody looks at it, once per visit.
+ */
 function anewUnseen() {
+  const busy = () => !!document.querySelector('[role="dialog"]') || !!document.activeElement?.matches('input, textarea, select');
+  const wait = setInterval(() => { if (!busy()) { clearInterval(wait); i18n.turn++; } }, 500);
+  if (atGate) return;
   const go = () => {
-    if (!document.hidden || document.querySelector('[role="dialog"]') || document.activeElement?.matches('input, textarea, select')) return;
+    if (!document.hidden || busy()) return;
     try {
       if (sessionStorage.getItem('tv-words-late')) return;
       sessionStorage.setItem('tv-words-late', '1');
@@ -177,8 +186,24 @@ function anewUnseen() {
  */
 export async function initLang(gate = false): Promise<void> {
   const langs = refreshLangs();
+  atGate = gate;
   if (gate) await offer();
-  const lang = i18n.lang;
+  return begin(i18n.lang, gate, langs);
+}
+
+/** v0.42.3: whether only the start page stands. There a change of the language needs no new page: it is drawn anew in its place. */
+let atGate = false;
+/** The game takes the place of the start page: names of things lie everywhere in it, in the language they came in. */
+export const leaveGate = () => { atGate = false; };
+async function changeHere(l: Lang) {
+  UI = CONTENT = null;
+  wordsCame('start', 'ui', 'names');   // nobody waits any more for the words of the language before
+  document.documentElement.lang = localeOf(l);
+  await begin(l, true, Promise.resolve());
+  if (i18n.lang === l) i18n.turn++;
+}
+
+async function begin(lang: Lang, gate: boolean, langs: Promise<void>): Promise<void> {
   if (lang === 'en') return;
   const cached = await keptAnywhere<Words>('data', dictKey(lang));
   if (!cached) {
@@ -186,15 +211,16 @@ export async function initLang(gate = false): Promise<void> {
     return wordsFor(gate ? 'start' : 'ui');
   }
   await loadPhrases();
+  if (i18n.lang !== lang) return;
   apply(cached);
   let known = false; // the server has told whether there are newer words
   void langs.then(() => { known = true; });
   let ready = false;
   // v0.41.6: the list of languages already says whether there are new words: mostly not, and then nothing more is asked.
-  const load = langs.then(() => (cached.at && LANGS.some((l) => l.code === lang && l.rev === cached.rev) ? 'same' as const : fetchDict(lang, cached, apply))).then((d) => {
+  const load = langs.then(() => (cached.at && LANGS.some((l) => l.code === lang && l.rev === cached.rev) ? 'same' as const : fetchDict(lang, cached, (w) => { if (i18n.lang === lang) apply(w); }))).then((d) => {
     if (d && d !== 'same') {
       void keepAnywhere('data', dictKey(lang), d);
-      apply(d);
+      if (i18n.lang === lang) apply(d);
     }
   }).catch(() => {}).then(() => { ready = true; });
   await Promise.race([load, pause(700)]);
@@ -204,9 +230,10 @@ export async function initLang(gate = false): Promise<void> {
 export function setLang(l: Lang) {
   i18n.lang = l;
   store.set(LS_LANG, l);
+  if (atGate) return void changeHere(l);
   // Admins editing a language want to see their newest words: drop the kept copy.
   store.del(dictKey(l));
-  // Some text is read once when a screen is built, so a reload puts every label in the new language.
+  // What the server told is here in the language it was told in (names of things, places, foes), so the page starts anew.
   void Promise.race([forget('data', dictKey(l)), pause(1000)]).then(() => location.reload());
 }
 
@@ -345,6 +372,7 @@ function walk(v: unknown, dict: Dict, depth: number): unknown {
     return v;
   }
   const o = v as Record<string, unknown>;
+  if ('r' in o && 's' in o && 'x' in o) return o;   // a line of the ring (pvp_say): ringtext.ts takes it apart, and needs it in English
   const hero = HERO_MARKERS.some((k) => k in o);
   // A chat line's body is what a player typed, unless the game posted it (journal lines have no author).
   const typed = 'author' in o && o.kind !== 'system';
@@ -454,6 +482,9 @@ export function trServer(s: string, depth = 0): string {
   if (!UI || !s || depth > 6) return s;
   const hit = CONTENT?.[s] || UI[s];
   if (hit) return hit;
+  // ' shadow' behind a number (dmg_word): a language with cases can put the word in brackets.
+  const kind = /^ (fire|frost|lightning|poison|shadow|arcane)$/.exec(s);
+  if (kind) return glue(' {0}').replace('{0}', trServer(kind[1], depth + 1));
   // ' shadow' (a value with its own space): translate the word, keep the spaces.
   const pad = /^(\s+)(.*?)(\s*)$|^(.*?)(\s+)$/.exec(s);
   if (pad) { const [a, w, b] = pad[2] !== undefined ? [pad[1], pad[2], pad[3]] : ['', pad[4], pad[5]]; if (w) return a + trServer(w, depth + 1) + b; }
@@ -520,15 +551,15 @@ function trOwn(s: string, depth: number): string | null {
   // "Your Young Wolf" / "your Bolt Turret" (pet_label): a language may leave the "your" out.
   const pet = /^[Yy]our (.+)$/.exec(s);
   if (pet) {
-    const n = CONTENT?.[pet[1]] || (pet[1] === 'Companion' && glue('Companion'));
+    const n = CONTENT?.[pet[1]] || UI?.[pet[1]];   // some of them are words of the interface ("Young Wolf", "Companion")
     if (n) return glue('your {0}').replace('{0}', n);
   }
   // v0.42.0: "Tobin the Wandering Monk": a companion's own name, and what they are (tavern_state).
   const who = /^([A-Z]\S*) the (.+)$/.exec(s), what = who && CONTENT?.[who[2]];
   if (who && what) return glue('{0} the {1}').replace('{0}', who[1]).replace('{1}', what[0].toLowerCase() + what.slice(1));
   // v0.42.0: "It takes 217 fire every turn for 3 turns.": a sentence of its own; else "{0} takes {1}." has it, with "It" as a name.
-  const dot = /^It (takes \d+(?: [a-z]+)? every turn for \d+ turns?)(\.?)$/.exec(s);
-  if (dot) { const x = trServer(`it ${dot[1]}`, depth + 1); if (x !== `it ${dot[1]}`) return x[0].toUpperCase() + x.slice(1) + dot[2]; }
+  const dot = /^(?:It|(.+), it) (takes \d+(?: [a-z]+)? every turn for \d+ turns?)(\.?)$/.exec(s);
+  if (dot) { const x = trServer(`it ${dot[2]}`, depth + 1); if (x !== `it ${dot[2]}`) return (dot[1] ? `${trServer(dot[1], depth + 1)}, ${x}` : x[0].toUpperCase() + x.slice(1)) + dot[3]; }
   // "Heavy Blow hits": the label of a skill's blow.
   const blow = /^(.+) (?:hits|strikes)$/.exec(s);
   if (blow && CONTENT?.[blow[1]]) return glue('{0} strikes').replace('{0}', CONTENT[blow[1]]);
@@ -539,13 +570,22 @@ function trOwn(s: string, depth: number): string | null {
   const used = /^You (?:use|drink|throw) an? (.+?)(?: \((.+)\))?\.$/.exec(s);
   const thing = used && (CONTENT?.[used[1]] || (HERBED.test(used[1]) && trServer(used[1], depth + 1)));
   if (used && thing) return glue('You use {0}.').replace('{0}', thing + (used[2] ? ` (${trServer(used[2], depth + 1)})` : ''));
+  // "You recover 329 HP, you recover 36 mana.": what a skill did, piece by piece (battle_use_skill_core), before a template takes two of them for one.
+  const did = /^[^.]+\.$/.test(s) ? s.slice(0, -1).split(', ') : [];
+  if (did.length > 1 && did.every((b) => /^([Yy]ou (recover|drain|defend)|[Aa] shield of|[Ii]t (takes|is \d|will miss)|.+ (rises? to fight|is built))\b/.test(b))) {
+    const t = did.map((b) => trServer(/^(You|It|A) /.test(b) ? b[0].toLowerCase() + b.slice(1) : b, depth + 1)).join(', ');
+    return t[0].toUpperCase() + t.slice(1) + '.';
+  }
+  // "Auto-dismantled Old Boots (Grey): 2 Leather.": the name of the rule is the player's own.
+  const apart = /^Auto-dismantled (.+?) \((.+)\): (.+)\.$/.exec(s);
+  if (apart) return [trServer(apart[1], depth + 1), trServer(apart[2], depth + 1), trServer(apart[3], depth + 1)].reduce((t, v, i) => t.replace(`{${i}}`, v), glue('Auto-dismantled {0} ({1}): {2}.'));
   // "+34 HP, +12 mana": a list of gains, before a template such as "+{0} mana" takes the whole of it.
   if (/^\+\d+%? [^,]+(?:, \+\d+%? [^,]+)+$/.test(s)) return s.split(', ').map((b) => trServer(b, depth + 1)).join(', ');
   // "+34 HP": what a potion gives; "Grave Knight rises to fight for 7 turns (812 HP)": the name may have several words.
   const gain = /^\+(\d+) (HP|mana)$/.exec(s);
   if (gain) return glue(gain[2] === 'HP' ? '+{0} HP' : '+{0} mana').replace('{0}', gain[1]);
-  const rise = /^(.+) (rises?) to fight for (\d+) turns \((\d+) HP\)$/.exec(s);
-  if (rise) return [trServer(rise[1], depth + 1), glue(rise[2]), rise[3], rise[4]].reduce((t, v, i) => t.replace(`{${i}}`, v), glue('{0} {1} to fight for {2} turns ({3} HP)'));
+  const rise = /^(.+) (rises?) to fight for (\d+) turns \((\d+) HP\)(\.?)$/.exec(s);
+  if (rise) return [trServer(rise[1], depth + 1), glue(rise[2]), rise[3], rise[4]].reduce((t, v, i) => t.replace(`{${i}}`, v), glue('{0} {1} to fight for {2} turns ({3} HP)')) + rise[5];
   // "Blight (3)": a name with its count.
   const count = /^([^()]+) (\(\d+\))$/.exec(s);
   if (count) { const n = trServer(count[1], depth + 1); if (n !== count[1]) return `${n} ${count[2]}`; }

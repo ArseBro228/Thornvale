@@ -2,8 +2,7 @@
 // the list of who is online (game.online) and, for heroes not on it, from when the server last saw them.
 import { store } from './store';
 import { supabase } from './supabase';
-import { game, toast, refreshParty } from './game.svelte';
-import { errText } from './logtext.svelte';
+import { act, game, toast, refreshParty } from './game.svelte';
 import { __t } from './i18n/index.svelte';
 
 export interface FriendCard {
@@ -52,21 +51,8 @@ export async function loadFriends() {
   friends.loaded = true;
 }
 
-async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): Promise<T | null> {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    if (ok) toast(ok);
-    await loadFriends();
-    return (data ?? true) as T;
-  } finally {
-    game.busy = false;
-  }
-}
+/** Nothing here changes the hero: only the list is read again. */
+const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, false, { ok, also: [loadFriends, 'friends_state'] });
 
 export async function addFriend(name: string) {
   const n = name.trim();

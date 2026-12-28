@@ -153,7 +153,7 @@ test('the banner chooser names the roads of the steward\'s story as they are on 
       for (const [to, s] of roads.get(at) ?? []) if (t + s < (d.get(to) ?? Infinity)) { d.set(to, t + s); open.set(to, t + s); }
     }
     const goals = await sql(`select q.min_level, case q.kind when 'land' then q.target when 'zone' then (select region from public.zones where id = q.target)
-      when 'kill' then (select z.region from public.monsters m join public.zones z on z.id = m.zone_id where m.id = q.target) end land from public.quests q where starts_with(q.id, 'first_' || $1 || '_')`, [id]);
+      when 'kill' then (select z.region from public.monsters m join public.zones z on z.id = m.zone_id where m.id = q.target) end land from public.quests q where starts_with(q.id, 'first_' || $1 || '_') and q.min_level <= 30`, [id]);   // the steward's; from 31 on it is the surveyor's story, beyond the sea
     assert.ok(goals.length >= 15, id);
     counted[id] = Math.round(goals.reduce((n, g) => n + (g.land ? d.get(g.land) : 0) / (g.min_level <= level ? 1 + 5 * speed : 1), 0) / 60);
   }

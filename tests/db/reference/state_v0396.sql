@@ -3,6 +3,16 @@
 -- these in its own session (pg_temp) and compares every answer with the functions of the game. They are not part of the game.
 -- When the state gets a new field, add it here too, in the last function that adds fields (ref_get_my_state).
 
+-- The chance to find something at one go, from the days before gathering was work with a clock.
+create or replace function pg_temp.ref_gather_odds(cid uuid, p_gather text, p_tier integer)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+AS $function$
+  select public.soft_up(public.gather_chance((public.gather_tool(cid, public.gather_kind_tool(p_gather)) ->> 'tier')::int, p_tier)
+                        + 0.004 * public.prof_level(cid, public.gather_prof(p_gather)), 0.97)
+$function$;
+
 create or replace function pg_temp.ref_inv_value(i inventory, t item_templates)
  RETURNS integer
  LANGUAGE sql
@@ -222,7 +232,7 @@ begin
                                          'gather', (select jsonb_build_object('kind', z.gather, 'tier', z.gather_tier,
                                                       'secs', public.gather_secs(z.gather_tier),
                                                       'tool', public.gather_tool(c.id, public.gather_kind_tool(z.gather)),
-                                                      'chance', public.gather_odds(c.id, z.gather, z.gather_tier))
+                                                      'chance', pg_temp.ref_gather_odds(c.id, z.gather, z.gather_tier))
                                                       from public.zones z where z.id = c.location and z.gather is not null),
                                          'mana', public.current_mana(c.id),
                                          'mana_regen_secs', public.mana_regen_secs(),

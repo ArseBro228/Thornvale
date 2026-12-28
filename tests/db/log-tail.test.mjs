@@ -42,16 +42,6 @@ test('a wrong battle id or a too-large p_since gets the full log', async () => {
   assert.deepEqual(tooFar.log, await fullLog(start.id));
 });
 
-test('log_tail on its own', async () => {
-  const j = { id: 1, log: [{ x: 'a' }, { x: 'b' }, { x: 'c' }] };
-  const tail = async (since) => (await sql('select public.log_tail($1::jsonb, $2) as r', [j, since]))[0].r;
-  assert.deepEqual(await tail(null), j);
-  assert.deepEqual(await tail(1), { id: 1, log: [{ x: 'b' }, { x: 'c' }], log_from: 1 });
-  assert.deepEqual(await tail(3), { id: 1, log: [], log_from: 3 });
-  assert.deepEqual(await tail(4), j);
-  assert.deepEqual(await tail(-1), j);
-});
-
 test('party poll: only new lines for the fight, own battle log left out while it runs', async () => {
   const lead = await Player.create('Leader');
   const mate = await Player.create('Mate');

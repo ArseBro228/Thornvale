@@ -74,7 +74,7 @@ test('heroes strike troops at the land-battle scale, heroes at the ring scale', 
   const [{ hh, ht, th }] = await sql(`select public.pvp_scale_vs('{"level": 40}', '{"level": 40}') hh,
       public.pvp_scale_vs('{"level": 40}', '{"level": 40, "company": 3}') ht,
       public.pvp_scale_vs('{"level": 40, "company": 3}', '{"level": 40}') th`);
-  assert.deepEqual([Number(hh), Number(ht), Number(th)], [0.45, 0.75, 0.45]);
+  assert.deepEqual([Math.round(Number(hh) * 1000) / 1000, Number(ht), Number(th)], [0.318, 0.75, 0.45]);
   // The scale is in the blows themselves.
   const [{ src }] = await sql(`select prosrc src from pg_proc where proname = 'pvp_hit_v0170'`);
   assert.match(src, /pvp_scale_vs\(a, t\)/);

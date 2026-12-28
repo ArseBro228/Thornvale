@@ -4,13 +4,14 @@
 import { store } from './store';
 import { net } from './net';
 import { supabase } from './supabase';
-import { loadInto } from './loading.svelte';
+import { loadInto, trouble } from './loading.svelte';
 import { contentRevs, keptQuery } from './contentcache';
-import { errText } from './logtext.svelte';
 import { act, game, refresh, toast, worldRows } from './game.svelte';
-import { trData, __t } from './i18n/index.svelte';
-import type { InventoryEntry, Mount, ShopItem, Station } from './types';
+import { englishOf, i18n, trData, __t } from './i18n/index.svelte';
+import { CLASSES, type InventoryEntry, type Mount, type ShopItem, type Station } from './types';
 import { loadLarder } from './cooking.svelte';
+import { matSearch } from './matsearch';
+import { goldUp } from './settleview';
 import { artUrl } from './art';
 import { confirm } from './ask.svelte';
 
@@ -33,7 +34,9 @@ export interface Consumable {
 
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster'
   // v0.22.15: townsfolk who give beginner errands (they stand at a building or out on the isle: quest_posts).
-  | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya';
+  | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya'
+  // v0338: the story from level 31 on.
+  | 'surveyor';
 export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless' | 'tidecaller' | 'unwritten';
 
 export interface CitySpot {
@@ -149,6 +152,7 @@ export const NPCS: Record<QuestNpc, { name: string; role: string; blurb: string 
   wren: { name: 'Sister Wren', role: 'Chapel of the Drowned', blurb: 'Lays the restless dead to rest, one way or another.' },
   board: { name: 'Bounty board', role: 'Repeatable', blurb: 'Fresh bounties every 20 hours. Only ones near your level are posted.' },
   steward: { name: 'The Steward', role: 'Your crown', blurb: 'Keeps the war rolls of the realm and hands out the first tasks to new arrivals.' },
+  surveyor: { name: 'Perpetua Thwaite', role: 'Surveyor of the Accord', blurb: 'Has measured thorns for eleven years, for every crown that pays and for two that do not.' },
   harbourmaster: { name: 'Osric Harrow', role: 'Harbourmaster', blurb: 'Has run the harbour of Hearthmoor for thirty years. Every ship off the isle sails on his word, and none comes back.' },
   nell: { name: 'Nell Gannet', role: 'Beachcomber', blurb: 'Walks the tideline at the Wreck of the Gull.' },
   corwin: { name: 'Corwin Salt', role: 'Old angler', blurb: 'Fishes from the Hearthmoor Isle Shore.' },
@@ -293,8 +297,9 @@ export async function loadTown() {
     // (a guild just built something) asks the server for its change counts again first.
     const data = await worldRows<CitySpot>('city_spots');
     if (data) {
-      // Place names and blurbs come from the server in English.
-      city.spots = ((data ?? []) as CitySpot[]).map((x) => ({ ...x, name: trData(x.name), blurb: trData(x.blurb) }));
+      // Place names and blurbs come from the server in English. v0338: the surveyor's tables have a kind of their own, because pages
+      // from before her know no such giver; for everything here they are a place with quests.
+      city.spots = ((data ?? []) as CitySpot[]).map((x) => ({ ...x, kind: (x.kind as string) === 'survey' ? 'quests' : x.kind, name: trData(x.name), blurb: trData(x.blurb) }));
       spotsLoaded = true;
     }
   }
@@ -304,7 +309,7 @@ export async function loadTown() {
 const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, true, { ok, also: [() => loadCity(true), 'get_city_state', 'get_town'] });
 
 export const buyConsumable = (id: string, qty: number, name: string) =>
-  call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
+  call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} × ${name}.`);
 export const equipBelt = (id: string | null, slot: 'heal' | 'mana' = 'heal') => call('equip_belt', { p_id: id, p_slot: slot });
 export const trainMount = (track: string, label: string) => call<number>('train_mount', { p_track: track }, `${label} trained.`);
 export const buyMount = (id: string, name: string) => call<number>('buy_mount', { p_id: id }, `The ${name} is yours.`);
@@ -351,13 +356,19 @@ export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats r
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
 /** v0.20.8: a story quest opens as a scene: the giver speaks its intro. */
 /** `board`: the Harbourmaster's list of banners is open. `classes` (v0.34.2): the class chooser is open. */
-export const story = $state<{ scene: { title: string; npc: string; intro: string } | null; board: boolean; classes: boolean }>({ scene: null, board: false, classes: false });
+/** `end` (v0338): the last words of a story, nothing begins after them. */
+export const story = $state<{ scene: { title: string; npc: string; intro: string; end?: boolean } | null; board: boolean; classes: boolean }>({ scene: null, board: false, classes: false });
 /** v0.21.5: the lore a brand-new hero hears before waking on the shore (shown once, after the race is chosen).
  *  v0.22.8: it ends where the hero really is now: on the shingle at the Wreck of the Gull. */
 export const PROLOGUE = {
   title: 'Washed ashore',
   npc: '',
   intro: 'Forty years ago the Empire of Vael ruled the world from the Heartstone, a crystal the size of a hill at its heart. Then the stone cracked, and thorns poured out of it like blood from a wound. They call it the Thornfall. Six great houses fled outward and each crowned itself: Kaldmark in the frozen north, Duskmere on the drowned coast, the Sunreach Dominion, Varnholt under the mountains, the Sylvarran Covenant of the groves and Valdremar of the oath-knights. The Accord of Ashes gave the crater to no one, and the Free City of Ashcross rose on its rim. The crowns have fought over the corpse of the empire ever since. Now the thorns are waking again, and in the southern wild something that calls itself the Briar King stirs. You were aboard the Gull, a refugee ship running for Hearthmoor Isle, the one harbour in the south the wars had not reached, when a thorn storm broke her apart. The sea gave back only you. You wake on wet shingle with salt in your mouth, among the ribs of the Gull, and someone is hauling you up by the collar.',
+};
+/** v0338: the end of "The Unfinished" (first_<side>_16 to _30). */
+export const UNFINISHED = {
+  title: 'A white place',
+  intro: 'Her answer comes with the next post. "Ten times, you write, and he still has not finished his sentence. Nor have I. I have rolled up the map. There is one white place left on it, about the size of a hand, and I am leaving it white. Somebody must have something to come back for." Under it, in smaller ink: "A thorn has come up between the stones of my doorstep. I step over it."',
 };
 /** The piece on the hero's chest, if there is one. */
 export const chestWorn = () => game.me?.inventory.find((e) => e.equipped && e.item.slot === 'chest');
@@ -369,7 +380,7 @@ export async function wearAgain() {
 /** v0.22.15: `quiet` when the giver has already told the story in a conversation (no scene after). */
 export async function acceptQuest(id: string, quiet = false) {
   const q = city.state?.quests?.find((x) => x.id === id);
-  const r = await call('accept_quest', { p_id: id }, 'Quest accepted.');
+  const r = await call('accept_quest', { p_id: id }, quiet ? undefined : 'Quest accepted.');
   // v0.40.3: "Dry clothes" for a hero who has put the found vest on already: the vest is worn once more, which is what counts.
   if (r !== null && q?.kind === 'do' && q.target === 'equip') await wearAgain();
   if (r !== null && q && !quiet && (id.startsWith('story_') || id.startsWith('first_'))) story.scene = { title: q.title, npc: q.npc, intro: q.intro };
@@ -386,7 +397,17 @@ export async function askAbandon(q: { id: string; title: string; npc: string; st
     : back ? `Abandon ${q.title}? Your progress is lost, but you can take it again from ${questGiver(q.npc)}.` : `Abandon ${q.title}? Your progress is lost.`;
   return (await confirm(text, { yes: 'Abandon', danger: true })) ? abandonQuest(q.id) : null;
 }
-export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
+export const aClass = (id: TrainerNpc) => __t(/^(a|o|hour)/.test(id) ? 'an {0}' : 'a {0}', [CLASSES[id].name]);
+/** `quiet`: the talk says it by itself. */
+export async function claimQuest(id: string, quiet = false) {
+  // v0.42.5: from afar, or on joining a class, nothing else on the screen says what came of it.
+  const q = city.state?.quests.find((x) => x.id === id), init = city.town?.initiations.find((x) => x.id === id);
+  const r = await call('claim_quest', { p_id: id }, quiet ? undefined : init ? __t('You are now {0}. The weapon of the class is in your hand, and its first skill is ready.', [aClass(init.reward_class)])
+    : q ? __t('Quest done: {0}. {1}', [q.title, questRewards(q)]) : 'Quest done. Reward collected.');
+  // v0338: the last of the surveyor's quests is answered by post.
+  if (r !== null && /^first_.*_30$/.test(id)) story.scene = { ...UNFINISHED, npc: 'surveyor', end: true };
+  return r;
+}
 export const listItem = (id: number, price: number, scope: AhScope = 'global') =>
   call('auction_list', { p_inventory_id: id, p_price: price, p_scope: scope }, 'Listed on the auction house.');
 export const cancelListing = (id: number) => call('auction_cancel', { p_listing: id }, 'Back in your bag.');
@@ -414,21 +435,14 @@ let browseN = 0;
 export async function browse(q = lastQuery) {
   lastQuery = q;
   const my = ++browseN;     // v0.39.8: answers can cross; only the newest question's is shown
+  const show = (d: Listing[] | null) => { if (my === browseN) { city.listings = d ?? []; city.browsing = false; } };
   city.browsing = true;
-  try {
-    const { data, error } = await supabase.rpc('auction_browse', {
-      p_search: q.search || null,
-      p_slot: q.slot || null,
-      p_sort: q.sort,
-      p_page: q.page,
-      p_filters: q.filters ?? {},
-    });
-    if (my !== browseN) return;
-    if (error) toast(errText(error), 'error');
-    else city.listings = (data ?? []) as Listing[];
-  } finally {
-    if (my === browseN) city.browsing = false;
-  }
+  trouble.auction_browse = null;
+  await loadInto('auction_browse', show, {
+    refused: () => show([]),
+    // The server looks the names up in the player's language as well: a word like "boots" fits hundreds of pieces, too many to send along as for materials.
+    args: { p_search: q.search || null, p_slot: q.slot || null, p_sort: q.sort, p_page: q.page, p_filters: q.search ? { ...q.filters, lang: i18n.lang } : q.filters ?? {} },
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -466,29 +480,26 @@ export interface MatListing {
   bonus?: Record<string, number>;
 }
 export interface MatQuery { search: string; kind: string; tier: number; sort: string; page: number }
-export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false });
+export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, /** your own have been asked for */ ready: false, wants: { open: 0, waits: 0 }, /** by kind of material: the part of the listing fee your charters save */ haggle: {} as Record<string, number> });
 let lastMatQuery: MatQuery = { search: '', kind: '', tier: 0, sort: 'cheap', page: 0 };
 let browseMatsN = 0;
+/** v0.42.3: a material is found by the name the player reads. */
+export const searchFor = (typed: string) => matSearch(typed, Object.values(game.resources).map((r) => r.name), englishOf);
 export async function browseMats(q: MatQuery = lastMatQuery) {
   lastMatQuery = q;
   const my = ++browseMatsN;
+  const show = (d: MatListing[] | null) => { if (my === browseMatsN) { matMarket.listings = d ?? []; matMarket.browsing = false; } };
   matMarket.browsing = true;
-  try {
-    const { data, error } = await supabase.rpc('auction_browse_resources', {
-      p_search: q.search || null, p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page,
-    });
-    if (my !== browseMatsN) return;
-    if (error) toast(errText(error), 'error');
-    else matMarket.listings = (data ?? []) as MatListing[];
-  } finally {
-    if (my === browseMatsN) matMarket.browsing = false;
-  }
+  trouble.auction_browse_resources = null;
+  await loadInto('auction_browse_resources', show, {
+    refused: () => show([]),
+    args: { p_search: searchFor(q.search), p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page },
+  });
 }
 export async function loadMyMats() {
-  const { data, error } = await supabase.rpc('auction_my_resources');
-  if (error || !data) return;
-  matMarket.mine = (data.listings ?? []) as MatListing[];
-  matMarket.max = data.max ?? 10;
+  await loadInto<{ listings: MatListing[]; max: number; wants?: { open: number; waits: number }; haggle?: Record<string, number> }>('auction_my_resources', (d) => {
+    Object.assign(matMarket, { mine: d.listings ?? [], max: d.max ?? 10, wants: d.wants ?? matMarket.wants, haggle: d.haggle ?? {}, ready: true });
+  });
 }
 export async function listMaterial(id: string, qty: number, unitPrice: number, scope: AhScope = 'global') {
   const ok = await call('auction_list_resource', { p_res: id, p_qty: qty, p_unit_price: unitPrice, p_scope: scope }, 'Listed on the auction house.');
@@ -527,13 +538,17 @@ export const AH_SCOPES: AhScope[] = ['guild', 'kingdom', 'global'];
 export const SCOPE_MULT: Record<AhScope, number> = { guild: 0.5, kingdom: 1, global: 1.5 };
 export const SCOPE_LABEL: Record<AhScope, string> = { guild: 'My guild', kingdom: 'My kingdom', global: 'Everyone' };
 export const SCOPE_ICON: Record<AhScope, string> = { guild: '⚑', kingdom: '♜', global: '◎' };
-/** The fee the server takes for listing at this price and reach, with the hero's side perk. */
-export function listingFee(price: number, scope: AhScope, fx?: Record<string, number> | null): number {
+type SideFx = Record<string, number> | null;
+/** The fee the server takes for listing at this price and reach, with the hero's side perk. `haggle`: the part of it a Haggler's charter saves on this material. */
+export function listingFee(price: number, scope: AhScope, fx?: SideFx, haggle = 0): number {
   const mult = fx?.auction_fee_mult || 1;
   const add = fx?.auction_fee_add ?? 0;
   const side = Math.max(1, Math.ceil(auctionFee(price) * mult + price * add));
-  return Math.max(1, Math.ceil(side * SCOPE_MULT[scope]));
+  // the server takes the fee for the kingdom first, and then what the reach adds to it or gives back
+  return Math.max(1, goldUp(side * (1 - haggle))) + Math.max(1, Math.ceil(side * SCOPE_MULT[scope])) - side;
 }
+/** That fee in percent, before the reach, as the forms name it. */
+export const feePct = (fx?: SideFx): number => Math.round(20 * (fx?.auction_fee_mult || 1) + 1000 * (fx?.auction_fee_add ?? 0)) / 10;
 
 // ---------------------------------------------------------------------------
 // Quest log (v0.3.6): active quests are shown everywhere, not only in the city,
@@ -657,6 +672,7 @@ export function doGoal(target: string, need: number): string {
     case 'gather_forest': return __t('Cut wood {0} times', [need]);
     case 'gather_mine': return __t('Mine {0} times', [need]);
     case 'gather_wild': return __t('Gather {0} times at a wild resource site', [need]);
+    case 'king': return __t('Strike the Briar King {0} times', [need]);
     default: return target;
   }
 }
@@ -702,7 +718,7 @@ export async function loadFallen() {
 
 export function questRewards(q: Quest, cls?: string): string {
   const r = [__t('{0} gold', [q.reward_gold.toLocaleString()]), __t('{0} XP', [q.reward_xp.toLocaleString()])];
-  if (cls) r.unshift(`become ${cls}`);
+  if (cls) r.unshift(__t('class: {0}', [cls]));
   if (q.reward_item) r.push(q.reward_item);
   if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
   if (q.reward_relic) r.push(__t('keepsake: {0}', [q.reward_relic]));

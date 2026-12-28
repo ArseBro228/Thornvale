@@ -124,7 +124,7 @@ export function skillFacts(s: Skill, me?: MyState | null): SkillFact[] {
   if (Array.isArray(s.fx?.crew)) out.push({ k: 'Soldiers', v: `${s.fx.crew[0]} more blows of ${pct(Number(s.fx.crew[1]))} of attack`, tone: 'dmg' });
   if (n('root') > 0) out.push({ k: 'Banner', v: `counts as older (turns: ${n('root')}); if none stands, you plant one`, tone: 'buff' });
   if (n('charge') > 0) out.push({ k: 'Damage', v: `${pct(n('charge'))} of attack for each turn the banner has stood`, tone: 'dmg' });
-  if (typeof s.fx?.bid === 'string') out.push({ k: 'Order', v: `${{ strike: 'Strike!', shields: 'Shields up!', focus: 'Focus!' }[s.fx.bid] ?? ''} for no Command`, tone: 'buff' });
+  if (typeof s.fx?.bid === 'string') out.push({ k: 'Order', v: `${{ strike: __t('Strike!'), shields: __t('Shields up!'), focus: __t('Focus!') }[s.fx.bid] ?? ''} for no Command`, tone: 'buff' });
   if (n('void') > 0) out.push({ k: 'Foe', v: 'drops the move it has announced and does not strike this turn', tone: 'stun' });
   if (n('fits') > 0) out.push({ k: 'Plan', v: 'fits any step', tone: 'buff' });
   // v0.35.5: the Hourkeeper

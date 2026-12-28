@@ -185,15 +185,19 @@ test('Hobb trains the horse that is saddled, step by step, for a price that grow
   await purse(p, 2000000); await fails(p.call('train_mount', { p_track: 'bags' }), 'e_has_learned_all_hobb');
 });
 
-test('a mercenary from the tavern is paid once, and a hero has only so many', async () => {
-  const p = await hero('Employer', { level: 30 }), m = await one('select id, min_level from public.mercenaries where min_level <= 30 order by min_level, id limit 1');
+test('a companion from the board of the tavern is paid once, and a hero has only so many', async () => {
+  const p = await hero('Employer', { level: 30 });
   await stand(p, 'tavern');
-  const cost = await num('select public.companion_hire_cost(m, 30) from public.mercenaries m where id = $1', [m.id]), n = () => num('select count(*) from public.character_companions where character_id = $1', [p.heroId]);
-  await priced(p, cost, 'e_hiring_costs_gold', () => p.call('tavern_hire', { p_merc: m.id }));
+  await sql('select public.tavern_board_get($1)', [p.heroId]);
+  const cost = () => num(`select round(public.companion_hire_cost(m, 30) * r.hire_mult) from public.tavern_boards b join public.mercenaries m on m.id = b.recruits -> 0 ->> 'merc' join public.companion_rarities r on r.id = b.recruits -> 0 ->> 'rarity' where b.character_id = $1`, [p.heroId]);
+  const n = () => num('select count(*) from public.character_companions where character_id = $1', [p.heroId]), hire = () => p.call('tavern_hire_recruit', { p_slot: 1 });
+  const back = () => sql(`update public.tavern_boards set recruits = jsonb_set(recruits, '{0,taken}', 'false') where character_id = $1`, [p.heroId]);
+  await priced(p, await cost(), 'e_hiring_costs_gold', hire);
   assert.equal(await n(), 1);
+  await fails(hire(), 'e_cmp_recruit_gone');
   const mx = await num('select public.companion_roster_max()'); await purse(p, 2000000);
-  for (let i = 1; i < mx; i++) await p.call('tavern_hire', { p_merc: m.id });
-  await fails(p.call('tavern_hire', { p_merc: m.id }), 'e_already_have_companions_dismiss');
+  for (let i = 1; i < mx; i++) { await back(); await hire(); }
+  await back(); await fails(hire(), 'e_already_have_companions_dismiss');
   const [c, stranger] = [(await one('select id from public.character_companions where character_id = $1 order by id limit 1', [p.heroId])).id, await hero('Stranger')];
   await assert.rejects(stranger.call('companion_dismiss', { p_id: c })); assert.equal(await n(), mx);
   await p.call('companion_dismiss', { p_id: c }); assert.equal(await n(), mx - 1);

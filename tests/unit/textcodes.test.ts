@@ -17,6 +17,12 @@ test('values fill the template, and a translator can swap the template', () => {
   assert.equal(renderCode('l_skill_used', ['Second Wind'], '', fake, (s) => s.toUpperCase()), '[{0}!]SECOND WIND');
 });
 
+test('the notes behind a blow are words too, and a word knows the number in front of it', () => {
+  const td = (s: string, before?: unknown) => (before === 2 && s === 'steps' ? 'кроки' : ({ ' fire': ' (вогонь)', '(long shot)': '(здалеку)', '(it is guarding)': '(воно захищається)' })[s] ?? s);
+  assert.equal(renderCode('l_hit', ['You strike', 14, 'fire', false, 0, ' (long shot) (it is guarding)'], '', undefined, td), 'You strike for 14 (вогонь) (здалеку) (воно захищається).');
+  assert.equal(renderCode('l_advance_go', [2, 'steps'], '', undefined, td), 'You advance (2 кроки to go).');
+});
+
 test('errors: text and code from details, message when there is none', () => {
   const e = { message: 'You already have a hero', details: '{"k": "e_already_have_hero", "p": []}' };
   assert.equal(errorText(e), 'You already have a hero');

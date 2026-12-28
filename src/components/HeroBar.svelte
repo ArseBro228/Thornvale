@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { holdFocus } from '../lib/modal';
   import { store } from '../lib/store';
   import { screen } from '../lib/screen.svelte';
@@ -28,7 +29,8 @@
   // tiles of the "More" sheet there.
   // v0.22.28: on phones the name block is a level badge (its ring is the XP) with the name and class under
   // each other; the purse is a coin and a number. Tapping the name (any device) opens a small hero card.
-  let { phone = false, unsaved = false, onsettings, onnav }: { phone?: boolean; /** a guest hero: a red dot on Settings */ unsaved?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void } = $props();
+  let { phone = false, unsaved = false, onsettings, onnav, extra }: { phone?: boolean; /** a guest hero: a red dot on Settings */ unsaved?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void;
+    /** v0.42.3: one more line beside them on a PC ("Save your hero") */ extra?: Snippet } = $props();
 
   let now = $state(Date.now());
   $effect(() => {
@@ -179,7 +181,7 @@
       const loops = !!(c.gather_auto || c.gather_left);
       const l = !aEnd ? 0 : snow <= aEnd || !loops ? Math.max(0, Math.ceil((aEnd - snow) / 1000)) : Math.ceil((span - ((snow - aEnd) % span)) / 1000);
       return {
-        kind: 'gather', icon: '⛏', text: `${c.gather_auto ? 'Auto-gathering' : 'Gathering'}${place ? ` at ${place}` : ''}`,
+        kind: 'gather', icon: '⛏', text: place ? (c.gather_auto ? `Auto-gathering at ${place}` : `Gathering at ${place}`) : c.gather_auto ? __t('Auto-gathering') : __t('Gathering'),
         detail: [c.gather_auto ? '' : c.gather_left ? `${c.gather_left} more after this` : '', found ? __t('{0} found', [found.toLocaleString()]) : ''].filter(Boolean).join(' · ') || undefined,
         time: fmt(l), pct: Math.max(0, Math.min(100, 100 - ((l * 1000) / span) * 100)),
       };
@@ -311,13 +313,49 @@
   });
 </script>
 
+{#snippet lines()}
+  <div class="lines" class:both={!!status && !!game.catchup}>
+  {#if status}
+    <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
+      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted">{' '}· {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
+    </button>
+  {/if}
+  {#if segs && status}
+    <div class="legs small" role="group" aria-label="Journey: {segs.length} roads, {fmt(tripLeft)} left in all">
+      {#each segs as g, i (i)}
+        {@const fill = g.state === 'done' ? 100 : g.state === 'now' ? Math.max(0, Math.min(100, 100 - (g.left / Math.max(1, g.secs)) * 100)) : 0}
+        <div class="leg {g.state}" style="flex-grow:{Math.max(1, g.secs)};--p:{fill}%" title="Road {i + 1}: to {g.name} · {g.state === 'done' ? 'done' : g.state === 'now' ? `${fmt(g.left)} left` : `about ${fmt(g.secs)}`}">
+          <span class="ln">{i + 1}. {g.name}</span>
+          <span class="lt">{g.state === 'done' ? '✓' : g.state === 'now' ? fmt(g.left) : fmt(g.secs)}</span>
+        </div>
+      {/each}
+    </div>
+  {/if}
+  {#if dark}
+    <div class="darkrow">
+      <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
+        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted">{' '}· {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
+      </button>
+      {#if bite > 0}<button class="tend small" onclick={() => (game.pouchOpen = true)} title="Use medicine, potions and healing skills outside a fight">🩹 Tend</button>{/if}
+    </div>
+  {/if}
+  {#if game.catchup}
+    <button class="replay small" style="--p:{replayPct}%" onclick={openReplay} title="What is this?" aria-haspopup="dialog">
+      <span class="rt">⏳ Replaying the fights from while you were away</span>
+      {#if phone && status}<span class="rp">⏳ {replayPct}%</span>{:else}<span class="rp">{replayPct}% · {replayLeft} left</span>{/if}
+    </button>
+  {/if}
+  {#if !phone}{@render extra?.()}{/if}
+  </div>
+{/snippet}
+
 <div class="bar-wrap" class:phone>
   {#if phone}
   <div class="ptop">
     <button class="me" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero">
       <span class="lvl" style="--x:{xpPct}%" title="XP {c.xp.toLocaleString()} / {me.xp_to_next.toLocaleString()}"><b>{c.level}</b></span>
       <span class="id">
-        <span class="nm"><strong>{c.name}</strong><span class="chev" aria-hidden="true">▾</span></span>
+        <span class="nm" class:long={c.name.length > 8}><strong>{c.name}</strong><span class="chev" aria-hidden="true">▾</span></span>
         <span class="cl">{className(c.class)}</span>
       </span>
     </button>
@@ -345,6 +383,7 @@
       {#each warns as w (w.icon)}<button class="warn small" title={w.title} onclick={() => openWarn(w.view)}>{w.icon} {w.text}</button>{/each}
       {#if cl}<button class="sky small" class:night={cl.night} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark">{skyIcons} <span class="skyt">{skyTitle}</span></button>{/if}
     </span>
+    {@render lines()}
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
       <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl">{' '}{__t('reputation')}</span></span>
@@ -382,38 +421,7 @@
       </div>
     </div>
   {/if}
-  <div class="lines" class:both={!!status && !!game.catchup}>
-  {#if status}
-    <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
-      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted">{' '}· {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
-    </button>
-  {/if}
-  {#if segs && status}
-    <div class="legs small" role="group" aria-label="Journey: {segs.length} roads, {fmt(tripLeft)} left in all">
-      {#each segs as g, i (i)}
-        {@const fill = g.state === 'done' ? 100 : g.state === 'now' ? Math.max(0, Math.min(100, 100 - (g.left / Math.max(1, g.secs)) * 100)) : 0}
-        <div class="leg {g.state}" style="flex-grow:{Math.max(1, g.secs)};--p:{fill}%" title="Road {i + 1}: to {g.name} · {g.state === 'done' ? 'done' : g.state === 'now' ? `${fmt(g.left)} left` : `about ${fmt(g.secs)}`}">
-          <span class="ln">{i + 1}. {g.name}</span>
-          <span class="lt">{g.state === 'done' ? '✓' : g.state === 'now' ? fmt(g.left) : fmt(g.secs)}</span>
-        </div>
-      {/each}
-    </div>
-  {/if}
-  {#if dark}
-    <div class="darkrow">
-      <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
-        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted">{' '}· {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
-      </button>
-      {#if bite > 0}<button class="tend small" onclick={() => (game.pouchOpen = true)} title="Use medicine, potions and healing skills outside a fight">🩹 Tend</button>{/if}
-    </div>
-  {/if}
-  {#if game.catchup}
-    <button class="replay small" style="--p:{replayPct}%" onclick={openReplay} title="What is this?" aria-haspopup="dialog">
-      <span class="rt">⏳ Replaying the fights from while you were away</span>
-      {#if phone && status}<span class="rp">⏳ {replayPct}%</span>{:else}<span class="rp">{replayPct}% · {replayLeft} left</span>{/if}
-    </button>
-  {/if}
-  </div>
+  {#if phone}{@render lines()}{/if}
   {#if game.activityOpen && winKind}
     <ActivityWindow kind={winKind} head={status && status.kind === winKind ? status : null} segs={winKind === 'travel' ? segs : null} {tripLeft}
       replay={game.catchup ? { pct: replayPct, left: replayLeft } : null} onclose={closeWin} />
@@ -479,7 +487,7 @@
   .tend { flex: none; min-height: 0; padding: 0.2rem 0.6rem; border-radius: 8px; white-space: nowrap; }
   .phone .darkrow { flex: 1 0 100%; order: 4; margin-top: 0; }
   .phone .tend { min-height: 2.2rem; border-radius: 10px; }
-  .sky { min-height: 0; padding: 0 0.5rem; border-radius: 999px; font: inherit; font-size: 0.8rem; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  .sky { min-height: var(--h-1); padding: 0 0.6rem; border-radius: 999px; font: inherit; font-size: 0.8rem; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
     background: transparent; color: var(--muted); border: 1px solid var(--line); cursor: pointer; }
   .sky.night { color: #aab8f0; border-color: color-mix(in srgb, #7f93e6 55%, var(--line)); }
   .sky:hover { border-color: var(--accent); }
@@ -494,7 +502,23 @@
   .phone .dark { flex: 1 0 100%; order: 4; margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; }
   /* v0.27.8: inside the row with Tend the warning shrinks to fit (it was a full row wide and pushed the page past the screen edge). */
   .phone .darkrow .dark { flex: 1 1 0; min-width: 0; }
-  .lines { display: contents; }
+  /* v0.42.3: on a PC all of it stands between the name and the purse, in a line that is always there: when a road, a fight or the night begins, the page
+     under it stays where it is. What gets narrow is cut with an ellipsis; its window says all of it. */
+  .bar-wrap:not(.phone) .lines { display: flex; flex: 1 1 0; justify-content: center; align-items: center; gap: var(--s-1); min-width: 0; height: 1.75rem; overflow: clip; overflow-clip-margin: 4px; }
+  .bar-wrap:not(.phone) .lines > * { flex: 0 1 auto; width: auto; min-width: 5rem; height: 1.75rem; margin-top: 0; }
+  .bar-wrap:not(.phone) .lines > .legs { flex: 0 1 18rem; }
+  /* the offer to install the game, which is a card on a phone */
+  .bar-wrap:not(.phone) .lines > :global(.hint) { flex: 0 9 auto; flex-wrap: nowrap; min-width: 0; max-width: 34rem; margin: 0; padding: 0 0.4rem 0 0.65rem; font-size: var(--fs-2); }
+  .lines > :global(.hint .txt) { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lines > :global(.hint .btns button) { min-height: 0; padding: 0 0.6rem; line-height: 1.4rem; white-space: nowrap; }
+  .bar-wrap:not(.phone) .leg .ln { display: none; }
+  .bar-wrap:not(.phone) .leg { justify-content: center; }
+  .bar-wrap:not(.phone) .who { flex: 0 0 auto; max-width: 60%; }
+  @media (max-width: 1100px) {
+    .bar-wrap:not(.phone) .spread { flex-wrap: wrap; row-gap: var(--s-1); }
+    .bar-wrap:not(.phone) .lines { order: 3; flex: 1 0 100%; }
+    .bar-wrap:not(.phone) .who { flex: 1 1 0; max-width: none; }
+  }
   /* v0.22.17: the phone bar */
   .phone.bar-wrap { padding: 0.45rem 0.7rem 0.5rem; }
   /* v0.22.28: the phone top row: level badge with the XP as its ring, name over class, coin purse, pouch. */
@@ -522,7 +546,7 @@
   .coin { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .coin i { width: 0.85em; height: 0.85em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f6dc8a, #c8962e 60%, #8a6418); box-shadow: inset 0 0 0 1px #6b4c10; }
   .tools { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); overflow: hidden; }
-  .tools > button { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: 2.35rem; height: 2.35rem; cursor: pointer; font-size: 1rem; line-height: 1; }
+  .tools > button { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; width: var(--h-3); height: var(--h-3); cursor: pointer; font-size: 1rem; line-height: 1; }
   .tools > button + button { border-left: 1px solid var(--line); }
   .tools > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .pouch { color: var(--accent); }
@@ -557,7 +581,9 @@
     .ptop, .pright { gap: 0.35rem; }
     .me { gap: 0.4rem; padding-right: 0; }
     .ptop .lvl { width: calc(2.5rem / var(--fs-scale)); height: calc(2.5rem / var(--fs-scale)); }
-    .tools > button, .tools > .pwarn { width: calc(2.2rem / var(--fs-scale)); }
+    /* v0.42.3: the tools keep the width of a finger; the name gives up its arrow and, when it is long, some of its size instead of its last letters. */
+    .chev { display: none; }
+    .nm.long strong { font-size: calc(0.9rem / var(--fs-scale)); letter-spacing: -0.01em; }
   }
   .phone .pmeters { margin-top: 0.45rem; }
   .phone .lines { display: flex; gap: 0.35rem; align-items: stretch; margin-top: 0.4rem; }

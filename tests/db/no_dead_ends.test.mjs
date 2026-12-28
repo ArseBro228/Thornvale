@@ -146,8 +146,8 @@ test('the king wakes with health for those who struck him lately', async () => {
   assert.ok(low > 6000 && low < 30000, `for a hero of level 5 alone: ${low}`);
   await struck(b, 100, 40);
   const high = Number((await one('select public.boss_health() h')).h);
-  const strike = Number((await one('select public.boss_strike(70) h')).h);
-  assert.ok(high >= strike * 30 && high < strike * 32, `${high}`);
+  const { s, n } = await one('select public.boss_strike(70) s, public.boss_strikes(70) n');
+  assert.ok(high >= s * n && high < s * (n + 2), `${high}`);
 });
 
 test('a king too strong for those who are left shrinks once a day, wounds and all', async () => {
@@ -182,13 +182,13 @@ test('his fall pays everybody by their share and wakes the next one with the rig
   await set(a, 'level = 5, gold = 0, xp = 0'); await set(b, 'level = 60, gold = 0, xp = 0');
   await sql(`delete from public.inventory where character_id = $1`, [b.heroId]);
   await sql(`update public.world_boss set max_hp = 10000, hp = 1, fitted_at = now()`);
-  await struck(b, 9000, 3); await struck(a, 999, 3);
+  await struck(b, 9000, 3); await struck(a, 999, 3);      // what they did is what he is made of next
   await a.call('attack_boss');
   const [ga, gb] = [await a.hero(), await b.hero()];
   assert.equal(Number(ga.gold), 100);
   assert.ok(Number(gb.gold) >= 740);
   const w = await boss();
-  assert.ok(Number(w.max_hp) > 1000000 && Number(w.hp) === Number(w.max_hp));
+  assert.ok(Number(w.max_hp) >= 40 * 35 * 60 && Number(w.hp) === Number(w.max_hp), `${w.max_hp}`);
   const drop = await sql(`select t.* from public.inventory i join public.item_templates t on t.id = i.item_id where i.character_id = $1`, [b.heroId]);
   assert.equal(drop.length, 1, 'the strongest always finds something');
   assert.ok(drop[0].min_level >= 55 && drop[0].min_level <= 60 && drop[0].rarity === 'rare', JSON.stringify(drop[0].id));

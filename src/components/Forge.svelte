@@ -19,6 +19,9 @@
   import { shapeFamily, shapeName, shapeOf, shaped, shapedId, shapeLines, shapesFor } from '../lib/shapes';
   import { CAMP_INFO, MAX_LEVEL, PROF_LABEL, profLevel, modsText, rarityName, wearLevel, TOOL_INFO, type CampKind, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
   import { screen } from '../lib/screen.svelte';
+  import { stepAfter, type BenchStep } from '../lib/benchsteps';
+  import BenchCost from './BenchCost.svelte';
+  import BenchDesk from './BenchDesk.svelte';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import Dot from './Dot.svelte';
@@ -80,7 +83,7 @@
       const fam = temperFamily(game.itemBrief[x.out_id]);
       set({ key: k.key, line: { ...p.line, [k.key]: lineOf(x) }, tier: x.tier, heart: '', shape: { ...p.shape, [shapeFamily(game.itemBrief[x.out_id]) ?? '']: '' }, ...(fam ? { temper: { ...p.temper, [fam]: o.temper ?? '' } } : {}) });
       if (o.rarity) aims[x.id] = o.rarity; else delete aims[x.id];
-      choosing = false; o.shown = true;
+      at = null; o.shown = true;   // everything is chosen: only the button is left
     });
   });
 
@@ -115,9 +118,6 @@
   /** v0.37.6: its heart, the element. Tools, belts and backpacks have none. */
   const hearted = $derived(!!brief && takesHeart(brief));
   const heart = $derived(hearted ? heartOf(p.heart) : null);
-
-  /** The list of pieces closes once something is picked: the materials are what you come back for. */
-  let choosing = $state(false);
 
   let aims = $state<Record<string, string>>({});
   const aim = $derived(r && canAim(r) && aimChoices(r).includes(aims[r.id] ?? '') ? aims[r.id] : '');
@@ -164,7 +164,6 @@
   const use = $derived(!brief || !r ? '' : brief.slot === 'tool' ? __t('For {0} in places of the {1} tier', [__t(TOOL_INFO[brief.tool_kind ?? '']?.does ?? ''), matName('ingot', r.tier)]) : brief.slot === 'camp' ? CAMP_INFO[brief.camp_kind as CampKind]?.does(r.tier, shape?.k ?? 1) ?? '' : '');
   const stats = $derived([...(use ? [use] : []), ...(made ? [...baseStatList({ item: made, quality_mult: 1, rarity: made.rarity, upgrade: 0 } as unknown as InventoryEntry), ...(brief?.slot === 'tool' && shape ? [...shapeLines(shape, brief).plus, ...shapeLines(shape, brief).minus] : modsText(made.mods))] : [])]);
   const cost = $derived(r ? Object.entries(needs(r, aim, temper?.id ?? null, heart?.id ?? null)) : []);
-  let open = $state(false);
   const resColor = (id: string) => { const hc = heartOf(id)?.color; if (hc) return hc; const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather' || x.kind === 'cloth' || x.kind === 'cutgem') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
 
   // v0.39.3: phones: one line for every choice, each opens its list in a sheet.
@@ -185,26 +184,42 @@
       rarity: { value: aim ? rarityName(aim) : r ? __t('As it comes ({0}+)', [rarityName(baseRar(r))]) : '', right: aim && r ? __t('×{0} cost', [aimCost(r, aim)]) : '' },
     };
   });
+
+  // v0.42.1: a PC: the same choices as lines beside the desk (BenchDesk.svelte), one open at a time. The rarity stands with the button.
+  const famOf = $derived((plain && shapeFamily(plain)) ?? '');
+  const chosen = (s: Step) => (s === 'piece' ? !!p.key : s === 'shape' ? p.shape?.[famOf] !== undefined : s === 'body' ? p.tier !== undefined : s === 'temper' ? p.temper?.[temperFam ?? ''] !== undefined : p.heart !== undefined);
+  const lines = $derived<BenchStep[]>([...steps.filter((s) => s !== 'rarity').map((s) => ({ id: s, label: s === 'piece' ? __t('Piece') : STEP[s].name, ...line2[s], done: chosen(s) })), { id: 'details', label: __t('All details'), value: '', quiet: true }]);
+  // svelte-ignore state_referenced_locally
+  let at = $state<string | null>(p.key ? 'body' : 'piece');
+  /** A choice. `more`: this step asks something else as well, so it stays open. */
+  function choose(s: Step, x: Partial<Pick>, more = false) {
+    const was = chosen(s);
+    set(x);
+    if (!more) at = stepAfter(lines, s, was);
+  }
 </script>
 
 <!-- The parts of the forge: on a PC they stand under each other, on a phone each opens from its own line (v0.39.3). -->
 {#snippet drawing(b: ItemTemplate)}
       <ForgeArt picture={pictureOf(b)} body={art.body} temper={art.trim} heart={heart?.color} wood={art.wood} label={name} rich={richOf(r.tier)} />
 {/snippet}
+{#snippet level(b: ItemTemplate)}
+      <div class="small"><Metal t={r.tier} of={b} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo' && (screen.phone || !canAim(r))}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
+{/snippet}
 {#snippet about(b: ItemTemplate)}
       <h4>{name}</h4>
-      <div class="small"><Metal t={r.tier} of={b} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo'}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
+      {@render level(b)}
       <div class="stats small">{#each stats as s}<span>{s}</span>{/each}</div>
       <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, b, game.weaponTypes)}{:else if temperFam}<span class="muted">{T.plain}</span>{/if}</p>
       {#if heart}<p class="nature small" style:--t={heart.color}><strong>{heartName(heart)}</strong> {heartText(heart, b, game.weaponTypes)}</p>{/if}
 {/snippet}
 {#snippet pieces()}
         {#if cats.length > 1}
-          <div class="row cats">{#each cats as [id, l] (id)}<button class="chip" class:on={K.cat === id} aria-pressed={K.cat === id} onclick={() => { const same = kinds.find((k) => k.cat === id && k.label === K.label) ?? kinds.find((k) => k.cat === id); if (same) { set({ key: same.key }); choosing = true; } }}>{l}</button>{/each}</div>
+          <div class="row cats">{#each cats as [id, l] (id)}<button class="chip" class:on={K.cat === id} aria-pressed={K.cat === id} onclick={() => { const same = kinds.find((k) => k.cat === id && k.label === K.label) ?? kinds.find((k) => k.cat === id); if (same) choose('piece', { key: same.key }, true); }}>{l}</button>{/each}</div>
         {/if}
         <div class="kinds">
           {#each kinds.filter((k) => k.cat === K.cat) as k (k.key)}
-            <button class:on={k.key === K.key} aria-pressed={k.key === K.key} onclick={() => { set({ key: k.key }); choosing = false; }}>
+            <button class:on={k.key === K.key} aria-pressed={k.key === K.key} onclick={() => choose('piece', { key: k.key }, k.lines.length > 1)}>
               <ForgeArt picture={pictureOf(k.t)} body={artColors(k.t, r.tier).body} temper={artColors(k.t, r.tier).trim} wood={artColors(k.t, r.tier).wood} size={42} anvil={false} /><span>{k.label}</span>
             </button>
           {/each}
@@ -222,10 +237,10 @@
 {#snippet shapeInfo()}<Info label="Shape"><p>One pattern, several shapes. Each has a name and a look of its own, gives something and takes something: none is simply better than another.</p>
             {#if forAll || kind === 'gear' || kind === 'ammo'}<p>All shapes take the same materials. More skill opens more of them.</p>{:else}<p>All shapes take the same materials and need the same strength to be used. More skill opens more of them.</p>{/if}{#if !forAll && kind !== 'ammo'}<p>Reforging keeps the shape, and a town order takes the piece in any shape.</p>{/if}</Info>{/snippet}
 {#snippet shapeList()}{#if plain}
-          <Shapes t={plain} list={forms} value={shape?.id ?? ''} onpick={(id) => set({ shape: { ...p.shape, [shapeFamily(plain!) ?? '']: id } })} body={art.body} trim={art.trim} wood={art.wood}
+          <Shapes t={plain} list={forms} value={shape?.id ?? ''} onpick={(id) => choose('shape', { shape: { ...p.shape, [famOf]: id } })} body={art.body} trim={art.trim} wood={art.wood}
             skill={r.prof ? skillOf(r) : Infinity} prof={r.prof ? PROF_LABEL[r.prof] : ''} />
 {/if}{/snippet}
-{#snippet bodyList()}<Swatches long={bodyMat === 'cloth' || bodyMat === 'leather' || forAll} label={jewel ? (bodyMat === 'plank' ? __t('Wood') : __t('Stone')) : __t('Body')} list={bodies} value={String(r.tier)} onpick={(id) => set({ tier: +id })} />{/snippet}
+{#snippet bodyList()}<Swatches long={bodyMat === 'cloth' || bodyMat === 'leather' || forAll} label={jewel ? (bodyMat === 'plank' ? __t('Wood') : __t('Stone')) : __t('Body')} list={bodies} value={String(r.tier)} onpick={(id) => choose('body', { tier: +id })} />{/snippet}
 {#snippet temperInfo()}
   {#if jewel}<Info label="Second stone"><p>Every cut gem has a nature of its own, and any tier goes into any piece: old gems stay useful. What it gives grows with the tier of the piece. A ring gets two thirds of what a necklace or an artifact gets.</p>
               <p>A piece takes 1 to 7 stones, by its tier. Only pieces that come out use them. To set a gem you need the Gemcutting its tier asks for.</p>
@@ -241,20 +256,17 @@
               <p>A big piece (weapon, shield, chest, legs) takes 2 units for every tier of its body, a small one takes 1. Only pieces that come out use the temper. To work a material you need the skill its tier asks for.</p>
               <p>A finished piece can get a temper later, or another one: open "Temper" above.</p></Info>{/if}
 {/snippet}
-{#snippet temperList()}<Swatches gem label={T.name} list={tempers} value={temper?.id ?? ''} onpick={(id) => set({ temper: { ...p.temper, [temperFam!]: id } })} />{/snippet}
+{#snippet temperList()}<Swatches gem label={T.name} list={tempers} value={temper?.id ?? ''} onpick={(id) => choose('temper', { temper: { ...p.temper, [temperFam!]: id } })} />{/snippet}
 {#snippet heartInfo()}<Info label="Heart"><p>Hearts are rare finds without a tier: any of them goes into any weapon, shield, piece of armor or jewelry. A weapon with a heart strikes again with its element now and then and leaves the foe open for a combo. Armor with a heart resists the element and makes your own blows of it a little stronger. A ring does only the second, a necklace only the first, an artifact a little of both.</p>
             <p>You find them while you gather, about one in 40 finds, and on the monsters of the same lands. In its own weather a heart is found twice as often, and a weapon strikes with it twice as often.</p>
             {#if jewel}<p>One heart goes into one piece. A finished piece can get one later, or another one: open "Stone and heart" above.</p>{:else}<p>One heart goes into one piece. A finished piece can get one later, or another one: open "Temper and heart" above.</p>{/if}</Info>{/snippet}
-{#snippet heartList()}<Swatches gem glow label="Heart" list={hearts} value={heart?.id ?? ''} onpick={(id) => set({ heart: id })} />{/snippet}
+{#snippet heartList()}<Swatches gem glow label="Heart" list={hearts} value={heart?.id ?? ''} onpick={(id) => choose('heart', { heart: id })} />{/snippet}
 {#snippet takes()}
-        <div class="cost">
-          {#each cost as [k, v] (k)}<span class:short={have(k) < v}><i style:background={resColor(k)}></i><strong>{v}</strong> {game.resources[k]?.name ?? k} <span class="muted">({have(k).toLocaleString()})</span></span>{/each}
-          {#if goldOf(r, aim)}<span class:short={me.character.gold < goldOf(r, aim)}><i style:background="#e0b34c"></i>{goldOf(r, aim).toLocaleString()} gold</span>{/if}
-          {#if r.prof}<span class:short={lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${skillOf(r)})` : ''}</span>{/if}
+        <BenchCost mats={cost.map(([id, n]) => ({ id, n, color: resColor(id) }))} gold={goldOf(r, aim)} skill={r.prof ? { name: PROF_LABEL[r.prof], need: r.prof_level ?? 0, have: skillOf(r) } : null}>
           {#if aimCost(r, aim) > 1}<span class="aimed" title="Aiming for {rarityName(aim)} takes more materials and a higher fee for every piece">×{aimCost(r, aim)} cost</span>{/if}
-        </div>
-        <CraftOdds {r} {aim} temper={temper?.id ?? null} heart={heart?.id ?? null} />
+        </BenchCost>
 {/snippet}
+{#snippet chances()}<CraftOdds {r} {aim} temper={temper?.id ?? null} heart={heart?.id ?? null} brief={!screen.phone} />{/snippet}
 
 {#if K && r && brief && screen.phone}
   <!-- v0.39.3: on a phone the whole piece fits on one screen: the drawing, one line for every choice, what it takes, and the button under the thumb. -->
@@ -277,7 +289,7 @@
         </PickRow>
       {/each}
     </div>
-    <div class="takes">{@render takes()}</div>
+    <div class="takes">{@render takes()}{@render chances()}</div>
     <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} heart={heart?.id ?? null} shape={shape?.id ?? null} {name} {working} {blocked} />
   </div>
   {#if sheet === 'details'}
@@ -305,107 +317,42 @@
     {/key}
   {/if}
 {:else if K && r && brief}
-  <div class="wrap"><div class="forge">
-    <section class="stage" style:--c={matColor(bodyMat, r.tier)} style:--t={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
-      {@render drawing(brief)}
-      <div class="about">
-      {@render about(brief)}
-      <button class="link small" aria-expanded={open} onclick={() => (open = !open)}>{open ? 'Hide details ▴' : 'All details ▾'}</button>
-      </div>
-    </section>
-
-    <section class="picks">
-      <div>
-        <h5>What do you make?{#if p.key}{' '}<button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
-        {#if choosing || !p.key}
-        {@render pieces()}
-        {:else}<p class="now"><ForgeArt picture={pictureOf(plain ?? K.t)} body={art.body} temper={plain && artColors(plain, r.tier).trim} wood={art.wood} size={34} anvil={false} /> {K.label}{#if cats.length > 1}{' '}<span class="muted small">{K.catLabel}</span>{/if}</p>{/if}
-        {@render patterns()}
-      </div>
-
-      {#if forms.length && plain}
-        <div>
-          <h5>Shape <span class="muted">its look, a plus and a minus</span> {@render shapeInfo()}</h5>
-          {@render shapeList()}
-        </div>
-      {/if}
-
-      <div>
-        {#if jewel}<h5>{bodyMat === 'plank' ? __t('Wood') : __t('Stone')} <span class="muted">how strong it is: the tier</span></h5>{:else}<h5>Body <span class="muted">how strong it is: the tier</span></h5>{/if}
-        {@render bodyList()}
-      </div>
-
-      {#if temperFam}
-        <div>
-          {#if jewel}
-            <h5>Second stone <span class="muted">what it is like</span> {@render temperInfo()}</h5>
-          {:else if kind === 'tool'}
-            <h5>Handle <span class="muted">what it is like</span> {@render temperInfo()}</h5>
-          {:else if kind === 'gear'}
-            <h5>Lining <span class="muted">what it is like</span> {@render temperInfo()}</h5>
-          {:else}
-            <h5>Temper <span class="muted">what it is like</span> {@render temperInfo()}</h5>
-          {/if}
-          {@render temperList()}
-        </div>
-      {/if}
-
-      {#if hearted}
-        <div>
-          <h5>Heart <span class="muted">its element</span> {@render heartInfo()}</h5>
-          {@render heartList()}
-        </div>
-      {/if}
-
-      <div class="make">
-        <h5>It takes</h5>
-        {@render takes()}
-        {#if blocked}<p class="small bad">{blocked}</p>{/if}
-        <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} heart={heart?.id ?? null} shape={shape?.id ?? null} {name} {working} {blocked} />
-      </div>
-    </section>
-    {#if open}<div class="full"><ItemDetails itemId={shapedId(r.out_id, shape)} head={false} rarity={aim || null} /></div>{/if}
-  </div></div>
+  <BenchDesk steps={lines} bind:open={at} color={matColor(bodyMat, r.tier)} light={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
+    {#snippet art()}{@render drawing(brief)}{/snippet}
+    {#snippet about()}<h4>{name}</h4>{@render level(brief)}<div class="stats small" aria-live="polite">{#each stats as s}<span>{s}</span>{/each}</div>{/snippet}
+    {#snippet cost()}{@render takes()}{/snippet}
+    {#snippet odds()}{@render chances()}{/snippet}
+    {#snippet make()}
+      <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} heart={heart?.id ?? null} shape={shape?.id ?? null} {name} {working} {blocked} />
+    {/snippet}
+    {#snippet body(s)}
+      {#if s === 'piece'}{@render pieces()}{@render patterns()}
+      {:else if s === 'shape'}<p class="hint small muted">its look, a plus and a minus {@render shapeInfo()}</p>{@render shapeList()}
+      {:else if s === 'body'}<p class="hint small muted">how strong it is: the tier</p>{@render bodyList()}
+      {:else if s === 'temper'}<p class="hint small muted">what it is like {@render temperInfo()}</p>{@render temperList()}
+      {:else if s === 'heart'}<p class="hint small muted">its element {@render heartInfo()}</p>{@render heartList()}
+      {:else}<ItemDetails itemId={shapedId(r.out_id, shape)} head={false} rarity={aim || null} />{/if}
+    {/snippet}
+  </BenchDesk>
 {/if}
 
 <style>
-  /* The workshop stands in the side panel of the map (narrow) or fills a phone; only a wide place gets two columns. */
-  .wrap { container-type: inline-size; }
-  .forge { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem 1.2rem; align-items: start; }
-  .stage {
-    position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 7.6rem minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.5rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
-    background: radial-gradient(circle at 4.2rem 45%, color-mix(in srgb, var(--t) 30%, transparent), transparent 9rem), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, #14100e), #0f0c0a); box-shadow: 0 -0.9rem 0 0 var(--panel), 0 6px 14px -8px #000;
-  }
-  .stage :global(.fa) { width: 100%; height: auto; }
-  .about { display: grid; gap: 0.2rem; min-width: 0; justify-items: start; }
   h4 { margin: 0; font-size: 1.1rem; line-height: 1.2; }
   .stats { display: flex; flex-wrap: wrap; gap: 0 0.7rem; }
   .nature { margin: 0; color: color-mix(in srgb, var(--t) 45%, #fff); line-height: 1.3; }
-  @container (min-width: 720px) {
-    .forge { grid-template-columns: 17rem minmax(0, 1fr); }
-    .stage { grid-template-columns: minmax(0, 1fr); padding: 0.8rem; text-align: center; background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--t) 24%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, #14100e), #0f0c0a); }
-    .about { justify-items: center; }
-    .stats { justify-content: center; }
-  }
-  .picks { display: grid; gap: 1rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
-  h5 { margin: 0 0 0.4rem; font-size: 1rem; }
-  h5 .muted, h5 .link { font-weight: 400; font-size: 0.86em; }
-  h5 .link { margin-left: 0.5rem; }
   .cats { gap: 0.35rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
-  .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.2rem, 1fr)); gap: 0.25rem; margin-bottom: 0.4rem; }
-  .kinds button { display: grid; justify-items: center; align-content: start; gap: 0.15rem; padding: 0.35rem 0.2rem; font-size: 0.78em; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; background: none; border: 1px solid transparent; border-radius: 8px; }
-  .kinds button.on { background: var(--panel-2); border-color: var(--accent); }
-  .now { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.4rem; }
-  .cost { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
-  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad-text); }
-  .cost i { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; margin-right: 0.35em; }
-  .aimed, .cost > span.aimed { color: #b58cff; }
-  .make { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
-  .make h5, .make p { margin: 0; }
-  .full { grid-column: 1 / -1; }
+  .kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr)); gap: 0.3rem; margin-bottom: 0.4rem; }
+  .kinds button { display: grid; justify-items: center; align-content: start; gap: 0.15rem; padding: 0.35rem 0.2rem; font-size: var(--fs-2); line-height: 1.15; white-space: normal; overflow-wrap: break-word; background: none; border: 1px solid transparent; border-radius: 8px; }
+  .kinds button.on { background: var(--chosen); border-color: var(--accent); }
+  .aimed { color: #b58cff; }
   /* v0.39.3: phones */
   .fp { display: flex; flex-direction: column; gap: 0.5rem; min-height: 100%; }
-  .fp .stage { position: relative; grid-template-columns: 6.4rem minmax(0, 1fr); padding: 0.4rem 0.7rem; box-shadow: none; }
+  .stage {
+    position: relative; display: grid; grid-template-columns: min(6.4rem, 32%) minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.4rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
+    background: radial-gradient(circle at 3.9rem 50%, color-mix(in srgb, var(--t) 30%, transparent), transparent 4.4rem), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, #14100e), #0f0c0a);
+  }
+  .stage :global(.fa) { width: 100%; height: auto; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-width: 0; justify-items: start; }
   .more::after { content: ''; position: absolute; inset: 0; }   /* a tap anywhere on the drawing opens them */
   .rows { display: grid; gap: 0.3rem; }
   .takes { padding: 0.1rem 0.2rem 0; }

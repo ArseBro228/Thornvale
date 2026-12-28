@@ -248,7 +248,8 @@
   p { margin: 0; }
   h4 { margin: 0.4rem 0 0; }
   .inscribe { display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; padding: 0.5rem 0; border-top: 1px solid var(--line); }
-  .inscribe select { margin-left: 0.3rem; max-width: 100%; }
+  .inscribe label { flex: 1 1 100%; min-width: 0; }
+  .inscribe select { display: block; width: 100%; max-width: 24rem; margin-top: 0.3rem; }   /* its longest line is wider than the panel */
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; }
   .runes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.4rem; }
   .rune { display: grid; justify-items: center; gap: 0.1rem; padding: 0.5rem 0.3rem; text-align: center; border-radius: 10px; min-height: 44px; align-content: start; }
@@ -277,8 +278,7 @@
   .lt.have { color: #e0c26a; }
   /* v0.39.3: phones */
   @media (max-width: 860px) {
-    .inscribe label { flex-basis: 100%; min-width: 0; }
-    .inscribe select { display: block; width: 100%; margin: 0.3rem 0 0; }
+    .inscribe select { max-width: none; }
     .inscribe .primary { flex: 1 1 100%; min-height: 3rem; }
     .runes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .box { padding: 0; border: 0; gap: 1rem; }

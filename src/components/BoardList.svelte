@@ -42,7 +42,7 @@
   <div class="panel">
     <div class="spread"><h3>{#if village}The village board<Info>Nailed to the door of the trader's shed: the same notices as in the city, those from around here first. Take them here, hand them in here.</Info>{:else}{NPCS[npc].name}<Info>{NPCS[npc].role}. <em>{NPCS[npc].blurb}</em></Info>{/if}</h3>{#if teller}<button class="small" onclick={() => (dialogue.with = teller.id)}>💬 Talk</button>{/if}</div>
     {#if list.length === 0}
-      <p class="muted small">{board ? 'No bounties for your level right now.' : 'Nothing for you right now. Come back stronger.'}</p>
+      <p class="muted small">{board ? 'No bounties for your level right now.' : npc === 'surveyor' && c.level >= 31 ? 'First finish the story of your side: the Steward has the next part.' : 'Nothing for you right now. Come back stronger.'}</p>
     {/if}
     {#each (board && !all ? list.slice(0, 8) : list) as q (q.id)}
       {@const wait = q.available_at ? waitText(q.available_at) : null}

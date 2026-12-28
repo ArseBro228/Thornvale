@@ -10,7 +10,7 @@
     type GuildWar, type PeaceTerms, type WarEvent, type WarState,
   } from '../lib/guildwar.svelte';
 
-  let { war, guild, leader, ws }: { war: GuildWar; guild: string; leader: boolean; ws: WarState | null } = $props();
+  let { war, guild, leader, ws, gold: golden = false }: { war: GuildWar; guild: string; leader: boolean; ws: WarState | null; /** Its answer is the gold button of the page. */ gold?: boolean } = $props();
 
   const mine = $derived(war.attacker === guild || war.defender === guild);
   const side = $derived<'a' | 'd' | null>(war.attacker === guild ? 'a' : war.defender === guild ? 'd' : war.my_side);
@@ -81,6 +81,10 @@
       : `Offer peace? ${termsText(t)} The war ends only if the other side accepts.`;
     if (!(await confirm(msg))) return;
     if ((await offerPeace(war, t)) !== null) drafting = false;
+  }
+  async function join() {
+    const foes = war.sides.filter((x) => x.side !== war.my_side && x.joined).map((x) => x.name).join(', ');
+    if (await confirm(`Join the war against ${foes}? You are at war with them until it ends, for at most ${ws?.days ?? 7} days.`, { yes: 'Join the war' })) void joinWar(war, true);
   }
   async function acceptPeace() {
     if (await confirm(`Accept peace on these terms? ${termsText(war.peace_terms)}`)) void answerPeace(war, true);
@@ -154,16 +158,16 @@
   {#if leader}
     <div class="row">
       {#if war.status === 'mobilising' && !war.my_joined}
-        <button class="small primary" disabled={game.busy} onclick={() => joinWar(war, true)}>Join the war</button>
+        <button class="small" class:primary={golden} disabled={game.busy} onclick={join}>Join the war</button>
         <button class="small" disabled={game.busy} onclick={() => joinWar(war, false)}>Stay out</button>
       {/if}
       {#if mine}
         {#if war.peace_from && war.peace_from !== guild}
-          <button class="small primary" disabled={game.busy} onclick={acceptPeace}>Accept peace</button>
+          <button class="small" class:primary={golden && !drafting} disabled={game.busy} onclick={acceptPeace}>Accept peace</button>
           <button class="small" disabled={game.busy} onclick={() => answerPeace(war, false)}>Refuse</button>
           <button class="small" disabled={game.busy} onclick={startTerms}>Other terms</button>
         {:else}
-          <button class="small" disabled={game.busy} onclick={startTerms}>🕊 {war.peace_from ? 'Change our terms' : 'Offer peace'}</button>
+          <button class="small" disabled={game.busy} onclick={startTerms}>{war.peace_from ? 'Change our terms' : 'Offer peace'}</button>
         {/if}
         {#if war.attacker === guild && war.status === 'mobilising'}
           <button class="small danger" disabled={game.busy} onclick={callOff}>Call off</button>
@@ -197,7 +201,7 @@
           </select>
         </label>
         <div class="row">
-          <button class="small primary" disabled={game.busy} onclick={sendTerms}>{war.peace_from && war.peace_from !== guild ? 'Send our terms' : 'Offer peace'}</button>
+          <button class="small" class:primary={golden} disabled={game.busy} onclick={sendTerms}>{war.peace_from && war.peace_from !== guild ? 'Send our terms' : 'Offer peace'}</button>
           <button class="small" onclick={() => (drafting = false)}>Cancel</button>
         </div>
       </div>
@@ -213,7 +217,7 @@
             </select>
           </label>
         {/if}
-        <div class="row"><button class="small danger" disabled={game.busy} onclick={enforce}>⚖ Enforce terms</button></div>
+        <div class="row"><button class="small danger" disabled={game.busy} onclick={enforce}>Enforce terms</button></div>
       </div>
     {/if}
   {/if}
@@ -229,7 +233,8 @@
   .bad { color: var(--bad-text); }
   .good { color: var(--good); }
   .warn { color: var(--accent); }
-  button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+  button.small { min-height: var(--h-2); padding: 0.3rem 0.6rem; font-size: var(--fs-2); }
+  @media (pointer: coarse) { button.small { min-height: var(--h-3); } }
   button.danger { border-color: var(--bad); color: var(--bad-text); }
   label { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
   input { min-width: 0; }

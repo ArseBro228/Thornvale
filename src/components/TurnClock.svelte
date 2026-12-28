@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.22.24: the turn clock above the fight buttons: a bar that empties over the longest turn, and words that
   // say whether you can act yet and how long is left before instinct takes over.
+  import { U } from '../lib/i18n/index.svelte';
   import { clock, turnPhase } from '../lib/turnclock.svelte';
 
   let { start, now, waiting = false, label = '' }: { start: number; now: number; waiting?: boolean; label?: string } = $props();
@@ -13,9 +14,9 @@
     <i style:transform="scaleX({ph.frac})"></i>
   </div>
   <span class="tx small">
-    {#if !ph.ready}⏱ Get ready… {ph.wait}s
-    {:else if waiting}⏱ {label || 'Waiting'} · {ph.left}s
-    {:else}⏱ {label || 'Your move'} · {ph.left}s{#if ph.left <= 10}<span class="inst">, then instinct</span>{/if}{/if}
+    {#if !ph.ready}⏱ Get ready… {U(ph.wait, 's')}
+    {:else if waiting}⏱ {label || 'Waiting'} · {U(ph.left, 's')}
+    {:else}⏱ {label || 'Your move'} · {U(ph.left, 's')}{#if ph.left <= 10}<span class="inst">, then instinct</span>{/if}{/if}
   </span>
 </div>
 
@@ -28,7 +29,7 @@
   .settling .bar i { opacity: 0.55; }
   .soon .bar i { background: #d8a040; }
   .last .bar i { background: var(--bad); }
-  .tx { flex: none; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+  .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
   .soon .tx { color: #d8a040; }
   .last .tx { color: var(--bad-text); font-weight: 600; }
 </style>

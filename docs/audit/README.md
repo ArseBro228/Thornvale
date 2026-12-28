@@ -30,8 +30,8 @@ The full reports are kept outside this public repository, with the owner.
 5. **Second audit**: done, v0.40.5 to v0.41.0 (0312 to 0317): travel, guilds, items, party fights, first hours, one look.
 6. **Third pass, part one**: done, v0.41.7 to v0.42.0 (0322 to 0330): half the work for the server, a first visit in half the
    time, work close to the hero, goals for every evening, shared parts for the screens, the golden comparison.
-7. **Third pass, part two**: in work. The screens rebuilt from the shared parts, fights on small phones, goals for levels 31 to 70,
-   better pictures, the open rows of the code.
+7. **Third pass, part two**: done, v0.42.1 to v0.42.5 (0333 to 0350): the screens rebuilt from the shared parts, fights on small phones,
+   a story and goals for levels 31 to 70, orders between players, 266 pictures, six balance changes, lighter blows, tidy code.
 8. **Later, when somebody is near**: the rows marked "open" in TASKS.md.
 
 A version that is done here is on the players' site only after a release: [../RELEASES.md](../RELEASES.md).
@@ -50,7 +50,19 @@ First nine investigations on running copies, then nine builders, each with files
 | Shared parts | 0328, `src/app.css`, `ScreenHead`, `Window` and others | one way to build a screen; Ukrainian names; contrast, keyboard |
 | Client | start page, `src/lib`, build | the first visit, taps, less work for phones |
 | Tests | `tests/`, `scripts/test-db.mjs` | the golden comparison, tests at another moment, journeys in the browser |
-| Pictures | `scripts/art/order-*.json`, `art.py` | 266 pictures painted with ComfyUI on the owner's PC, chosen by eye; they come with part two |
+| Pictures | `scripts/art/order-*.json`, `art.py` | 266 pictures painted with ComfyUI on the owner's PC, chosen by eye |
+
+The second part, fifteen pieces:
+
+| Piece | Migration | Result |
+| --- | --- | --- |
+| Fights | 0333 | nothing lies under the buttons of a small phone, the end of a fight, duels in the common frame |
+| Places, workbenches, shops, first choices, towns | 0334 to 0337, 0341 | the whole window on a PC, one gold button, reasons beside buttons that are off |
+| Goals | 0338 | the story "The Unfinished", the Hall of Names |
+| Guilds, hero, trade, chat | 0339, 0340, 0342, 0343 | asking from anywhere, sets and feats, wanted goods, pieces shown in the chat |
+| Pictures | 0344 | every monster shows what it is, companions, horses, cities, houses |
+| Tidy code, blows, balance, groups | 0345 to 0348 | tests for all, lighter blows, fair fights, groups that arrive |
+| Second look | 0350 | what seven fresh readers found |
 
 The builders worked on their own branches in the same repository, because each needs its own database; the lead read their changes,
 joined them and tested the whole.

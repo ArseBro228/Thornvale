@@ -6,7 +6,7 @@
 // fauna.mjs and items.mjs hold the names, written by hand; this script works out who lives where, the roads and the landings, and puts them as rows between the
 // hand-written parts engine.sql (the giants' rules) and body.sql. Run it on a database without the migration. The same database gives the same file.
 // Where the places stand inside their lands: npx tsx scripts/placegen.ts --shore --rows > scripts/whalefall/spots.txt, on a database with the migration, then this again.
-// At the end `node scripts/l10n0288/gen.mjs` appends the Ukrainian.
+// The Ukrainian at its end stays; that of a new land is a word list: `npm run l10n -- <number>`.
 import pg from 'pg';
 import { existsSync, readFileSync } from 'node:fs';
 import { hash } from '../lib/lootthemes.mjs';

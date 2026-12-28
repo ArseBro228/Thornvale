@@ -340,7 +340,7 @@ const LOOSE = {
   'call_counts.user_id': 'deleted', 'play_done.user_id': 'deleted', 'play_state.user_id': 'deleted', 'contacts.from_id': 'deleted', 'contacts.to_id': 'deleted', 'lab_bots.user_id': 'with the hero',
   'farewells.hero': 'gone in a minute', 'farewells.user_id': 'gone in a minute', 'ground_items.dropped_by': 'emptied', 'guild_upgrades.bought_by': 'emptied', 'inventory.maker_id': 'emptied',
   'pvp_fights.side_a': 'deleted', 'pvp_fights.side_b': 'deleted', 'sea_battles.ready': 'two days', 'sea_duels.ready': 'two days', 'leviathan_ships.crew': 'an id that means nothing',
-  'characters.id': 'the hero', 'guilds.id': 'a guild', 'crowns.royal': 'a guild', 'guild_wars.peace_from': 'a guild', 'tr_content_list.id': 'a text',
+  'characters.id': 'the hero', 'guilds.id': 'a guild', 'crowns.royal': 'a guild', 'guild_wars.peace_from': 'a guild', 'tr_content_list.id': 'a text', 'ladder_places.who': 'the hero or the guild of the same row, which takes it along',
 };
 test('a new column that names a hero needs a decision', async () => {
   const fk = await sql(`select k.conrelid::regclass::text t, a.attname c, k.confdeltype::text d from pg_constraint k join pg_attribute a on a.attrelid = k.conrelid and a.attnum = any(k.conkey)
