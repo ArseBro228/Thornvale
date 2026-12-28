@@ -83,3 +83,9 @@ test('the kept frame is shown to a login only, in the same release, language and
   assert.match(app, /if \(!configured \|\| game\.ready\) dropHull\(\)/);
   assert.match(app, /matchMedia\('\(max-width: 860px\)'\)/, 'the same line between phone and PC as in index.html');
 });
+
+test('materials are sold only after a question', () => {
+  const bag = readFileSync('src/components/ResourceBag.svelte', 'utf8');
+  assert.equal(bag.match(/sellResource\(/g)?.length, 1, 'one place sells');
+  assert.match(bag, /if \(await confirm\([^\n]*\{ yes: 'Sell' \}\)\) void sellResource\(r\.id, n\);/);
+});
