@@ -382,6 +382,12 @@ test('mana goes on from fight to fight: whoever spends more than comes back drin
   const should = mm - n * (mm - mm / 2) + (n - 1) * mm / 10 + drunk * Math.round(0.45 * mm);
   assert.ok(Math.abs(left - should) <= 2, `${left} left, ${should} by the books after ${n} fights and ${drunk} tonics`);
   assert.ok(left >= 0.3 * mm - 1 && drunk > n / 2, `${left} of ${mm}, ${drunk} tonics in ${n} fights`);
+  // Without tonics the fights go on, with what comes back by itself.
+  await sql(`delete from public.character_consumables where character_id = $1 and consumable_id = $2`, [g.ids[0], tonic]);
+  const r1 = await run(g);
+  await pass(g, 10); await block(g);
+  assert.ok((await run(g)).fights - r1.fights >= 9, `${(await run(g)).fights - r1.fights} fights without tonics`);
+  assert.equal(await one(`select mana from public.characters where id = $1`, [g.ids[0]]), 0);
 });
 
 test('the block ends with the fight in which something breaks, and a real fight has to show how it goes without', async () => {
