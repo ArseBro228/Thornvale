@@ -107,7 +107,7 @@ test('two heroes sell into one order, in parts: the last coin and the last piece
   assert.equal(letters.length, 1);
   assert.deepEqual([letters[0].res[ORE], letters[0].post, letters[0].from_id, letters[0].subject.startsWith('Order: 70 × ')], [70, 'crownwatch', null, true]);
   await sql(`update public.mail set arrives_at = now() - interval '30 days' where to_id = $1`, [a.heroId]);
-  await a.call('mail_state');
+  assert.equal((await a.call('mail_state')).inbox[0].expires_at, null, 'nobody to go back to: it waits');
   await assert.rejects(a.call('mail_return', { p_id: letters[0].id }), /can't go back/);
   await a.call('mail_collect', { p_id: letters[0].id });
   assert.equal(await has(a), 70);
@@ -122,6 +122,10 @@ test('what comes after the parcel has arrived travels in a new one', async () =>
   await sell(b, id, 5); await sell(b, id, 5);
   const letters = await sql(`select res from public.mail where to_id = $1 order by id`, [a.heroId]);
   assert.deepEqual(letters.map((m) => m.res[ORE]), [10, 10]);
+  // a parcel takes more of the same for a quarter of an hour: one that waited for everybody would never arrive
+  await sql(`update public.mail set sent_at = now() - interval '16 minutes', arrives_at = now() + interval '5 minutes' where to_id = $1`, [a.heroId]);
+  await sell(b, id, 4);
+  assert.deepEqual((await sql(`select res from public.mail where to_id = $1 order by id`, [a.heroId])).map((m) => m.res[ORE]), [10, 10, 4]);
 });
 
 test('goods are handed in at the board of a village too, and nowhere on the road', async () => {

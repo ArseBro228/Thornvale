@@ -180,7 +180,7 @@
   <TradeRow price={l.price} why={poor ? __t('Not enough gold.') : ''}>
     {#snippet pic()}<ItemIcon {e} rarity={r} size={40} />{/snippet}
     {#snippet name()}<button class="link nmb {r}" class:ench={e.enchanted} aria-expanded={shownLot === l.id} onclick={() => (shownLot = shownLot === l.id ? null : l.id)}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</button>{/snippet}
-    {#snippet sub()}{rarityName(r)} · {SLOT_LABEL[e.item.slot] ?? e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} /> · lv {wearLevel(e.item.min_level)}{#if l.scope && l.scope !== 'global'}{' '}· <span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]}</span>{/if}{/snippet}
+    {#snippet sub()}{rarityName(r)} · {SLOT_LABEL[e.item.slot] ?? e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} /> · <span class="nb">lv {wearLevel(e.item.min_level)}</span>{#if l.scope && l.scope !== 'global'}{' '}· <span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]}</span>{/if}{/snippet}
     <div class="facts"><Versus {e} /><ReqTag item={e.item} short /></div>
     {#snippet act()}<button disabled={game.busy || poor} aria-label={__t('Buy {0}', [e.name ?? e.item.name])} onclick={() => buy(l)}>Buy</button>{/snippet}
   </TradeRow>
@@ -365,9 +365,11 @@
   .nmb:hover { text-decoration: underline; }
   @media (pointer: coarse) { .nmb { margin-inline: -0.4rem; } }
   .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.6rem; }
+  .facts :global(.vs > :nth-child(2):last-child) { flex: 1 1 7rem; }   /* the arrow and the one thing it says stay on one line */
   .open p { margin: 0 0 0.4rem; }
   .open { padding: 0.4rem 0.7rem 0.7rem; margin-bottom: 0.3rem; background: var(--panel-2); border-radius: var(--r-2); }
   .scopetag { color: var(--accent); font-weight: 600; }
+  .nb { white-space: nowrap; }
   /* the piece you are about to put up */
   .card { --rc: var(--common); color: var(--text); display: flex; flex-direction: column; gap: 0.45rem; padding: 0.7rem 0.75rem;
     border-radius: 10px; border: 1px solid color-mix(in srgb, var(--rc) 35%, var(--line)); border-left: 4px solid var(--rc);

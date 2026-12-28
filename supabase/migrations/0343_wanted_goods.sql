@@ -312,6 +312,10 @@ select pg_temp.patch('public.mail_post_gone(text,text,text)'::regprocedure, 'wan
 $b$  update public.mail set from_post = p_to where from_post = p_post and collected_at is null;
   update public.want_orders set city = p_to where city = p_post and status = 'open';   /* v0343 */$b$);
 -- the gold of the world, day by day: what lies with the orders is somebody's
+-- a parcel without a sender has nobody to go back to: it waits until it is collected, and its letter names no day any more
+select pg_temp.patch('public.mail_json(public.mail,uuid,jsonb)'::regprocedure, 'v0343', $a$m.collected_at is null and not m.returned
+                       then$a$, $b$m.collected_at is null and not m.returned and m.from_id is not null   /* v0343 */
+                       then$b$);
 -- the search of the material market takes several names too, so that a name is found in the language the player reads
 select pg_temp.patch('public.auction_browse_resources(text,text,integer,text,integer)'::regprocedure, 'name_marks', $a$(p_search is null or p_search = '' or coalesce(r.name, d.name) ilike '%' || replace(replace(p_search, '%', ''), '_', '') || '%')$a$,
 $b$(public.name_marks(p_search) is null or coalesce(r.name, d.name) ilike any (public.name_marks(p_search)))   /* v0343 */$b$);
@@ -362,7 +366,7 @@ with t(k, uk, src) as (values
   ('Nobody asks for that right now.', 'Такого зараз ніхто не замовляє.', 'Nobody asks for that right now.'),
   ('You carry this', 'Це ти маєш із собою', 'You carry this'),
   ('Also wanted', 'Замовляють також', 'Also wanted'),
-  ('What you carry', 'Спершу те, що маєш', 'What you carry'),
+  ('What you carry', 'Те, що маєш', 'What you carry'),
   ('asked by {0}', 'просить {0}', 'asked by {0}'),
   ('asked by the quartermaster', 'просить інтендант', 'asked by the quartermaster'),
   ('You get {0} gold', 'Ти отримаєш {0} золота', 'You get {0} gold'),
@@ -392,7 +396,7 @@ with t(k, uk, src) as (values
   ('What you asked for', 'Твої замовлення', 'What you asked for'),
   ('You have asked for nothing.', 'Ти ще нічого не замовляєш.', 'You have asked for nothing.'),
   ('Came: {0} of {1}', 'Прибуло: {0} з {1}', 'Came: {0} of {1}'),
-  ('{0} gold set aside · to {1} · ends in {2}', 'Відкладено золота: {0} · місто: {1} · завершиться через {2}', '{0} gold set aside · to {1} · ends in {2}'),
+  ('{0} gold set aside · to {1} · ends in {2}', 'Відкладено золота: {0} · місто: {1} · завершується через {2}', '{0} gold set aside · to {1} · ends in {2}'),
   ('All of them came, or are on their way to {0}.', 'Усе прибуло або вже в дорозі. Місто: {0}.', 'All of them came, or are on their way to {0}.'),
   ('It has run out. {0} gold waits for you here.', 'Час минув. Тут на тебе чекає {0} золота.', 'It has run out. {0} gold waits for you here.'),
   ('It has run out. The rest of the gold is back in your purse.', 'Час минув. Решта золота знову у твоєму гаманці.', 'It has run out. The rest of the gold is back in your purse.'),

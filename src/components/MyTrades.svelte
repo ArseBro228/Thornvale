@@ -23,6 +23,8 @@
   const mats = $derived(byRank<MatListing>(matMarket.mine));
   const orders = $derived([...wanted.mine].sort((a, b) => Number(b.kept > 0 && b.status !== 'open') - Number(a.kept > 0 && a.status !== 'open') || Number(b.status === 'open') - Number(a.status === 'open')));
   const open = (list: { status: string }[]) => list.filter((l) => l.status === 'open').length;
+  /** One gold button on the page: at the first thing that waits for you. */
+  const first = $derived(lots[0] && rank(lots[0]) === 0 ? 'lot' : mats[0] && rank(mats[0]) === 0 ? 'mat' : orders[0] && orders[0].kept > 0 && orders[0].status !== 'open' ? 'want' : '');
 
   const lotSays = (l: Listing) => (l.status === 'sold' ? __t('{0} paid; you got {1} gold.', [l.buyer ?? '', num(l.price - auctionCut(l.price))])
     : l.status === 'returned' ? __t('Back in your bag') : l.expired ? __t('Not sold. Collect it.') : __t('ends in {0}', [left(l.expires_at)]));
@@ -35,37 +37,37 @@
 
 <div class="panel">
   <h5 class="ghead">Items <span class="muted">{open(lots)}/{cs.auction_max_listings}</span></h5>
-  {#each lots as l (l.id)}
+  {#each lots as l, i (l.id)}
     {@const r = l.entry.rarity ?? l.entry.item.rarity}
     <TradeRow price={l.price} mine={l.status === 'sold'}>
       {#snippet pic()}<ItemIcon e={l.entry} rarity={r} size={40} />{/snippet}
       {#snippet name()}<span class={r}>{l.entry.name ?? l.entry.item.name}</span>{/snippet}
       {#snippet sub()}{lotSays(l)}{/snippet}
-      {#snippet act()}{#if l.status === 'open'}<button class:primary={l.expired} disabled={game.busy} onclick={() => cancelListing(l.id)}>{l.expired ? 'Collect' : 'Take back'}</button>{/if}{/snippet}
+      {#snippet act()}{#if l.status === 'open'}<button class:primary={i === 0 && first === 'lot'} disabled={game.busy} onclick={() => cancelListing(l.id)}>{l.expired ? 'Collect' : 'Take back'}</button>{/if}{/snippet}
     </TradeRow>
   {:else}<p class="small muted">You have nothing listed. Use the Sell tab.</p>{/each}
 
   <h5 class="ghead">Materials <span class="muted">{open(mats)}/{matMarket.max}</span></h5>
-  {#each mats as l (l.id)}
+  {#each mats as l, i (l.id)}
     {@const sold = l.qty_start - l.qty}
     <TradeRow price={l.unit_price} mine={l.status === 'sold'}>
       {#snippet pic()}{#if l.dish_id}<span class="dish" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>{:else}<MatIcon id={l.resource_id} kind={l.kind} />{/if}{/snippet}
       {#snippet name()}{num(l.qty_start)} × {l.dish_id ? dishName(l) : l.name}{/snippet}
       {#snippet sub()}{matSays(l)}{/snippet}
       {#if sold}<span>{__t('Sold: {0} of {1}', [num(sold), num(l.qty_start)])}{#if l.earned}{' '}· {__t('you got {0} gold', [num(l.earned)])}{/if}</span>{/if}
-      {#snippet act()}{#if l.status === 'open'}<button class:primary={l.expired} disabled={game.busy} onclick={() => cancelMaterial(l.id, !!l.dish_id)}>{l.expired ? 'Collect' : 'Take back'}</button>{/if}{/snippet}
+      {#snippet act()}{#if l.status === 'open'}<button class:primary={i === 0 && first === 'mat'} disabled={game.busy} onclick={() => cancelMaterial(l.id, !!l.dish_id)}>{l.expired ? 'Collect' : 'Take back'}</button>{/if}{/snippet}
     </TradeRow>
   {:else}<p class="small muted">You have no materials listed. Use the Sell tab.</p>{/each}
 
   <h5 class="ghead">{__t('What you asked for')} <span class="muted">{wantOpen()}/{wanted.max}</span></h5>
-  {#each orders as o (o.id)}
+  {#each orders as o, i (o.id)}
     {@const waits = o.status !== 'open' && o.kept > 0}
     <TradeRow price={o.price} mine={o.status === 'done'}>
       {#snippet pic()}<MatIcon id={o.resource_id} kind={o.kind} />{/snippet}
       {#snippet name()}{num(o.qty)} × {o.name}{/snippet}
       {#snippet sub()}{wantSays(o)}{/snippet}
       <span class:good={o.filled > 0}>{__t('Came: {0} of {1}', [num(o.filled), num(o.qty)])}</span>
-      {#snippet act()}{#if o.status === 'open' || waits}<button class:primary={waits} disabled={game.busy} onclick={() => cancelWanted(o)}>{waits ? __t('Take the gold') : 'Take back'}</button>{/if}{/snippet}
+      {#snippet act()}{#if o.status === 'open' || waits}<button class:primary={i === 0 && first === 'want'} disabled={game.busy} onclick={() => cancelWanted(o)}>{waits ? __t('Take the gold') : 'Take back'}</button>{/if}{/snippet}
     </TradeRow>
   {:else}<p class="small muted">{__t('You have asked for nothing.')}{' '}<button class="link" onclick={onwant}>{__t('Ask for something')}</button></p>{/each}
 </div>
