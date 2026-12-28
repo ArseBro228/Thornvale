@@ -64,7 +64,7 @@
   /* The light lies behind the drawing only: words on a lit ground were too faint. */
   .pic { border-radius: var(--r-2); background: radial-gradient(circle closest-side, color-mix(in srgb, var(--t) 34%, transparent), transparent); }
   .pic :global(.fa) { display: block; width: 100%; height: auto; }
-  .about { display: grid; gap: 0.15rem; min-width: 0; justify-items: start; line-height: 1.3; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; min-width: 0; justify-items: start; line-height: 1.3; }
   .about :global(h4) { margin: 0; font-size: var(--fs-5); line-height: 1.2; overflow-wrap: anywhere; }
   .about :global(.stats) { display: flex; flex-wrap: wrap; gap: 0 0.7rem; }
   .make {

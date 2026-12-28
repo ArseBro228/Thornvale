@@ -348,11 +348,11 @@
   /* v0.39.3: phones */
   .fp { display: flex; flex-direction: column; gap: 0.5rem; min-height: 100%; }
   .stage {
-    position: relative; display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.4rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
+    position: relative; display: grid; grid-template-columns: min(6.4rem, 32%) minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.4rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
     background: radial-gradient(circle at 3.9rem 50%, color-mix(in srgb, var(--t) 30%, transparent), transparent 4.4rem), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, #14100e), #0f0c0a);
   }
   .stage :global(.fa) { width: 100%; height: auto; }
-  .about { display: grid; gap: 0.2rem; min-width: 0; justify-items: start; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-width: 0; justify-items: start; }
   .more::after { content: ''; position: absolute; inset: 0; }   /* a tap anywhere on the drawing opens them */
   .rows { display: grid; gap: 0.3rem; }
   .takes { padding: 0.1rem 0.2rem 0; }

@@ -317,7 +317,7 @@
   .chips { display: flex; align-items: center; gap: 0.5rem; }
   .chips > :global(.hs) { flex: 1; }
   .chips .chip { flex: none; white-space: nowrap; }
-  .chips select { max-width: 8.5rem; min-height: var(--h-2); }
+  .chips select { min-width: 0; max-width: 8.5rem; min-height: var(--h-2); }
   .tierrow { flex: none; margin-left: auto; flex-wrap: nowrap; }
   .lines { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; min-width: 0; }
   .ln { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: var(--h-4); padding: 0.2rem 0.7rem 0.2rem 0.35rem; border-radius: var(--r-2); text-align: left; line-height: 1.25; white-space: normal; }

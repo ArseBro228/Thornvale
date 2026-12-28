@@ -182,9 +182,9 @@
   .list button { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.5rem; text-align: left; white-space: normal; line-height: 1.25; min-width: 0; }
   .list button.on { border-color: var(--accent); background: var(--chosen); }
   .w { display: grid; min-width: 0; overflow-wrap: anywhere; }
-  .art { display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); align-items: center; gap: 0.25rem 0.7rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(circle at 3.6rem 45%, rgb(255 255 255 / 0.07), transparent 7rem), #120e0c; }
+  .art { display: grid; grid-template-columns: min(6.4rem, 32%) minmax(0, 1fr); align-items: center; gap: 0.25rem 0.7rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 12px; background: radial-gradient(circle at 3.6rem 45%, rgb(255 255 255 / 0.07), transparent 7rem), #120e0c; }
   .art :global(.fa) { width: 100%; height: auto; }
-  .about { display: grid; gap: 0.2rem; justify-items: start; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-width: 0; justify-items: start; }
   /* v0.39.3: phones */
   .fp { display: flex; flex-direction: column; gap: 0.5rem; min-height: 100%; }
   .rows { display: grid; gap: 0.3rem; }

@@ -210,11 +210,11 @@
 
 <style>
   .stage {
-    display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.4rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
+    display: grid; grid-template-columns: min(6.4rem, 32%) minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.4rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
     background: radial-gradient(circle at 3.9rem 50%, color-mix(in srgb, var(--c) 26%, transparent), transparent 4.4rem), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, #14100e), #0f0c0a);
   }
   .stage :global(.fa) { width: 100%; height: auto; }
-  .about { display: grid; gap: 0.2rem; min-width: 0; justify-items: start; }
+  .about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; min-width: 0; justify-items: start; }
   .about p { margin: 0; }
   h4 { margin: 0; font-size: 1.1rem; line-height: 1.2; overflow-wrap: anywhere; }
   .effect { color: color-mix(in srgb, var(--c) 35%, #fff); line-height: 1.3; font-weight: 600; }
