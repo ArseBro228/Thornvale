@@ -92,6 +92,7 @@ select pg_temp.patch('public.hour_wise(public.battles, public.skills)', $a$if s.
 -- ------------------------------------------------------------------------------------------------
 -- A notice about a ruler pays as much as 12 wins of its level instead of 25. The boards show the new pay by themselves.
 -- A notice that already pays the new sum is left alone.
+-- The lands from level 72 up have notices with one fixed sum. They go down by the same share, and pay 18 to 25 wins after it.
 create or replace function public.quest_gold(p_kind text, p_need integer, p_level integer, p_boss boolean) returns integer
 language sql immutable as $function$
   select greatest(5, round(case when p_boss then public.fight_income(p_level) * 12 else p_need * public.fight_income(p_level) end))::int
