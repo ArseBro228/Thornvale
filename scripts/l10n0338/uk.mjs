@@ -15,7 +15,7 @@ export const UI = [
 
   // the Hall of Names
   ['The Hall of Names', 'Зала імен'],
-  ['🏆 The Hall of Names: who stands first this week', '🏆 Зала імен: хто перший цього тижня'],
+  ['🏆 Hall of Names: who leads this week', '🏆 Зала імен: хто перший цього тижня'],
   ['This week', 'Цей тиждень'],
   ['Duels', 'Дуелі'],
   ['The fifty first of every ladder, and your own line at the foot whatever its place. The lists are worked out anew every ten minutes. Tap a hero to see what they wear.',
@@ -24,8 +24,9 @@ export const UI = [
   ['By level, then by the experience in it. Past the last level it goes on counting, for this list and for nothing else.', 'За рівнем, а далі за досвідом на ньому. Після останнього рівня досвід лічиться й далі, але тільки для цього списку.'],
   ['Nobody has won a fight this week. The first line is yours.', 'Цього тижня ще ніхто не переміг у бою. Перший рядок чекає на тебе.'],
   ['You are in no guild yet, so there is no line of yours.', 'Ти ще не в гільдії, тож твого рядка тут немає.'],
-  ['First last week:', 'Перші минулого тижня:'],
+  ['Last week:', 'Минулого тижня:'],
   ['As of {0}.', 'Станом на {0}.'],
+  ['· {0} XP', '· {0} досвіду'],
   ['This week ends in {0}.', 'До кінця тижня: {0}.'],
   ['<strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.',
     '<strong>🏆 Рейтинг дуелей</strong> (посилання у «Зараз тут») відкриває Залу імен: перші п’ятдесят за рейтингом із їхніми перемогами й поразками, а поруч рейтинги цього тижня, рівнів і гільдій. Твій рядок завжди внизу.'],

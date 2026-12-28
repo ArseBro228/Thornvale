@@ -105,6 +105,11 @@ test('a list is kept for ten minutes; one\'s own numbers are those of now', asyn
   assert.equal(kept.me.place, 2);
   await old(11);
   assert.deepEqual(names(await look(a, 'week')), ['Quick', 'Slow']);
+  // nobody has won anything since: nothing is written again
+  const lines = () => sql(`select who, place, ctid::text at, xmin::text by from public.ladder_places where kind = 'week' order by place`);
+  const before = await lines();
+  await old(11); await look(a, 'week');
+  assert.deepEqual(await lines(), before);
   assert.ok(Date.now() - new Date((await look(b, 'week')).at) < 60_000);
 });
 
@@ -193,7 +198,7 @@ test('when a week is over, its three first are written down, once, and a new lis
 test('nobody else calls the work behind it, and an unknown ladder is no ladder', async () => {
   const p = await hero('Curious', 20);
   assert.equal(await look(p, 'gold'), null);
-  for (const [fn, args] of [['ladder_fill', { p_kind: 'week' }], ['ladder_week_turn', {}], ['ladder_week_wins', { p_week: '2026-01-05', p_heroes: [p.heroId] }]])
+  for (const [fn, args] of [['ladder_fill', { p_kind: 'week' }], ['ladder_rank', { p_kind: 'week' }], ['ladder_week_turn', {}], ['ladder_week_wins', { p_week: '2026-01-05', p_heroes: [p.heroId] }]])
     await assert.rejects(p.call(fn, args), /permission denied/, fn);
   await assert.rejects(p.call('story_ends'));
   for (const t of ['ladders', 'ladder_places', 'ladder_firsts', 'story_ends'])

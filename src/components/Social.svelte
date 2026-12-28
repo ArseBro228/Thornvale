@@ -11,7 +11,7 @@
 <div class="stack">
   <Tabs label="Social" value={mail.social} onpick={(v) => (mail.social = v as typeof mail.social)}
     tabs={[{ id: 'friends', label: 'Friends', points: friends.incoming.length || undefined }, { id: 'mail', label: 'Mail', dot: !!mail.unread }]} />
+  <button class="link small" onclick={() => showLadder('week')}>🏆 Hall of Names: who leads this week</button>
   {#if mail.social === 'mail'}<Mail />{:else}<Friends />{/if}
-  <button class="link small" onclick={() => showLadder('week')}>🏆 The Hall of Names: who stands first this week</button>
 </div>
 

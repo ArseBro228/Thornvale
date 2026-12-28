@@ -180,17 +180,19 @@ create table if not exists public.ladders (
 );
 create table if not exists public.ladder_places (
   kind text not null references public.ladders(kind) on delete cascade,
+  who uuid not null,                                -- the hero or the guild: the same id as in one of the next two
   place int not null,
   character_id uuid references public.characters(id) on delete cascade,
   guild_id uuid references public.guilds(id) on delete cascade,
   v numeric not null,                               -- week: wins; level: the level; duels: rating; guilds: Glory
   x bigint,                                         -- level: experience in it; duels: won; guilds: members
   y bigint,                                         -- duels: lost; guilds: lands
-  primary key (kind, place),
-  constraint ladder_places_one check (num_nonnulls(character_id, guild_id) = 1)
+  primary key (kind, who),
+  constraint ladder_places_one check (num_nonnulls(character_id, guild_id) = 1 and who = coalesce(character_id, guild_id))
 );
-create unique index if not exists ladder_places_hero on public.ladder_places (character_id, kind) where character_id is not null;
-create unique index if not exists ladder_places_guild on public.ladder_places (guild_id, kind) where guild_id is not null;
+create index if not exists ladder_places_order on public.ladder_places (kind, place);
+create index if not exists ladder_places_hero on public.ladder_places (character_id) where character_id is not null;
+create index if not exists ladder_places_guild on public.ladder_places (guild_id) where guild_id is not null;
 -- The three first of a week that is over.
 create table if not exists public.ladder_firsts (
   week date not null,
@@ -209,22 +211,21 @@ begin
   return date_trunc('week', now() at time zone 'utc')::date;
 end $$;
 
--- What these heroes won in a week, in wins at their own level: every bit of experience counts by the level at which it was won. From their
--- first visit in that week to now, or to their first visit after it. Test heroes and banned ones are left out.
+-- What these heroes won in a week, in wins at their own level: every bit of experience counts by the level at which it was won (a win over a
+-- monster of the hero's level gives 12 for each level, and 6). From their first visit in that week to now, or to their first visit after it.
+-- Test heroes and banned ones are left out.
 create or replace function public.ladder_week_wins(p_week date, p_heroes uuid[]) returns table (hero uuid, wins double precision)
 language plpgsql stable set search_path to 'public' as $$
 #variable_conflict use_column
+declare below float8[];   -- how many wins it takes to come to each level
 begin
+  select array_agg(s.b order by s.l) into below
+    from (select l.g as l, coalesce(sum(public.xp_to_next(l.g)::float8 / (l.g * 12 + 6)) over (order by l.g rows between unbounded preceding and 1 preceding), 0) as b from generate_series(1, public.max_level()) l(g)) s;
   return query
-  with lv as materialized (
-    select l.l as level, l.one, sum(l.whole / l.one) over (order by l.l) - l.whole / l.one as below
-      from (select g as l, (g * 12 + 6)::float8 as one, public.xp_to_next(g)::float8 as whole from generate_series(1, public.max_level()) g) l)
-  select c.id, (b.below + coalesce(z.xp, c.xp + c.xp_over) / b.one) - (a.below + f.xp / a.one)
+  select c.id, (below[coalesce(z.level, c.level)] + coalesce(z.xp, c.xp + c.xp_over)::float8 / (coalesce(z.level, c.level) * 12 + 6)) - (below[f.level] + f.xp::float8 / (f.level * 12 + 6))
     from public.characters c
     cross join lateral (select d.level, d.xp from public.hero_days d where d.character_id = c.id and d.day >= p_week and d.day < p_week + 7 and d.xp is not null order by d.day limit 1) f
     left join lateral (select d.level, d.xp from public.hero_days d where d.character_id = c.id and d.day >= p_week + 7 and d.xp is not null order by d.day limit 1) z on true
-    join lv a on a.level = f.level
-    join lv b on b.level = coalesce(z.level, c.level)
    where c.id = any(p_heroes) and (c.banned_until is null or c.banned_until <= now()) and not exists (select 1 from public.lab_bots t where t.character_id = c.id);
 end $$;
 
@@ -237,7 +238,7 @@ begin
   if old is null then return false; end if;
   insert into public.ladder_firsts (week, place, character_id, wins)
   select old, row_number() over (order by r.wins desc, r.hero), r.hero, floor(r.wins + 0.000001)
-    from (select x.hero, x.wins from public.ladder_week_wins(old, array(select distinct d.character_id from public.hero_days d where d.day >= old and d.day < old + 7)) x
+    from (select x.hero, x.wins from public.ladder_week_wins(old, array(select id from public.characters)) x
            where x.wins >= 0.999999 order by x.wins desc, x.hero limit 3) r
   on conflict do nothing;
   delete from public.ladder_places where kind = 'week';
@@ -245,35 +246,45 @@ begin
   return true;
 end $$;
 
--- Works a list out anew when it is older than ten minutes. One request does it; whoever asks meanwhile reads the list as it stands.
-create or replace function public.ladder_fill(p_kind text) returns void language plpgsql security definer set search_path to 'public' as $$
-declare w date := public.ladder_week();
+-- A list as it would be now: who, what the ladder counts, and two numbers beside it (see ladder_places).
+create or replace function public.ladder_rank(p_kind text) returns table (who uuid, place int, v numeric, x bigint, y bigint)
+language plpgsql stable set search_path to 'public' as $$
+#variable_conflict use_column
 begin
-  perform 1 from public.ladders where kind = p_kind and at < now() - interval '10 minutes' for update skip locked;
-  if not found then return; end if;
-  delete from public.ladder_places where kind = p_kind;
   if p_kind = 'week' then
-    insert into public.ladder_places (kind, place, character_id, v)
-    select p_kind, row_number() over (order by r.wins desc, r.hero), r.hero, floor(r.wins + 0.000001)
-      from public.ladder_week_wins(w, array(select distinct d.character_id from public.hero_days d where d.day >= w)) r where r.wins >= 0.999999;
+    return query select r.hero, row_number() over (order by r.wins desc, r.hero)::int, floor(r.wins + 0.000001)::numeric, null::bigint, null::bigint
+      from public.ladder_week_wins(public.ladder_week(), array(select id from public.characters)) r where r.wins >= 0.999999;
+  elsif p_kind = 'level' then
+    return query select c.id, row_number() over (order by c.level desc, c.xp + c.xp_over desc, c.created_at, c.id)::int, c.level::numeric, c.xp + c.xp_over, null::bigint
+      from public.characters c
+     where (c.banned_until is null or c.banned_until <= now()) and not exists (select 1 from public.lab_bots t where t.character_id = c.id);
+  elsif p_kind = 'duels' then   -- whoever has fought one that counts: one against one, live, to its end
+    return query select c.id, row_number() over (order by c.pvp_rating desc, c.pvp_wins desc, c.created_at, c.id)::int, c.pvp_rating::numeric, c.pvp_wins::bigint, c.pvp_losses::bigint
+      from public.characters c
+     where c.id = any (array(select distinct u from public.pvp_fights p cross join unnest(p.side_a || p.side_b) u where p.live and p.status = 'done' and p.kind = '1v1'))
+       and (c.banned_until is null or c.banned_until <= now()) and not exists (select 1 from public.lab_bots t where t.character_id = c.id);
   elsif p_kind = 'guilds' then
-    insert into public.ladder_places (kind, place, guild_id, v, x, y)
-    select p_kind, row_number() over (order by g.glory desc, g.name), g.id, round(g.glory, 1),
+    return query select g.id, row_number() over (order by g.glory desc, g.name)::int, round(g.glory, 1),
            (select count(*) from public.guild_members m where m.guild_id = g.id), (select count(*) from public.regions r where r.owner_kind = 'guild' and r.owner_ref = g.id::text)
       from public.guilds g
      where (g.glory > 0 or g.wars_won + g.wars_lost + g.sieges_won + g.sieges_held > 0)
        and exists (select 1 from public.guild_members m where m.guild_id = g.id and not exists (select 1 from public.lab_bots t where t.character_id = m.character_id));
-  else
-    insert into public.ladder_places (kind, place, character_id, v, x, y)
-    select p_kind, row_number() over (order by r.v desc, r.x desc, r.born, r.id), r.id, r.v, r.x, r.y
-      from (select c.id, c.created_at as born, case p_kind when 'level' then c.level else c.pvp_rating end as v,
-                   case p_kind when 'level' then c.xp + c.xp_over else c.pvp_wins end as x, case p_kind when 'duels' then c.pvp_losses end as y
-              from public.characters c
-             where (c.banned_until is null or c.banned_until <= now()) and not exists (select 1 from public.lab_bots t where t.character_id = c.id)
-               -- a duel that counted: one against one, live, fought to its end
-               and (p_kind = 'level' or c.id = any (array(select distinct u from public.pvp_fights p cross join unnest(p.side_a || p.side_b) u where p.live and p.status = 'done' and p.kind = '1v1')))) r;
   end if;
-  update public.ladders set at = now(), week = w where kind = p_kind;
+end $$;
+
+-- Works a list out anew when it is older than ten minutes, and writes only the lines that changed. One request does it; whoever asks
+-- meanwhile reads the list as it stands.
+create or replace function public.ladder_fill(p_kind text) returns void language plpgsql security definer set search_path to 'public' as $$
+begin
+  perform 1 from public.ladders where kind = p_kind and at < now() - interval '10 minutes' for update skip locked;
+  if not found then return; end if;
+  with r as materialized (select * from public.ladder_rank(p_kind)),
+       gone as (delete from public.ladder_places p where p.kind = p_kind and not exists (select 1 from r where r.who = p.who))
+  insert into public.ladder_places as p (kind, who, place, character_id, guild_id, v, x, y)
+  select p_kind, r.who, r.place, case when p_kind <> 'guilds' then r.who end, case when p_kind = 'guilds' then r.who end, r.v, r.x, r.y from r
+  on conflict (kind, who) do update set place = excluded.place, v = excluded.v, x = excluded.x, y = excluded.y
+    where (p.place, p.v, p.x, p.y) is distinct from (excluded.place, excluded.v, excluded.x, excluded.y);
+  update public.ladders set at = now(), week = public.ladder_week() where kind = p_kind;
 end $$;
 
 -- A ladder of the Hall of Names, as the game shows it: the first fifty, and the caller's own line whatever their place. The names are read
@@ -290,7 +301,7 @@ begin
     select x.* into g from public.guilds x join public.guild_members m on m.guild_id = x.id where m.character_id = c.id;
     select jsonb_agg(jsonb_build_object('guild_name', q.name, 'tag', q.tag, 'color', q.color, 'side', q.side, 'v', q.v, 'stars', public.guild_stars(q.v), 'x', q.x, 'y', q.y) order by q.place) into rows_
       from (select p.place, x.name, x.tag, x.color, x.side, p.v, p.x, p.y from public.ladder_places p join public.guilds x on x.id = p.guild_id where p.kind = p_kind order by p.place limit 50) q;
-    select p.place into mine from public.ladder_places p where p.kind = p_kind and p.guild_id = g.id;
+    select p.place into mine from public.ladder_places p where p.kind = p_kind and p.who = g.id;
     if g.id is not null then
       me := jsonb_build_object('guild_name', g.name, 'tag', g.tag, 'color', g.color, 'side', g.side, 'v', round(g.glory, 1), 'stars', public.guild_stars(g.glory),
         'x', (select count(*) from public.guild_members m where m.guild_id = g.id), 'y', (select count(*) from public.regions r where r.owner_kind = 'guild' and r.owner_ref = g.id::text));
@@ -298,7 +309,7 @@ begin
   else
     select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('hero_name', q.name, 'class', q.class, 'level', q.level, 'side', q.side, 'v', q.v, 'x', q.x, 'y', q.y)) order by q.place) into rows_
       from (select p.place, x.name, x.class, x.level, x.side, p.v, p.x, p.y from public.ladder_places p join public.characters x on x.id = p.character_id where p.kind = p_kind order by p.place limit 50) q;
-    select p.place into mine from public.ladder_places p where p.kind = p_kind and p.character_id = c.id;
+    select p.place into mine from public.ladder_places p where p.kind = p_kind and p.who = c.id;
     me := jsonb_strip_nulls(jsonb_build_object('hero_name', c.name, 'class', c.class, 'level', c.level, 'side', c.side,
       'v', case p_kind when 'week' then (select floor(w.wins + 0.000001) from public.ladder_week_wins(public.ladder_week(), array[c.id]) w) when 'level' then c.level else c.pvp_rating end,
       'x', case p_kind when 'level' then c.xp + c.xp_over when 'duels' then c.pvp_wins end, 'y', case when p_kind = 'duels' then c.pvp_losses end));
@@ -312,7 +323,7 @@ begin
   end if;
   return o;
 end $$;
-revoke all on function public.ladder(text), public.ladder_fill(text), public.ladder_week(), public.ladder_week_turn(), public.ladder_week_wins(date, uuid[]) from public, anon, authenticated;
+revoke all on function public.ladder(text), public.ladder_fill(text), public.ladder_rank(text), public.ladder_week(), public.ladder_week_turn(), public.ladder_week_wins(date, uuid[]) from public, anon, authenticated;
 grant execute on function public.ladder(text) to authenticated;
 insert into public.play_rules (fn, kind) values ('ladder', 'read') on conflict (fn) do update set kind = excluded.kind;
 
@@ -343,7 +354,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (22)
+-- Interface, patch notes and journal lines (23)
 with t(k, uk, src) as (values
   ('Perpetua Thwaite', 'Перпетуа Твейт', 'Perpetua Thwaite'),
   ('Surveyor of the Accord', 'Землемірка Угоди', 'Surveyor of the Accord'),
@@ -355,7 +366,7 @@ with t(k, uk, src) as (values
   ('A white place', 'Біле місце', 'A white place'),
   ('Her answer comes with the next post. "Ten times, you write, and he still has not finished his sentence. Nor have I. I have rolled up the map. There is one white place left on it, about the size of a hand, and I am leaving it white. Somebody must have something to come back for." Under it, in smaller ink: "A thorn has come up between the stones of my doorstep. I step over it."', 'Її відповідь приходить наступною поштою. «Пишеш, десять разів, а він так і не договорив свого речення. Я свого теж. Мапу я згорнула. На ній лишилося одне біле місце, завбільшки з долоню, і я лишаю його білим. Треба ж комусь мати по що вертатися». А нижче, дрібнішим чорнилом: «Між каменями мого порога зійшов терен. Я його переступаю».', 'Her answer comes with the next post. "Ten times, you write, and he still has not finished his sentence. Nor have I. I have rolled up the map. There is one white place left on it, about the size of a hand, and I am leaving it white. Somebody must have something to come back for." Under it, in smaller ink: "A thorn has come up between the stones of my doorstep. I step over it."'),
   ('The Hall of Names', 'Зала імен', 'The Hall of Names'),
-  ('🏆 The Hall of Names: who stands first this week', '🏆 Зала імен: хто перший цього тижня', '🏆 The Hall of Names: who stands first this week'),
+  ('🏆 Hall of Names: who leads this week', '🏆 Зала імен: хто перший цього тижня', '🏆 Hall of Names: who leads this week'),
   ('This week', 'Цей тиждень', 'This week'),
   ('Duels', 'Дуелі', 'Duels'),
   ('The fifty first of every ladder, and your own line at the foot whatever its place. The lists are worked out anew every ten minutes. Tap a hero to see what they wear.', 'Перші п’ятдесят у кожному рейтингу, а внизу завжди твій рядок, хоч би яке в тебе місце. Списки оновлюються кожні десять хвилин. Торкнися героя, щоб побачити його спорядження.', 'The fifty first of every ladder, and your own line at the foot whatever its place. The lists are worked out anew every ten minutes. Tap a hero to see what they wear.'),
@@ -363,8 +374,9 @@ with t(k, uk, src) as (values
   ('By level, then by the experience in it. Past the last level it goes on counting, for this list and for nothing else.', 'За рівнем, а далі за досвідом на ньому. Після останнього рівня досвід лічиться й далі, але тільки для цього списку.', 'By level, then by the experience in it. Past the last level it goes on counting, for this list and for nothing else.'),
   ('Nobody has won a fight this week. The first line is yours.', 'Цього тижня ще ніхто не переміг у бою. Перший рядок чекає на тебе.', 'Nobody has won a fight this week. The first line is yours.'),
   ('You are in no guild yet, so there is no line of yours.', 'Ти ще не в гільдії, тож твого рядка тут немає.', 'You are in no guild yet, so there is no line of yours.'),
-  ('First last week:', 'Перші минулого тижня:', 'First last week:'),
+  ('Last week:', 'Минулого тижня:', 'Last week:'),
   ('As of {0}.', 'Станом на {0}.', 'As of {0}.'),
+  ('· {0} XP', '· {0} досвіду', '· {0} XP'),
   ('This week ends in {0}.', 'До кінця тижня: {0}.', 'This week ends in {0}.'),
   ('<strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.', '<strong>🏆 Рейтинг дуелей</strong> (посилання у «Зараз тут») відкриває Залу імен: перші п’ятдесят за рейтингом із їхніми перемогами й поразками, а поруч рейтинги цього тижня, рівнів і гільдій. Твій рядок завжди внизу.', '<strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.')
 ), langs(code) as (
