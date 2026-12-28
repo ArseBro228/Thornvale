@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { careFor, courtLeads, medicineFor, nearestPlace, offered, villageTab } from '../../src/lib/nextpick.ts';
+import { careFor, courtLeads, huntOrder, medicineFor, nearestPlace, offered, villageTab } from '../../src/lib/nextpick.ts';
 
 test('a quest that can be taken now goes before one that waits for a level', () => {
   const four = { id: 'first_sunreach_4', min_level: 10 }, two = { id: 'first_sunreach_2', min_level: 6 };
@@ -73,4 +73,12 @@ test('the classes for a first hero are on the list of all classes', () => {
   assert.equal(first.length, 4);
   for (const c of first) assert.ok(all.includes(c), c);
   assert.equal(all.length, 15);
+});
+
+test('a hunting place at the gate goes before one hours away, not before one next door that pays in full', () => {
+  const gate = 120, hour = 3600;
+  assert.ok(huntOrder(gate, 1) < huntOrder(gate, 2), 'equally near: the one closer to the hero\'s level');
+  assert.ok(huntOrder(gate, 3) < huntOrder(hour, 0) && huntOrder(gate, 4) < huntOrder(hour, 0));
+  assert.ok(huntOrder(900, 0) < huntOrder(gate, 3), 'a quarter of an hour for full pay');
+  assert.ok(huntOrder(2400, 0) < huntOrder(gate, 4), 'forty minutes instead of little more than half the pay');
 });

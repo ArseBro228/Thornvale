@@ -13,7 +13,7 @@ import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
 import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, POST_LEVEL, postRide, roadMul, tradeGoods, type Battle, type ClassId, type InventoryEntry, type Monster, type Region, type Zone } from './types';
 import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
-import { careFor, courtLeads, nearestPlace, offered, villageTab, type Care } from './nextpick';
+import { careFor, courtLeads, HUNT_BELOW, huntOrder, nearestPlace, offered, villageTab, type Care } from './nextpick';
 import { quickest, roadSeconds, type Pace } from './roads';
 import { climeData, roadSky, sky } from './clime.svelte';
 import { claimTask, court } from './court.svelte';
@@ -376,14 +376,14 @@ function growStep(key: string, title: string, text: string): Step {
 
 /**
  * Where a hero past the first hunting grounds grows best: the nearest place with a monster of their level or a little
- * under it, in their own kingdom's lands or in lands without a crown. Fights pay less the further below you they are.
+ * under it, in their own kingdom's lands or in lands without a crown. Fights pay less the further below you they are (huntOrder).
  */
 function huntStep(key: string, title: string, text: string): Step {
   const c = game.me!.character;
   const mine = zoneOf(c.location)?.region;
-  let pick: { m: Monster; secs: number } | undefined;
+  let pick: { m: Monster; cost: number } | undefined;
   const byZone = new Map<string, Monster[]>();
-  for (const m of game.monsters) if (m.level <= c.level && m.level >= c.level - 2 && huntable(m)) byZone.set(m.zone_id, [...(byZone.get(m.zone_id) ?? []), m]);
+  for (const m of game.monsters) if (m.level <= c.level && m.level >= c.level - HUNT_BELOW && huntable(m)) byZone.set(m.zone_id, [...(byZone.get(m.zone_id) ?? []), m]);
   for (const [zone, list] of byZone) {
     const land = landById(zoneOf(zone)?.region);
     if (!land?.open || (land.id !== mine && land.side && land.side !== c.side)) continue;
@@ -391,7 +391,9 @@ function huntStep(key: string, title: string, text: string): Step {
     if (road === null) continue;
     const secs = zone === c.location ? 0 : road + 60;
     const m = fair(list);
-    if (m && (!pick || secs < pick.secs)) pick = { m, secs };
+    if (!m) continue;
+    const cost = huntOrder(secs, c.level - m.level);
+    if (!pick || cost < pick.cost) pick = { m, cost };
   }
   if (!pick) return growStep(key, title, text);
   return wise({ key, icon: '⭐', title, text, target: { zone: pick.m.zone_id }, act: fightAct(pick.m), alts: atTarget({ zone: pick.m.zone_id }) ? [autoAct(pick.m)] : undefined }, pick.m);

@@ -46,3 +46,11 @@ export function medicineFor<T extends { heal_pct: number }>(carried: T[], missin
   const heals = carried.filter((k) => Number(k.heal_pct) > 0).sort((a, b) => Number(a.heal_pct) - Number(b.heal_pct));
   return heals.find((k) => Number(k.heal_pct) >= missing) ?? heals.at(-1);
 }
+
+/** How many levels below the hero a hunting place may still be worth its nearness. */
+export const HUNT_BELOW = 4;
+/**
+ * Which hunting place comes first: `secs` of road, and what the wins lose there. Up to two levels below the hero they pay in full, three below a
+ * quarter less, four below almost half (xp_gap() on the server). So a place at the gate goes before one that is hours away, not before one next door.
+ */
+export const huntOrder = (secs: number, below: number): number => secs + below * 60 + (below >= 4 ? 2700 : below === 3 ? 1200 : 0);
