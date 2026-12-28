@@ -9,8 +9,8 @@
 --   after a fight (the gear has worn)    -45 / -28 / -4 %        weather map -70 %
 --   something put on                     -42 / -31 / -6 %        a fight of Auto-Battle  -20 / -25 / 0 % (parts 3 and 4 together)
 --
--- Every answer is the same as before (tests/db/things_in_parts.test.mjs and quick_answers.test.mjs). Taking it back: the functions of 0324 and before; the
--- indexes, the triggers and the two row rules do no harm.
+-- Every answer is the same as before (tests/db/lighter_answers.test.mjs, light_travel.test.mjs, state_flat.test.mjs). Taking it back: the functions of 0324 and before; the
+-- indexes and the triggers do no harm.
 -- It runs in one transaction and may be run again. What locks a table comes last.
 drop function if exists pg_temp.patch(regprocedure, text, text);
 create or replace function pg_temp.patch(fn regprocedure, a text, b text) returns void language plpgsql as $$
@@ -231,7 +231,7 @@ end $function$;
 -- piece says nothing to the client (src/lib/parts.ts), so for this one part it is now made of what goes in: the version of every row (xmin and ctid: they
 -- change with every change of the row) and of the functions that work out a line. If that is the hash the player named, nothing is built at all.
 -- Whoever lets a function of inv_rules() read something new (a table, a setting, the hero, the clock) adds it to the hash in inv_parts();
--- tests/db/things_in_parts.test.mjs follows their texts and says so.
+-- tests/db/lighter_answers.test.mjs follows their texts and says so.
 
 -- The functions a line of the list is made with (all that inv_row() reaches), and the one that cuts the list into pieces.
 create or replace function public.inv_rules()
@@ -349,7 +349,7 @@ $b$        if fn in ('sync', 'get_my_state') and jsonb_typeof(one -> 'p') = 'obj
 -- What inv_parts() has cut already goes on as it is.
 select pg_temp.patch('public.play_parts(json,jsonb,text)', $a$declare c json; x json; fresh boolean := length(p_held::text) > 60000;$a$,
 $b$declare c json; x json; fresh boolean := length(p_held::text) > 60000;
-  made text := case when current_setting('tv.inv_made', true) = '1' then 'inventory' end;   /* v0420: cut by inv_parts(), null = as the player holds it */$b$);
+  made text := case when current_setting('tv.inv_made', true) = '1' then 'inventory' end;   /* v0420: inv_parts has cut it already, null = as the player holds it */$b$);
 select pg_temp.patch('public.play_parts(json,jsonb,text)', $a$    select e.key k, e.value v, t.plain, case when t.plain then e.value::jsonb end s,$a$,
 $b$    select e.key k, e.value v, t.plain, case when t.plain and e.key is distinct from made then e.value::jsonb end s,$b$);
 select pg_temp.patch('public.play_parts(json,jsonb,text)', $a$      cross join lateral (select case json_typeof(e.value) when 'object'$a$,
@@ -367,26 +367,18 @@ begin
     begin
       perform set_config('lock_timeout', '400ms', true);
       lock table public.character_skills, public.hero_pages, public.hero_sigils in share row exclusive mode;
-      lock table public.adventure_log, public.guild_chat in access exclusive mode;
       perform set_config('lock_timeout', had, true);
       return;
     exception when lock_not_available or deadlock_detected then perform pg_sleep(0.3);
     end;
   end loop;
-  raise exception 'The tables of skills and chat were busy for half a minute. Nothing has changed: try again.';
+  raise exception 'The tables of the skills were busy for half a minute. Nothing has changed: try again.';
 end $do$;
 
 -- What the skills of a fight are remembered from: a change forgets them (passives, level, class and way do so already).
 create or replace trigger zz_perk_bonus_forget after insert or delete or update on public.character_skills for each statement execute function public.perk_bonus_forget();
 create or replace trigger zz_perk_bonus_forget after insert or delete or update on public.hero_pages for each statement execute function public.perk_bonus_forget();
 create or replace trigger zz_perk_bonus_forget after insert or delete or update on public.hero_sigils for each statement execute function public.perk_bonus_forget();
-
--- The two tables the client reads itself and that belong to a hero: who is asking is looked up once, by index, instead of comparing every hero of the game.
-alter policy "own log" on public.adventure_log
-  using (character_id in (select c.id from public.characters c where c.user_id = (select auth.uid())));
-alter policy "members read guild chat" on public.guild_chat
-  using (guild_id in (select m.guild_id from public.guild_members m join public.characters c on c.id = m.character_id where c.user_id = (select auth.uid())));
-
 
 -- New settings called 'tv.…' are wiped between two calls of a batch.
 select public.play_gucs_refresh();

@@ -237,7 +237,8 @@ begin
   select * into h from public.characters where id = b.character_id;
   nxt := clock_timestamp() + case when h.action = 'travel' then greatest(interval '20 seconds', h.action_ends_at - clock_timestamp() + make_interval(secs => 5 + floor(public.rnd() * 20)))
                                   when h.location = p_zone then make_interval(secs => 25 + floor(public.rnd() * 40)) else make_interval(secs => 600 + floor(public.rnd() * 600)) end;
-  update public.lab_bots set live_next = nxt, live_at = clock_timestamp(), live_did = left(coalesce(did, live_did), 300) where character_id = b.character_id;
+  -- live_at is when this turn began, not when it was over: what came up during it (its own first blow in a duel it has just accepted) is newer, so it is asked again
+  update public.lab_bots set live_next = nxt, live_at = now(), live_did = left(coalesce(did, live_did), 300) where character_id = b.character_id;
 exception when others then
   null;   -- a test hero never spoils a player's heartbeat
 end $function$;
@@ -397,7 +398,7 @@ update public.translations set source = null where source = key;
 
 -- From here on tables are locked until the end of the release, for well under a second. All at once or none: whoever plays holds one of them and asks for the next,
 -- so a release that has some and waits for another would stand in the way of a player who stands in its way. The heroes come first, as in every request that
--- changes something (they can still be read). Between two tries nobody waits. (Skills, pages, sigils and the guild chat are for 0325, which comes in the same release.)
+-- changes something (they can still be read). Between two tries nobody waits. (Skills, pages and sigils are for 0325, which comes in the same release.)
 do $do$
 declare had text := current_setting('lock_timeout');
 begin
@@ -405,7 +406,7 @@ begin
     begin
       perform set_config('lock_timeout', '400ms', true);
       lock table public.characters, public.character_skills, public.hero_pages, public.hero_sigils in share row exclusive mode;
-      lock table public.lab_bots, public.lab_switch, public.weather_now, public.adventure_log, public.hero_days, public.guild_chat in access exclusive mode;
+      lock table public.lab_bots, public.lab_switch, public.weather_now, public.adventure_log, public.hero_days in access exclusive mode;
       perform set_config('lock_timeout', had, true);
       return;
     exception when lock_not_available or deadlock_detected then perform pg_sleep(0.3);

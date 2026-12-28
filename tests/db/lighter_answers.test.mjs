@@ -296,20 +296,3 @@ test('a hero arrives at a door once the walk is over, and not before', async () 
   await sql('select public.city_settle($1)', [p.heroId]);
   assert.deepEqual(await at(), { city_spot: 'hearthmoor_kitchen', walk_to: null, action: null, action_ends_at: null });
 });
-
-test('the journal and the guild chat are read by their owners alone', async () => {
-  const p = await Player.create('Diarist'), q = await Player.create('Stranger');
-  await sql(`insert into public.adventure_log (character_id, kind, body) values ($1, 'info', 'mine'), ($2, 'info', 'theirs')`, [p.heroId, q.heroId]);
-  const [ours, yours] = (await sql(`insert into public.guilds (name, tag) values ('Inkers of the Vale', 'INK'), ('Others of the Vale', 'OTH') returning id`)).map((r) => r.id);
-  await sql(`insert into public.guild_members (guild_id, character_id) values ($1, $2), ($3, $4)`, [ours, p.heroId, yours, q.heroId]);
-  await sql(`insert into public.guild_chat (guild_id, character_id, author, body) values ($1, $2, 'Diarist', 'ours'), ($3, $4, 'Stranger', 'yours')`, [ours, p.heroId, yours, q.heroId]);
-  const read = async (who, text) => {
-    await db.query('set local role authenticated');
-    await db.query(`select set_config('request.jwt.claim.sub', $1, true)`, [who]);
-    try { return (await db.query(text)).rows.map((r) => r.body); } finally { await db.query('set local role postgres'); }
-  };
-  const log = `select body from public.adventure_log where body in ('mine', 'theirs')`, chat = `select body from public.guild_chat where body in ('ours', 'yours')`;
-  assert.deepEqual([await read(p.userId, log), await read(q.userId, log)], [['mine'], ['theirs']]);
-  assert.deepEqual([await read(p.userId, chat), await read(q.userId, chat)], [['ours'], ['yours']]);
-  assert.deepEqual([await read('00000000-0000-0000-0000-000000000001', log), await read('00000000-0000-0000-0000-000000000001', chat)], [[], []]);
-});

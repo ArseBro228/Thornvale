@@ -150,6 +150,11 @@ The functions know nothing of it: they return the whole answer, and tests call t
 - Something that every action needs belongs into `get_my_state()` rather than into a request of its own: `quests_now`, `pouch` and `tally` (the
   running Auto-Battle) came that way, and the city and the list of sessions are no longer fetched after every fight.
 - `tests/db/light_travel.test.mjs` lives through a hero's day and compares the parts with the whole at every step.
+- **The hero's things are not even built when nothing about them changed (v0.42.0, 0325).** `play()` tells the state what the player holds (`tv.inv_held`), and
+  `inv_parts()` compares a hash of what goes *in*: the version (`xmin`, `ctid`) of the rows of `inventory`, `item_templates` and `weapon_types`, and of the functions named in
+  `inv_rules()`. A new field of a thing goes into `inv_row()`, a function it calls into `inv_rules()`. If one of them ever reads something else (another table, a setting, the
+  hero, the clock), that has to go into the hash as well, or the player keeps looking at an old list. `tests/db/lighter_answers.test.mjs` follows the texts of the
+  functions and changes every column once; without `play()` (a direct call, a test) `inv_list()` gives the whole list.
 
 **A crowd that comes back at once.** Catching up a hero after hours of Auto-Battle or gathering is the most expensive thing the server
 does. `sync_core_v0166()` does it for one hero at a time once somebody is more than three minutes behind (an advisory lock); the others get
@@ -255,6 +260,9 @@ went into it for an experienced hero, nearly all of it for nothing. What to keep
   or named in the test, on purpose.
 - **A function called per row must be cheap to start.** A `language sql` function that is not inlined (it has `security definer`
   or a `set`) plans its queries again at every call; plpgsql keeps the plan. Constants come from one call before the loop.
+  It is not inlined either when it calls itself `immutable` and uses something that is only `stable`, such as `extract(epoch from t)` of a `timestamptz` (`weather_block()` did, 1,900
+  calls for one weather map), or when a parameter that costs something occurs twice in it (`cm_priority()`: a millisecond of planning for every choice of a skill). `explain (verbose)` shows
+  whether its name is still in the plan. And a small function that is called hundreds of times and writes out every name (`ct()`) needs no `set search_path`: that alone is a quarter of its time.
 - **No function call on the other side of an index**: `where id = f(x)` runs `f` for every row when `f` is volatile. Put it into a
   variable, or `(select f(x))`. The same in a row policy: `user_id = (select auth.uid())`, or every hero is looked at. And a page that reads a table itself
   names the hero (`.eq('character_id', ...)`): the policy hides the rows of others, it does not find your own.
@@ -267,7 +275,8 @@ went into it for an experienced hero, nearly all of it for nothing. What to keep
   copy of a large function for one more case.
 - **What the worn pieces say stands in two places:** `gear_info()` for whoever wants only that, `gear_look()` (its key `g` is the same answer) for the stat sheet and the state, with
   what they would ask next. Whoever changes one changes the other; `tests/db/quick_answers.test.mjs` compares them.
-- **One stat sheet per request.** `stats_keep(true)` remembers the sheet, `stats_forget()` drops it when the hero has changed.
+- **One stat sheet per request, one list of skills per fight.** `stats_keep(true)` remembers them (`stats_remember(kind, hero, text)`), `stats_forget()` drops them when the hero has changed.
+  A new kind goes into the list in `stats_forget_one()`, and every table it is made of has the trigger `zz_perk_bonus_forget`.
 - **A heartbeat reads.** `pulse()` and `nearby()` come from everybody every few seconds: `seen_at` is written at most every 45 s
   (the shortest thing that looks at it waits 3 minutes), and the night watch looks into the dark once a minute.
 - A list of heroes has an end: `nearby()` gives 60 (own party and guild first) and the true number in `here_n`.
