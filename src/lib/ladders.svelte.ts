@@ -6,7 +6,7 @@ import { supabase } from './supabase';
 import type { ClassId } from './types';
 
 export type LadderKind = 'week' | 'level' | 'duels' | 'guilds';
-/** `v` is what the ladder counts: wins, the level, the rating, Glory. `x`, `y`: experience in the level; duels won, lost; members, lands. */
+/** `v` is what the ladder counts: wins, the level, the rating, Glory. `x`, `y`: percent of the way through the level (past the last one over 100); duels won, lost; members, lands. */
 export interface LadderRow {
   hero_name?: string; class?: ClassId; level?: number; side?: string;
   guild_name?: string; tag?: string; color?: string; stars?: number;

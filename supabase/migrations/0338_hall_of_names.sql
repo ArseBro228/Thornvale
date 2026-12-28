@@ -288,7 +288,8 @@ begin
 end $$;
 
 -- A ladder of the Hall of Names, as the game shows it: the first fifty, and the caller's own line whatever their place. The names are read
--- when somebody looks, so a new name shows at once, and whoever left is gone from the list.
+-- when somebody looks, so a new name shows at once, and whoever left is gone from the list. By level the second number is how far the hero is
+-- through the level, in percent; past the last level it goes on over a hundred.
 create or replace function public.ladder(p_kind text) returns jsonb language plpgsql security definer set search_path to 'public' as $$
 declare c public.characters := public.my_character(); l public.ladders; g public.guilds; o jsonb; mine int; rows_ jsonb; me jsonb;
 begin
@@ -307,12 +308,13 @@ begin
         'x', (select count(*) from public.guild_members m where m.guild_id = g.id), 'y', (select count(*) from public.regions r where r.owner_kind = 'guild' and r.owner_ref = g.id::text));
     end if;
   else
-    select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('hero_name', q.name, 'class', q.class, 'level', q.level, 'side', q.side, 'v', q.v, 'x', q.x, 'y', q.y)) order by q.place) into rows_
+    select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('hero_name', q.name, 'class', q.class, 'level', q.level, 'side', q.side, 'v', q.v,
+        'x', case when p_kind = 'level' then floor(100.0 * q.x / public.xp_to_next(q.v::int)) else q.x end, 'y', q.y)) order by q.place) into rows_
       from (select p.place, x.name, x.class, x.level, x.side, p.v, p.x, p.y from public.ladder_places p join public.characters x on x.id = p.character_id where p.kind = p_kind order by p.place limit 50) q;
     select p.place into mine from public.ladder_places p where p.kind = p_kind and p.who = c.id;
     me := jsonb_strip_nulls(jsonb_build_object('hero_name', c.name, 'class', c.class, 'level', c.level, 'side', c.side,
       'v', case p_kind when 'week' then (select floor(w.wins + 0.000001) from public.ladder_week_wins(public.ladder_week(), array[c.id]) w) when 'level' then c.level else c.pvp_rating end,
-      'x', case p_kind when 'level' then c.xp + c.xp_over when 'duels' then c.pvp_wins end, 'y', case when p_kind = 'duels' then c.pvp_losses end));
+      'x', case p_kind when 'level' then floor(100.0 * (c.xp + c.xp_over) / public.xp_to_next(c.level)) when 'duels' then c.pvp_wins end, 'y', case when p_kind = 'duels' then c.pvp_losses end));
   end if;
   -- the place among those who are still here
   if mine is not null then me := me || jsonb_build_object('place', (select count(*) from public.ladder_places p where p.kind = p_kind and p.place <= mine)); end if;
@@ -372,12 +374,12 @@ with t(k, uk, src) as (values
   ('Duels', 'Дуелі', 'Duels'),
   ('The fifty first of every ladder, and your own line at the foot whatever its place. The lists are worked out anew every ten minutes. Tap a hero to see what they wear.', 'Перші п’ятдесят у кожному рейтингу, а внизу завжди твій рядок, хоч би яке в тебе місце. Списки оновлюються кожні десять хвилин. Торкнися героя, щоб побачити його спорядження.', 'The fifty first of every ladder, and your own line at the foot whatever its place. The lists are worked out anew every ten minutes. Tap a hero to see what they wear.'),
   ('Experience won since Monday, counted in wins at your own level: nobody is too small for this list.', 'Досвід, здобутий від понеділка, у перемогах на твоєму рівні: для цього списку ніхто не замалий.', 'Experience won since Monday, counted in wins at your own level: nobody is too small for this list.'),
-  ('By level, then by the experience in it. Past the last level it goes on counting, for this list and for nothing else.', 'За рівнем, а далі за досвідом на ньому. Після останнього рівня досвід лічиться й далі, але тільки для цього списку.', 'By level, then by the experience in it. Past the last level it goes on counting, for this list and for nothing else.'),
+  ('By level, then by the way through it. Past the last level experience goes on counting, for this list and for nothing else.', 'За рівнем, а далі за тим, скільки рівня вже пройдено. Після останнього рівня досвід лічиться й далі, але тільки для цього списку.', 'By level, then by the way through it. Past the last level experience goes on counting, for this list and for nothing else.'),
   ('Nobody has won a fight this week. The first line is yours.', 'Цього тижня ще ніхто не переміг у бою. Перший рядок чекає на тебе.', 'Nobody has won a fight this week. The first line is yours.'),
   ('You are in no guild yet, so there is no line of yours.', 'Ти ще не в гільдії, тож твого рядка тут немає.', 'You are in no guild yet, so there is no line of yours.'),
   ('Last week:', 'Минулого тижня:', 'Last week:'),
   ('As of {0}.', 'Станом на {0}.', 'As of {0}.'),
-  ('· {0} XP', '· {0} досвіду', '· {0} XP'),
+  ('· {0} won, {1} lost', '· перемог: {0}, поразок: {1}', '· {0} won, {1} lost'),
   ('This week ends in {0}.', 'До кінця тижня: {0}.', 'This week ends in {0}.'),
   ('<strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.', '<strong>🏆 Рейтинг дуелей</strong> (посилання у «Зараз тут») відкриває Залу імен: перші п’ятдесят за рейтингом із їхніми перемогами й поразками, а поруч рейтинги цього тижня, рівнів і гільдій. Твій рядок завжди внизу.', '<strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.')
 ), langs(code) as (

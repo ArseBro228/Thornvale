@@ -79,7 +79,10 @@ test('past the highest level experience is counted, and nothing else happens', a
   await came(p, 0, 70, top); await stands(p, 70, top, 40 * win(70));
   await old();
   assert.equal((await look(p, 'week')).me.v, 40);
-  assert.deepEqual(names(await look(q, 'level')).slice(0, 2), ['Summit', 'Newcomer']);
+  const l = await look(q, 'level');
+  assert.deepEqual(names(l).slice(0, 2), ['Summit', 'Newcomer']);
+  assert.deepEqual(l.rows.slice(0, 2).map((r) => [r.v, r.x]), [[70, Math.floor(100 * (top + 40 * win(70)) / top)], [70, 100]], 'the way through the level, in percent');
+  assert.deepEqual([l.me.v, l.me.x, l.me.place], [70, 100, 2]);
 });
 
 test('a visit writes down where the hero stands', async () => {

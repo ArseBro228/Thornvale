@@ -30,7 +30,7 @@
       <span class="muted small">{#if c}<span title={c.name}>{c.sign}</span>{' '}{/if}{plural(r.x ?? 0, 'member', 'members')} · {plural(r.y ?? 0, 'land', 'lands')}{#if r.stars}{' '}<span class="stars">{'★'.repeat(r.stars)}</span>{/if}</span>
     {:else}
       <strong class="nm">{#if own}You{:else}{r.hero_name}{/if}</strong>
-      <span class="muted small">{#if c}<span title={c.name}>{c.sign}</span>{' '}{/if}{className(r.class ?? null)}{#if kind !== 'level'}{' '}{r.level}{/if}{#if kind === 'level'}{' '}<span class="nw">· {num(r.x)} XP</span>{:else if kind === 'duels'}{' '}<span class="nw">· {r.x}W {r.y}L</span>{/if}</span>
+      <span class="muted small">{#if c}<span title={c.name}>{c.sign}</span>{' '}{/if}{className(r.class ?? null)}{#if kind !== 'level'}{' '}{r.level}{/if}{#if kind === 'level'}{' '}<span class="nw">· {r.x}%</span>{:else if kind === 'duels'}{' '}<span class="nw">· {r.x} won, {r.y} lost</span>{/if}</span>
     {/if}
   </span>
   <strong class="v">{#if kind === 'week'}{plural(r.v ?? 0, 'win', 'wins')}{:else}{num(r.v)}{/if}</strong>
@@ -47,7 +47,7 @@
   {/snippet}
   <ScreenHead flat art="scene-pvp-ladder">{#snippet sub()}
     {#if kind === 'week'}Experience won since Monday, counted in wins at your own level: nobody is too small for this list.
-    {:else if kind === 'level'}By level, then by the experience in it. Past the last level it goes on counting, for this list and for nothing else.
+    {:else if kind === 'level'}By level, then by the way through it. Past the last level experience goes on counting, for this list and for nothing else.
     {:else if kind === 'duels'}Every hero starts at 1000. A live one-on-one fight moves rating from the loser to the winner: more for beating a stronger duellist, less each time you fight the same hero again within a day. Party fights do not count.
     {:else}Glory comes from sieges and wars won. Stars at 10, 30, 75, 150 and 300 Glory; it fades 10% a month.{/if}
   {/snippet}</ScreenHead>
