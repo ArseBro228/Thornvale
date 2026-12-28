@@ -97,7 +97,8 @@ how long each file takes, so that the slowest start first.
 a test that needs one of them arranges it (`clime({ night: true })`, `steady()` in `night_weather.test.mjs`, rows moved into the past).
 `TEST_DB_AT=2027-01-02T23:30Z npm run test:db -- weather` runs tests as if it were then, on the server and in the test, to find
 those that do not. How many milliseconds something takes says more about the machine than about the game: count
-statements, rows or calls instead.
+statements, rows or calls instead. On a busy machine a request may say that it is still catching up (`catching_up`) or that a part of it
+was not run (`{"s": 2}`): the test asks again, as the game does. A test that opens connections of its own imports `./clock.mjs`.
 
 **The golden comparison.** `npm run test:golden` plays the same five thousand calls on the game before a change and after it,
 at the same frozen moment and with the same dice, and prints every answer and every table that is different. Run it for a
