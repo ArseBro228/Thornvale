@@ -10,6 +10,56 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.42.0',
+    date: '2026-12-28',
+    title: 'Plain Words',
+    changes: [
+      "On a PC every screen begins higher: its painting stands small beside the name, and what you came for is on the first page.",
+      "An offer to trade is a card at the upper right now, not a window over your fight. After a minute it goes, and a line in the chat says how to answer later.",
+      "Ukrainian: many words that had stayed English are translated, one thing has one name everywhere, and the Skills screen opens for every specialization again. A browser that asks for Ukrainian gets it by itself.",
+      "By keyboard the arrows walk along every row of tabs, and Settings can switch the single letters off.",
+    ],
+  },
+  {
+    version: '0.41.9',
+    date: '2026-12-28',
+    title: 'Embers',
+    changes: [
+      "Every day has an ember now. Any three of ten deeds light it: strike the Briar King, cook a pot, gather, answer a bounty and more. Five embers in a week open the hearth chest, with gold, XP, a piece of gear for your level and a Guild Cipher. A day you miss costs you nothing. You find it on top of the Quests tab.",
+      "The King's Night: every Saturday from 20:00 to 21:00 in Kyiv the Briar King gets up again after every fall. Strike him ten times, from wherever you are, and carry a chest home. The more often he falls, the fuller it is. The Boss tab shows the hour on your own clock and puts it into your calendar.",
+      "The Boss tab says what the King leaves: what your share would pay you now, what a single strike brings, and what all his wounds are worth.",
+    ],
+  },
+  {
+    version: '0.41.8',
+    date: '2026-12-28',
+    title: 'Work Close By',
+    changes: [
+      "The Royal Court counts every monster you fight, by hand, on Auto-Battle and while you were away, and offers only tasks you can do. From level 41 on, lands without a crown count for it too. The envoys of all crowns now keep a hall in nine cities far from home, where you take tasks and hand them in.",
+      "The Bounty board hangs in every village, hamlet and town with a trade post: take a notice where you are, hand it in at the next door.",
+      "Until level 15 the crown's post carries you over the long roads as fast as a Hill Pony, free of charge. Whoever waits by the road is no longer far above you.",
+      "61 new places to gather: iron, oak and bloodmoss two minutes from every capital, and the higher tiers within an hour on foot.",
+      "Behind the field at the gate of every capital lies a second hunting place, two minutes from the city: the Sunken Baths at Aurelis (levels 11 to 17), the Singing Rows at Lirethal (19 to 29), the Flooded Warehouses at Saltgrave (21 to 32), the Ice Cellars at Skarnhold (22 to 32), the King's Menagerie at Crownwatch (23 to 37), the Paid Graves at Ashcross (29 to 36) and the Old Flues at Emberdeep (32 to 41). 28 new monsters, 42 new pieces, a bounty for each place.",
+      "The time the map names for a road is the time it takes: with your horse, your side's roads, the season and the weather.",
+      "Two heroes of one party can fight a duel without leaving the party.",
+    ],
+  },
+  {
+    version: '0.41.7',
+    date: '2026-12-28',
+    title: 'Quick Answers',
+    changes: [
+      "The server needs about half the work it needed before to tell you how your hero is doing. You notice it most with a full bag and many passives, and when many play at once.",
+      "The start page is there in half the time, and the game is ready behind it: whoever reads it for a moment is in the game much sooner. On a new device the first screen comes about a third sooner and stands still while it fills.",
+      "Taps in the city, the tavern and at the workbenches answer in half the time on a slow connection. The city and the weather map open faster.",
+      "Bars, the map and tabs in the background ask less of your phone and its battery.",
+      "The heroes that live in the realm on their own answer an invitation, a trade or a challenge after a few seconds, no longer after a minute and a half.",
+      "A Group Auto-Battle still goes on for up to twelve hours after everybody has closed the game. Now the server really fights one of its fights every now and then and works out the others from the group's latest real ones, with the same chances for XP, gold, gear and materials. When you come back, everything up to that moment is already there, and the summary says how many fights nobody saw. While one of you is at the game, every fight is fought as before.",
+      "The Journal shows your last 30 fights and finds. The blow by blow report of a finished fight is kept for three days, the fight itself for 14 days as before.",
+      "Fixed: a group with an Augur who plays as support got stuck as soon as the Augur wanted to heal somebody.",
+    ],
+  },
+  {
     version: '0.41.6',
     date: '2026-12-26',
     title: 'Travelling Light',

@@ -1,6 +1,6 @@
 # Tasks
 
-State on 24 December 2026. "done" names the version that holds it: tested, in the pull request of that round.
+State on 28 December 2026. "done" names the version that holds it: tested, in the pull request of that round.
 "open" is free to take. Effort and priority are explained in [README.md](README.md).
 
 ## Trades, items and gold
@@ -71,7 +71,7 @@ State on 24 December 2026. "done" names the version that holds it: tested, in th
 | QA-08 | A local backend with one command, docs that are true | P2 | S | done with v0.39.8 |
 | QA-09, 10, 12 | Edited migrations are noticed, Node version pinned, two static checks | P3 | XS | done with v0.39.8 |
 | QA-11 | Test on the same Postgres version as the hosted databases | P3 | S | needs the version from the owner |
-| QA-13 | Unit tests for risky client logic | P3 | M | partly done, rest open |
+| QA-13 | Unit tests for risky client logic | P3 | M | mostly done, v0.42.0 (heartbeat, trade window, start, words); open: chat, map |
 
 ## Architecture
 
@@ -81,8 +81,8 @@ State on 24 December 2026. "done" names the version that holds it: tested, in th
 | ARCH-02 | `npm run sql:current` writes the server as it is today | P1 | S | done with v0.39.8 |
 | ARCH-03, 04 | Failed requests are not taken for missing content | P2 | S | done, v0.39.8 |
 | ARCH-05 | Fight functions grew in layers: flatten before the next class | P2 | M | open |
-| ARCH-06 | One action wrapper instead of twelve | P2 | M | open |
-| ARCH-07 | Server functions that nothing calls | P3 | S | open |
+| ARCH-06 | One action wrapper instead of twelve | P2 | M | half done, v0.41.7 (`act(…, { ok, also })` for city, tavern, runes, enchanting); eight copies left |
+| ARCH-07 | Server functions that nothing calls | P3 | S | nearly done; 6 left |
 | ARCH-08 | Timers follow the clock of the server | P2 | S | done, v0.39.8 |
 | ARCH-09, 10 | Client formulas and calls are compared with the server by tests | P2 | S | done with v0.39.8 |
 | ARCH-11, 12 | Split `game.svelte.ts` and `types.ts`, two import cycles | P3 | M | open |
@@ -286,6 +286,31 @@ State on 24 December 2026. "done" names the version that holds it: tested, in th
 | NXT-05 | On 360x740 the cards of four classes reach under the bar at the bottom | P3 | XS | open |
 | NXT-06 | The picture of a settlement sends more than its screen needs | P3 | S | open |
 | NXT-07 | The Russian guide still tells the old siege rules | P4 | S | open |
-| NXT-08 | The road time in the side picker is not counted again after a choice | P4 | XS | open |
-| NXT-09 | A borrowed pony for the first long road | P3 | S | open, a wish |
+| NXT-08 | The road time in the side picker is not counted again after a choice | P4 | XS | done, v0.41.8 |
+| NXT-09 | A borrowed pony for the first long road | P3 | S | done, v0.41.8: the crown's post until level 15 |
 | NXT-10 | Owner's choice: an officer steps in for a leader who is long away; siege length for guilds of one to five; what others see of a settlement; the price of ferries for heroes without a ship; the upper end of tool savings | P2 | S | waits for the owner |
+
+# Third pass (27 and 28 December 2026)
+
+| Id | What | Priority | Effort | State |
+| --- | --- | --- | --- | --- |
+| LOAD-01 | A request reads each thing about a hero once | P0 | M | done, v0.41.7 |
+| LOAD-02 | Test heroes move with the heartbeats of the players, not by a job of their own | P0 | M | done, v0.41.7 |
+| LOAD-03 | A group whose heroes are all away is worked out in blocks | P0 | L | done, v0.41.7 |
+| LOAD-04 | Old reports, journal lines and finished wars make room | P1 | S | done, v0.41.7; three lines by hand give the room back (../RELEASES.md) |
+| LOAD-05 | The page of the economy works out all prices of a land at once; with hundreds of guild lands it grows with the square | P3 | M | open |
+| LOAD-06 | Names and descriptions of the world in two files: a new device waits for the names only | P3 | S | open |
+| PLAY-01 | The court counts every fight and offers what can be done | P1 | S | done, v0.41.8 |
+| PLAY-02 | Something to do close by: boards, places to gather, a second hunting place | P1 | M | done, v0.41.8 |
+| PLAY-03 | A reason to come back: the Day's Embers, the King's Night | P1 | M | done, v0.41.9 |
+| PLAY-04 | Where the people are, ladders, a story for levels 31 to 70, titles, things shown in the chat, saved sets, wanted goods | P1 | L | in work, part two |
+| VIEW-01 | Shared parts for every screen, contrast, keyboard, names for screen readers | P1 | M | done, v0.42.0 |
+| VIEW-02 | The screens themselves rebuilt from these parts | P1 | L | in work, part two |
+| VIEW-03 | Fights, party fights and duels on small phones (with UX-30, UX-31) | P1 | M | in work, part two |
+| VIEW-04 | About twenty places write a message on the screen that no timer takes away | P2 | XS | in work, part two |
+| VIEW-05 | "Ти" and "ви" are mixed in about 3,900 Ukrainian texts | P3 | L | open; everything new says "ти" |
+| PIC-01 | Monsters, heroes, companions and cities with pictures that show what they are | P1 | L | painted, being chosen, part two |
+| TEST-01 | The golden comparison, tests at another moment, faster suite | P1 | M | done, v0.42.0 |
+| TEST-02 | 28 functions of the admin panel and four of the players have no test (`tests/db/untested.json`) | P3 | M | open |
+| KNOWN-01 | Rare things come in clusters in worked-out fights: on average as often as before, but several at once | P4 | S | open; `group_look_mins` 6 instead of 12 would halve it |
+| KNOWN-02 | A group whose gear breaks piece by piece at night is up to 75 minutes behind, and catches up when somebody comes back | P4 | S | open |
