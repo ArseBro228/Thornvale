@@ -44,10 +44,13 @@ async function looks() {
   const root = fileURLToPath(new URL('../../', import.meta.url));
   const words = 'export const __t = (s) => s, trData = (s) => s, trObj = (s) => s, trList = (s) => s, plural = (n, a) => a, fmtDur = (s) => String(s);';
   const r = await build({
-    stdin: { contents: `export * from './src/lib/gearlook.ts'; export * from './src/lib/dollart.ts'; export { drawing } from './src/lib/forgeart.ts';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'error', define: { 'import.meta.env': '{}' },
+    banner: { js: 'const $state = { raw: (x) => x };' },   // the drawings wait in a file of their own (gearart.svelte.ts)
+    stdin: { contents: `export * from './src/lib/gearlook.ts'; export * from './src/lib/dollart.ts'; export { drawing, loadArt } from './src/lib/gearart.svelte.ts';`, resolveDir: root, loader: 'ts' }, bundle: true, format: 'esm', write: false, logLevel: 'error', define: { 'import.meta.env': '{}' },
     plugins: [{ name: 'no-i18n', setup(b) { b.onResolve({ filter: /i18n\/index\.svelte$/ }, () => ({ path: 'i18n', namespace: 'plain' })); b.onLoad({ filter: /.*/, namespace: 'plain' }, () => ({ contents: words })); } }],
   });
-  return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+  const L = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+  await L.loadArt();
+  return L;
 }
 const PLACE = { ring: 'ring1', weapon: 'hand1', shield: 'hand2' };
 
