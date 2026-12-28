@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.38.0: the shapes a piece can be made in: a picture, a name, what each gives and what it takes.
-  import { pictureOf } from '../lib/forgeart';
+  import { pictureOf } from '../lib/gearart.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { plainName, shapedId, shapeLines, shapeName, type Shape } from '../lib/shapes';
   import type { ItemTemplate } from '../lib/types';

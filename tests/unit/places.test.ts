@@ -23,6 +23,10 @@ test('the places are fetched when a building appears or is gone, and not at the 
   assert.equal(await list('stl_1', 'stl_2'), 1, 'its place did not come: asked again');
   assert.equal(await list('stl_1', 'stl_2'), 0, 'the server has no place for it: not asked for ever');
   assert.equal(await list(), 1, 'a building that is gone');
+  game.zones = [zone('mill', 1)];
+  assert.equal(await list('stl_9'), 1, 'one that goes up');
+  game.zones = [zone('mill', 1), zone('stl_9', 1009, 9)];
+  assert.equal(await list(), 1, 'and comes down again before anybody looked');
 });
 
 test('only the guilds\' places and the paths to them are fetched, and put to the others', async () => {

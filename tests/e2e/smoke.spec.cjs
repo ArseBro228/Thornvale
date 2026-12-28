@@ -107,6 +107,55 @@ test('every window of the side menu opens and closes', async ({ page, isMobile }
   expect(bad).toEqual([]);
 });
 
+test('the start page stands there without the game, and the game comes behind it', async ({ page }) => {
+  const bad = guard(page), asked = [];
+  let open = () => {};
+  const until = new Promise((go) => { open = go; });
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  await page.route(/\/assets\/(map|state)-[\w-]+\.js$/, async (r) => { await until; await r.continue(); });   // a slow line: the game is not here yet
+  await page.goto('/');
+  await expect(page.locator('button.primary.big')).toBeVisible();
+  await expect.poll(() => asked.some((f) => /\/map-/.test(f))).toBe(true);
+  await page.locator('button.primary.big').click();
+  await expect(page.locator('.lanterns')).toBeVisible();
+  open();
+  await expect(page.locator('input[maxlength="16"]')).toBeVisible({ timeout: 30_000 });
+  // Whoever is logged in has all of it from the start, and never sees the start page again.
+  await page.reload();
+  await expect(page.locator('input[maxlength="16"]')).toBeVisible({ timeout: 30_000 });
+  expect(bad).toEqual([]);
+});
+
+test('a start page that stood open while a release came out starts the new one', async ({ page }) => {
+  let gone = true;   // the file of the old release went away, and the start page comes back under its name
+  await page.route(/\/assets\/App-[\w-]+\.js$/, (r) => (gone ? r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }) : r.continue()));
+  page.on('request', (r) => { if (r.resourceType() === 'fetch' && new URL(r.url()).pathname === '/') gone = false; });
+  await page.goto('/');
+  await page.locator('button.primary.big').click();
+  await expect(page.locator('input[maxlength="16"]')).toBeVisible({ timeout: 40_000 });
+  expect(gone).toBe(false);
+});
+
+test('a browser that speaks Ukrainian is met in Ukrainian, and the game waits for its words @lang', async ({ page, request }, info) => {
+  const cut = await request.get('/shelf.json').then((r) => r.json()).then((s) => s.pieces?.ua, () => null);
+  test.skip(!cut || !info.project.name.endsWith('-uk'), 'needs a website with Ukrainian words');
+  const bad = guard(page), says = (l) => expect.poll(async () => /[а-яіїєґ]{3,}/i.test(await l.innerText())).toBe(true);
+  let open = () => {};
+  const until = new Promise((go) => { open = go; });
+  await page.route(/\/shelf\/words-ua-ui\./, async (r) => { await until; await r.continue(); });   // a slow line: only the start page's own words are here
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await says(page.locator('button.primary.big'));
+  await page.locator('button.primary.big').click();
+  await expect(page.locator('.lanterns')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('input[maxlength="16"]')).toHaveCount(0);
+  open();
+  await expect(page.locator('input[maxlength="16"]')).toBeVisible({ timeout: 30_000 });
+  await says(page.locator('main, #app').first());
+  expect(bad).toEqual([]);
+});
+
 test('the screens nobody opened yet come behind the game, and a slow one does not start it again', async ({ page }) => {
   const bad = guard(page), files = [];
   page.on('response', (r) => files.push(new URL(r.url()).pathname));

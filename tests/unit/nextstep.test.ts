@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { careFor, courtLeads, huntOrder, medicineFor, nearestPlace, offered, villageTab } from '../../src/lib/nextpick.ts';
+import { careFor, courtLeads, huntOrder, lightestFirst, medicineFor, nearestPlace, offered, villageTab } from '../../src/lib/nextpick.ts';
 
 test('a quest that can be taken now goes before one that waits for a level', () => {
   const four = { id: 'first_sunreach_4', min_level: 10 }, two = { id: 'first_sunreach_2', min_level: 6 };
@@ -81,4 +81,13 @@ test('a hunting place at the gate goes before one hours away, not before one nex
   assert.ok(huntOrder(gate, 3) < huntOrder(hour, 0) && huntOrder(gate, 4) < huntOrder(hour, 0));
   assert.ok(huntOrder(900, 0) < huntOrder(gate, 3), 'a quarter of an hour for full pay');
   assert.ok(huntOrder(2400, 0) < huntOrder(gate, 4), 'forty minutes instead of little more than half the pay');
+});
+
+test('a board of notices: the one that suits best first, between equals the lower level, and each is weighed once', () => {
+  const board = Array.from({ length: 60 }, (_, i) => ({ id: i, far: (i * 37) % 20, min_level: (i * 7) % 11 }));
+  let asked = 0;
+  const first = lightestFirst(board, (q) => { asked++; return q.far; }, (a, b) => a.min_level - b.min_level);
+  assert.equal(asked, board.length, 'a weight looks at every road there is: once for a notice, not once for a comparison');
+  assert.deepEqual(first.map((q) => q.id), [...board].sort((a, b) => a.far - b.far || a.min_level - b.min_level).map((q) => q.id));
+  assert.equal(board[1].id, 1, 'the board itself stays as it is');
 });

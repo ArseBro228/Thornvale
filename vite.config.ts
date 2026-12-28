@@ -10,6 +10,7 @@ import { chunkNames } from './scripts/lib/chunks.mjs';
 import { partsOf } from './scripts/lib/parts.mjs';
 import { patchNotes } from './scripts/lib/patchnotes.mjs';
 import { fillShelf } from './scripts/lib/shelf.mjs';
+import { pieceOf } from './scripts/lib/wordcut.mjs';
 import { createClient } from '@supabase/supabase-js';
 
 // v0.21.0: read from package.json itself, so `npx vite build` and the dev server know the version too.
@@ -27,8 +28,8 @@ function versionFile(): Plugin {
 
 // v0.40.1: the start page carries what differs from release to release, so that the files need not:
 // - the version (<html data-version>): written into the code it gave every file another content with each release;
-// - what App.svelte is made of, so the browser fetches all of it at once instead of finding one file after the other. The repair
-//   script in index.html reads its list of files from there, too.
+// - what the start page (Gate.svelte) and the game (App.svelte) are made of, so the browser fetches all of it at once instead of finding
+//   one file after the other. The repair script in index.html reads its list of files from there, too.
 function startPage(): Plugin {
   return {
     name: 'thornvale-start-page',
@@ -39,17 +40,28 @@ function startPage(): Plugin {
         const out = html.replace('<html ', `<html data-version="${version}" `);
         if (!bundle) return out;
         const chunks = Object.values(bundle).filter((c) => c.type === 'chunk');
-        const seen = new Set<string>(), styles = new Set<string>();
-        const add = (f: string) => {
-          const c = bundle[f];
-          if (seen.has(f) || c?.type !== 'chunk') return;
-          seen.add(f);
-          c.viteMetadata?.importedCss.forEach((x) => styles.add(x));
-          c.imports.forEach(add);
+        /** Scripts and styles that these components cannot start without, each file once. */
+        const seen = new Set<string>();
+        const filesOf = (...names: string[]) => {
+          const scripts: string[] = [], styles: string[] = [];
+          const add = (f: string) => {
+            const c = bundle[f];
+            if (seen.has(f) || c?.type !== 'chunk') return;
+            seen.add(f);
+            scripts.push(f);
+            c.viteMetadata?.importedCss.forEach((x) => { if (!seen.has(x)) { seen.add(x); styles.push(x); } });
+            c.imports.forEach(add);
+          };
+          for (const n of names) chunks.filter((c) => Object.keys(c.modules).some((m) => m.endsWith(`/src/${n}.svelte`))).forEach((c) => add(c.fileName));
+          return { scripts, styles };
         };
-        chunks.filter((c) => Object.keys(c.modules).some((m) => m.endsWith('/src/App.svelte'))).forEach((c) => add(c.fileName));
+        // The start page's own files stand in the page. v0.42.0: the game's stand in the script of index.html, which fetches them at once only
+        // where somebody is logged in; what a new hero sees next comes behind them.
+        const gate = filesOf('Gate'), game = filesOf('App'), soon = filesOf('components/CreateHero', 'components/RacePicker', 'components/StoryScene');
         const link = (rest: string, f: string) => (out.includes(`/${f}"`) ? [] : [{ tag: 'link', injectTo: 'head' as const, attrs: { ...(rest === 'modulepreload' ? { rel: rest } : { rel: 'preload', as: rest }), crossorigin: true, href: `/${f}` } }]);
-        return { html: out, tags: [...[...seen].flatMap((f) => link('modulepreload', f)), ...[...styles].flatMap((f) => link('style', f))] };
+        const names = (x: { scripts: string[]; styles: string[] }) => JSON.stringify([...x.scripts, ...x.styles].filter((f) => !out.includes(`/${f}"`)).map((f) => `/${f}`));
+        for (const mark of ["['__GAME__']", "['__SOON__']"]) if (!out.includes(mark)) this.error(`index.html has lost its mark ${mark}`);
+        return { html: out.replace("['__GAME__']", names(game)).replace("['__SOON__']", names(soon)), tags: [...gate.scripts.flatMap((f) => link('modulepreload', f)), ...gate.styles.flatMap((f) => link('style', f))] };
       },
     },
   };
@@ -134,7 +146,7 @@ function theShelf(): Plugin {
       if (!server || !key) return;
       const log = (s: string) => cfg.logger.info(`shelf: ${s}`), t0 = Date.now();
       try {
-        const got = await fillShelf({ db: createClient(server, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }), server, from, log });
+        const got = await fillShelf({ db: createClient(server, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }), server, from, log, pieceOf: pieceOf(process.cwd()) });
         if (!got) return;
         for (const f of got.files) this.emitFile({ type: 'asset', ...f });
         this.emitFile({ type: 'asset', fileName: 'shelf.json', source: JSON.stringify(got.index) });

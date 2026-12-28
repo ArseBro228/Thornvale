@@ -2,13 +2,16 @@ import { untrack } from 'svelte';
 import { isBusy, setBusy } from './busy.svelte';
 import { share, show } from './share';
 import { joinParty, joinPartyFight, logLength, withFullLog } from './logjoin';
-import { errText } from './logtext.svelte';
+import { errText } from './errtext';
+import { authErrText, door, onKept, passwordProblem, toast } from './login.svelte';
+export { authErrText, toast };
 import type { RealtimeChannel, Session } from '@supabase/supabase-js';
 import { saveStep } from './authlink';
-import { emailLink, forgetLogin, kept, otherLink, reachable, supabase } from './supabase';
+import { emailLink, forgetLogin, kept, otherLink, reachable, supabase, url as serverUrl } from './supabase';
 import { confirm } from './ask.svelte';
 import { report, reportAs } from './report';
 import { contentRevs, keptRows } from './contentcache';
+import { shelf } from './shelf';
 import { allRows, WORLD, type WorldName } from './worldtables';
 import { askToStay, prune } from './localstore';
 import { listen, unlisten } from './realtime';
@@ -144,7 +147,8 @@ export const game = $state({
   fetchedAt: 0,
   /** v0.14.9: offline auto-combat still being replayed: how far behind the hero was at most and is now (ms). */
   catchup: null as { total: number; behind: number } | null,
-  toast: null as { text: string; kind: 'error' | 'ok' } | null,
+  get toast() { return door.toast; },
+  set toast(v: { text: string; kind: 'error' | 'ok' } | null) { door.toast = v; },
   /** An action is on its way: buttons wait. v0.39.8: counted, so the first of two to finish does not free them for both. */
   get busy(): boolean { return isBusy(); },
   set busy(on: boolean) { setBusy(on); },
@@ -188,10 +192,8 @@ export const game = $state({
   chatStatus: null as ChatStatus | null,
   /** True after opening a password reset link: the app asks for a new password. */
   passwordRecovery: false,
-  /** v0.30.8: an email that still has to be confirmed (after signing up or a refused login). */
-  unconfirmedEmail: null as string | null,
-  /** v0.40.3: why the login page's form was not accepted; it stands in the form until it is sent again or another one is opened. */
-  authError: null as string | null,
+  get authError() { return door.error; },
+  set authError(v: string | null) { door.error = v; },
   /** Party, invites and the shared party fight (null on databases older than v0.2.5). */
   party: null as PartyState | null,
   /** Set to switch the main tab (e.g. 'city' from the Adventure tab); App clears it. */
@@ -218,14 +220,6 @@ const skills_now = $derived.by(() => {
   const mine = new Map((JSON.parse(written_rows) as Skill[]).map((s) => [s.id, s]));
   return raw_skills.map((s) => mine.get(s.id) ?? s);
 });
-
-let toastTimer: ReturnType<typeof setTimeout> | undefined;
-export function toast(text: string, kind: 'error' | 'ok' = 'ok') {
-  game.toast = { text, kind };
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (game.toast = null), kind === 'error' ? 6000 : 3500); // errors stay longer (v0.18.0)
-}
-
 
 /** Moves once a minute: a text such as "12 min ago" that has no clock of its own is written again then. */
 let minute = $state(0);
@@ -386,9 +380,12 @@ async function afterLogin() {
     return;     // nobody is logged in: the start screen (a log-out begins with a clean page, see initAuth)
   }
   // v0.31.1: which calls may share a request. Known from the last visit already; asked again without waiting.
-  if (net.on) void loadPlayRules();
-  else await loadPlayRules();
-  const world = loadContent(), admin = checkAdmin();
+  // v0.42.0: on a first visit the world comes meanwhile: it lies with the website's files (shelf.ts), and is most of what there is to load.
+  const first = !net.on, rules = loadPlayRules();
+  if (first) void shelf(serverUrl ?? '');
+  const world = loadContent();
+  if (first) await rules;
+  const admin = checkAdmin();
   let ok = await refresh(true);
   // v0.40.7: nobody waits for the whole world to be asked for a name: the form needs none of it. The rest comes in behind it (createHero waits).
   if (ok && !game.me && !game.banned) game.ready = true;
@@ -401,7 +398,9 @@ async function afterLogin() {
   if (!came && !game.banned) { showMe(null); ok = false; }
   game.loadFailed = !ok && !game.banned;
   if (game.banned || !ok) return;
-  await Promise.all([loadChat(), loadChatStatus()]);
+  // v0.42.0: the hero's screen does not wait for the chat; its lines come in behind it.
+  void loadChat();
+  void loadChatStatus();
   startRealtime();
   startPartyPoll();
   startPulse(() => myChannel?.state === 'joined');
@@ -461,116 +460,6 @@ type Marked<B> = B & { setHeader(name: string, value: string): Marked<B> };
 /** Puts a call into chain `g` at position `pos` (no chain: the call is left as it is). */
 function inChain<B>(b: B, g: string | undefined, pos: number): B {
   return g ? ((b as Marked<B>).setHeader(CHAIN_HEADER, chainHeader(g, pos)) as B) : b;
-}
-
-export async function playAsGuest() {
-  // v0.39.8: never a new guest over a hero that is only out of reach.
-  if (kept()) return retryLogin();
-  const { error } = await supabase.auth.signInAnonymously();
-  if (error) toast(errText(error), 'error');
-}
-
-/** Passwords: 8 to 72 characters (72 is the most bcrypt uses). */
-export function passwordProblem(pw: string): string | null {
-  if (pw.length < 8) return 'Use at least 8 characters for your password.';
-  if (pw.length > 72) return 'Use at most 72 characters for your password.';
-  return null;
-}
-
-export function authErrText(e: unknown): string {
-  // The login service says this with status 500, which errText takes for a busy server.
-  if (/error sending|not authorized/i.test(String((e as { message?: unknown } | null)?.message ?? ''))) return 'The letter could not be sent, so nothing was changed. Try again later, or ask us on Discord.';
-  const msg = errText(e);
-  if (/invalid login credentials/i.test(msg)) return 'Wrong name or password.';
-  if (/already (been )?registered|already exists/i.test(msg)) return 'That email already has an account. Log in instead.';
-  if (/email not confirmed/i.test(msg)) return 'Confirm your email first: open the link we sent you.';
-  if (/rate limit|too many|for security purposes/i.test(msg)) return 'Too many tries. Wait a few minutes and try again.';
-  return msg;
-}
-
-/** v0.39.8: asks before another login takes the place of a guest hero that is still on this device. */
-const mayReplace = async () => !kept()?.guest || await confirm('A guest hero that is not saved is still on this device. If you log in to another account you cannot get back to it. Go on?', { yes: 'Log in', danger: true });
-
-/** Logs in with a hero name or an email, plus a password. Returns true on success. */
-export async function logIn(login: string, password: string): Promise<boolean> {
-  login = login.trim();
-  let email = login;
-  if (!(await mayReplace())) return false;
-  game.authError = null;
-  game.busy = true;
-  try {
-    if (!login.includes('@')) {
-      const { data, error } = await supabase.rpc('login_email', { p_name: login, p_password: password });
-      if (error) throw error;
-      const r = data as { email?: string; error?: string };
-      if (!r.email) {
-        game.authError = r.error ?? __t('Wrong name or password.');
-        return false;
-      }
-      email = r.email;
-    }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      if (/email not confirmed/i.test(errText(error))) game.unconfirmedEmail = email;
-      throw error;
-    }
-    game.unconfirmedEmail = null;
-    return true;
-  } catch (e) {
-    game.authError = authErrText(e);
-    return false;
-  } finally {
-    game.busy = false;
-  }
-}
-
-/** Makes a new account with an email and password. Your hero name is chosen next. */
-export async function signUp(email: string, password: string): Promise<boolean> {
-  const bad = passwordProblem(password);
-  if (bad) {
-    game.authError = bad;
-    return false;
-  }
-  if (!(await mayReplace())) return false;
-  game.authError = null;
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: { emailRedirectTo: window.location.origin },
-    });
-    if (error) throw error;
-    if (!data.session) {
-      game.unconfirmedEmail = email.trim();
-      return false;
-    }
-    return true;
-  } catch (e) {
-    game.authError = authErrText(e);
-    return false;
-  } finally {
-    game.busy = false;
-  }
-}
-
-/** v0.30.8: sends the confirm-your-email letter again. */
-export async function resendConfirmation(email: string) {
-  game.busy = true;
-  const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: window.location.origin } });
-  game.busy = false;
-  if (error) toast(authErrText(error), 'error');
-  else toast('Sent. Check your inbox and your spam folder.');
-}
-
-/** Emails a link to set a new password. */
-export async function sendPasswordReset(email: string) {
-  game.authError = null;
-  game.busy = true;
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
-  game.busy = false;
-  if (error) game.authError = authErrText(error);
-  else toast('If that email has an account, a link to set a new password is on its way. Check your spam folder too.');
 }
 
 /** Sets a new password for the signed-in account (also used after a reset link). */
@@ -870,6 +759,7 @@ export async function retryLogin() {
   game.loadFailed = false;
   await enter();
 }
+onKept(() => void retryLogin());
 
 /** Fetches the hero. The server first catches up on travel and auto fights that finished meanwhile.
  *  Returns false when the server call failed (quiet: no error toast, the caller retries). */
@@ -921,7 +811,10 @@ async function loadChat() {
     .select('id, author, kind, body, created_at, character_id')
     .order('id', { ascending: false })
     .limit(80);
-  if (!error) game.chat = ((data ?? []) as ChatMessage[]).reverse();
+  if (error) return;
+  const lines = ((data ?? []) as ChatMessage[]).reverse(), last = lines.at(-1)?.id ?? 0;
+  // v0.42.0: what was heard while the answer was on its way is newer than the answer, and stays.
+  game.chat = [...lines, ...game.chat.filter((m) => m.id > last)];
 }
 
 // ---------------------------------------------------------------------------

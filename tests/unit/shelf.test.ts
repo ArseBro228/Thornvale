@@ -1,9 +1,11 @@
 // v0.41.6: the world and the dictionaries as files of the website (src/lib/shelf.ts, worldtables.ts, i18n/words.ts, scripts/lib/shelf.mjs).
 import { afterEach, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addNews, newestWords, noWords, type News, type Words } from '../../src/lib/i18n/words.ts';
+import { addNews, allPieces, newestWords, noWords, type News, type Words } from '../../src/lib/i18n/words.ts';
 import { allRows, revOf, WORLD } from '../../src/lib/worldtables.ts';
 import { fillShelf } from '../../scripts/lib/shelf.mjs';
+import { pieceOf } from '../../scripts/lib/wordcut.mjs';
+import { serverCatalog, uiFiles } from '../../scripts/i18n-catalog.mjs';
 
 // ---- a small game server and a small website ----
 
@@ -139,12 +141,69 @@ test('the build lays out every table and every published dictionary, and the gam
   assert.deepEqual([Object.keys(out.index.words), out.index.site, out.taken, out.files.length], [['ua'], 'db.example', 0, Object.keys(WORLD).length + 1]);
   const asked = website(out.files, out.index);
   const { shelfRows, shelfWords } = await import('../../src/lib/shelf.ts?a' as string);
-  assert.deepEqual(await shelfRows(SERVER, 'zones', '1|'), [{ id: 'zones_1', sort: 1 }]);
+  assert.deepEqual(JSON.parse(await shelfRows(SERVER, 'zones', '1|')), [{ id: 'zones_1', sort: 1 }]);
   assert.equal(await shelfRows(SERVER, 'zones', '2|'), null, 'the server has a newer one');
   assert.equal(await shelfRows(SERVER, 'nothing', '1|'), null);
   assert.deepEqual((await shelfWords(SERVER, 'ua')).ui, { Attack: 'Атака' });
   assert.equal(await shelfWords(SERVER, 'ru'), null);
   assert.equal(asked.filter((p) => p === '/shelf.json').length, 1, 'the index is asked for once');
+});
+
+test('v0.42.0: a dictionary lies there in pieces as well, and the pieces are the whole', async () => {
+  const s = gameServer(world(), { ua: { rev: 5, published: true, texts: [text('ui', 'Play now', 'Грати'), text('ui', 'Attack', 'Атака'), text('ui', 'Old', 'Старе'), text('content', 'rat', 'Щур'), text('code', 'e_gold', 'Мало золота')] } });
+  const pieceOf = (k: string) => ({ 'Play now': 'start', Old: 'books' })[k] ?? 'ui';
+  const out = (await fillShelf({ db: s, server: SERVER, pieceOf }))!;
+  const asked = website(out.files, out.index), shelf = await import('../../src/lib/shelf.ts?p' as string);
+  const cut = await shelf.shelfPieces(SERVER, 'ua'), whole = await shelf.shelfWords(SERVER, 'ua');
+  assert.deepEqual([cut.start, cut.bytes.length], [{ 'Play now': 'Грати' }, 3]);
+  const seen: string[] = [], bytes = [0, 0, 0];
+  assert.deepEqual(await allPieces(cut.start, (n) => cut.read(n, (b: number) => { bytes[n] += b; }), (p) => seen.push(p)), whole);
+  assert.deepEqual([seen, bytes], [['start', 'ui', 'names', 'books'], cut.bytes], 'and each says how much of it has come');
+  assert.deepEqual(await shelf.shelfPieces(SERVER, 'ru'), null);
+  // the site of the last release had no pieces: its copy of the whole is still good
+  website(out.files, { ...out.index, pieces: undefined });
+  assert.equal((await fillShelf({ db: s, server: SERVER, from: 'https://game.example', pieceOf }))!.index.pieces!.ua.files.length, 3);
+  assert.ok(asked.length);
+});
+
+test('what belongs to which piece: the start page, the interface, and the long texts behind a window of their own', () => {
+  const root = new URL('../../', import.meta.url).pathname, of = pieceOf(root), files = uiFiles(root);
+  assert.equal(of('Confirm your email'), 'start');
+  assert.equal(of('a text of another version'), 'books');
+  const only = (test: RegExp) => [...files].filter(([, at]) => [...at].every((f) => test.test(f))).map(([k]) => k);
+  const guide = only(/\/Guide\.svelte$/), skills = only(/\/Skills\.svelte$/), server = serverCatalog(root).map((x: string[]) => x[0]).filter((k: string) => !files.has(k));
+  assert.ok(guide.length > 100 && skills.length > 10 && server.length > 100, [guide.length, skills.length, server.length].join());
+  assert.ok(skills.every((k) => of(k) === 'ui'));
+  assert.ok(server.every((k: string) => of(k) === 'names'), 'sentences of the server');
+  assert.ok(guide.filter((k) => of(k) === 'books').length > guide.length * 0.9);
+  const start = [...files.keys()].filter((k) => of(k) === 'start').length;
+  assert.ok(start > 40 && start < 120, `the start page has ${start} texts, and everybody loads them with the index of the shelf`);
+});
+
+test('a file that comes slowly is waited for; one that stops is not', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
+  const { readFile } = await import('../../src/lib/shelf.ts?s' as string);
+  let on!: ReadableStreamDefaultController;
+  globalThis.fetch = (async () => new Response(new ReadableStream({ start(c) { on = c; } }), { headers: { 'content-type': 'application/json' } })) as unknown as typeof fetch;
+  const say = (x: string) => on.enqueue(new TextEncoder().encode(x));
+  const slow = readFile('/shelf/a.json');
+  for (const part of ['{"a"', ':', '1', '}']) { await settle(); t.mock.timers.tick(12_000); say(part); }
+  await settle();
+  on.close();
+  assert.deepEqual(await slow, { a: 1 });
+  const stops = readFile('/shelf/a.json');
+  await settle();
+  say('{');
+  await settle();
+  t.mock.timers.tick(15_000);
+  assert.equal(await stops, null);
+  // a request that is on its way already (index.html) is taken, and has to answer in time as well
+  assert.deepEqual(await readFile('/shelf.json', undefined, undefined, Promise.resolve(new Response('{"b":2}', { headers: { 'content-type': 'application/json' } }))), { b: 2 });
+  const never = readFile('/shelf.json', undefined, undefined, new Promise(() => {}));
+  await settle();
+  t.mock.timers.tick(15_000);
+  assert.equal(await never, null);
 });
 
 test('no shelf, a shelf of another server, a broken file: null, and the server is asked', async () => {

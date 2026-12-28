@@ -95,8 +95,10 @@ export function trObjTexts(src, isSvelte) {
   return out;
 }
 
-export function uiCatalog(root) {
+/** Every interface text with the files it stands in, the first of them first. */
+export function uiFiles(root) {
   const keys = new Map();
+  const put = (k, rel) => { const at = keys.get(k); if (at) at.add(rel); else keys.set(k, new Set([rel])); };
   for (const f of walk(join(root, 'src'), [])) {
     const rel = relative(root, f).replaceAll('\\', '/');
     const src = readFileSync(f, 'utf8');
@@ -112,16 +114,20 @@ export function uiCatalog(root) {
     for (const m of src.matchAll(/__t\(\s*[^'"`(),]+\?\s*(['"])((?:\\.|(?!\1).)*)\1\s*:\s*(['"])((?:\\.|(?!\3).)*)\3/g)) { found.add(m[2]); found.add(m[4]); }
     // plural(n, 'step', 'steps') is translated under the key "step|steps".
     for (const m of src.matchAll(/(?:\bplural|__t\.w)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))+?,\s*'([^']+)',\s*'([^']+)'\)/g)) found.add(`${m[1]}|${m[2]}`);
-    for (const k of found) if (!keys.has(k)) keys.set(k, rel);
+    for (const k of found) put(k, rel);
   }
-  for (const k of patchNoteTexts(root)) if (!keys.has(k)) keys.set(k, 'src/lib/patchnotes.ts');
+  for (const k of patchNoteTexts(root)) put(k, 'src/lib/patchnotes.ts');
   // Pieces of fight lines the client assembles itself (CUSTOM in textcodes.ts): tr('{0} for {1}...', [...]).
   const tc = readFileSync(join(root, 'src', 'lib', 'textcodes.ts'), 'utf8');
-  for (const m of tc.matchAll(/\btr\(\s*'((?:[^'\\]|\\.)*)'/g)) { const k = m[1].replace(/\\'/g, "'"); if (!keys.has(k)) keys.set(k, 'src/lib/textcodes.ts'); }
+  for (const m of tc.matchAll(/\btr\(\s*'((?:[^'\\]|\\.)*)'/g)) put(m[1].replace(/\\'/g, "'"), 'src/lib/textcodes.ts');
   // Words for names the server puts together (trOwn in i18n/index.svelte.ts): glue('your {0}').
   const gl = readFileSync(join(root, 'src', 'lib', 'i18n', 'index.svelte.ts'), 'utf8');
-  for (const m of gl.matchAll(/\bglue\('([^']+)'\)/g)) if (!keys.has(m[1])) keys.set(m[1], 'src/lib/i18n/index.svelte.ts');
-  return [...keys].map(([k, file]) => [k, uiCategory(file), file]);
+  for (const m of gl.matchAll(/\bglue\('([^']+)'\)/g)) put(m[1], 'src/lib/i18n/index.svelte.ts');
+  return keys;
+}
+
+export function uiCatalog(root) {
+  return [...uiFiles(root)].map(([k, [file]]) => [k, uiCategory(file), file]);
 }
 
 export function codeCatalog(root) {

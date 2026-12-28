@@ -13,7 +13,7 @@ import { TOWNSFOLK, type Townsperson } from './townsfolk.svelte';
 import { autoKills, CLASSES, STAT_NAMES, missingReqs, wearLevel, isleMul, mountMul, POST_LEVEL, postRide, roadMul, tradeGoods, type Battle, type ClassId, type InventoryEntry, type Monster, type Region, type Zone } from './types';
 import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
-import { careFor, courtLeads, HUNT_BELOW, huntOrder, nearestPlace, offered, villageTab, type Care } from './nextpick';
+import { careFor, courtLeads, HUNT_BELOW, huntOrder, lightestFirst, nearestPlace, offered, villageTab, type Care } from './nextpick';
 import { quickest, roadSeconds, type Pace } from './roads';
 import { roadSky, sky } from './clime.svelte';
 import { claimTask, court } from './court.svelte';
@@ -700,7 +700,7 @@ function between(next: number | null): Step {
   const at = free.length ? giverTarget({ id: '', npc: 'board' }) : undefined;
   if (!at) return hunt;
   if (c.location === at.zone && !hunt.alts) {
-    const best = [...free].sort((a, b) => noticeOrder(a) - noticeOrder(b))[0];
+    const best = noticesFirst(free)[0];
     return { key: `board:${next ?? 'on'}`, icon: '📌', title: __t('Take a bounty'), text, target: at,
       act: { label: __t('❗ Accept: {0}', [best.title]), disabled: game.busy, run: () => { void acceptQuest(best.id); } },
       alts: [{ label: __t('Just hunt'), run: () => { if (hunt.target) goTo(hunt.target); } }] };
@@ -763,11 +763,13 @@ function onward(): Step {
 }
 
 /** How well a notice suits the hero: near their level, and near on the road (twenty minutes count like a level). */
-export function noticeOrder(q: Pick<Quest, 'kind' | 'target' | 'min_level'>): number {
+function noticeOrder(q: Pick<Quest, 'kind' | 'target' | 'min_level'>): number {
   const c = game.me!.character;
   const land = q.kind === 'land' ? q.target : zoneOf(q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id)?.region;
   return Math.abs(q.min_level + 1 - c.level) + (q.min_level > c.level ? 5 : 0) + (landSeconds(land) ?? 36000) / 1200;
 }
+/** Notices, the ones that suit the hero first. */
+export const noticesFirst = <Q extends Pick<Quest, 'kind' | 'target' | 'min_level'>>(all: Q[]): Q[] => lightestFirst(all, noticeOrder, (a, b) => a.min_level - b.min_level);
 /** Road time to where a notice sends you. */
 export const noticeSeconds = (q: Pick<Quest, 'kind' | 'target'>) =>
   landSeconds(q.kind === 'land' ? q.target : zoneOf(q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id)?.region);

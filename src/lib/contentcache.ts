@@ -9,9 +9,10 @@ import { ENGLISH, supabase, url as serverUrl } from './supabase';
 import { keep, kept } from './localstore';
 import { hashOf } from './bake';
 import { i18n, translateData } from './i18n/index.svelte';
+import { wordsFor } from './i18n/words';
 import { rowsFor, type Kept } from './contentcopy';
 import { shelfRows } from './shelf';
-import { revOf, type Revs } from './worldtables';
+import { revOf, WORLD, type Revs } from './worldtables';
 
 /** Copies are kept apart per server, so a test server and the live one never mix. */
 const SITE = hashOf(serverUrl || 'local');
@@ -41,24 +42,48 @@ export function keptRows<T>(name: string, table: string, load: (en: English) => 
   // Two askers at the same moment share one answer.
   const going = inflight.get(name) as Promise<T[] | null> | undefined;
   if (going) return going;
-  const job = rowsOf(name, table, load).finally(() => inflight.delete(name));
+  const job = Promise.resolve(early.get(name)).then(() => rowsOf(name, table, load)).finally(() => inflight.delete(name));
   inflight.set(name, job);
   return job;
 }
 const inflight = new Map<string, Promise<unknown[] | null>>();
+
+/**
+ * v0.42.0: while somebody reads the start page, the world comes onto the device, and the game finds it there. Only what lies with the website's
+ * files: the game server is asked for nothing but the revisions, because most of these visitors may never play.
+ */
+export async function fetchWorldAhead() {
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  await wordsFor('names');   // first the words: these rows need them
+  for (const [name, w] of Object.entries(WORLD)) early.set(name, rowsOf(name, w.table, async () => null).catch(() => null).finally(() => early.delete(name)));
+}
+const early = new Map<string, Promise<unknown>>();
+// v0.42.0: when the words come, twenty tables wait for them: one after the other, and the page may breathe in between.
+let line = Promise.resolve();
+const turn = () => (line = line.then(() => new Promise<void>((go) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => { port1.close(); go(); };
+  port2.postMessage(0);
+})));
 async function rowsOf<T>(name: string, table: string, load: (en: English) => Promise<T[] | null>): Promise<T[] | null> {
   const rev = revOf(await contentRevs(), table);
   if (rev === null) return load(asItIs);
-  const lang = i18n.lang, dict = i18n.rev, key = `${SITE}:${name}`;
+  const lang = i18n.lang, key = `${SITE}:${name}`;
+  let dict = i18n.rev;
   const at = (which: 'own' | 'english') => (which === 'own' ? key : `${key}:en`);
   return rowsFor<T>({
     rev, lang, dict,
     kept: (which) => kept<Kept>('data', at(which)),
     keep: (which, copy) => void keep('data', at(which), copy),
     // v0.41.6: the website has a copy of most of the world (shelf.ts); the server is asked only for what is newer than that.
-    load: async () => (await shelfRows<T>(serverUrl ?? '', name, rev)) ?? load(english),
+    load: async () => {
+      const there = await shelfRows(serverUrl ?? '', name, rev), rows = there ? null : await load(english);
+      return there ?? (rows && JSON.stringify(rows));
+    },
+    words: async () => { await wordsFor('names'); await turn(); return (dict = i18n.rev); },
     translate: translateData,
-    same: () => i18n.lang === lang && i18n.rev === dict,
+    // (Revision 0 of another language: its names did not come. Such rows are for this visit only.)
+    same: () => i18n.lang === lang && i18n.rev === dict && (lang === 'en' || dict > 0),
   });
 }
 

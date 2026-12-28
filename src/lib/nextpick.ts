@@ -54,3 +54,9 @@ export const HUNT_BELOW = 4;
  * quarter less, four below almost half (xp_gap() on the server). So a place at the gate goes before one that is hours away, not before one next door.
  */
 export const huntOrder = (secs: number, below: number): number => secs + below * 60 + (below >= 4 ? 2700 : below === 3 ? 1200 : 0);
+
+/** A list with the lightest first; between equals `then` decides. Everything is weighed once: a weight can cost a look at every road there is. */
+export function lightestFirst<T>(list: T[], weight: (x: T) => number, then: (a: T, b: T) => number): T[] {
+  const w = new Map(list.map((x) => [x, weight(x)]));
+  return [...list].sort((a, b) => w.get(a)! - w.get(b)! || then(a, b));
+}

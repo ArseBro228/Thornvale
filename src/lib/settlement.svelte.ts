@@ -174,7 +174,7 @@ let lookedFor = '';
 function fitPlaces(list: Settlement[]) {
   if (!game.zones.length) return;   // the world is still on its way, with the places of today
   const now = new Set(list.map((x) => x.zone).filter((z): z is string => !!z)), known = new Set(game.zones.map((z) => z.id));
-  const off = [...now].filter((z) => !known.has(z)).concat(game.zones.filter((z) => z.settlement != null && !now.has(z.id)).map((z) => z.id)).sort().join();
+  const off = [...now].filter((z) => !known.has(z)).map((z) => `+${z}`).concat(game.zones.filter((z) => z.settlement != null && !now.has(z.id)).map((z) => `-${z.id}`)).sort().join();
   if (!off || off === lookedFor) return;
   void reloadPlaces().then((came) => { if (came) lookedFor = off; });
 }

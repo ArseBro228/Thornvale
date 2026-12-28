@@ -6,7 +6,7 @@
   import { fmtDur } from '../lib/i18n/index.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, NPCS, questAt, questGoal, questRewards, type Quest, type QuestNpc } from '../lib/city.svelte';
-  import { noticeOrder, noticeSeconds } from '../lib/nextstep.svelte';
+  import { noticeSeconds, noticesFirst } from '../lib/nextstep.svelte';
   import { TOWNSFOLK } from '../lib/townsfolk.svelte';
   import { STORY } from '../lib/storyline';
   import StoryTag from './StoryTag.svelte';
@@ -25,7 +25,7 @@
     const all = cs ? cs.quests.filter((q) => q.npc === npc) : [];
     if (!board) return all;
     const held = (q: Quest) => (q.status === 'ready' ? 0 : q.status === 'active' ? 1 : q.available_at && waitText(q.available_at) ? 3 : 2);
-    return [...all].sort((x, y) => held(x) - held(y) || noticeOrder(x) - noticeOrder(y) || x.min_level - y.min_level);
+    return noticesFirst(all).sort((x, y) => held(x) - held(y));
   });
   let all = $state(false);
   const waitText = (iso: string) => {

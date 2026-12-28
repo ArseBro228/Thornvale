@@ -1,7 +1,7 @@
 // v0.40.1: which part of the client goes into which file (vite.config.ts). Two things depend on it:
 //
-//   - how much a first visit downloads: only what App.svelte imports is needed to start; each screen of src/lib/screens.ts is a
-//     file of its own;
+//   - how much a first visit downloads: the start page needs only what Gate.svelte imports (`gate`), the game what App.svelte imports;
+//     each screen of src/lib/screens.ts is a file of its own;
 //   - how much a release downloads again: a file changes only when something in it does, so what changes together stands
 //     together, and what hardly ever changes (libraries, drawings) stands apart. (Files that only name a changed file
 //     are put together again on the device, see parts.mjs.)
@@ -11,7 +11,7 @@
 // because many modules build their labels while they load. scripts/size.mjs checks both.
 
 /** From the bottom up. `main` is the entry. */
-export const LAYERS = ['vendor', 'codes', 'phrases', 'words', 'boot', 'pics', 'draw', 'types', 'facts', 'state0', 'game', 'state', 'ui', 'map', 'App'];
+export const LAYERS = ['vendor', 'codes', 'phrases', 'words', 'boot', 'pics', 'gate', 'draw', 'types', 'facts', 'state0', 'game', 'state', 'ui', 'map', 'App'];
 
 const LIB = /\/src\/lib\//, RUNES = /\.svelte(\.ts)?$/;
 const MAP = /\/(WorldMap|AreaPanel|MapSymbols|SeaMarks|CityWards|SettlementArt|Adventure)\.svelte$/;
@@ -41,8 +41,8 @@ export function chunkNames(ids, importsOf) {
   };
   const find = (end) => ids.find((x) => x.endsWith(end));
   const none = new Set();
-  const main = find('/src/main.ts'), app = find('/src/App.svelte'), game = find('/src/lib/game.svelte.ts'), types = find('/src/lib/types.ts');
-  const boot = main ? needs(main) : none, start = app ? needs(app) : none;
+  const main = find('/src/main.ts'), app = find('/src/App.svelte'), page = find('/src/Gate.svelte'), game = find('/src/lib/game.svelte.ts'), types = find('/src/lib/types.ts');
+  const boot = main ? needs(main) : none, gate = page ? needs(page) : none, start = new Set([...gate, ...(app ? needs(app) : none)]);
   const some = (set, test) => { for (const x of set) if (test(x)) return true; return false; };
 
   return (raw) => {
@@ -59,6 +59,7 @@ export function chunkNames(ids, importsOf) {
     if (boot.has(id)) return 'boot';
     if (!start.has(id)) return undefined;
     if (/\.webp(\?|$)/.test(raw)) return 'pics';
+    if (gate.has(id)) return 'gate';
     if (id === app) return 'App';
     if (LIB.test(id) && !id.endsWith('/lazy.ts')) {
       const all = needs(id);

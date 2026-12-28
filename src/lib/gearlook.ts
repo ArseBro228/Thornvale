@@ -1,8 +1,9 @@
 // v0.39.0: how a piece of gear looks: its drawing, its colors, how ornate it is. One answer for the bag, the shops, the auction, the workshops and the mannequin.
 import { inked, mixed, type Ink, type Picture } from './artkit';
 import type { Dressed } from './dollart';
-import { drawing, plainKey } from './forgeart';
+import { artHere, drawing } from './gearart.svelte';
 import { heartOf } from './hearts';
+import { plainKey } from './plainkey';
 import { SHAPES } from './shapesdata';
 import { artColors, bodyFamily, GEM_COLOR, isJewel, matColor, temperOf } from './temper';
 import { itemTier, type ItemTemplate } from './types';
@@ -117,10 +118,11 @@ export function dressed(e: Owned): Dressed {
 }
 
 const made = new Map<string, string>();
-/** A drawing as a picture for <img>. It is worked out once for every look; the small ones leave out the fine lines nobody would see. */
+/** A drawing as a picture for <img>, '' while the drawings are on their way. It is worked out once for every look; the small ones leave out the fine lines nobody would see. */
 export function gearUrl(d: Dressed, small = false): string {
   const id = [d.key, d.ink.b, d.ink.t, d.ink.w, d.heart ?? '', d.rich ?? 0, small ? 's' : ''].join();
   const old = made.get(id); if (old) return old;
+  if (!artHere()) return '';
   const glow = d.heart ? `<defs><radialGradient id="h"><stop offset="0" stop-color="${d.heart}" stop-opacity=".75"/><stop offset=".45" stop-color="${d.heart}" stop-opacity=".3"/><stop offset="1" stop-color="${d.heart}" stop-opacity="0"/></radialGradient></defs><circle cx="200" cy="200" r="205" fill="url(#h)"/>` : '';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 424 424">${glow}${inked(drawing(d.key), d.ink, { rich: d.rich, uid: 'g', rim: small ? 10 : 7, fine: !small })}</svg>`;
   const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;

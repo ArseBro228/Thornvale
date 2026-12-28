@@ -154,3 +154,10 @@ test('nobody writes into the hero\'s state past the one place that takes it over
   const direct = files('src').flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/\bgame\.me[!?]?(\.[\w.!?[\]]+)?\s*(=(?![=>])|\+=|-=|\+\+|--)[^\n]*/g)].map((m) => `${f}: ${m[0]}`));
   assert.deepEqual(direct, ['src/lib/game.svelte.ts: game.me = s;']);
 });
+
+test('an effect waits for a value of the hero\'s state, never for a thing in it: a thing stays the same object while its inside changes', () => {
+  const values = /(\.|\b)(id|location|city_spot|action|action_zone|class|level|gold)$/;
+  const files = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((f) => (f.isDirectory() ? files(`${d}/${f.name}`) : /\.(ts|svelte)$/.test(f.name) ? [`${d}/${f.name}`] : []));
+  const things = files('src').flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/\bvoid ((?:game\.)?me\b[\w.!?[\]]*)/g)].filter((m) => !values.test(m[1])).map((m) => `${f}: ${m[0]}`));
+  assert.deepEqual(things, []);
+});
