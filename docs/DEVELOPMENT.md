@@ -688,7 +688,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - **The words come in pieces** (v0.42.0). `/shelf.json` holds the texts of the start page itself and names three files for each language: `ui` (all other texts of the client), `names` (names and descriptions out of
   the game's tables, server sentences) and `books` (guide, What's new, admin panel). `pieceOf` in `scripts/lib/wordcut.mjs` sorts a text by who uses it, so a new text needs nothing. The game mounts when `ui` is
   here (`wordsFor('ui')` in `src/main.ts`), so labels built when a module loads (`trObj` tables, constant lists) are already translated; answers of the server wait for `names`. The whole dictionary stays on
-  the shelf for pages of an older release, and a page that finds no pieces takes it.
+  the shelf for pages of an older release, and a page that finds no pieces takes it. `books` is asked for six seconds after `names`, so the line belongs to the first screen.
 - A browser that asks for a language in `OFFERED` (`lib/i18n/words.ts`, today Ukrainian) gets it at the first visit. A language is offered when it is translated as a whole.
 - Literals in scripts are wrapped when they read like text (a sentence, or words next to a space such as
   `{0} armor`); strings compared in code (`===`, `case`, `includes`...) and ids are not. Never compare a shown text

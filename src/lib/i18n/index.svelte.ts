@@ -135,6 +135,7 @@ async function firstWords(lang: string) {
     if (cut) {
       let came = 0;
       on = await allPieces(cut.start, async (n) => {
+        if (n === 2) await pause(6000);   // the books can wait until the first screen is filled: on a slow line they took it 5 s
         const w = await cut.read(n, (bytes) => { moved(); if (n < 2) tell((came += bytes) / (cut.bytes[0] + cut.bytes[1])); });
         if (n) await phrases;
         return w;

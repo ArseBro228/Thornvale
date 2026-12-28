@@ -51,6 +51,8 @@ async function start(over: Over) {
   return { m, asked, saved, website, kept, going, ms: Date.now() - t0, answer: async (x: unknown) => hook(structuredClone(x), JSON.stringify(x)) };
 }
 const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
+/** Everything that can go on without the clock has gone on. */
+const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r)); };
 const copy = { rev: 5, at: '2026-12-20T00:00:00Z', ui: { Attack: 'Атака' }, content: { Hearthmoor: 'Гартмур' }, code: {} };
 
 test('nothing new: the kept dictionary, and only the list of languages is asked for', async () => {
@@ -104,7 +106,7 @@ function pieces(w = whole) {
 }
 const news = { tr_news: () => ({ rev: 5, same: true }) };
 
-test('the first visit: the start page with its few words, the game with those of the interface, and a name waits until the names are here', async () => {
+test('the first visit: the start page with its few words, the game with those of the interface, and a name waits until the names are here', async (t) => {
   const p = pieces(), r = await start({ pieces: p.shelf, server: news, gate: true });
   assert.deepEqual([r.m.__t('Play now'), r.m.__t('Attack'), p.wanted], ['Грати', 'Attack', [0]], 'the start page does not wait for the rest');
   const wolf = r.answer({ foe: 'Grey Wolf', at: '2026-12-20T00:00:00Z' });
@@ -114,20 +116,28 @@ test('the first visit: the start page with its few words, the game with those of
   await tick();
   assert.deepEqual([r.m.__t('Attack'), r.m.trServer('the Grey Wolf'), known, p.wanted], ['Атака', 'the Grey Wolf', null, [0, 1]]);
   assert.deepEqual(await r.answer({ at: '2026-12-20T00:00:00Z', kind: 'rat' }), { at: '2026-12-20T00:00:00Z', kind: 'rat' }, 'an answer without words does not wait');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   p.come[1]();
   assert.deepEqual(await wolf, { foe: 'Сірий вовк', at: '2026-12-20T00:00:00Z' });
-  assert.deepEqual([r.m.trServer('the Grey Wolf'), r.saved.length], ['Сірий вовк', 0], 'a part is not kept as the whole');
+  await settle();
+  assert.deepEqual([r.m.trServer('the Grey Wolf'), r.saved.length, p.wanted], ['Сірий вовк', 0, [0, 1]], 'a part is not kept as the whole; the books leave the line to the first screen');
+  t.mock.timers.tick(6000);
+  await settle();
+  assert.deepEqual(p.wanted, [0, 1, 2]);
   p.come[2]();
-  await tick();
+  await settle();
   assert.deepEqual([r.m.__t('A long chapter.'), r.saved, r.website], ['Довгий розділ.', [whole], []]);
   assert.deepEqual(r.asked.map((x) => x[0]), ['tr_languages', 'tr_news']);
 });
 
-test('in pieces or whole: the same words', async () => {
+test('in pieces or whole: the same words', async (t) => {
   const p = pieces();
   for (const go of p.come) go();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const cut = await start({ pieces: p.shelf, server: news }), one = await start({ website: whole, server: news });
-  await tick();
+  await settle();
+  t.mock.timers.tick(6000);
+  await settle();
   const say = (m: any) => [m.__t('Play now'), m.__t('A long chapter.'), m.__t(' (critical!)'), m.trServer('The Grey Wolf'), m.trData('Hearthmoor'), m.i18n.rev, Object.keys(whole.ui).map((k) => m.__t(k))];
   assert.deepEqual(say(cut.m), say(one.m));
   assert.deepEqual(cut.saved, one.saved);
