@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.41.7: one line about something that goes on or waits, with what you can do about it at its end: the next step, what lies
+  // v0.42.0: one line about something that goes on or waits, with what you can do about it at its end: the next step, what lies
   // on the ground, a job that is done. The edge says of what kind it is: accent = do this next, good = done, bad = something is
   // wrong, line = only to know. On a wide screen the words are cut with "…" (the pointer shows them all); on a phone they take
   // up to two lines. A button in `act` needs no class: it fits the line. Gold (`primary`) only if it is the one action of the screen.

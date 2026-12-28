@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.41.7: a button that is off says why, in words under it. The reason is tied to the button for a screen reader:
+  // v0.42.0: a button that is off says why, in words under it. The reason is tied to the button for a screen reader:
   //   <Why text={full ? 'All places are taken: send one back first.' : null}>
   //     {#snippet children(by)}<button disabled={full} aria-describedby={by} onclick={…}>Hire</button>{/snippet}
   //   </Why>
@@ -12,7 +12,7 @@
 <div class="why" class:end>{@render children?.(text ? id : undefined)}{#if text}<span class="t" {id}>{text}</span>{/if}</div>
 
 <style>
-  .why { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 0; max-width: 100%; }
+  .why { display: inline-flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); min-width: 0; max-width: 100%; }
   .end { align-items: flex-end; text-align: right; }
   .t { font-size: var(--fs-2); line-height: 1.3; color: var(--bad-text); }
 </style>

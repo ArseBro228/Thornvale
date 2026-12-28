@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.41.0: the one frame of a window: name and ✕ on top, then the tabs, a middle that scrolls, and a foot if there is one. The
-  // head, the tabs and the foot never scroll away. v0.41.7: every window hangs at the same height, near the top. One that changes
+  // head, the tabs and the foot never scroll away. v0.42.0: every window hangs at the same height, near the top. One that changes
   // (tabs, filters: `steady`) has a least size too, so what is under the tabs does not jump.
   // It hangs on the page itself (like PhoneSheet): a panel that scrolls or has its own colours cannot cut it off or see through it.
   // What it lies over (`z`): --z-win (25) is over everything of the page, also over a fight (24): settings, guide. A window that belongs to a place says z={23}, so that a fight covers it.

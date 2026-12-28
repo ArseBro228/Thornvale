@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.34.0: the top of a screen, the same everywhere: its painting (whole, never cropped), then its name and one line about it.
-  // v0.41.7: from 861 px the painting stands small beside the name and the numbers at the right end, so that the screen itself
+  // v0.42.0: from 861 px the painting stands small beside the name and the numbers at the right end, so that the screen itself
   // begins about 200 px from the top. On a phone it stays above the name, over the whole width.
   // One painting on a screen. In a window (which has a frame and a name of its own) say `flat` and leave out `title`.
   import type { Snippet } from 'svelte';

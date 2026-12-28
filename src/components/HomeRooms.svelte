@@ -206,7 +206,7 @@
   .kt { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
   .deal { --gap: 0.55rem; padding: 0.7rem 0.9rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--panel-2); }
   .big { font-size: 1.1rem; }
-  .note, .deal > :global(.st) { margin: 0; }
+  .note, .deal > :global(.tale) { margin: 0; }
   .pips { display: inline-flex; gap: 0.25rem; }
   .pips i { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid var(--accent); }
   .pips i.f { background: var(--accent); }

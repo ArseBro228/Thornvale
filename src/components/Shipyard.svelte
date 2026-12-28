@@ -229,7 +229,7 @@
   .builds button { flex-basis: 3.7rem; padding-inline: 0.2rem; }
   .picks button.on { border-color: var(--accent); background: var(--chosen); }
   .picks .dim { opacity: 0.6; }
-  .yard p, .yard :global(.st) { margin: 0; }
+  .yard p, .yard :global(.tale) { margin: 0; }
   h4 { margin: 0.3rem 0 0; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: center; }
   .mats { display: grid; gap: 0.3rem; }

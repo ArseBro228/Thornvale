@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-  // v0.41.7: another hero asks you for something: to trade, to join a party, to fight. One card for all of them, at the upper
+  // v0.42.0: another hero asks you for something: to trade, to join a party, to fight. One card for all of them, at the upper
   // right under the hero bar (on a phone above the tab bar). It takes no focus and covers nothing in the middle. The line at its
   // foot is the time left: it runs for a minute, waits while the pointer or the keyboard is on the card, and then `ongone` is
   // called: take the card away and leave a line in the chat that says how to answer later (ownLine in lib/chat.svelte.ts).

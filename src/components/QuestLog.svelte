@@ -3,6 +3,7 @@
   import { store } from '../lib/store';
   import { said } from '../lib/said';
   import ScreenHead from './ScreenHead.svelte';
+  import Story from './Story.svelte';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
@@ -213,7 +214,7 @@
       <p class="small good">Done. Hand it in to {questGiver(q.npc)}{q.npc === 'steward' ? ` at the Steward's hall in ${capitalName}` : q.npc === 'board' ? ', in any city' : c.side && isInitiation(q) ? ' in any city that has one' : spot ? ` at ${spot} in Hearthmoor` : ''}.</p>
     {/if}
     <StoryTag id={q.id} tip={q.status === 'active'} />
-    <p class="small story">{said(q.intro)}</p>
+    <Story small>{said(q.intro)}</Story>
     <div class="row">
       {#if q.status === 'ready' && q.afar}
         <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>
@@ -267,7 +268,7 @@
   .step.ready .si { background: var(--good); color: #10200a; }
   .step.later { opacity: 0.5; }
   .legend { margin: 0; }
-  .quest p { margin: 0; }
+  .quest p, .quest > :global(.tale) { margin: 0; }
   .track { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .track div { height: 100%; background: var(--good); }
   .qmark { font-size: 0.85em; }

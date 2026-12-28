@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.41.7: an amount of gold in a row, on a card, beside a button: the coin and the number, the same everywhere. The button
+  // v0.42.0: an amount of gold in a row, on a card, beside a button: the coin and the number, the same everywhere. The button
   // beside it is only the verb ("Buy"). In a sentence write the word instead: "Hire her for 1,200 gold".
   import { num } from '../lib/num';
   import { __t } from '../lib/i18n/index.svelte';

@@ -48,7 +48,7 @@ const SEL = 'id, author, kind, body, created_at, character_id';
 export function pushLine(list: ChatMessage[], m: ChatMessage, keep = 150): ChatMessage[] {
   return list.some((x) => x.id === m.id) ? list : [...list.slice(-(keep - 1)), m];
 }
-/** v0.41.7: a line in the System channel that only this hero sees, until the page is loaded anew: what went by without an answer
+/** v0.42.0: a line in the System channel that only this hero sees, until the page is loaded anew: what went by without an answer
     (an invitation). `body` is in the player's language already. */
 let ownId = 0;
 export function ownLine(body: string) {

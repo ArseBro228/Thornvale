@@ -39,7 +39,7 @@ export interface TradeOffer { id: number; from: string; level: number; created_a
 export const trade = $state({
   current: null as Trade | null,
   offers: [] as TradeOffer[],
-  /** v0.41.7: offers whose card went by without an answer. They stand on the server for a while longer: see passTrade. */
+  /** v0.42.0: offers whose card went by without an answer. They stand on the server for a while longer: see passTrade. */
   passed: [] as number[],
   open: false,
   /** v0.18.0: the last refusal (e.g. a full bag), shown inside the trade window where it can't be missed. */
