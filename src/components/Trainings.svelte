@@ -38,7 +38,7 @@
   <div class="tr stack">
     <div class="spread small"><h3>Training<Info>{#if kind === 'class'}Each rank is paid in gold and needs a hero level. What you learn here works while you are of this class{list.some((t) => t.role) ? ' (and of the subclass a lesson names)' : ''}; it waits for you if you switch away.
       {:else}Each rank is paid in gold and needs a level of {PROF_LABEL[master] ?? master} (you have <strong>{have}</strong>). The bonus is permanent.{/if}</Info></h3><span class="muted">{spent} of {total} ranks</span></div>
-    {#each groups as g (g.title)}
+    {#each groups as g (g.id)}
       {#if g.title}<div class="gh small">{g.title}{#if g.id === 'mastery'}<Info>Masteries are no longer worn in slots: each one is a node on your subclass branch (Skills tab, Skill tree, the branch tab). Learn the node there and it works all the time; each study rank here makes it stronger.</Info>{/if}</div>{/if}
       {#each g.items as t (t.id)}
         {@const r = rank(t)}

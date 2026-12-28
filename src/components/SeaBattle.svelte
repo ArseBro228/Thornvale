@@ -162,7 +162,7 @@
         {#each bars as x, i (i)}
           <div class="who">
             <strong class="small wn">{x.who}</strong>
-            {#each x.rows as [t, v, max] (t)}
+            {#each x.rows as [t, v, max]}
               <div class="m small"><span class="muted">{t}</span><span class="track" class:low={v / max < 0.3}><span style="width:{Math.max(0, Math.min(100, (100 * v) / max))}%"></span></span><span class="n">{Math.round(v)}</span></div>
             {/each}
           </div>

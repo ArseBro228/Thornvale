@@ -130,7 +130,7 @@
             {#each forms as f (f.id)}{@const x = formLines(f)}
               <button class:on={form === f} class:dim={skill < f.need} aria-pressed={form === f} onclick={() => set({ form: { ...p.form, [B.family]: f.id } })}>
                 <ForgeArt {...brewLook(`${B.c.id}~${f.id}`)!} temper={look.temper} size={46} anvil={false} /><span class="n">{formName(f)}</span>
-                {#each x.plus as t (t)}<span class="s good">{t}</span>{/each}{#each x.minus as t (t)}<span class="s bad">{t}</span>{/each}
+                {#each x.plus as t}<span class="s good">{t}</span>{/each}{#each x.minus as t}<span class="s bad">{t}</span>{/each}
                 {#if skill < f.need}<span class="s muted">{__t('opens at {0} {1}', [PROF_LABEL.alchemy, f.need])}</span>{/if}
               </button>
             {/each}

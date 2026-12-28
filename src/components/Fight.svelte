@@ -652,7 +652,7 @@
   {/if}
   {#if active && (mech.length || ansChip)}
     <div class="chips small mech" aria-label="Your mechanic">
-      {#each mech as c (c.text)}<span class="chip good" title={c.title}>{c.icon} {c.text}</span>{/each}
+      {#each mech as c}<span class="chip good" title={c.title}>{c.icon} {c.text}</span>{/each}
       {#if ans && ansChip}<span class="chip" class:good={ansChip.ready} title="Your answer, on the enemy's turn. {answerWhen(ans)}: {ans.what}">{ansChip.text}</span>{/if}
     </div>
   {/if}

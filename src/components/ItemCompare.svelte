@@ -43,7 +43,7 @@
 {#if reqs.length}
   <div class="reqs small">
     <span class="muted">Needs</span>
-    {#each reqs as r (r.label)}<span class="req" class:ok={r.ok} class:no={!r.ok}>{r.ok ? '✓' : '✗'} {r.label}</span>{/each}
+    {#each reqs as r}<span class="req" class:ok={r.ok} class:no={!r.ok}>{r.ok ? '✓' : '✗'} {r.label}</span>{/each}
   </div>
 {:else}
   <div class="reqs small"><span class="good">✓ No requirements</span></div>

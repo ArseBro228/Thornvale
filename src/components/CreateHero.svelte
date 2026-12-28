@@ -51,7 +51,7 @@
     </p>
     <Fold id="create-classes" title="The classes" plain>
       <div class="classes">
-        {#each CLASS_ORDER.map((id) => CLASSES[id]) as c (c.name)}
+        {#each CLASS_ORDER.map((id) => CLASSES[id]) as c}
           <div class="cls">
             <strong>{c.name}</strong>
             <span class="muted small">{c.blurb}</span>

@@ -19,7 +19,7 @@
     <button class:on={value === s.id} class:dim={skill < s.need} aria-pressed={value === s.id} onclick={() => onpick(s.id)}>
       <ForgeArt picture={pictureOf({ ...t, id: shapedId(t.id, s) })} {body} temper={trim} {wood} size={46} anvil={false} />
       <span class="n">{shapeName(s)}</span>
-        {#each x.plus as p (p)}<span class="s good">{p}</span>{/each}{#each x.minus as m (m)}<span class="s bad">{m}</span>{/each}
+        {#each x.plus as p}<span class="s good">{p}</span>{/each}{#each x.minus as m}<span class="s bad">{m}</span>{/each}
         {#if skill < s.need}<span class="s muted">{__t('opens at {0} {1}', [prof, s.need])}</span>{/if}
     </button>
   {/each}

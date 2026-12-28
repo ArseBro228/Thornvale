@@ -189,7 +189,7 @@
                 <button onclick={() => (editing = { ix: null, rule: { name: '', on: true, rarities: ['trash'] } })}>+ New rule</button>
                 <select aria-label="Add a preset rule" value="" onchange={(e) => { const p = PRESETS[Number(e.currentTarget.value)]; e.currentTarget.value = ''; if (p) void edit((n) => n.rules.push(clone(p.rule)), 'Rule added'); }}>
                   <option value="">+ From a preset…</option>
-                  {#each PRESETS as p, i (p.label)}<option value={i}>{p.label}</option>{/each}
+                  {#each PRESETS as p, i (i)}<option value={i}>{p.label}</option>{/each}
                 </select>
               </div>
             {:else}<p class="small muted">12 rules is the most you can have.</p>{/if}

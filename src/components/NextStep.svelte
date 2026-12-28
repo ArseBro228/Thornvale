@@ -71,7 +71,7 @@
       <div class="tx">
         <div class="t"><strong>{s.title}</strong>{#if s.progress}{' '}<span class="pr">{s.progress.n}/{s.progress.of}</span>{/if}</div>
         {#if (!strip && !after) || onTab}<div class="small muted">{s.text}</div>
-          {#if s.tips?.length}<ul class="tips small">{#each s.tips as t (t)}<li>{t}</li>{/each}</ul>{/if}{/if}
+          {#if s.tips?.length}<ul class="tips small">{#each s.tips as t}<li>{t}</li>{/each}</ul>{/if}{/if}
       </div>
       {#if !after}<button class="link chev" onclick={() => fold(true)} aria-label="Fold the next step" title="Fold">▴</button>{/if}
     </div>
@@ -108,7 +108,7 @@
       {/if}
     </div>
     {#if !strip && !after && points.length && s.key !== 'points'}
-      <div class="row pts small"><span class="muted">To spend:</span>{#each points as a (a.label)}<button class="link small" onclick={a.run}>{a.label}</button>{/each}</div>
+      <div class="row pts small"><span class="muted">To spend:</span>{#each points as a}<button class="link small" onclick={a.run}>{a.label}</button>{/each}</div>
     {/if}
   </section>
 {/if}

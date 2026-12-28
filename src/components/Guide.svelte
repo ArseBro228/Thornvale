@@ -541,7 +541,7 @@
           {@const m = mechOf(r.id)}
           <div class="sub">
             <div class="subhead"><h3>{r.name} <span class="muted small">· {r.role}</span></h3>
-              <span class="small chips">{#each roleEffects(r) as e (e.text)}<span class="gchip" class:bad={!e.good}>{e.text}</span>{/each}{#if PVP_HP[r.id]}<span class="gchip ring" title="Share of its health a {r.name} fights with in the PvP ring">ring {Math.round(PVP_HP[r.id] * 100)}% HP</span>{/if}</span></div>
+              <span class="small chips">{#each roleEffects(r) as e}<span class="gchip" class:bad={!e.good}>{e.text}</span>{/each}{#if PVP_HP[r.id]}<span class="gchip ring" title="Share of its health a {r.name} fights with in the PvP ring">ring {Math.round(PVP_HP[r.id] * 100)}% HP</span>{/if}</span></div>
             {#if r.blurb}<p class="small">{r.blurb}</p>{/if}
             {#if m}<p class="small mech"><strong>{m.icon} {m.name}</strong>: {m.long}</p>{/if}
             {#if specsOf(r.id).length}

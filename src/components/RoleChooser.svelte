@@ -30,7 +30,7 @@
           <p class="small mech" title={ROLE_MECH[r.id].long}><strong>{ROLE_MECH[r.id].icon} {ROLE_MECH[r.id].name}:</strong> {ROLE_MECH[r.id].long}</p>
         {/if}
         <div class="fx small">
-          {#each roleEffects(r) as e (e.text)}<span class:good={e.good} class:bad={!e.good}>{e.text}</span>{/each}
+          {#each roleEffects(r) as e}<span class:good={e.good} class:bad={!e.good}>{e.text}</span>{/each}
         </div>
         <ul class="small">
           {#each skillsOf(r.id) as k (k.id)}

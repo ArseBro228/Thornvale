@@ -328,7 +328,7 @@
       <span class="tools">
         {#if line.off}<span class="pwarn off" role="status" title="No connection to the server. The game goes on by itself when it is back." aria-label="Offline">⚡</span>{/if}
         {#if warBadge}<button class="pwarn pwar" title={`${warBadge.text}. ${warBadge.title}`} aria-label={warBadge.text} onclick={openWar}>{warBadge.icon}<i></i></button>{/if}
-        {#each signs as w (w.text)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => openWarn(w.view)}>{w.icon}<i></i></button>{/each}
+        {#each signs as w (w.icon)}<button class="pwarn" title={w.title} aria-label={w.text} onclick={() => openWarn(w.view)}>{w.icon}<i></i></button>{/each}
         {#if cl}<button class="psky" class:night={cl.night} onclick={() => (climeData.open = true)} title={skyTitle} aria-label={skyTitle}>{skyIcon}</button>{/if}
         <button class="pouch" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={19} /></button>
       </span>
@@ -341,7 +341,7 @@
       <span class="muted small">Lv {c.level} {className(c.class)}</span>
       {#if line.off}<span class="offl small" role="status" title="No connection to the server. The game goes on by itself when it is back.">⚡ Offline</span>{/if}
       {#if warBadge}<button class="warn small" title={warBadge.title} onclick={openWar}>{warBadge.icon} {warBadge.text}</button>{/if}
-      {#each warns as w (w.text)}<button class="warn small" title={w.title} onclick={() => openWarn(w.view)}>{w.icon} {w.text}</button>{/each}
+      {#each warns as w (w.icon)}<button class="warn small" title={w.title} onclick={() => openWarn(w.view)}>{w.icon} {w.text}</button>{/each}
       {#if cl}<button class="sky small" class:night={cl.night} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark">{skyIcons} <span class="skyt">{skyTitle}</span></button>{/if}
     </span>
     <span class="right">
@@ -372,7 +372,7 @@
         {#if me.bank}<span class="small">🏦 In the bank: {me.bank.gold.toLocaleString()} gold</span>{#if me.bank.owed}<span class="small" class:bad={me.bank.late}>{me.bank.late ? __t('Overdue debt at the bank: {0} gold', [me.bank.owed.toLocaleString()]) : __t('Loan to pay back: {0} gold, {1} left', [me.bank.owed.toLocaleString(), longTime(loanLeft ?? 0)])}</span>{/if}{/if}
         <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repN.toLocaleString()} {__t('Royal Reputation')}</span>
         {#if rest.secs > 0}<span class="good small" title="From sleeping in your own bed: more XP from fights, gathering and crafting">🛏 Rested: {restText(rest)}, {fmtDur(Math.ceil(rest.secs / 60) * 60)} left</span>{/if}
-        {#each warns as w (w.text)}<span class="warn small">{w.icon} {w.text}</span>{/each}
+        {#each warns as w (w.icon)}<span class="warn small">{w.icon} {w.text}</span>{/each}
       </div>
       <div class="go">
         <button onclick={() => go('hero')}><NavIcon name="hero" size={22} /><span>Hero</span></button>

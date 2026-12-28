@@ -213,7 +213,7 @@
             </div>
           </div>
           {#if o.item}
-            <div class="chips">{#each stats(o.item) as s (s)}<span class="st" class:neg={s.startsWith('-') || s.startsWith('−')}>{s}</span>{/each}</div>
+            <div class="chips">{#each stats(o.item) as s}<span class="st" class:neg={s.startsWith('-') || s.startsWith('−')}>{s}</span>{/each}</div>
           {/if}
           {#if o.flavor}<p class="flavor small">{o.flavor}</p>{/if}
           <button class="link small more" aria-expanded={openLot === lotKey(o)} onclick={() => (openLot = openLot === lotKey(o) ? null : lotKey(o))}>{openLot === lotKey(o) ? 'Hide details ▴' : 'All details ▾'}</button>

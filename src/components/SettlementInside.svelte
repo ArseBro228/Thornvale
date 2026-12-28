@@ -58,7 +58,7 @@
     </div>
     <p class="small muted blurb">{t.blurb}</p>
     <ul class="does small">
-      {#each does as line (line)}<li>{line}</li>{/each}
+      {#each does as line}<li>{line}</li>{/each}
       {#if goods.length}<li>📦 In storage: {goods.map(([k, n]) => `${n} ${resName(k)}`).join(', ')}</li>{/if}
       {#if eco}<li class="muted">The land: 👥 {eco.population}/{eco.housing} people · 🌾 {eco.food} food · ⚖ {eco.stability} stability</li>{/if}
     </ul>

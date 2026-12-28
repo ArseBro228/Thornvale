@@ -16,7 +16,7 @@
 {#if low || miss.length}
   <span class="req" class:short>
     {#if low}<span class="rq" title="You can wear this from level {need}"><NavIcon name="lock" size={13} />{short ? `lv ${need}` : `Level ${need}`}</span>{/if}
-    {#each list as m (m)}<span class="rq" title="You need {m} to wear this"><NavIcon name="lock" size={13} />{m}</span>{/each}
+    {#each list as m}<span class="rq" title="You need {m} to wear this"><NavIcon name="lock" size={13} />{m}</span>{/each}
   </span>
 {/if}
 

@@ -189,11 +189,11 @@
     </div>
   </div>
   <div class="chips">
-    {#each baseStatList(e) as s (s)}<span class="st">{s}</span>{/each}
+    {#each baseStatList(e) as s}<span class="st">{s}</span>{/each}
     {#if e.temper || e.heart}<span class="st"><TemperMark {e} /></span>{/if}
-    {#each bonusList(e) as b (b)}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
+    {#each bonusList(e) as b}<span class="st bonus" class:grand={grandLine(b)}>{b}</span>{/each}
   </div>
-  {#each versus(e) as v (v.text)}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}
+  {#each versus(e) as v}<div class="small" class:good={v.up} class:bad={!v.up}>{v.text}</div>{/each}
   <ItemCompare {e} compare={comparing === e.id} />
   {#if e.item.slot !== 'tome'}
     <button class="link small cmpbtn" onclick={() => (comparing = comparing === e.id ? null : e.id)}>{comparing === e.id ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>

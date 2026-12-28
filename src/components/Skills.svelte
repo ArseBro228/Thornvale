@@ -315,7 +315,7 @@
       {#if narrowed && shownCount === 0}<p class="small muted">No skill matches these filters.</p>{/if}
     </div>
 
-    {#each shownGroups as g (g.title)}
+    {#each shownGroups as g, i (g.cat + i)}
       {#if g.chooser}
         {#if !choosing}<SpecChooser />{/if}
       {:else}

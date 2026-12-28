@@ -109,7 +109,7 @@
       <span class="pips" title="Level {level} of {cur.levels.length}" aria-label="Level {level} of {cur.levels.length}">{#each cur.levels as x (x.level)}<i class:f={x.level <= level}></i>{/each}</span>
     </div>
     <p class="small story note">{cur.blurb}</p>
-    {#if has}<div class="facts small">{#each does(cur.kind, has.fx) as t (t)}<span>{t}</span>{/each}</div>{/if}
+    {#if has}<div class="facts small">{#each does(cur.kind, has.fx) as t}<span>{t}</span>{/each}</div>{/if}
 
     {#if has && cur.kind === 'kitchen'}
       <div class="row"><button class="primary" disabled={!!me.character.action} onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }}>Cook</button><span class="small muted">The bonus counts for every pot you start here, on Home Street.</span></div>
@@ -174,7 +174,7 @@
       <div class="bar thin"><div style="width:{Math.min(100, 100 - (left / Math.max(1, z?.secs ?? 1)) * 100)}%;background:var(--good)"></div></div>
     {:else if next}
       <div class="next stack" class:first={!has}>
-        <div class="facts small"><strong>Level {next.level}</strong>{#each does(cur.kind, next.fx) as t (t)}<span>{t}</span>{/each}</div>
+        <div class="facts small"><strong>Level {next.level}</strong>{#each does(cur.kind, next.fx) as t}<span>{t}</span>{/each}</div>
         {#if why}<p class="small bad note">{why}</p>
         {:else}
           <div class="cost small">
