@@ -218,3 +218,97 @@ test('a heap taken apart in one press counts every piece, an empty one counts no
   await p.call('dismantle_items', { p_ids: [await piece(), await piece()] });
   assert.deepEqual(await taskRow(p, 'd_scrap'), { status: 'ready', progress: 5, need: 5 });
 });
+
+test('the Court offers only what the hero can do: a dungeon from the first one of the own crown on, monsters near the hero\'s level at every level', async () => {
+  const p = await Player.create('Ladder');
+  await sql(`create or replace function public.court_offer_count(p_period text) returns int language sql immutable as $$ select 99 $$`);   // the whole list instead of today's pick (rolled back)
+  const offers = async (side, level) => {
+    await sql(`update public.characters set side = $2, level = $3 where id = $1`, [p.heroId, side, level]);
+    return (await sql(`select act from public.court_offers($1)`, [p.heroId])).map((r) => r.act);
+  };
+  const first = Object.fromEntries((await sql(`select r.side, min(d.min_level) l from public.dungeons d join public.regions r on r.id = d.region where r.side is not null group by 1`)).map((r) => [r.side, r.l]));
+  assert.equal(Object.keys(first).length, 7);
+  for (const [side, l] of Object.entries(first)) {
+    const before = await offers(side, Math.max(1, l - 1)), from = await offers(side, Math.max(8, l));
+    assert.ok(!before.some((a) => ['guardian', 'dungeon_bottom'].includes(a)), `${side} level ${l - 1}`);
+    assert.equal(from.filter((a) => ['guardian', 'dungeon_bottom'].includes(a)).length, 3, `${side} level ${l}`);
+    assert.ok(before.length >= 9, `${side}: ${before.length} tasks left`);
+  }
+  // "Clear the king's roads" and its sisters are offered at every level, so something must live at home (or, from 41 on, in the lands without a crown).
+  const bare = await sql(`select s.id, l from public.sides s cross join generate_series(6, 70) l
+     where s.kind in ('kingdom', 'neutral') and not exists (select 1 from public.monsters m join public.zones z on z.id = m.zone_id join public.regions r on r.id = z.region
+       where m.kind in ('normal', 'aggressive') and r.open and z.dungeon is null and m.level between l - 5 and l + 3
+         and (r.side = s.id or (r.side is null and l >= public.ct('court_free_from') and not public.on_isle(r.id)))) order by 1, 2`);
+  assert.deepEqual(bare, []);
+});
+
+test('from level 41 on the lands without a crown count like the own ones, before that they do not', async () => {
+  const p = await hunter('Farwarden', 'valdremar', 'hh_crownwatch', 60);
+  const [far] = await sql(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id join public.regions r on r.id = z.region
+      where r.continent = 'cradle' and r.side is null and m.kind = 'normal' and m.level between 58 and 61 order by m.id limit 1`);
+  const [free] = await sql(`select m.id from public.monsters m join public.zones z on z.id = m.zone_id join public.regions r on r.id = z.region
+      where r.continent is null and r.side is null and not public.on_isle(r.id) and m.kind = 'normal' and m.level between 36 and 38 order by m.id limit 1`);
+  await giveTask(p, 'h_purge');
+  await sql(`select public.court_kills($1, jsonb_build_object($2::text, 15))`, [p.heroId, far.id]);
+  assert.equal((await taskRow(p, 'h_purge')).progress, 15);
+  await sql(`select public.court_kills($1, jsonb_build_object($2::text, 15))`, [p.heroId, free.id]);
+  assert.equal((await taskRow(p, 'h_purge')).progress, 15, 'more than 5 levels below');
+  await sql(`update public.characters set level = 40 where id = $1`, [p.heroId]);
+  await sql(`select public.court_kills($1, jsonb_build_object($2::text, 15))`, [p.heroId, free.id]);
+  assert.equal((await taskRow(p, 'h_purge')).progress, 15, 'at 40 the own lands still have enough');
+  await sql(`update public.characters set level = 41 where id = $1`, [p.heroId]);
+  await sql(`select public.court_kills($1, jsonb_build_object($2::text, 15))`, [p.heroId, free.id]);
+  assert.equal((await taskRow(p, 'h_purge')).progress, 30);
+});
+
+test('a task taken today stays on the list when the hero outgrows the draw of the day, and takes the place of another', async () => {
+  const p = await courtier('Riser', 'varnholt', 4);
+  const s0 = await p.call('court_state');
+  const hard = s0.tasks.filter((t) => t.period === 'hard');
+  assert.deepEqual(hard.map((t) => t.id), ['h_purge'], 'at level 4 there is one hard task only');
+  await p.call('court_take', { p_task: 'h_purge' });
+  for (const level of [5, 15, 16, 45]) {
+    await sql(`update public.characters set level = $2 where id = $1`, [p.heroId, level]);
+    const s = await p.call('court_state');
+    assert.deepEqual(s.tasks.filter((t) => t.period === 'hard').map((t) => [t.id, t.status]), [['h_purge', 'active']], `level ${level}`);
+  }
+});
+
+test('nine halls of the envoys: every city with an embassy settles tasks, for whoever is sworn to a side', async () => {
+  const halls = await sql(`select s.id, s.city, s.x, s.y, z.name from public.city_spots s join public.zones z on z.id = s.city where s.kind = 'court' and s.npc = 'envoys' order by s.city`);
+  assert.deepEqual(halls.map((h) => h.city), ['bannerhaven', 'bellquay', 'cindermouth', 'dustwater', 'kaldhavn', 'last_wharf', 'lionhaven', 'mosshithe', 'varrow_landing']);
+  const [{ n }] = await sql(`select count(*)::int n from public.city_spots e where e.kind = 'embassy' and not exists (select 1 from public.city_spots c where c.city = e.city and c.kind = 'court')`);
+  assert.equal(n, 0);
+  for (const h of halls) assert.equal((await sql(`select count(*)::int n from public.city_spots where city = $1 and area = 'town' and id <> $2 and abs(x - $3) < 3 and abs(y - $4) < 3`, [h.city, h.id, h.x, h.y]))[0].n, 0, `${h.name}: nothing else stands there`);
+
+  const p = await courtier('Farserver', 'kaldmark', 60);
+  const goTo = async (spot) => {
+    await sql(`update public.characters set location = (select city from public.city_spots where id = $2), action = null where id = $1`, [p.heroId, spot]);
+    await sql(`update public.characters set city_spot = $2 where id = $1`, [p.heroId, spot]);
+  };
+  await goTo('last_wharf_envoys');
+  const st = await p.call('court_state');
+  assert.equal(st.here, true);
+  assert.equal(st.city, 'skarnhold', 'the own Court stays in the capital');
+  const t = st.tasks.find((x) => x.period === 'daily');
+  await p.call('court_take', { p_task: t.id });
+  await sql(`update public.character_court set progress = need, status = 'ready' where character_id = $1`, [p.heroId]);
+  // Settled in another hall of theirs.
+  await goTo('bellquay_envoys');
+  const gold = Number((await p.hero()).gold);
+  const after = await p.call('court_claim', { p_task: t.id });
+  assert.equal(after.tasks.find((x) => x.id === t.id).status, 'claimed');
+  assert.ok(Number((await p.hero()).gold) > gold);
+  assert.equal(after.rep, 10, 'the reputation goes to the own side');
+  // A walk that has just ended counts as arrived.
+  await goTo('last_wharf_gate');
+  await sql(`update public.characters set action = 'walk', walk_to = 'last_wharf_envoys', action_ends_at = now() - interval '1 second' where id = $1`, [p.heroId]);
+  await p.call('court_take', { p_task: st.tasks.find((x) => x.period === 'weekly').id });
+  // The seal for a charter stays at home, the Court of another crown stays closed, and who is sworn to nobody finds no envoy.
+  await assert.rejects(p.call('charter_unlock', { p_prof: 'mining' }), (e) => JSON.parse(e.details).k === 'e_charter_at_home');
+  await goTo((await sql(`select id from public.city_spots where kind = 'court' and npc = 'sunreach'`))[0].id);
+  await assert.rejects(p.call('court_take', { p_task: 'd_stores' }), /serves another side/);
+  await goTo('last_wharf_envoys');
+  await sql(`update public.characters set side = null where id = $1`, [p.heroId]);
+  await assert.rejects(p.call('court_take', { p_task: 'd_stores' }), /sworn to a side/);
+});
