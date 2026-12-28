@@ -452,6 +452,20 @@ for (const [what, act, why] of [
   });
 }
 
+test('the leader stops while the group is far behind: nobody loses a fight, and nobody waits for long', async () => {
+  const g = await away('Backlog', 3);
+  const r = await run(g), each = (r.next_at - r.started_at) / 1000 / r.fights;
+  await sql(`update public.combat_tune set val = 1000 where key = 'group_min_sample'`);      // as if something had changed before every fight: only real ones would do
+  await pass(g, 180);
+  const t0 = Date.now();
+  await g.ps[0].call('party_auto_stop');
+  const secs = (Date.now() - t0) / 1000, r1 = await agree(g), more = r1.fights - r.fights;
+  assert.equal(r1.end_reason, 'stopped');
+  assert.ok(Math.abs(more * each / 10800 - 1) < 0.15, `${more} fights of ${each} s in three hours`);
+  assert.ok(secs < 8, `${secs} s`);
+  assert.equal(await errors(), '');
+});
+
 test('two in a party and one leaves: the run ends for both, after the fights up to that moment', async () => {
   const g = await away('Parting', 2);
   const r0 = await run(g);

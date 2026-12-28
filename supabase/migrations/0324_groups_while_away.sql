@@ -290,8 +290,10 @@ end $function$;
 -- quarter of an hour before he needs his first tonic, and the few real fights would hardly show it. Size and rarity of the monster are rolled anew for each hero, as in a real fight, and so are gold and finds.
 -- A block ends with a hero who fell (that defeat is a real row and costs what a defeat costs) or rose a level, and with whatever changes the fights after it: a broken piece, an empty belt or quiver,
 -- the next night, weather or meal. A level more is known well enough for a while: one a hero, then a real fight has to come.
+-- p_rest = somebody waits to stop or leave and there is no time for more real fights: one that all remember is enough, however much has changed since.
 -- null = nothing worked out, the next fight has to be a real one; 'ok' = all that was due; 'go' = somebody fell or rose, the next block may follow at once; 'stop' = a real fight has to show what has changed.
-create or replace function public.party_auto_ff(r public.party_autos, t timestamptz, upto timestamptz) returns text
+drop function if exists public.party_auto_ff(public.party_autos, timestamptz, timestamptz);
+create or replace function public.party_auto_ff(r public.party_autos, t timestamptz, upto timestamptz, p_rest boolean default false) returns text
  language plpgsql
  security definer
  set search_path to 'public'
@@ -312,7 +314,7 @@ begin
   select array_agg(q.f order by q.f) into fs from (
     select (x.e ->> 'f')::bigint f from public.auto_sessions s cross join lateral jsonb_array_elements(s.sample) x(e) where s.id = any (sid) and x.e ? 'f' group by 1 having count(*) = nh) q;
   m := coalesce(cardinality(fs), 0);
-  if m < public.ct('group_min_sample') or exists (select 1 from unnest(sid, lv) u(id, lv) join public.auto_sessions s on s.id = u.id where u.lv > (s.sample -> -1 ->> 'lv')::int + 1) then return null; end if;
+  if m = 0 or not p_rest and (m < public.ct('group_min_sample') or exists (select 1 from unnest(sid, lv) u(id, lv) join public.auto_sessions s on s.id = u.id where u.lv > (s.sample -> -1 ->> 'lv')::int + 1)) then return null; end if;
   -- Per hero the fights all remember, in one order, with the pay of the hero's level now (xp_gap).
   select array_agg(q.s order by q.o) into smp from (
     select u.o, jsonb_agg(case when g.x = 1 then x.e else x.e || jsonb_build_object('xp', round((x.e ->> 'xp')::numeric * g.x), 'px', round((x.e ->> 'px')::numeric * g.x),
@@ -326,7 +328,7 @@ begin
   select avg((x.e ->> 'secs')::numeric) into mean from jsonb_array_elements(smp[1]) x(e);
   if win < 2 * mean then return null; end if;
   -- A small sample is trusted for a short block only: 9 fights after 3, 16 after 4. (Three are enough here: in a group something breaks or runs out much more often than alone, and a real fight costs more.)
-  cap := least(public.auto_ff_max_block(), m * m, ceil(1.5 * win / mean)::int + 10);
+  cap := least(public.auto_ff_max_block(), case when p_rest then 100 else m * m end, ceil(1.5 * win / mean)::int + 10);
 
   select array_agg(coalesce((select sum(q.qty) from public.character_consumables q where q.character_id = u.id and q.consumable_id = u.c ->> 'belt'), 0)::int order by u.o),
          array_agg(coalesce((select sum(q.qty) from public.character_consumables q where q.character_id = u.id and q.consumable_id = u.c ->> 'potion'), 0)::int order by u.o),
@@ -441,7 +443,7 @@ create or replace function public.party_auto_run(rid bigint, p_wait boolean defa
 as $function$
 declare
   r public.party_autos; t timestamptz; res text; way text; t0 timestamptz := clock_timestamp(); i int := 0; n int; ids uuid[];
-  seen timestamptz; quiet boolean; unseen boolean; free boolean; again int := 0; big boolean; most numeric; stop_at timestamptz; mana jsonb; pid bigint;
+  seen timestamptz; quiet boolean; unseen boolean; free boolean; again int := 0; big boolean; most numeric; stop_at timestamptz; mana jsonb; pid bigint; rest boolean;
 begin
   -- Locks in one order: the party, its run, its heroes. Whoever stops or leaves waits for the first two (party_auto_settle); everybody else comes back later.
   select party_id into pid from public.party_autos where id = rid;
@@ -485,7 +487,8 @@ begin
     t := case when quiet then r.next_at else greatest(r.next_at, now() - public.offline_cap()) end;
     perform public.play_at(ids, t);   /* v0361 */
 
-    way := case when free and unseen then public.party_auto_ff(r, t, least(now(), stop_at)) end;
+    rest := p_wait and clock_timestamp() - t0 > make_interval(secs => most);   -- he does not want to wait any longer: the rest from what is known, so that nobody loses a fight
+    way := case when unseen and (free or rest) then public.party_auto_ff(r, t, least(now(), stop_at), rest) end;
     if way is not null then
       perform public.stats_forget();
       again := again + 1; free := way = 'ok' or (way = 'go' and again < 12);
@@ -603,7 +606,7 @@ $a$, $b$    perform public.party_auto_settle(x.group_auto) from public.character
     select group_auto into rid from public.characters where id = u;
     if rid is not null then
 $b$);
-revoke all on function public.party_auto_sample(bigint, timestamptz, jsonb), public.party_auto_ff(public.party_autos, timestamptz, timestamptz), public.party_auto_seen(public.party_autos),
+revoke all on function public.party_auto_sample(bigint, timestamptz, jsonb), public.party_auto_ff(public.party_autos, timestamptz, timestamptz, boolean), public.party_auto_seen(public.party_autos),
   public.party_auto_run(bigint, boolean, boolean), public.party_auto_due(bigint[], boolean), public.party_auto_tick(), public.party_auto_look(bigint), public.party_auto_settle(bigint) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------------------------------
