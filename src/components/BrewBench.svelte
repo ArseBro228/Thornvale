@@ -16,6 +16,9 @@
   import { prefs } from '../lib/prefs.svelte';
   import { TIER_NEED } from '../lib/profbonus';
   import { PROF_LABEL, profLevel, wearLevel, type Recipe } from '../lib/types';
+  import { stepAfter, type BenchStep } from '../lib/benchsteps';
+  import BenchCost from './BenchCost.svelte';
+  import BenchDesk from './BenchDesk.svelte';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
   import ForgeArt from './ForgeArt.svelte';
@@ -44,7 +47,6 @@
     p = { ...p, ...x };
     store.setJson(KEEP, p);
   }
-  let choosing = $state(false);
   // "Make it" on a town order: the town takes the plain brew.
   $effect(() => {
     const o = bench.order;
@@ -53,7 +55,7 @@
       const x = all.find((q) => q.r.id === o.recipe);
       if (!x) return;
       set({ brew: x.r.id, form: { ...p.form, [x.family]: '' }, herb: '' });
-      choosing = false; o.shown = true;
+      at = null; o.shown = true;
     });
   });
 
@@ -98,6 +100,16 @@
       herb: { value: h?.name ?? __t('No extra herb'), sub: h?.sub, right: h?.note, tone: !h ? '' : h.dim ? 'bad' : 'good' },
     };
   });
+
+  // v0.43.0: a PC: the same choices as lines beside the desk (BenchDesk.svelte).
+  const chosen = (s: Step) => (s === 'brew' ? !!p.brew : s === 'form' ? !!B && p.form?.[B.family] !== undefined : p.herb !== undefined);
+  const list = $derived<BenchStep[]>(steps.map((s) => ({ id: s, label: s === 'brew' ? __t('Brew') : STEP[s], ...lines[s], done: chosen(s) })));
+  let at = $state<string | null>('brew');
+  function choose(s: Step, x: Partial<Pick>, more = false) {
+    const was = chosen(s);
+    set(x);
+    if (!more) at = stepAfter(list, s, was);
+  }
 </script>
 
 <!-- The parts of the bench: under each other on a PC, each behind a line of its own on a phone (v0.39.3). -->
@@ -109,10 +121,10 @@
         {#if city.state}<div class="small muted">{__t('In your pouch: {0} of {1}', [pouch.toLocaleString(), city.state.pouch_max.toLocaleString()])}</div>{/if}
 {/snippet}
 {#snippet brews(B: Brew)}
-          <div class="row cats">{#each FAMILIES as f (f)}<button class="chip" class:on={B.family === f} aria-pressed={B.family === f} onclick={() => { const same = all.filter((x) => x.family === f), at = same.filter((x) => x.r.tier <= B.r.tier).at(-1) ?? same[0]; if (at) { set({ brew: at.r.id }); choosing = true; } }}>{FAMILY_NAME(f)}</button>{/each}</div>
+          <div class="row cats">{#each FAMILIES as f (f)}<button class="chip" class:on={B.family === f} aria-pressed={B.family === f} onclick={() => { const same = all.filter((x) => x.family === f), at = same.filter((x) => x.r.tier <= B.r.tier).at(-1) ?? same[0]; if (at) choose('brew', { brew: at.r.id }, true); }}>{FAMILY_NAME(f)}</button>{/each}</div>
           <div class="kinds">
             {#each all.filter((x) => x.family === B.family) as x (x.r.id)}{@const l = brewLook(x.c.id)}
-              <button class:on={x.r.id === B.r.id} class:dim={canMake(x.r) < 1} aria-pressed={x.r.id === B.r.id} onclick={() => { set({ brew: x.r.id }); choosing = false; }}>
+              <button class:on={x.r.id === B.r.id} class:dim={canMake(x.r) < 1} aria-pressed={x.r.id === B.r.id} onclick={() => choose('brew', { brew: x.r.id })}>
                 {#if l}<ForgeArt {...l} size={42} anvil={false} />{/if}
                 <span class="n">{trData(x.c.name, 'Consumable')}</span><span class="s">{effectText(x.c)}</span>
                 <span class="s"><Metal t={x.r.tier} /> <span class:bad={lacks(x.r)} class:muted={!lacks(x.r)}>{PROF_LABEL.alchemy} {x.r.prof_level ?? 0}</span></span>
@@ -124,11 +136,11 @@
             <p>Each form is a stack of its own in your pouch, so a belt that carries 30 of each carries 30 of every form. A town order takes only the plain brew.</p></Info>{/snippet}
 {#snippet formList(B: Brew, look: ReturnType<typeof brewLook> & object)}
           <div class="forms" role="group" aria-label="Form">
-            <button class:on={!form} aria-pressed={!form} onclick={() => set({ form: { ...p.form, [B.family]: '' } })}>
+            <button class:on={!form} aria-pressed={!form} onclick={() => choose('form', { form: { ...p.form, [B.family]: '' } })}>
               <ForgeArt {...brewLook(B.c.id)!} temper={look.temper} size={46} anvil={false} /><span class="n">{trData(B.c.name, 'Consumable')}</span><span class="s muted">The plain brew: nothing more, nothing less.</span>
             </button>
             {#each forms as f (f.id)}{@const x = formLines(f)}
-              <button class:on={form === f} class:dim={skill < f.need} aria-pressed={form === f} onclick={() => set({ form: { ...p.form, [B.family]: f.id } })}>
+              <button class:on={form === f} class:dim={skill < f.need} aria-pressed={form === f} onclick={() => choose('form', { form: { ...p.form, [B.family]: f.id } })}>
                 <ForgeArt {...brewLook(`${B.c.id}~${f.id}`)!} temper={look.temper} size={46} anvil={false} /><span class="n">{formName(f)}</span>
                 {#each x.plus as t}<span class="s good">{t}</span>{/each}{#each x.minus as t}<span class="s bad">{t}</span>{/each}
                 {#if skill < f.need}<span class="s muted">{__t('opens at {0} {1}', [PROF_LABEL.alchemy, f.need])}</span>{/if}
@@ -140,15 +152,11 @@
           <p>A brew without boosts of its own keeps the ones from a herb for 3 turns. In a fight the stronger of two boosts of the same kind stays: a weak one never replaces it.</p>
           <p>One herb is enough for a whole lot. To brew with a herb you need the Alchemy its tier asks for. The same herbs go into food, one for each pot.</p></Info>{/snippet}
 {#snippet herbList()}
-        <Swatches gem label={__t('Extra herb')} list={herbs} value={herb?.id ?? ''} onpick={(id) => set({ herb: id })} />
+        <Swatches gem label={__t('Extra herb')} list={herbs} value={herb?.id ?? ''} onpick={(id) => choose('herb', { herb: id })} />
 {/snippet}
 {#snippet takes(B: Brew, r: Recipe)}
-        <div class="cost">
-          {#each cost as [k, v] (k)}<span class:short={have(k) < v}><i style:background={HERB_COLOR[k] ?? 'var(--muted)'}></i><strong>{v}</strong> {game.resources[k]?.name ?? k} <span class="muted">({have(k).toLocaleString()})</span></span>{/each}
-          {#if goldOf(r, '')}<span class:short={me.character.gold < goldOf(r, '')}><i style:background="#e0b34c"></i>{goldOf(r, '').toLocaleString()} gold</span>{/if}
-          {#if r.prof}<span class:short={lacks(r)}>{PROF_LABEL[r.prof]} {r.prof_level ?? 0}{lacks(r) ? ` (you: ${skillOf(r)})` : ''}</span>{/if}
-        </div>
-        <CraftOdds {r} />
+        <BenchCost mats={cost.map(([id, n]) => ({ id, n, color: HERB_COLOR[id] }))} gold={goldOf(r, '')} skill={r.prof ? { name: PROF_LABEL[r.prof], need: r.prof_level ?? 0, have: skillOf(r) } : null} />
+        <CraftOdds {r} brief={!screen.phone} />
         <p class="small">Extra brew chance: <strong>{extraPct}%</strong><Info>(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {skill} × 0.25%, max 60%)</Info></p>
 {/snippet}
 
@@ -177,66 +185,36 @@
     {/key}
   {/if}
 {:else if B && r && made && look}
-  <div class="wrap"><div class="forge">
-    <section class="stage" style:--c={look.body} style:--t={look.temper ?? look.body}>
-      <ForgeArt {...look} anvil={false} heart={look.temper} label={name} />
-      <div class="about">
-        {@render about(made, r)}
-      </div>
-    </section>
-
-    <section class="picks">
-      <div>
-        <h5>What do you brew?{#if p.brew}{' '}<button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
-        {#if choosing || !p.brew}
-          {@render brews(B)}
-        {:else}<p class="now"><ForgeArt {...brewLook(B.c.id)!} size={34} anvil={false} /> {trData(B.c.name, 'Consumable')} <span class="muted small">{FAMILY_NAME(B.family)}</span></p>{/if}
-      </div>
-
-      {#if forms.length}
-        <div>
-          <h5>Form <span class="muted">its look, a plus and a minus</span> {@render formInfo()}</h5>
-          {@render formList(B, look)}
-        </div>
-      {/if}
-
-      <div>
-        <h5>Extra herb <span class="muted">what it brings along</span> {@render herbInfo()}</h5>
-        {@render herbList()}
-      </div>
-
-      <div class="make">
-        <h5>It takes</h5>
-        {@render takes(B, r)}
-        {#if blocked}<p class="small bad">{blocked}</p>{/if}
-        <CraftActs {r} aim="" onaim={() => {}} temper={herb?.id ?? null} shape={form?.id ?? null} {name} {working} {blocked} />
-      </div>
-    </section>
-  </div></div>
+  <BenchDesk steps={list} bind:open={at} color={look.body} light={look.temper ?? look.body}>
+    {#snippet art()}<ForgeArt {...look} anvil={false} heart={look.temper} label={name} />{/snippet}
+    {#snippet about()}
+      <h4>{r.out_qty > 1 ? `${r.out_qty} × ` : ''}{name}</h4>
+      <div class="small"><Metal t={B.r.tier} /> <span class:bad={wearLevel(B.c.min_level) > me.character.level} class:muted={wearLevel(B.c.min_level) <= me.character.level}>lv {B.c.min_level}</span></div>
+      <div class="small effect" aria-live="polite">{effectText(made)}</div>
+      {#if city.state}<div class="small muted">{__t('In your pouch: {0} of {1}', [pouch.toLocaleString(), city.state.pouch_max.toLocaleString()])}</div>{/if}
+    {/snippet}
+    {#snippet make()}
+      {@render takes(B, r)}
+      <CraftActs {r} aim="" onaim={() => {}} temper={herb?.id ?? null} shape={form?.id ?? null} {name} {working} {blocked} />
+    {/snippet}
+    {#snippet body(s)}
+      {#if s === 'brew'}{@render brews(B)}
+      {:else if s === 'form'}<p class="hint small muted">its look, a plus and a minus {@render formInfo()}</p>{@render formList(B, look)}
+      {:else}<p class="hint small muted">what it brings along {@render herbInfo()}</p>{@render herbList()}{/if}
+    {/snippet}
+  </BenchDesk>
 {:else if !city.state}<p class="muted small">Loading…</p>{/if}
 
 <style>
-  /* The same places as in Forge.svelte: one column in the side panel and on phones, two where it is wide. */
-  .wrap { container-type: inline-size; }
-  .forge { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem 1.2rem; align-items: start; }
   .stage {
-    position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 7.6rem minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.5rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
-    background: radial-gradient(circle at 4.2rem 45%, color-mix(in srgb, var(--c) 26%, transparent), transparent 9rem), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, #14100e), #0f0c0a); box-shadow: 0 -0.9rem 0 0 var(--panel), 0 6px 14px -8px #000;
+    display: grid; grid-template-columns: 6.4rem minmax(0, 1fr); align-items: center; gap: 0.2rem 0.8rem; padding: 0.4rem 0.7rem; border-radius: 12px; border: 1px solid var(--line);
+    background: radial-gradient(circle at 3.9rem 50%, color-mix(in srgb, var(--c) 26%, transparent), transparent 4.4rem), linear-gradient(180deg, color-mix(in srgb, var(--c) 10%, #14100e), #0f0c0a);
   }
   .stage :global(.fa) { width: 100%; height: auto; }
   .about { display: grid; gap: 0.2rem; min-width: 0; justify-items: start; }
   .about p { margin: 0; }
   h4 { margin: 0; font-size: 1.1rem; line-height: 1.2; overflow-wrap: anywhere; }
   .effect { color: color-mix(in srgb, var(--c) 35%, #fff); line-height: 1.3; font-weight: 600; }
-  @container (min-width: 720px) {
-    .forge { grid-template-columns: 17rem minmax(0, 1fr); }
-    .stage { grid-template-columns: minmax(0, 1fr); padding: 0.8rem; text-align: center; background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--c) 24%, transparent), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--c) 8%, #14100e), #0f0c0a); }
-    .about { justify-items: center; }
-  }
-  .picks { display: grid; gap: 1rem; min-width: 0; grid-template-columns: minmax(0, 1fr); }
-  h5 { margin: 0 0 0.4rem; font-size: 1rem; }
-  h5 .muted, h5 .link { font-weight: 400; font-size: 0.86em; }
-  h5 .link { margin-left: 0.5rem; }
   .cats { gap: 0.35rem; margin-bottom: 0.4rem; flex-wrap: wrap; }
   .kinds, .forms { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.4rem, 1fr)); gap: 0.35rem; }
   .kinds button, .forms button {
@@ -244,19 +222,12 @@
     background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
   }
   .kinds button.on, .forms button.on { border-color: var(--accent); background: var(--chosen); box-shadow: 0 0 0 1px var(--accent); }
-  button.dim:not(.on) :global(svg), button.dim:not(.on) .n { opacity: 0.55; }
-  .n { font-weight: 600; font-size: 0.92em; overflow-wrap: anywhere; }
-  .s { grid-column: 1 / -1; padding-left: 0.15rem; font-size: 0.8em; overflow-wrap: anywhere; }
+  button.dim:not(.on) :global(svg) { opacity: 0.55; } button.dim:not(.on) .n { color: var(--muted); }
+  .n { font-weight: 600; font-size: var(--fs-3); overflow-wrap: break-word; }
+  .s { grid-column: 1 / -1; padding-left: 0.15rem; font-size: var(--fs-1); overflow-wrap: break-word; }
   .s.good { color: var(--good); } .bad { color: var(--bad-text); }
-  .now { display: flex; align-items: center; gap: 0.5rem; margin: 0; flex-wrap: wrap; }
-  .cost { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
-  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad-text); }
-  .cost i { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; margin-right: 0.35em; }
-  .make { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
-  .make h5, .make p { margin: 0; }
   /* v0.39.3: phones, as in Forge.svelte */
   .fp { display: flex; flex-direction: column; gap: 0.5rem; min-height: 100%; }
-  .fp .stage { position: static; grid-template-columns: 6.4rem minmax(0, 1fr); padding: 0.4rem 0.7rem; box-shadow: none; }
   .rows { display: grid; gap: 0.3rem; }
   .takes { padding: 0.1rem 0.2rem 0; }
   .takes p { margin: 0.2rem 0 0; }
