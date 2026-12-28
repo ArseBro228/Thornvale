@@ -3,9 +3,10 @@
 //
 //   npm run build && npm run size          (npm run size -- <folder> for another build)
 //
-// It reads the finished build: the start page names every file the game starts with (vite.config.ts, startPage).
-// Over budget? Something big is imported by the first screen: give it a line in src/lib/screens.ts, or load it when it is needed.
-// If the first screen really needs it, raise the number here, in the same change, so that somebody has looked at it.
+// It reads the finished build: the page names every file that the start page and the game start with (vite.config.ts, startPage).
+// Over budget? Something big is imported by the start page (src/Gate.svelte) or by the first screen of the game (src/App.svelte): give it a line
+// in src/lib/screens.ts, or load it when it is needed. If it is really needed at once, raise the number here, in the same change, so
+// that somebody has looked at it.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -14,7 +15,8 @@ import { sum } from './lib/parts.mjs';
 
 /** Thousands of bytes, compressed (gzip). */
 const BUDGET = {
-  start: 600,     // what a first visit needs before the game is there: scripts and styles (v0.39.8: 1265, v0.40.1: 553)
+  gate: 170,      // what somebody without a login needs before the start page is there: scripts and styles (v0.42.0; before: all of the next line)
+  start: 600,     // what the game needs before the hero is there (v0.39.8: 1265, v0.40.1: 553)
   ahead: 1700,    // what the service worker brings afterwards, so that every screen opens at once and offline
   screen: 60,     // one screen with its own file (the Guide is a book, and has its own number)
   Guide: 230,
@@ -37,8 +39,11 @@ const check = (what, value, most) => {
 };
 
 const page = read('index.html');
-const start = [...new Set([...page.matchAll(/(?:src|href)="\/assets\/([\w.-]+\.(?:js|css))"/g)].map((m) => m[1]))];
-check('first visit', total(start), BUDGET.start);
+const gate = [...new Set([...page.matchAll(/(?:src|href)="\/assets\/([\w.-]+\.(?:js|css))"/g)].map((m) => m[1]))];
+const start = [...new Set([...gate, ...[...(/var files = (\[.*?\]),/.exec(page)?.[1] ?? '').matchAll(/"\/assets\/([\w.-]+)"/g)].map((m) => m[1])])];
+if (start.length === gate.length) { console.error('✗ index.html does not name the files of the game (vite.config.ts, startPage)'); process.exit(1); }
+check('the start page', total(gate), BUDGET.gate);
+check('a hero on the screen', total(start), BUDGET.start);
 console.log(`  ${start.map((f) => [name(f) + (f.endsWith('.css') ? '.css' : ''), gz.get(f)]).sort((a, b) => b[1] - a[1]).map(([n, k]) => `${n} ${k.toFixed(0)}`).join(', ')}`);
 
 const ahead = JSON.parse(/const FILES = (\[.*?\]);/.exec(read('sw.js'))[1]).map((f) => f.replace('/assets/', ''));
@@ -50,7 +55,7 @@ if (big) check(`largest screen (${name(big)})`, gz.get(big), BUDGET.screen);
 for (const f of screens) if (name(f) in BUDGET) check(name(f), gz.get(f), BUDGET[name(f)]);
 
 // Whatever the game starts with must be on the page, or it is found one file after the other, and the repair script misses it.
-for (const f of start.filter((x) => x.endsWith('.js'))) for (const n of needs(f)) if (!start.includes(n)) bad.push(`${name(f)} needs ${name(n)}, which the start page does not name`);
+for (const [what, list] of [['the start page', gate], ['the game', start]]) for (const f of list.filter((x) => x.endsWith('.js'))) for (const n of needs(f)) if (!list.includes(n)) bad.push(`${name(f)} needs ${name(n)}, which index.html does not name for ${what}`);
 // The layers of scripts/lib/chunks.mjs: only downwards, and the game never before the language.
 const level = (f) => LAYERS.indexOf(name(f));
 for (const f of files.filter((x) => x.endsWith('.js') && level(x) >= 0)) for (const n of needs(f)) if (level(n) >= level(f) || level(n) < 0) bad.push(`${name(f)} imports ${name(n)}, which stands above it (scripts/lib/chunks.mjs)`);

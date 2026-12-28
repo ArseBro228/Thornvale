@@ -10,18 +10,18 @@ const read = (f: string) => readFileSync(new URL(`../../${f}`, import.meta.url),
 const pages = [read('index.html'), read('watch.html')];
 const sha = (t: string) => `'sha256-${createHash('sha256').update(t).digest('base64')}'`;
 
-test('the policy lets the inline script of the start page run, and only that', () => {
+test('the policy lets the inline scripts of the start page run, and only those', () => {
   assert.deepEqual(scriptHashes('<script src="/a.js"></script><script type="module" src="/b.js"></script><script>\n go();\n</script>'), [sha('\n go();\n')]);
   const own = pages.flatMap(scriptHashes);
-  assert.equal(own.length, 1);
+  assert.equal(own.length, 2);   // what fetches the game's files, and what repairs a start that got stuck
   const p = policy(pages, undefined);
-  assert.ok(p.includes(`script-src 'self' ${own[0]};`), p);
+  assert.ok(p.includes(`script-src 'self' ${own.join(' ')};`), p);
   assert.ok(!/script-src[^;]*unsafe/.test(p));
 });
 
 test('a handler written into the markup is refused at build time', () => {
   assert.throws(() => policy(['<button onclick="go()">x</button>'], undefined), /inline handler/);
-  assert.ok(!/\son[a-z]+=["']/.test(pages[0].match(/<script>([\s\S]*?)<\/script>/)![1]), 'nor written by the start script');
+  for (const m of pages[0].matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.ok(!/\son[a-z]+=["']/.test(m[1]), 'nor written by a script of the start page');
 });
 
 test('both databases are reachable from every site, a local one only in a build for it', () => {

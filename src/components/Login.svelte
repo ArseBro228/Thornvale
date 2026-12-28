@@ -2,7 +2,8 @@
   import { DISCORD, legal } from '../lib/contact';
   import { i18n } from '../lib/i18n/index.svelte';
   import { store } from '../lib/store';
-  import { game, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/game.svelte';
+  import { door, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/login.svelte';
+  import { isBusy } from '../lib/busy.svelte';
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
@@ -13,18 +14,19 @@
   let password = $state('');
   let password2 = $state('');
   let showPw = $state(false);
+  const busy = $derived(isBusy());
   let mismatch = $derived(mode === 'signup' && password2 !== '' && password !== password2);
 
   function go(m: typeof mode) {
     mode = m;
-    game.unconfirmedEmail = game.authError = null;
+    door.unconfirmed = door.error = null;
     if (m === 'signup' || m === 'forgot') {
       if (login.includes('@') && !email) email = login;
     }
   }
 </script>
 
-{#snippet wrong()}{#if game.authError}<p class="small bad" role="alert">{game.authError}</p>{/if}{/snippet}
+{#snippet wrong()}{#if door.error}<p class="small bad" role="alert">{door.error}</p>{/if}{/snippet}
 
 <ArtSlot slot="login" mode="backdrop" />
 <main class="wrap">
@@ -40,7 +42,7 @@
     </p>
 
     {#if mode === 'start'}
-      <button class="primary big" disabled={game.busy} onclick={playAsGuest}>▶ Play now</button>
+      <button class="primary big" disabled={busy} onclick={playAsGuest}>▶ Play now</button>
       <p class="muted small">Free, and no account needed. Save your hero with an email and password at any time, in Settings: without that, a hero cannot be reached again after logging out or from another device.</p>
       <hr />
       <div class="row two">
@@ -53,14 +55,14 @@
       <button role="tab" aria-selected={mode === 'signup'} class:active={mode === 'signup'} onclick={() => go('signup')}>Create account</button>
     </div>
 
-    {#if game.unconfirmedEmail}
+    {#if door.unconfirmed}
       <div class="stack confirm">
         <h3>Confirm your email</h3>
         <p class="small">
-          We sent a letter to <strong>{game.unconfirmedEmail}</strong>. Press the <strong>Confirm my email</strong>
+          We sent a letter to <strong>{door.unconfirmed}</strong>. Press the <strong>Confirm my email</strong>
           button in it and you come back here, logged in. Check your spam folder too.
         </p>
-        <button class="primary" type="button" disabled={game.busy} onclick={() => game.unconfirmedEmail && resendConfirmation(game.unconfirmedEmail)}>
+        <button class="primary" type="button" disabled={busy} onclick={() => door.unconfirmed && resendConfirmation(door.unconfirmed)}>
           Send the letter again
         </button>
         <button class="link small" type="button" onclick={() => go('login')}>Back to log in</button>
@@ -79,11 +81,11 @@
         </label>
         <label class="field small">
           Password
-          <input type={showPw ? 'text' : 'password'} autocomplete="current-password" bind:value={password} required aria-invalid={!!game.authError} />
+          <input type={showPw ? 'text' : 'password'} autocomplete="current-password" bind:value={password} required aria-invalid={!!door.error} />
         </label>
         {@render wrong()}
         <label class="row small muted"><input type="checkbox" bind:checked={showPw} /> Show password</label>
-        <button class="primary" type="submit" disabled={game.busy}>Log in</button>
+        <button class="primary" type="submit" disabled={busy}>Log in</button>
         <button class="link small" type="button" onclick={() => go('forgot')}>Forgot your password?</button>
       </form>
     {:else if mode === 'signup'}
@@ -108,7 +110,7 @@
         </label>
         {#if mismatch}<p class="small bad">The passwords don't match.</p>{:else}{@render wrong()}{/if}
         <label class="row small muted"><input type="checkbox" bind:checked={showPw} /> Show password</label>
-        <button class="primary" type="submit" disabled={game.busy || mismatch}>Create account</button>
+        <button class="primary" type="submit" disabled={busy || mismatch}>Create account</button>
         <p class="muted small">
           Next you name your hero. That name is also your username: you can log in with it or with your email. Your
           email is never shown to other players.
@@ -125,7 +127,7 @@
         <p class="small">Enter your account's email and we'll send you a link to set a new password.</p>
         <input class="wide" type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
         {@render wrong()}
-        <button class="primary" type="submit" disabled={game.busy}>Send reset link</button>
+        <button class="primary" type="submit" disabled={busy}>Send reset link</button>
         <p class="muted small">No email arriving? Ask an admin in chat or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>: they can set a new password for your hero.</p>
         <button class="link small" type="button" onclick={() => go('login')}>Back to log in</button>
       </form>

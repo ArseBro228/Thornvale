@@ -11,7 +11,6 @@ import type { Screen } from './screenlist';
 
 export const SCREENS = {
   // before the game
-  Login: { get: () => import('../components/Login.svelte'), name: 'Log in' },
   NewPassword: { get: () => import('../components/NewPassword.svelte'), name: 'New password' },
   CreateHero: { get: () => import('../components/CreateHero.svelte'), name: 'New hero' },
   RacePicker: { get: () => import('../components/RacePicker.svelte'), name: 'Race choice', window: true },
