@@ -46,3 +46,9 @@ export function medicineFor<T extends { heal_pct: number }>(carried: T[], missin
   const heals = carried.filter((k) => Number(k.heal_pct) > 0).sort((a, b) => Number(a.heal_pct) - Number(b.heal_pct));
   return heals.find((k) => Number(k.heal_pct) >= missing) ?? heals.at(-1);
 }
+
+/** A list with the lightest first; between equals `then` decides. Everything is weighed once: a weight can cost a look at every road there is. */
+export function lightestFirst<T>(list: T[], weight: (x: T) => number, then: (a: T, b: T) => number): T[] {
+  const w = new Map(list.map((x) => [x, weight(x)]));
+  return [...list].sort((a, b) => w.get(a)! - w.get(b)! || then(a, b));
+}

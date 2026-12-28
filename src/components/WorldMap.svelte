@@ -1316,9 +1316,12 @@
 
   /** The usual time between two frames while the map moves, in ms. */
   let pace = 16, drawnAt = 0, moved = false;
+  // v0.42.0: the first picture is drawn once the page around it has been painted. Together they were one block of more than a second on a slow phone.
+  let painted = $state(false);
+  $effect(() => { const id = requestAnimationFrame(() => setTimeout(() => { painted = true; })); return () => cancelAnimationFrame(id); });
   $effect(() => {
     const el = canvas;
-    if (!el || !cam.w || !cam.h || !screen.map) return;   // behind another tab nobody sees it
+    if (!el || !cam.w || !cam.h || !screen.map || !painted) return;   // behind another tab nobody sees it
     const [s, now, moving, chartNow] = [scene, cam.at, cam.moving, seaChart];
     // A device that cannot keep up draws fewer pixels while the map moves, and all of them once it rests.
     const t = performance.now(), gap = t - drawnAt;
