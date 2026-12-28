@@ -58,11 +58,12 @@ therefore not break the calls the released client makes.
 - A database without `migration_log` (before 0307) needs `--no-log`. Nothing can be checked then, so compare fingerprints
   first: the live database must equal a local one that stops at the same number.
 - `--to 0306` stops early.
-- One transaction keeps its locks until the end, and players wait that long. It gives up after 5 seconds if it cannot get
-  a lock, and has then changed nothing: try again. With many or slow migrations choose a quiet hour.
-- A file that changes tables players write to (`alter table`, an index, a trigger, a foreign key) takes all of them at once, the heroes first, before its first such line,
-  and lets go and tries again when somebody uses one: copy the block "From here on tables are locked" of 0323. Taken one after the other they end in a deadlock with a player
-  who holds the second and waits for the first. Slow lines that lock nothing (a dictionary, functions) stand before it.
+- One transaction keeps its locks until the end, and players wait that long: the trial, too. It takes every table of the game at one moment, before the
+  first file (v0.42.6): taken one after the other, the migration and a player's request could wait for each other, and one of them would be ended. If the
+  game is so busy that there is no such moment for half a minute, it gives up and has changed nothing: try again. With many or slow
+  migrations choose a quiet hour. A request waits 8 seconds at most, then the page says that the server is busy: what was clicked in that time has to be clicked again.
+- Tables of the login and of the live channels are among them, because a hosted project borrows them for every change of a row rule. Nobody can sign in meanwhile; whoever is
+  signed in stays so (a renewal of the login that fails with 5xx is tried again), and the pages join their channels again by themselves.
 - What takes long while the locks are held shows with `\timing on` before the trial in `psql`. New items are the slowest part: `named_item_fit()` took 36 ms for each. Since 0325
   the plain items have an index and the text plans every question once: 5 ms. A whole table is tidied by hand ("Storage"), not in the release.
 - The SQL editor has limits for the length of a text and for time that have not been tried with these files. If it refuses,
@@ -74,8 +75,8 @@ therefore not break the calls the released client makes.
 
 Look once, first on the test project:
 
-- `select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1;` names the
-  eight of `select public.visitor_functions();`.
+- `select proname from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') order by 1;` names
+  those of `select public.visitor_functions();`, and no other.
 - Which address does the login see? After one wrong login by hero name: `select name_lower, addr from public.login_attempts order by at desc limit 3;`.
   `addr` holds a long code, and another one from another connection (a phone without Wi-Fi). Empty: the server is told no address, and the limit
   counts by name alone, as before.
@@ -94,6 +95,28 @@ Once on the test project, with accounts made for it (never with a real player's)
 - Change the e-mail address of a saved account: which letters come, and does the link bring the player back? See docs/EMAIL.md for the
   sender and "Secure email change". The address must be among the redirect addresses.
 - `/privacy`, `/privacy-uk`, `/terms` and `/terms-uk` open on the site, also in a browser that had the game open before.
+
+## After 0352 (v0.42.6)
+
+First on the test project, with the site of `test`:
+
+- **Every call once.** In the game send a letter or give the guild a coin, then `select n, keys from public.call_counts order by win desc limit 3;`: your
+  account has a key or two. None: the header `x-client-info` does not reach the database, and a lost answer is not noticed. Nothing else changes.
+- **How often.** `update public.net_tune set val = 10 where key = 'asks_per_min';` and reload the game a few times: "Too many requests" appears.
+  Then set it back to 600. It never appears: the Data API opens a new connection for every request, and the counters of questions rest.
+- **Tables.** `select count(*) from information_schema.role_table_grants where table_schema = 'public' and grantee = 'anon';` answers 0. The shops still
+  show their goods, the bestiary its loot, `/watch` its heroes.
+- **The shelf.** The log of the next build names no table as "left out": it reads the world with `world_page()` now.
+- **A password from the administration.** Only on the test project, with an account made for it: log in, let the admin panel set a new password for its hero, then
+  `select (select count(*) from auth.sessions where user_id = '...') + (select count(*) from auth.refresh_tokens where user_id = '...');` answers 0. If the admin panel shows an error
+  instead, the function may not delete there on a hosted project: tell the developer, nothing else is touched by it.
+- **Errors.** The admin panel, Errors, has the kind `server` now: inner errors of the database that players ran into. Look there on the first evening.
+- After every upgrade of the Data API by Supabase look at the shops once more: `asked_plain()` knows what the questions of the game look like. If lists stay empty and the browser's
+  console says "Bad request": `update public.net_tune set val = 0 where key = 'plain_only';` helps at once.
+
+**Going back.** The site alone: in Cloudflare Pages choose the deployment before and "Rollback". Do not build the old version anew: before v0.42.6 the build read the tables as a visitor, and
+visitors read no table any more, so the site would come without its shelf. The database stays as it is, the old site works with it. One limit too tight: its row in `net_tune` (0 = no limit).
+All of the looks at requests: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';` (and back with `set pgrst.db_pre_request = 'public.before_request'`).
 
 ## Security headers
 
@@ -218,24 +241,34 @@ newest 14 stay. It says how many heroes it saw: compare that with the admin pane
 
 - When: before every migration on the live database, and at least once a week.
 - The files hold e-mail addresses and password hashes. Never into the repository, an artifact of a build, a chat or a shared folder.
-- What is in it: the schemas `public` (the game) and `auth` (accounts). Not in it: the cron jobs (they come back with migration
-  0305: run its last block again), settings of the Supabase dashboard, files in Storage. Four more things live
-  outside those schemas and are missing in a new project: the policy "tv listen" on `realtime.messages` (0138: without it nobody
-  hears live news), the tables of the publication `supabase_realtime` (0307 names those that are left), the request hook
-  (0304: `alter role authenticator set pgrst.db_pre_request = 'public.before_request'; notify pgrst, 'reload config';`), and how the Data API plans
-  (0322: `alter role authenticator set plan_cache_mode = 'force_generic_plan'; alter role authenticator set random_page_cost = 1.1;`).
+- What is in it: the schemas `public` (the game) and `auth` (accounts and logins). Not in it: the settings of the Supabase dashboard, files in Storage,
+  and what the game needs outside those schemas: the cron jobs, the policy "tv listen" on `realtime.messages` (without it nobody hears live news)
+  and three settings of the Data API's role: the look at every request (0304, `pgrst.db_pre_request`) and how it plans (0322, `plan_cache_mode`, `random_page_cost`).
+  `OUTSIDE` in `scripts/lib/pgtools.mjs` holds these, and `restore.mjs` puts them back.
 
 **Putting one back.** Into a new or a spare project, never straight over the live one:
 
 ```
-docker run --rm -it -v "<your home folder>/ThornvaleBackups:/b" postgres:17 pg_restore --clean --if-exists --no-owner -h <pooler host> -p 5432 -U postgres.<project> -d postgres -W /b/tv-20261224-1830.dump
+node scripts/restore.mjs <your home folder>/ThornvaleBackups/tv-20261224-1830.dump <reference of the project>
 ```
 
-Some lines about roles, the schema `auth` and things that are already there are normal ("errors ignored on restore"). Then
-compare `select count(*) from public.characters`, `auth.users` and `public.inventory` with the original, and sign in once. This
-was tried on a local copy of the database (every hero, item, function and right came back), **not yet on a hosted project**: do it
-once on a spare project, so that the first time is not the day you need it. Accounts are the part to look at there, because the
-host owns the schema `auth`.
+The reference is the first part of the project's address, before `.supabase.co`. The script asks for the host of that project's session pooler and for its
+password, says what stands in the project, and replaces all of it once you type the reference. At the end it compares the project with the file: heroes, items,
+accounts and their logins, tables, functions, who may read and call what, the jobs. "All of it is there" is the only good end. Use the script and not
+`pg_restore` alone: the tables of the logins belong to the host and stay empty then, and a new project has rights of its own that must go first.
+
+What is left to do by hand:
+
+1. The settings of a new project: docs/DEVELOPMENT.md, "First-time Supabase setup", steps 2 to 4, and "Memory" and "Settings for new accounts" on this page.
+2. The settings of the site at Cloudflare: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` of the new project, and `VITE_SUPABASE_MOVED_FROM` with
+   the reference of the **old** one. A browser keeps its login under the name of the project. With this setting it takes the login along, so nobody has to log in
+   again, and guests, who have no password, keep their hero. Then build the site anew.
+3. Log in once as an admin, once by hero name and password, and open the game once in a browser that was a guest before.
+
+This was tried on 2026-12-28 on a local database set up like a hosted project (the owner of the database may not change the tables of the logins): every hero,
+item, account, login, function and right came back, and the game ran on it. **Not yet on a hosted project**: do it once on a spare one, so that the first time
+is not the day you need it. Only two projects are free, so the test project can be the spare one: make a backup of it first (`node scripts/backup.mjs --test`) and put
+that one back afterwards, because the data of real players has no place in it.
 
 ## The background work (since 0305)
 

@@ -13,7 +13,7 @@ async function heart({ merged = true } = {}) {
   (globalThis as any).document = { get visibilityState() { return s.seen; }, addEventListener: (_: string, f: () => void) => heard.push(f), removeEventListener() {} };
   mock.timers.reset(); mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: Date.parse('2026-12-27T10:00:00Z') });
   s.m = await moduleOf("export * from './pulse.ts';", /\/(pulse|rng)\.ts$/, {
-    net: { on: merged, serverNow: () => Date.now() },
+    net: { on: merged, serverNow: () => Date.now(), onWent: () => () => {} },
     supabase: { rpc: (fn: string) => {
       if (fn !== 'pulse') return Promise.resolve({ data: null, error: { message: fn } });
       s.asked++;

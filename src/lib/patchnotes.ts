@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.42.6',
+    date: '2026-12-29',
+    title: 'Fair Scales',
+    changes: [
+      "Every land from level 6 on drops armor of all four kinds now: 90 new pieces of robes, light, medium and heavy armor join the ones you know.",
+      "Trade posts count a load piece by piece, and a post is back at its usual price within hours, not a day. A delivery contract pays by the price of the day at the place you bring the goods to.",
+      "The Junk Dealer pays for a piece as it was found or made: runes, enchantments, tempers and hearts add nothing to his price. The lots on his own cart cost what a hero of their level can afford.",
+      "Siegewrights: your machines hit two and a half times as hard as those of other Artificers.",
+      "If your connection drops in the middle of a gift, a letter or a bid, the game asks again by itself, and nothing is done twice. If it went through the first time, it tells you so.",
+      "Your own work teaches you your craft, each piece once: what you gather, brew, cook and forge yourself. A guild order teaches you for your own work, too. Goods that came from somebody else bring the gold and no lesson.",
+      "A house that stands behind your loan at the bank keeps its rooms until the loan is paid back. A guest leaves one line in your journal, however often they write in the guest book.",
+      "When something goes wrong on the server, the game says so in plain words and lets us know by itself.",
+    ],
+  },
+  {
     version: '0.42.5',
     date: '2026-12-28',
     title: 'Fair Fights',

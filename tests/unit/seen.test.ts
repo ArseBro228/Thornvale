@@ -55,7 +55,7 @@ test('the heartbeat looks at once when the page or the line is back', async () =
   const p = page();
   const asked: string[] = [];
   const m = await moduleOf("export * from './pulse.ts';", /\/pulse\.ts$/, { supabase: { rpc: (fn: string) => { asked.push(fn); return Promise.resolve({ data: {}, error: null }); } },
-    net: { on: true, serverNow: () => Date.now() }, cosmetic: () => 0.5, seedsDue: () => false });
+    net: { on: true, serverNow: () => Date.now(), onWent: () => () => {} }, cosmetic: () => 0.5, seedsDue: () => false });
   m.startPulse(() => true);
   mock.timers.tick(31_000);
   assert.equal(asked.splice(0).length, 1);

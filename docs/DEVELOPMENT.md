@@ -212,7 +212,7 @@ What a player asks for counts once, however many requests arrive together. Two l
   'read' calls of `play_rules`, screens (`*_state`), `admin_*` and `lab_*` do not queue; `play()` queues itself when it carries an act or `sync`.
   Four requests of one account wait for five seconds at most; the rest get `e_play_busy` at once, and `net.ts` asks again quietly.
   Give a function that changes something no name on `_state`. Off switch: `alter role authenticator reset pgrst.db_pre_request; notify pgrst, 'reload config';`
-  (it takes the limit of v0.39.9 with it; the limit alone: `update public.net_tune set val = 0 where key = 'direct_per_min';`).
+  (it takes the limits below with it; one limit alone: `update public.net_tune set val = 0 where key = 'direct_per_min';`).
 - **The functions.** Row locks in one order: ship, then trade / order / lot, then heroes by id, then items by id.
   - Start with the locked hero: `my_hero()` (not `my_character()`), `city_require()`, `craft_require()`, `home_require()`. A deal between two heroes begins with
     `heroes_lock(array[a, b])`, before anything that locks one of them.
@@ -224,6 +224,10 @@ What a player asks for counts once, however many requests arrive together. Two l
 - **Questions (0314).** A `play()` batch without an act and without `sync` takes no place in the queue: `play_look(n)` gives it one of the account's seats
   (`play_reads`; `net_tune`: `read_seats`) and counts it with the same limits. It waits a second at most for a locked row; then (55P03, 40P01) the call
   is answered with `s: 2`, and `net.ts` asks again. A function that only reads must not wait for a hero's row either (`skip locked`, or leave the upkeep to the next call).
+- **A call on its own, once (0352).** `net.ts` puts a key into `x-client-info` (` tv/<16 hex>`), `call_count()` keeps the last 20 of an account
+  (`call_counts.keys`), and a call that comes with one of them is answered with `e_call_done`: it went through, only the answer was lost. After a lost answer the client sends the
+  same call again with its key, and the player's own next try within two minutes has it too. On `e_call_done` everything on the screen is loaded anew (`net.onWent`).
+  A new function needs nothing for it. Questions, `admin_*`, `lab_*` and the login carry no key.
 - **The record of a batch** (`play_end`) is written by the batch itself and by nothing else; an account keeps the newest 50, 2 MB at most.
 - **What the screen showed.** A step that can be asked for twice says what it saw (`reforge_item(p_from)`, `bank_vault_buy(p_grade)`), and the server refuses when that has changed.
 - `tests/db/steady_queue.test.mjs` uses two connections and saved heroes, and deletes them at the end.
@@ -237,6 +241,23 @@ worn piece that `against()` (`lib/gearslots.ts`) picks. `craft_last.made` has th
 the workshop took: what a tool saves is a share of that. Stakes: `pvp_stakers(fight)` are the two who put the gold up. A post that is torn down hands
 its parcels on (`mail_post_gone`).
 
+## What things cost and pay (v0.42.6, migration 0351)
+
+Every price and every reward is measured in wins of its level: `fight_income(level)` is what one ordinary win pays, sixty of them are an hour of
+fights (5,700 gold at level 15, 12,900 at 35, 21,900 at 60). Write a new reward as so many wins (`quest_gold`, `court_reward`, the orders of the
+towns, the cart of the Junk Dealer), never as a sum of gold: then it stays right at every level and can be compared.
+
+- **A trade post counts piece by piece** (`trade_run`): one deal over n pieces costs and brings what the n pieces would one after the other. The
+  price moves by half for every `trade_appetite()` pieces and comes back by half every `trade_fade_hours()`. It never asks less than 1.1 x the value
+  of a good, and once it has had enough it never pays more than 1 x the value.
+- **What a piece costs at a post is always more than what it brings there**, for every good, every post and every rank. So no rank brings the spread
+  under 4% (`trade_my_spread`). Whoever changes appetites, spreads or the two bottoms runs `tests/db/fair_scales.test.mjs`, which looks at all of them.
+- **A delivery contract pays by the price of the day** at the place it goes to, not by the usual price (`contract_offers`).
+- **The Junk Dealer pays for the piece itself** (`junk_pay_plain`): the lines it was found or made with, its quality and rarity. What is added later
+  (runes, enchantments, grand ones, tempers, hearts) adds nothing. A new kind of addition must be left out there and in `town_order_pick()`.
+- **His cart** is priced in minutes of fights by rarity (`junk_item_price`, `junk_start_bid`), so a hero of the piece's level can afford it.
+- **`resources.value`** is what he pays for a material, and the posts, the contracts, the tolls and the orders count from it: a new value moves them all.
+
 ## Who may read, call and hear what (v0.39.9)
 
 Migration 0307. The rule everywhere: closed, until a migration opens it by name.
@@ -248,12 +269,22 @@ Migration 0307. The rule everywhere: closed, until a migration opens it by name.
   calls needs `grant execute on function public.x(...) to authenticated;` in its migration. **So does a plain helper (not `security definer`)
   that `play()` or another plain function calls**: it runs with the player's rights. Helpers of `security definer` functions need nothing.
   `create or replace` keeps the rights, `drop` and `create` loses them. `tests/db/client_calls.test.mjs` and `house_rules.test.mjs` notice.
-- **Visitors** (no account) may call what `visitor_functions()` lists, nine functions, and the test holds the same list. One more is a decision:
-  its cost is paid for everybody on the internet. The list is applied by the migration that changes it (revoke and grant), not by itself.
-- **How often.** `play()` counts its calls (`net_tune`: `reqs_per_min`, `calls_per_min`). A call that changes something and travels on its own is
-  counted by `call_count()`, from `before_request()`, right after it got its place in the queue: 300 a minute and account (`direct_per_min`; 0 = no
-  limit). Three windows with a fight each need about a hundred. It costs about 0.4 ms. Any trouble in the counter lets the call through; a call
-  that fails is not counted. 'read' calls and screens on their own are not counted, neither are visitors: those are for the limits of Supabase and Cloudflare.
+- **Visitors** (no account) may call what `visitor_functions()` lists, seven functions, and the test holds the same list. One more is a decision:
+  its cost is paid for everybody on the internet. The list is applied by the migration that changes it (revoke and grant), not by itself. They read no table:
+  `world_page()` gives them the world, a page of 1,000 rows at a time (the tables of `content_changes`, with their row rules). The build of the site reads it so.
+- **How much and how often (0352).** `play()` counts its calls (`net_tune`: `reqs_per_min`, `calls_per_min`). For what travels on its own `before_request()` counts:
+  what changes something by account in `call_count()` (`direct_per_min`, 300 a minute; three windows with a fight each need about a hundred), questions and pages of tables by
+  account in `ask_count()` (`asks_per_min`, 600; `ask_weight()` names what counts for more), and whatever visitors ask by address (`visitor_per_min`, 400). Questions run
+  in transactions that may not write, so their numbers live in the connection of the Data API (`req.asks`), and the limit holds for each of its connections. 0 = no
+  limit. Any trouble in a counter lets the call through; a call that fails is not counted. A page of a table has three seconds (`read_ms`), a request two megabytes,
+  for visitors 100 KB (`admin_*` and `lab_*`: no limit). `before_request()` runs before every request: `play()`, which carries nearly everything a page
+  asks for, is through after two statements, and it stays so (64 µs; a form that looked at more things first took 83).
+- **Plain questions (0352).** The row rule of every table that players read begins with `(select public.asked_plain()) and ...`: the Data API answers questions to
+  one table, without joins, patterns (`match`, full text) and endless lists of columns. The one exception are the shelves of the shops, which come with their pieces. A new table
+  that players read needs it in its rule, `tests/db/good_order.test.mjs` notices. What needs more than that is a function. `asked_plain()` reads the statement that the
+  Data API wrote. If tables answer `e_play_bad` after an upgrade of the Data API: `update public.net_tune set val = 0 where key = 'plain_only';` at once, then correct the function.
+- **Whole rows are the server's.** No function that players may call takes or gives a row of a table (`characters`, `inventory`...): the Data API would offer it as a column
+  of that table. Such helpers stay closed; `security definer` functions call them all the same.
 - **Contact.** Whatever reaches another hero unasked (friend, party, guild, trade, duel) goes through `contact_gate(from, to, name, kind)`: true = write
   the line into their log. A new kind of request to another hero uses it too.
 - **Words.** What a player says to others passes `chat_gate()` (muted?) and `chat_clean()` (filter). Letters do since 0307, and `report_chat` knows them as `mail`.
@@ -481,7 +512,10 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 
 1. Work on a branch, open a pull request. Cloudflare builds a preview link for it, on the test database.
 2. Bump `version` in `package.json`, add an entry to `src/lib/patchnotes.ts` and `CHANGELOG.md`.
-3. If the database changed, add a new numbered file in `supabase/migrations/`.
+3. If the database changed, add a new numbered file in `supabase/migrations/`. What locks a table (`alter`, a trigger, a rule for rows, an index) comes last in it. The release
+   takes all tables at one moment before the first file (`release-bundle.mjs`), because a request that holds one table and wants the next must never meet a migration that does it the other
+   way round. A file that changes many tables and may be run by itself does the same in front of them (0352, chapter 5). `create`, `alter` and `drop policy` take more than
+   their own table: on a hosted project each of them borrows `auth.users`, `realtime.messages` and others until the end of the transaction. Try a release as `postgres`, not as the superuser.
 4. `npm run check`, `npm test` and `npm run test:db` pass (GitHub runs them too).
 5. Run the new migration on the **test** database, then merge to `main`: testers have it.
 6. Players get it when `release` is moved to `main`, after the live database has the migrations: [RELEASES.md](RELEASES.md).
@@ -816,6 +850,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - Orders belong to one hero (`town_orders`, two or three per city workshop). `town_orders_state()` makes the missing ones when the hero stands in a workshop (`city_spots.kind = 'craft'`), so nothing runs on a timer. Changes to a hero's skill do not change an order that exists.
 - `town_order_goods(station, special)` says what can be asked for: no arrows, tomes or raw materials, and nothing above tier 15 (its materials come from the deepest guardians only). New finished materials must be added to its list of kinds.
 - Pay = 1.25 x `town_order_worth()` (what the Junk Dealer pays) + 24 / 36 / 54 x `fight_income()` of the tier's level (v0.39.2; before it 1 x and 8 / 12 / 18). The day's limit (6 to 10 orders) keeps it in bounds. Ranks: `town_rank()` in SQL and `RANKS` in `src/lib/townorders.svelte.ts` must agree.
+- **Own work (0352).** A craft is learned by one's own work, each piece once. `res_add()` is for goods that change hands or come back; material that comes into the world by the hero's hand goes through `res_gain()` (`res_fresh()` when it lands in a chest): it counts as own work (`character_proficiencies.own_work`, in the worth of `order_worth()`), and herbs teach a little Alchemy. What is made calls `own_work(hero, craft, worth)`. An order of the guild teaches as far as there is own work (`own_work_taught()`) and pays for all of it. A new way to gather or make something uses these.
 - `town_order_pick()` chooses the pieces. A new way to make a piece dear to its owner (like runes or enchantments) must be left out there too.
 
 ## Wanted goods (migration 0343)
@@ -961,7 +996,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 
 ## Tables that the client reads (v0.39.1)
 
-- A new table on the hosted projects is closed to players until a migration says `grant select on public.x to anon, authenticated;`. A policy alone is not enough. `scripts/test-db.mjs` takes the image's own default grants away, so `tests/db/client_tables.test.mjs` notices a forgotten grant (every table named in `.from()`, `content()`, `allRows()`, `all()`).
+- A new table on the hosted projects is closed to players until a migration says `grant select on public.x to authenticated;` (visitors read no table: "Who may read, call and hear what"). A policy alone is not enough, and it begins with `(select public.asked_plain()) and`. `scripts/test-db.mjs` takes the image's own default grants away, so `tests/db/client_tables.test.mjs` notices a forgotten grant (every table named in `.from()`, `content()`, `allRows()`, `all()`).
 
 ## No dead ends (v0.40.0, migration 0308)
 

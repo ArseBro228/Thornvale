@@ -37,6 +37,19 @@ function claims(jwt: string | undefined): { sub?: string; is_anonymous?: boolean
   }
 }
 
+/**
+ * v0.42.6: the game has moved to another project of Supabase (docs/RELEASES.md, "Backups"; `from`: the reference of the old one). A device keeps its login
+ * under the name of the project, so it takes the new name, once. The new project knows it from the backup; the token is renewed at its first use.
+ */
+export function bringLogin(store: { get(k: string): string | null; set(k: string, v: string): void; del(k: string): void }, from: string | undefined, key: string) {
+  const old = `sb-${from}-auth-token`, text = from && old !== key ? store.get(old) : null;
+  if (!text) return;
+  try {
+    if (!store.get(key)) store.set(key, JSON.stringify({ ...(JSON.parse(text) as object), expires_at: 1 }));
+  } catch { /* no login in it */ }
+  store.del(old);
+}
+
 /** Whether a link with this token may log the device in by itself: nobody is logged in here, or it is the same account (a guest confirming an e-mail). */
 export const linkIsOurs = (token: string, kept: Kept | null): boolean => !kept || claims(token)?.sub === kept.id;
 

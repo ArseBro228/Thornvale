@@ -45,7 +45,7 @@
 
 {#if s?.guild}
   <div class="panel stack">
-    <div class="spread"><h3>Guild orders<Info>Order gear, potions, dishes or materials from your guild's specialists. The gold is put aside when you post; a specialist with Work Orders or Supply Contracts in that profession's charter fills the order by parcel to the post where you posted it, and is paid for each piece.</Info></h3>
+    <div class="spread"><h3>Guild orders<Info>Order gear, potions, dishes or materials from your guild's specialists. The gold is put aside when you post; a specialist with Work Orders or Supply Contracts in that profession's charter fills the order by parcel to the post where you posted it, and is paid for each piece. What the specialist made or gathered with their own hands also teaches them the craft, each piece once.</Info></h3>
       <button class="small" onclick={() => (open = !open)}>{open ? 'Close' : 'Post an order'}</button></div>
     {#if open}
       <div class="form stack">

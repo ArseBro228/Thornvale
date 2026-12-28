@@ -473,6 +473,10 @@
    "kind": "err",
    "text": "Buy at least 1"
   },
+  "e_call_done": {
+   "kind": "err",
+   "text": "That went through the first time, only the answer was lost."
+  },
   "e_camp_away": {
    "kind": "err",
    "text": "Go back to your camp first"

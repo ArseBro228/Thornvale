@@ -600,3 +600,93 @@ test('the state brought by another function is the same state', async () => {
   assert.deepEqual(srv.sent[1].body.p.c[0].p, { gold: [5], name: ['Zed'] });
   assert.equal(r.data.name, 'Zed');
 });
+
+// ---- v0.42.6: a call on its own is done once, however often it is sent ----
+
+const NOW_DONE = { message: 'That went through the first time, only the answer was lost.', details: '{"k": "e_call_done", "p": []}', hint: null, code: 'P0001' };
+/** A server that remembers the keys of single calls. `line` says what becomes of request n: 'ok', 'lost' (done, no answer), 'down' (never arrived), or an answer of a gateway. */
+function keeper(line: (n: number) => 'ok' | 'lost' | 'down' | Response, rules: object = { once: true }, now?: () => number) {
+  const s = { done: [] as string[], keys: [] as (string | null)[], went: 0 }, known = new Set<string>();
+  const net = makeNet({
+    retries: [5, 5], sleep: () => tick(1), hidden: () => false, now,
+    fetch: async (input, init) => {
+      const key = / tv\/([0-9a-f]{16})$/.exec(new Headers(init?.headers).get('x-client-info') ?? '')?.[1] ?? null;
+      const what = line(s.keys.push(key) - 1);
+      if (what === 'down') throw new TypeError('Failed to fetch');
+      if (what instanceof Response) return what;
+      const again = key !== null && known.has(key);
+      if (!again) { s.done.push(String(input).split('/').pop()! + (init?.body as string)); if (key) known.add(key); }
+      if (what === 'lost') throw new TypeError('Failed to fetch');
+      return again ? Response.json(NOW_DONE, { status: 400 }) : Response.json(s.done.length);
+    },
+  });
+  net.setRules({ read: ['peek'], act: ['do_spend'], ...rules } as any);
+  net.onWent(() => { s.went++; });
+  const call = async (fn: string, args: object = {}) => {
+    const res = await net.fetch(URL0 + fn, { method: 'POST', headers: { 'content-type': 'application/json', 'x-client-info': 'supabase-js-web/2.0' }, body: JSON.stringify(args) });
+    return res.ok ? await res.json() : (await res.json()).message;
+  };
+  return { ...s, s, net, call };
+}
+
+test('a single call whose answer is lost goes out again with its key, and is done once', async () => {
+  const { s, call } = keeper((n) => (n === 0 ? 'lost' : 'ok'));
+  assert.equal(await call('give', { gold: 100 }), NOW_DONE.message);
+  assert.deepEqual([s.done, s.went], [['give{"gold":100}'], 1]);
+  assert.ok(s.keys[0] && s.keys[0] === s.keys[1] && s.keys.length === 2);
+  assert.equal(await call('give', { gold: 100 }), 2, 'the player gives once more, and means it');
+  assert.notEqual(s.keys[2], s.keys[0]);
+  // It never arrived: the second try does it.
+  const down = keeper((n) => (n === 0 ? 'down' : 'ok'));
+  assert.equal(await down.call('give', { gold: 100 }), 1);
+  assert.deepEqual([down.s.done.length, down.s.went], [1, 0]);
+});
+
+test('the line stays away: the player\'s own next try carries the same key, for two minutes', async () => {
+  let t = 1000;
+  const { s, call } = keeper((n) => (n === 0 ? 'lost' : n < 3 || n === 5 || n === 6 || n === 7 ? 'down' : 'ok'), undefined, () => t);
+  await assert.rejects(call('give', { gold: 100 }), /Failed to fetch/);
+  assert.equal(await call('give', { gold: 50 }), 2, 'something else is something else');
+  assert.equal(await call('give', { gold: 100 }), NOW_DONE.message);
+  assert.deepEqual(s.done, ['give{"gold":100}', 'give{"gold":50}']);
+  assert.equal(new Set([0, 1, 2, 4].map((n) => s.keys[n])).size, 1);
+  await assert.rejects(call('give', { gold: 100 }), /Failed to fetch/);
+  t += 121_000;
+  assert.equal(await call('give', { gold: 100 }), 3);
+  assert.notEqual(s.keys[8], s.keys[5]);
+});
+
+test('after a long silence nothing is sent again without the player', async () => {
+  let t = 0;
+  const { s, call } = keeper((n) => { t += 25_000; return n === 0 ? 'lost' : 'ok'; }, undefined, () => t);
+  await assert.rejects(call('give'), /Failed to fetch/);
+  assert.equal(s.keys.length, 1);
+  assert.equal(await call('give'), NOW_DONE.message);
+});
+
+test('what the server says is passed on at once; a page of the gateway says nothing, so the call goes out again', async () => {
+  const says = (body: object | string, status: number) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+  const own = keeper(() => says({ code: '57014', message: 'canceling statement due to statement timeout', details: null }, 500));
+  assert.match(await own.call('give'), /statement timeout/);
+  assert.equal(own.s.keys.length, 1);
+  const gate = keeper((n) => (n === 0 ? says('<html>502 Bad Gateway</html>', 502) : 'ok'));
+  assert.equal(await gate.call('give'), 1);
+  assert.equal(gate.s.keys[0], gate.s.keys[1]);
+});
+
+test('no key for questions, the login and the tools of the admins, and none for a server that does not keep them', async () => {
+  const { s, call } = keeper(() => 'ok');
+  for (const fn of ['login_email', 'admin_give_gold', 'lab_step']) await call(fn);
+  assert.deepEqual(s.keys, [null, null, null]);
+  const old = keeper(() => 'lost', {});
+  await assert.rejects(old.call('give'), /Failed to fetch/);
+  assert.deepEqual(old.s.keys, [null], 'and it is not sent again');
+});
+
+test('a batch for which the server ran out of time is not sent again', async () => {
+  const srv = server(game());
+  srv.before = () => new Response(JSON.stringify({ code: '57014', message: 'canceling statement due to statement timeout', details: null }), { status: 500 });
+  const { rpc } = client(srv);
+  const [a, b] = await Promise.all([rpc('do_spend'), rpc('sync')]);
+  assert.deepEqual([a.error.code, b.error.code, srv.plays().length], ['57014', '57014', 1]);
+});

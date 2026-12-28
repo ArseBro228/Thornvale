@@ -95,7 +95,7 @@
       {#each st.ranks as r (r.rank)}
         <div class="rank small" class:on={st.merchant && r.rank === st.rank} class:past={st.merchant && r.rank < st.rank}>
           <strong>{trData(r.name)}</strong>
-          <span class="muted">{r.volume ? `${r.volume.toLocaleString()} gold traded` : 'on registering'} · margin {pct(Math.max(0.02, 0.12 - 0.01 * r.rank))}</span>
+          <span class="muted">{r.volume ? `${r.volume.toLocaleString()} gold traded` : 'on registering'} · margin {pct(Math.max(0.04, 0.12 - 0.01 * r.rank))}</span>
           <span class="muted">{trData(r.blurb)}</span>
         </div>
       {/each}

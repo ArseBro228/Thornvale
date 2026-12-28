@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
-import { keptUser, loginAnswer } from '../../src/lib/authlink.ts';
+import { bringLogin, keptUser, loginAnswer } from '../../src/lib/authlink.ts';
 import { store } from '../../src/lib/store.ts';
 
 const HOUR = 3600, realNow = Date.now;
@@ -72,4 +72,26 @@ test('a full storage: the login is still read, and a renewed one lasts for the v
   assert.equal((await open().auth.getSession()).data.session?.user.id, 'u1');
   assert.equal((await open().auth.getSession()).data.session?.user.id, 'u1');
   assert.equal(s.renewals, 1);
+});
+
+test('v0.42.6: the game moves to another project: the device keeps its login and renews it at the first use', async (t) => {
+  const OLD = 'sb-oldproject-auth-token';
+  t.after(() => { store.del(KEY); store.del(OLD); });
+  const { s, open } = server();
+  await open().auth.signInAnonymously();
+  store.set(OLD, store.get(KEY)!); store.del(KEY);
+  bringLogin(store, undefined, KEY);
+  assert.ok(store.get(OLD) && !store.get(KEY), 'only a build that knows the old project does it');
+  bringLogin(store, 'oldproject', KEY);
+  assert.equal(store.get(OLD), null);
+  assert.equal((await open().auth.getSession()).data.session?.user.id, 'u1');
+  assert.equal(s.renewals, 1);
+  // Whoever is logged in to the new one stays so, and nonsense is no login.
+  const now = store.get(KEY);
+  store.set(OLD, now!.replace('u1', 'u2'));
+  bringLogin(store, 'oldproject', KEY);
+  assert.deepEqual([store.get(KEY), store.get(OLD)], [now, null]);
+  store.del(KEY); store.set(OLD, 'nonsense');
+  bringLogin(store, 'oldproject', KEY);
+  assert.equal(store.get(KEY), null);
 });

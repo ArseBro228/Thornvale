@@ -2,6 +2,18 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.42.6 — Fair Scales (2026-12-29)
+
+- Every land from level 6 on drops armor of all four kinds now: 90 new pieces of robes, light, medium and heavy armor join the ones you know.
+- Trade posts count a load piece by piece, and a post is back at its usual price within hours, not a day. A delivery contract pays by the price of the day at the place you bring the goods to.
+- The Junk Dealer pays for a piece as it was found or made: runes, enchantments, tempers and hearts add nothing to his price. The lots on his own cart cost what a hero of their level can afford.
+- Siegewrights: your machines hit two and a half times as hard as those of other Artificers.
+- If your connection drops in the middle of a gift, a letter or a bid, the game asks again by itself, and nothing is done twice. If it went through the first time, it tells you so.
+- Your own work teaches you your craft, each piece once: what you gather, brew, cook and forge yourself. A guild order teaches you for your own work, too. Goods that came from somebody else bring the gold and no lesson.
+- A house that stands behind your loan at the bank keeps its rooms until the loan is paid back. A guest leaves one line in your journal, however often they write in the guest book.
+- When something goes wrong on the server, the game says so in plain words and lets us know by itself.
+- (Developers) Migrations `0351_fair_scales.sql` and `0352_good_order.sql`. docs/DEVELOPMENT.md has the rules for prices ("What things cost and pay") and for requests ("How much and how often", "Plain questions", "Own work"). `0352` is the last migration of its release; docs/RELEASES.md, "After 0352", says what to look at.
+
 ## v0.42.5 — Fair Fights (2026-12-28)
 
 - Duels between high heroes last as long as others again. Above level 20 a blow between heroes counts a little less with every level, so at level 50 or 70 a duel takes five or six rounds, not three.

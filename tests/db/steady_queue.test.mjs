@@ -233,8 +233,8 @@ test('requests of one account run one after another; other accounts, questions a
     try { await begin(c, h, { hook: path }); return true; } catch (e) { assert.equal(e.code, '57014', e.message); return false; } finally { await c.query('rollback'); await c.end(); }
   };
   const got = {};
-  for (const p of ['/rpc/sell_item', '/rpc/sync', '/rpc/no_such_function', '/characters', '/rpc/play', '/rpc/get_town', '/rpc/trade_state', '/rpc/lab_state', '/rpc/admin_players', '/']) got[p] = await passes(a, p);
-  assert.deepEqual(got, { '/rpc/sell_item': false, '/rpc/sync': false, '/rpc/no_such_function': false, '/characters': true, '/rpc/play': true, '/rpc/get_town': true, '/rpc/trade_state': true, '/rpc/lab_state': true, '/rpc/admin_players': true, '/': true });
+  for (const p of ['/rpc/sell_item', '/rpc/sync', '/rpc/no_such_function', '/characters', '/rpc/play', '/rpc/get_town', '/rpc/trade_state', '/rpc/lab_state', '/rpc/admin_players', '/zones']) got[p] = await passes(a, p);
+  assert.deepEqual(got, { '/rpc/sell_item': false, '/rpc/sync': false, '/rpc/no_such_function': false, '/characters': true, '/rpc/play': true, '/rpc/get_town': true, '/rpc/trade_state': true, '/rpc/lab_state': true, '/rpc/admin_players': true, '/zones': true });
   assert.equal(await passes(b, '/rpc/sell_item'), true, 'another account');
   assert.equal(await passes({ uid: '' }, '/rpc/sell_item'), true, 'nobody signed in');
 

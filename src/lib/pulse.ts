@@ -124,6 +124,10 @@ export function pokePulse(key: string) {
   }, 120);
 }
 
+// v0.42.6: a call had gone through and only its answer was lost, so the screens show how things stood before it. All of it is looked at again, as soon as
+// whoever made the call has heard of it.
+net.onWent(() => { last = null; setTimeout(() => { if (timer) void askPulse(true); }, 300); });
+
 const ride = () => { for (const r of riders) { try { r(); } catch { /* a rider's trouble */ } } };
 
 function beat() {

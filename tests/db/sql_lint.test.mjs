@@ -10,6 +10,7 @@ useDb();
 const ALLOWED = [
   [/^gloom_rebuild\(\): relation "_gl" does not exist/, 'makes that temporary table itself, a helper of migrations'],
   [/^rt_send\(.*\): function realtime\.send\(.*\) does not exist/, 'Realtime is not part of the test database; the call is guarded'],
+  [/^admin_set_password\(uuid,text\): relation "auth\.sessions" does not exist/, 'made by the login service, which is not part of the test database; the call is guarded'],
 ];
 
 test('no function names something that does not exist', async () => {
