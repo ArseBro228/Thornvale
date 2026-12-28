@@ -520,7 +520,7 @@
     {#each CONSUMABLE_CATS as cat (cat.id)}
       {@const list = kit.filter((k) => k.category === cat.id)}
       {#if list.length}
-        <div class="kitcat small muted">{cat.name}</div>
+        <div class="kitcat small muted">{__t(cat.name)}</div>
         {#each list as k (k.id)}
           {@const noMana = k.category === 'mana' && !hasMana}
           {@const quick = k.id === battle.hero.belt_id ? 'B' : k.id === battle.hero.potion_id ? 'M' : ''}

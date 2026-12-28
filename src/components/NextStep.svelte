@@ -66,7 +66,8 @@
   // v0.43.0: on a PC as well, with its button in the line. A fight right here is one line too: the monster under it has the gold button. Below level 5 the
   // card stays: it is how a new hero learns to fight.
   const below = $derived(!screen.phone && there && !!s?.act?.fight && beasts && !care && !trail.to && c.level >= 5);
-  const short = $derived(brief && (screen.phone || !strip) && (elsewhere || below) && opened !== s?.key);
+  // A castaway reads the whole sentence: there it is a story and not a reminder. Only beside monsters does it fold for them too.
+  const short = $derived(brief && (screen.phone || !strip) && ((elsewhere && (!!c.side || beasts)) || below) && opened !== s?.key);
   // On foot over the long roads: the post up to its last level, then the price of a horse.
   $effect(() => { if (c.side && !game.me?.mount && c.level >= POST_LEVEL - 2) void loadMounts(); });
   const note = $derived(!there && !trail.to && !strip && !after ? roadNote(s?.target?.zone) : '');

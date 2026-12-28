@@ -53,7 +53,7 @@ export const UI = [
   ['Everything that could be reforged here is worn. Take a piece off first.', 'Усе, що тут можна перекувати, зараз на тобі. Спершу зніми річ.'],
   ['There is nothing in your bag that could be reforged here.', 'У твоїй сумці немає нічого, що можна було б тут перекувати.'],
   ['What you wear is not listed. Take a piece off to reforge it.', 'Того, що на тобі, у списку немає. Зніми річ, щоб перекувати її.'],
-  ['You have no ring, necklace or artifact to set a stone or a heart into.', 'У тебе немає каблучки, намиста чи артефакту, куди можна вставити камінь або серце.'],
+  ['You have no ring, necklace or artifact to set a stone or a heart into.', 'У тебе немає персня, намиста чи артефакту, куди можна вставити камінь або серце.'],
   ['You have no tool, belt or backpack to fit out.', 'У тебе немає інструмента, пояса чи наплічника, який можна поліпшити.'],
   ['You have nothing that takes a temper or a heart. Weapons, shields and armor do; jewelry has its own workshop, and tools get a handle at the General Workshop.',
     'У тебе немає нічого, що можна загартувати чи наділити серцем. Для цього годяться зброя, щити й броня. Прикраси мають власну майстерню, а інструменти отримують руків’я в Загальній майстерні.'],

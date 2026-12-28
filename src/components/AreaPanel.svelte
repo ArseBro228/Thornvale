@@ -612,7 +612,7 @@
   /* What stands in this place lies on the panel itself: no box inside a box, only a line between two parts. */
   .pb :global(.panel) { padding: 0; border: 0; background: none; box-shadow: none; border-radius: 0; }
   .pb :global(.panel + .panel) { border-top: 1px solid var(--line); padding-top: 0.8rem; }
-  .pb { padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
+  .pb { position: relative; padding: 0.6rem 0.7rem 0.9rem; overflow-y: auto; flex: 1; min-height: 0; overscroll-behavior: contain; }
   .gfacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
   .gfacts li > .muted:first-child { display: inline-block; min-width: 3.4rem; }
   .gi { color: #c9ab8b; }

@@ -42,7 +42,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (235)
+-- Interface, patch notes and journal lines (232)
 with t(k, uk, src) as (values
   ('Who are you? Any race can take any class.', 'Хто ти? Кожна раса може взяти будь-який клас.', 'Who are you? Any race can take any class.'),
   ('The world of Thornvale is growing: its peoples now differ. Choose the race of {0}.', 'Світ Торнвейлу росте: його народи тепер різняться. Обери расу героя: {0}.', 'The world of Thornvale is growing: its peoples now differ. Choose the race of {0}.'),
@@ -220,7 +220,6 @@ with t(k, uk, src) as (values
   ('What each of your skills does (key S). Opening the list does not use your turn.', 'Що робить кожне з твоїх умінь (клавіша S). Відкрити список можна, не витрачаючи ходу.', 'What each of your skills does (key S). Opening the list does not use your turn.'),
   ('✗ Breaks your oath', '✗ Порушить твою клятву', '✗ Breaks your oath'),
   ('You lost no gold, but you need to rest.', 'Золото лишилося при тобі, але треба перепочити.', 'You lost no gold, but you need to rest.'),
-  ('You got away.', 'Втеча вдалася.', 'You got away.'),
   ('Nothing: your Echo met its move', 'Нічого: твоє Відлуння зустріло його прийом', 'Nothing: your Echo met its move'),
   ('you can strike', 'ти дістаєш', 'you can strike'),
   ('it cannot reach you', 'воно тебе не дістає', 'it cannot reach you'),
@@ -245,8 +244,6 @@ with t(k, uk, src) as (values
   ('The fight of your party is over too, and nobody won it.', 'Бій твого загону теж скінчився, і перемоги немає.', 'The fight of your party is over too, and nobody won it.'),
   ('shrieks at', 'верещить на', 'shrieks at'),
   ('unleashes its blow on', 'обрушує удар на', 'unleashes its blow on'),
-  ('Consumables in your pouch: {0}', 'Припаси у твоїй торбинці: {0}', 'Consumables in your pouch: {0}'),
-  ('Pick what to sell', 'Вибери, що продати', 'Pick what to sell'),
   ('None of your ships lies in this harbour.', 'У цій гавані немає твоїх кораблів.', 'None of your ships lies in this harbour.'),
   ('You have no ship yet. The shipyard next door builds one from any materials you like, once you have the licence.', 'У тебе ще немає корабля. Корабельня поруч збудує його з будь-яких матеріалів, щойно матимеш ліцензію.', 'You have no ship yet. The shipyard next door builds one from any materials you like, once you have the licence.'),
   ('Ships that would take you along', 'Кораблі, які взяли б тебе із собою', 'Ships that would take you along'),

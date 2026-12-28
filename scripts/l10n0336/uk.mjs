@@ -1,8 +1,8 @@
 // Ukrainian for shops, comparing, the pouch and trades (v0.42.1).
 export const UI = [
   // the card of a piece
-  ['Swap the first ring', 'Замінити першу каблучку'],
-  ['Swap the second ring', 'Замінити другу каблучку'],
+  ['Swap the first ring', 'Замінити перший перстень'],
+  ['Swap the second ring', 'Замінити другий перстень'],
   ['Put on the free finger', 'Вдягнути на вільний палець'],
   ['Takes off {0} too.', 'Знімає також {0}.'],
   ['You cannot wear this yet. It needs {0}.', 'Поки не можна вдягнути. Потрібно: {0}.'],
@@ -11,11 +11,12 @@ export const UI = [
   ['Instead of {0}', 'Замість: {0}'],
   ['It takes both hands: instead of {0} and {1}, added together.', 'Займає обидві руки: замість «{0}» і «{1}» разом.'],
   ['Put it on the free place instead', 'Краще вдягнути на вільне місце'],
-  ['Your second ring finger is free', 'Другий палець для каблучки вільний'],
-  ['Your ring fingers are free', 'Пальці для каблучок вільні'],
+  ['Your second ring finger is free', 'Другий палець для персня вільний'],
+  ['Your ring fingers are free', 'Пальці для перснів вільні'],
   ['Your main hand is free', 'Основна рука вільна'],
   ['Your off hand is free', 'Друга рука вільна'],
   ['You wear nothing there', 'Там нічого не вдягнуто'],
+  ['Bought {0} × {1}.', 'Куплено {0} × {1}.'],
   // better or worse than yours, in a shop
   ['Against your {0} and {1} together', 'Проти твоїх «{0}» і «{1}» разом'],
   ['Against your {0}', 'Проти твого «{0}»'],

@@ -17,10 +17,10 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (109)
+-- Interface, patch notes and journal lines (110)
 with t(k, uk, src) as (values
-  ('Swap the first ring', 'Замінити першу каблучку', 'Swap the first ring'),
-  ('Swap the second ring', 'Замінити другу каблучку', 'Swap the second ring'),
+  ('Swap the first ring', 'Замінити перший перстень', 'Swap the first ring'),
+  ('Swap the second ring', 'Замінити другий перстень', 'Swap the second ring'),
   ('Put on the free finger', 'Вдягнути на вільний палець', 'Put on the free finger'),
   ('Takes off {0} too.', 'Знімає також {0}.', 'Takes off {0} too.'),
   ('You cannot wear this yet. It needs {0}.', 'Поки не можна вдягнути. Потрібно: {0}.', 'You cannot wear this yet. It needs {0}.'),
@@ -29,11 +29,12 @@ with t(k, uk, src) as (values
   ('Instead of {0}', 'Замість: {0}', 'Instead of {0}'),
   ('It takes both hands: instead of {0} and {1}, added together.', 'Займає обидві руки: замість «{0}» і «{1}» разом.', 'It takes both hands: instead of {0} and {1}, added together.'),
   ('Put it on the free place instead', 'Краще вдягнути на вільне місце', 'Put it on the free place instead'),
-  ('Your second ring finger is free', 'Другий палець для каблучки вільний', 'Your second ring finger is free'),
-  ('Your ring fingers are free', 'Пальці для каблучок вільні', 'Your ring fingers are free'),
+  ('Your second ring finger is free', 'Другий палець для персня вільний', 'Your second ring finger is free'),
+  ('Your ring fingers are free', 'Пальці для перснів вільні', 'Your ring fingers are free'),
   ('Your main hand is free', 'Основна рука вільна', 'Your main hand is free'),
   ('Your off hand is free', 'Друга рука вільна', 'Your off hand is free'),
   ('You wear nothing there', 'Там нічого не вдягнуто', 'You wear nothing there'),
+  ('Bought {0} × {1}.', 'Куплено {0} × {1}.', 'Bought {0} × {1}.'),
   ('Against your {0} and {1} together', 'Проти твоїх «{0}» і «{1}» разом', 'Against your {0} and {1} together'),
   ('Against your {0}', 'Проти твого «{0}»', 'Against your {0}'),
   ('The same numbers as yours', 'Ті самі числа, що й у твоєї речі', 'The same numbers as yours'),

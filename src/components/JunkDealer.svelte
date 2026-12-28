@@ -102,6 +102,8 @@
   const sellView = new ItemView<InventoryEntry>('junk-sell', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot);
   let dear = $state(store.get('tv-junk-dear') === '1');
   function turn() { dear = !dear; store.set('tv-junk-dear', dear ? '1' : ''); }
+  /** A few things need no search and no filters: the prices stand right under the first line, also for the errand on the isle. */
+  const tools = $derived(bag.length >= 8 || !!sellView.query || sellView.cat !== 'all' || sellView.sub !== 'all' || sellView.advCount > 0);
   const sellRows = $derived(bag.filter((e) => sellView.pass(e, game.weaponTypes)).sort((x, y) => (valueOf(x) - valueOf(y)) * (dear ? -1 : 1) || x.id - y.id));
   /** v0.41.0: on a phone the first twenty; the list is part of the page there, not a box that scrolls inside it. */
   let allSell = $state(false);
@@ -243,15 +245,17 @@
   <div class="panel stack">
     <p class="small">He buys items, materials and spare consumables.<Info><p>Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.</p><p>Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.</p></Info></p>
     {#if bag.length}
-      <div class="chips" role="group" aria-label={__t('Pick many at once')}>
-        <span class="small muted">{__t('Tick all:')}</span>
-        <button class="chip small" onclick={PICKS.junk}>{__t('Junk')}</button>
-        <button class="chip small" onclick={PICKS.common}>{__t('Junk + common')}</button>
-        <button class="chip small" onclick={PICKS.uncommon}>{__t('Up to uncommon')}</button>
-        <button class="chip small" title={__t('Up to uncommon, and 5 levels or more below yours')} onclick={PICKS.low}>{__t('Low level')}</button>
-        <button class="chip small" disabled={!pickedCount} onclick={PICKS.none}>{__t('None')}</button>
-      </div>
-      <ItemTools view={sellView} items={bag} placeholder={__t('Search your bag')} modes={[]} />
+      {#if tools}
+        <div class="chips" role="group" aria-label={__t('Pick many at once')}>
+          <span class="small muted">{__t('Tick all:')}</span>
+          <button class="chip small" onclick={PICKS.junk}>{__t('Junk')}</button>
+          <button class="chip small" onclick={PICKS.common}>{__t('Junk + common')}</button>
+          <button class="chip small" onclick={PICKS.uncommon}>{__t('Up to uncommon')}</button>
+          <button class="chip small" title={__t('Up to uncommon, and 5 levels or more below yours')} onclick={PICKS.low}>{__t('Low level')}</button>
+          <button class="chip small" disabled={!pickedCount} onclick={PICKS.none}>{__t('None')}</button>
+        </div>
+        <ItemTools view={sellView} items={bag} placeholder={__t('Search your bag')} modes={[]} />
+      {/if}
       {#if !sellRows.length}<p class="small muted">Nothing in your bag matches.</p>
       {:else}
         <div class="tw"><table class="tab">
@@ -333,7 +337,7 @@
   .cart { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.6rem; }
   .offer { --rc: var(--common); color: var(--text); position: relative; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.7rem;
     border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--rc) 45%, var(--line));
-    background: linear-gradient(170deg, color-mix(in srgb, var(--rc) 9%, var(--panel-2)), var(--panel) 65%); }
+    background: linear-gradient(170deg, color-mix(in srgb, var(--rc) 6%, var(--panel-2)), var(--panel) 65%); }
   .offer.out { border-style: dashed; filter: saturate(0.5); }
   .trash { --rc: var(--trash); } .common { --rc: var(--common); } .uncommon { --rc: var(--uncommon); } .rare { --rc: var(--rare); }
   .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); }

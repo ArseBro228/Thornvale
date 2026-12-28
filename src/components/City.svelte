@@ -285,10 +285,11 @@
   {@const ready = cs?.quests.some((q) => (q.npc === s.npc || givers.includes(q.npc)) && q.status === 'ready') || town?.initiations.some((q) => q.npc === s.npc && q.status === 'ready')}
   {@const offer = !ready && cs?.quests.some((q) => givers.includes(q.npc) && !q.status && q.min_level <= c.level)}
   <button class="spot" class:at class:going disabled={game.busy || at || going || (!!c.action && !walking)} onclick={() => walkTo(s)}>
-    <span class="sname"><PlaceIcon spot={s} size={26} /> {__t(s.name)}{#if ready}<span class="dot"></span>{:else if offer}<span class="qmk" title="Someone here has work for you">!</span>{/if}{#if newAt(s.id, c.level)}{" "}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}</span>
+    <span class="sname"><PlaceIcon spot={s} size={26} /> <span class="nm">{__t(s.name)}</span>{#if ready}<span class="dot"></span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
     {#if sellsAt(s)}<SellTag what={sellsAt(s)!} />{/if}
     <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}</span>
+    {#if offer || newAt(s.id, c.level)}<span class="marks">{#if newAt(s.id, c.level)}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}{#if offer}<span class="qmk" title="Someone here has work for you">!</span>{/if}</span>{/if}
   </button>
 {/snippet}
 
@@ -596,6 +597,7 @@
       <Workshop npc={spot.npc} station={spot.station} head />
     {/if}
   {:else if shown === 'apothecary'}
+    {#snippet belt()}
     <div class="panel">
       <h3>Your belt<Info>Your belt has two slots. The medicine slot holds bandages, salves and tonics; the mana slot holds mana potions. In a fight each slot has its own button. Auto-combat uses medicine at your heal threshold, and drinks a mana potion when skills are on and your mana is under 30%. Consumables sit in your pouch and take no bag space. Better belts (loot, the auction house, Smith upgrades) give more uses per fight and carry more. Change belts on the Hero tab.</Info></h3>
       <p class="small">
@@ -629,6 +631,9 @@
         </div>
       {/each}
     </div>
+    {/snippet}
+    <!-- Below level 10 the goods come first: the story sends a beginner here to buy a bandage, and the belt fills itself. -->
+    {#if c.level >= 10}{@render belt()}{/if}
     <div class="panel">
       <h3>For sale<Info>Stronger salves, draughts and flasks are brewed by alchemists at the Herb Garden, never sold here.</Info></h3>
       {#each cs.shop.filter((k) => !k.brewed_only) as k (k.id)}
@@ -647,6 +652,7 @@
         </TradeRow>
       {/each}
     </div>
+    {#if c.level < 10}{@render belt()}{/if}
   {:else if shown === 'smith'}
     <Tabs label="Enhancement Center" tabs={EC_TABS} value={cityView.ec} onpick={(v) => (cityView.ec = v as typeof cityView.ec)} />
     {#if cityView.ec === 'enchant'}
@@ -768,10 +774,14 @@
   .spot { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 0.1rem; padding: 0.45rem 0.6rem; position: relative; }
   .spot.at { border-color: var(--good); opacity: 1; }
   .spot.going { border-color: var(--accent); }
-  .sname { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
-  /* v0.26.2: a long building name ("Городські ворота 💬") wraps inside its card instead of pushing the 💬 past the screen edge. */
+  /* A long name wraps between its words; what waits there (💬 and !) stands in the corner and takes nothing from it. */
+  .sname { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 600; max-width: 100%; min-width: 0; }
+  .sname .nm { min-width: 0; overflow-wrap: break-word; }
+  .marks { position: absolute; right: 0.45rem; bottom: 0.4rem; display: flex; align-items: center; gap: 0.25rem; }
+  .marks .qmk { margin-left: 0; }
+  @media (max-width: 420px) { .tiles .sname { gap: 0.3rem; font-size: 0.92rem; } .tiles .sname :global(svg) { width: 22px; height: 22px; } }
   .spot > * { max-width: 100%; }
-  .sname :global(svg), .sname .talk, .sname .qmk, .sname .dot { flex: none; }
+  .sname :global(svg), .sname .dot { flex: none; }
   .wk { display: grid; gap: 0.3rem; }
   .strip { --hs-gap: 0.3rem; display: flex; gap: 0.35rem; align-items: center; }
   .strip .grow { min-width: 0; }
