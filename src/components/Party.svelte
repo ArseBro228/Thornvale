@@ -11,7 +11,8 @@
   import GroupAuto from './GroupAuto.svelte';
 
   // v0.34.0: with no party, no invitation and no run the panel draws nothing, unless it is the place to form one (`form`).
-  // v0.40.3: `brief` is for phones, where a place has little room: one line for an invitation, one for the party; that one opens the rest (`onmore`).
+  // v0.40.3: `brief`: one line for an invitation, one for the party, which opens the rest (`onmore`). v0.43.0: on a PC too, and with a run of the
+  // group under it: whole while it fights, one line once it is over.
   let { form = false, brief = false, onmore }: { form?: boolean; brief?: boolean; onmore?: () => void } = $props();
 
   const me = $derived(game.me!);
@@ -50,7 +51,7 @@
   }
 </script>
 
-{#if st && brief && !st.auto?.run}
+{#if st && brief}
   {#each st.invites as inv (inv.party_id)}
     <div class="invite one">
       <span class="grow small"><strong>{inv.from}</strong> invites you to their party ({inv.size}/{PARTY_MAX}).</span>
@@ -58,7 +59,12 @@
       <button disabled={game.busy} onclick={() => partyDecline(inv.party_id)} aria-label="No thanks" title="No thanks">✕</button>
     </div>
   {/each}
-  {#if party}<button class="line" onclick={onmore}><NavIcon name="social" size={18} /><strong>Party ({party.members.length}/{PARTY_MAX})</strong><span class="small muted">{party.members.filter((m) => m.id !== me.character.id).map((m) => m.name).join(', ')}</span><span aria-hidden="true">›</span></button>{/if}
+  {#if party}
+    {@const others = party.members.filter((m) => m.id !== me.character.id)}
+    {@const near = others.filter((m) => m.location === me.character.location).length}
+    <button class="line" onclick={onmore}><NavIcon name="social" size={18} /><strong>Party ({party.members.length}/{PARTY_MAX})</strong><span class="small muted nms">{others.map((m) => m.name).join(', ')}</span><span class="small" class:good={near} class:muted={!near}>{near ? __t('{0} here', [near]) : __t('nobody here')}</span><span aria-hidden="true">›</span></button>
+  {/if}
+  {#if st.auto?.run}<GroupAuto brief />{/if}
 {:else if st && (form || party || st.invites.length || st.auto?.run)}
   <div class="panel stack party" class:slim={!party && !open && !st.invites.length}>
     <div class="spread">
@@ -90,7 +96,7 @@
                 <span class="muted">{className(m.class)} {m.level}</span>
                 {#if game.online.includes(m.name)}<span class="dot" title="Online"></span>{/if}
               </span>
-              <span class="where" class:here={!w}>{w || 'here'}</span>
+              <span class="where" class:here={!w}>{w || __t('here')}</span>
             </div>
             <Meter value={m.hp} max={m.max_hp} kind={isMe ? 'hp' : 'ally'} size={many ? 'xs' : 'md'} floaters={false} />
             {#if leader && !isMe}
@@ -125,7 +131,8 @@
   .invite { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(201, 161, 74, 0.1); border: 1px solid rgba(201, 161, 74, 0.35); }
   .grow { flex: 1; min-width: 12rem; }
   .invite.one { flex-wrap: nowrap; } .one .grow { min-width: 0; } .one button { flex: none; }
-  .line { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; } .line .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .line { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: var(--h-3); padding: 3px 0.65rem; border-left-width: 3px; background: var(--panel-2); text-align: left; }
+  .line > * { flex: none; } .line .nms { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .members { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 0.5rem; }
   .member { min-width: 0; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.3rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); }
   .member.me { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }

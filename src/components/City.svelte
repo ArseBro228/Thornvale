@@ -56,7 +56,6 @@
     type Initiation,
     type QuestNpc,
     type TrainerNpc,
-    spotArt,
   } from '../lib/city.svelte';
   import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
   import PeopleHere from './PeopleHere.svelte';
@@ -86,12 +85,10 @@
   const Enchanting = lazy('Enchanting');
   const Runes = lazy('Runes');
   const CityWorks = lazy('CityWorks');
-  import ArtSlot from './ArtSlot.svelte';
   import HScroll from './HScroll.svelte';
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
-  import { artSlug, artUrl } from '../lib/art';
   import { isSecret, knows } from '../lib/secrets.svelte';
   import { CLASSES, itemTier, rarityName, SLOT_LABEL, SLOTS, className, mountMul, type InventoryEntry } from '../lib/types';
 
@@ -118,8 +115,6 @@
   // ---- where you are (v0.3.5: cities are places, and you walk to each service) ----
   const town = $derived(city.town);
   const here = $derived(game.zones.find((z) => z.id === c.location));
-  // The painting of the city itself (city-<name>), on its square and wherever the city has no quarters.
-  const cityArt = $derived(here && artUrl(`city-${artSlug(here.name)}`) ? `city-${artSlug(here.name)}` : null);
   // v0.7.1: a guild's city (a settlement that is a town).
   const gcity = $derived(cityAt(c.location));
   const mineCity = $derived(!!gcity && gcity.guild_id === guild.mine?.guild?.id);
@@ -320,10 +315,8 @@
       <div class="row"><button class="primary" onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
     </div>
   {:else}
-  {#if here && !area}<ArtSlot slot={cityArt ?? `terrain-${game.regions.find((r) => r.id === here.region)?.terrain}`} />{/if}
   {#if area && town}
     {@const mineHere = spots.filter((s) => districtOf(s) === area)}
-    <ArtSlot slot={(!walking && spot && districtOf(spot) === area ? spotArt(spot) : null) ?? (area === 'square' ? cityArt : null) ?? (artUrl(`district-${area}`) ? `district-${area}` : 'district-square')} />
     {#if walking}
       <div class="wk">
         <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>

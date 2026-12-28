@@ -26,7 +26,7 @@
   } from '../lib/types';
   import { lampOf, sky, wardLeft, weatherIn } from '../lib/clime.svelte';
   import { HEART_WEATHER, heartName, heartOfLand } from '../lib/hearts';
-  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt, standsAt } from '../lib/city.svelte';
+  import { city, DISTRICTS, districtOf, loadCity, questsFor, sellsAt, spotArt, standsAt } from '../lib/city.svelte';
   import SellTag from './SellTag.svelte';
   import { mobArt, monsterIcon, monstersByZone, shortestPath, type Area } from '../lib/areas';
   import { planStart, walkPlan } from '../lib/walkplan.svelte';
@@ -34,10 +34,13 @@
   const AutoSetup = lazy('AutoSetup');
   const GroupAutoSetup = lazy('GroupAutoSetup');
   import Leaves from './Leaves.svelte';
+  import { num } from '../lib/num';
   const MonsterInfo = lazy('MonsterInfo');
   import HeroesHere from './HeroesHere.svelte';
   import NextStep from './NextStep.svelte';
-  import { firstVillageTab, hasVillageBoard } from '../lib/nextstep.svelte';
+  import { fair, firstVillageTab, hasVillageBoard } from '../lib/nextstep.svelte';
+  import { heldBy } from '../lib/held';
+  import Why from './Why.svelte';
   import Ground from './Ground.svelte';
   import { ground, loadGround } from '../lib/ground.svelte';
   import { onPulse } from '../lib/pulse';
@@ -58,7 +61,7 @@
   import { buildIn, loadSettlements, settle, settlementsIn } from '../lib/settlement.svelte';
   import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';
 
-  let { area, onclose, phone = false, onpick }: { area: Area; onclose?: () => void; phone?: boolean; onpick?: (key: string) => void } = $props();
+  let { area, onclose, phone = false, room = false, onpick }: { area: Area; onclose?: () => void; phone?: boolean; /** v0.43.0: the panel has most of the window (a building on a PC) */ room?: boolean; onpick?: (key: string) => void } = $props();
   // v0.26.1: the map hands this panel a new `area` object whenever it rebuilds its places (a guild building, a land
   // changing hands, the place list reloading), even when it is still the same place. Effects that should run only
   // when you open a different place follow this key, which changes only then; following `area.key` directly
@@ -132,6 +135,16 @@
   });
   // v0.34.0: inside a city the head names the building you stand in.
   const building = $derived(inDistrict && mySpot && mySpot.kind !== 'gate' && c.action !== 'walk' ? mySpot : null);
+  /**
+   * v0.43.0: the one painting of this panel, on a PC small beside the name, on a phone above what the place offers: the building you stand in, else the
+   * quarter, else the city; out in the land the place itself.
+   */
+  const pic = $derived.by(() => {
+    if (area.type === 'sea') return null;
+    if (!z.city) return artUrl(landArt) ? landArt : null;
+    const own = `city-${artSlug(z.name)}`, quarter = area.district && area.district !== 'square' ? `district-${area.district}` : '';
+    return [inDistrict && mySpot && c.action !== 'walk' ? (spotArt(mySpot) ?? '') : '', quarter, own, 'district-square', landArt].find((k) => k && artUrl(k)) ?? null;
+  });
   const about = $derived(building?.blurb ? building.blurb : area.type === 'city' ? (DISTRICTS.find((d) => d.id === area.district)?.blurb ?? '') : dungeon ? dungeon.description : (z.description ?? ''));
   const myLand = $derived(game.zones.find((x) => x.id === c.location)?.region);
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
@@ -177,6 +190,7 @@
     const t = setInterval(() => (now = serverNow()), 1000);
     return () => clearInterval(t);
   });
+  const dark = $derived(land?.continent === 'sunless' && !z.dungeon && !lampOf(z.region, now));
   const endsAt = $derived(c.action === 'gather' && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0);
   const startedAt = $derived(c.action === 'gather' && c.action_started_at ? new Date(c.action_started_at).getTime() : 0);
   // v0.14.5: between syncs an Auto-Gather run keeps cycling, so the countdown loops with it.
@@ -229,6 +243,16 @@
     if (here) return watchNearby();
   });
 
+  /** v0.43.0: why nothing can begin here right now. Said once over a list and tied to its buttons, because it counts for every row. */
+  const held = $derived(!here ? __t('Walk here first.') : heldBy() ?? (heroHp(now).hp < 1 ? __t('You are too wounded to fight. Your wounds close in a minute or two.') : null));
+  const heldId = $props.id();
+  /** The one gold button among the monsters: at the one a task of yours asks for, else at the one that is a fair fight for your level. */
+  const gold = $derived.by(() => {
+    if (!here) return null;
+    const can = (area.type === 'gather' ? roaming : mons).filter((m) => m.kind !== 'aggressive' && !(m.kind === 'boss' && bossWait(m) > 0));
+    const asked = can.filter((m) => questsFor(m).length > 0), fit = can.filter((m) => m.kind === 'normal' && m.level <= c.level + 2);
+    return (asked.length ? fair(asked) : fit.length ? fair(fit) : undefined)?.id ?? null;
+  });
   let setup = $state<Monster | null>(null);
   let gsetup = $state<Monster | null>(null);
   let info = $state<Monster | null>(null);
@@ -282,6 +306,8 @@
 </script>
 
 {#snippet monsterList(list: Monster[])}
+{#if held && list.length}<p class="small muted held" id={heldId}>{held}</p>
+{:else if list.length && leadsParty && !alliesHere}<p class="small muted held">Nobody in your party is here and free, so you fight alone.</p>{/if}
 {#each list as m (m.id)}
   {@const r = me.records[m.id]}
   {@const kills = r?.kills ?? 0}
@@ -305,10 +331,10 @@
       {#if m.kind !== 'aggressive'}
         {#if isGiant(m)}
         <!-- v0.38.2: a giant is always fought the party way, also by a hero who came alone. -->
-        <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1 || (!!pty && !leadsParty)} onclick={() => fight(m)}
-          title={!here ? 'Walk here first' : pty && !leadsParty ? __t('Only the leader of your party starts the fight') : alliesHere ? `You and ${alliesHere} more` : __t('It fights as if three heroes had come. You are alone.')}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}{alliesHere && leadsParty ? ` 👥${alliesHere + 1}` : ''}</button>
+        <button class:primary={gold === m.id} disabled={!here || busy || wait > 0 || liveHp() < 1 || (!!pty && !leadsParty)} onclick={() => fight(m)} aria-describedby={held ? heldId : undefined}
+          title={pty && !leadsParty ? __t('Only the leader of your party starts the fight') : alliesHere ? `You and ${alliesHere} more` : __t('It fights as if three heroes had come. You are alone.')}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}{alliesHere && leadsParty ? ` 👥${alliesHere + 1}` : ''}</button>
         {:else}
-        <button class="primary" disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} title={here ? '' : 'Walk here first'}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
+        <button class:primary={gold === m.id} disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} aria-describedby={held ? heldId : undefined}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
         {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
         {/if}
         {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
@@ -354,14 +380,14 @@
             {#if c.gather_auto}<p class="small muted">Keeps going while you are away (the last 12 hours count) until the Resource Bag is full.</p>{/if}
             {#if nightNote}<p class="small" class:bad={nightNote.now} class:muted={!nightNote.now}>🌙 {nightNote.text}</p>{/if}
           {:else}
-            <div class="row">
-              <button class="primary" disabled={busy || !here} onclick={() => gather(1)}>{gi.icon} Gather</button>
-              <button disabled={busy || !here} onclick={() => gather(10)}>×10</button>
-              <button disabled={busy || !here} onclick={() => gather(50)} title="Keeps going while you are away">×50</button>
+            <Why text={!here ? held : heldBy()}>{#snippet children(by)}<div class="row">
+              <button class="primary" disabled={busy || !here} aria-describedby={by} onclick={() => gather(1)}>{gi.icon} Gather</button>
+              <button disabled={busy || !here} aria-describedby={by} onclick={() => gather(10)}>×10</button>
+              <button disabled={busy || !here} aria-describedby={by} onclick={() => gather(50)} title="Keeps going while you are away">×50</button>
               {#if !g || g.base_secs != null}
-                <button disabled={busy || !here} onclick={() => gather(0)} title="Gathers until you stop or the Resource Bag is full, offline too">∞ Auto-Gather</button>
+                <button disabled={busy || !here} aria-describedby={by} onclick={() => gather(0)} title="Gathers until you stop or the Resource Bag is full, offline too">∞ Auto-Gather</button>
               {/if}
-            </div>
+            </div>{/snippet}</Why>
             {#if here && nightNote}<p class="small" class:bad={nightNote.now} class:muted={!nightNote.now}>🌙 {nightNote.text}</p>{/if}
             {#if here && run?.ended && run.zone === z.id && run.tries > 0}
               <p class="small muted">Last run: {runHaul(run) || 'nothing'} · {run.hits} of {run.tries} tries{run.why === 'full' ? ' · stopped: bag full' : run.why === 'ambush' ? ' · stopped: ambushed' : run.why === 'beaten' ? ' · stopped: beaten by an ambusher' : run.why === 'dark' ? ' · stopped: the dark took your strength' : ''}{run.fights ? ` · ambushes ${run.fights}, won ${run.won ?? 0}` : ''}{run.tithe ? ` · the works kept ${run.tithe}` : ''}.</p>
@@ -370,10 +396,12 @@
         </div>
 {/snippet}
 
-<div class="area-panel" class:phone>
+<div class="area-panel" class:phone class:room>
   <!-- v0.34.0: name and one short line; the long description is under ⓘ. In a city the name is the building you stand
-       in, not its district. The painting comes first under the tabs (City.svelte draws it in a city). -->
-  <div class="ph">
+       in, not its district. v0.43.0: on a PC the painting stands small beside the name, so what you came for begins at once. -->
+  <div class="ph" class:pic={!phone && pic}>
+    {#if !phone && pic}<div class="art-box" class:sunless={dark}><ArtSlot slot={pic} /></div>{/if}
+    <div class="hd">
     <div class="top">
       <div class="tt">
         <h2>{#if building}{__t(building.name)}{:else}{area.type === 'lair' ? '☠ ' : dungeon ? `${DUNGEON_KIND[dungeon.kind]?.icon ?? ''} ` : ''}{area.name}{/if}{#if about}<Info>{about}</Info>{/if}</h2>
@@ -395,11 +423,13 @@
       {:else if barred}
         <span class="small muted">🔒 The stair to this floor is barred. Beat {guardianOf(floors[floorNo - 2].id)?.name ?? 'the guardian'} on floor {floorNo - 1} first.</span>
       {:else if path && path.zones.length}
-        <button class="primary small" disabled={busy} onclick={() => planWalk(path.zones)}
-          title={viaNames.length ? `Shortest way, via ${viaNames.join(', ')}` : ''}>
-          🚶 Walk here · {fmtDur(pathSecs)}{viaNames.length ? ` · via ${viaNames.length === 1 ? viaNames[0] : `${viaNames.length} places`}` : ''}
-        </button>
-        {#if !walkPlan.on}<button class="small" disabled={busy} onclick={() => planStart(z.id)} title="Pick the places to pass through on the map">🧭 Plan my own route</button>{/if}
+        <Why text={heldBy()}>{#snippet children(by)}<div class="row">
+          <button class="primary small" disabled={busy} aria-describedby={by} onclick={() => planWalk(path.zones)}
+            title={viaNames.length ? `Shortest way, via ${viaNames.join(', ')}` : ''}>
+            🚶 Walk here · {fmtDur(pathSecs)}{viaNames.length ? ` · via ${viaNames.length === 1 ? viaNames[0] : `${viaNames.length} places`}` : ''}
+          </button>
+          {#if !walkPlan.on}<button class="small" disabled={busy} aria-describedby={by} onclick={() => planStart(z.id)} title="Pick the places to pass through on the map">🧭 Plan my own route</button>{/if}
+        </div>{/snippet}</Why>
       {:else}
         <span class="small muted">No known path leads here from where you stand.</span>
       {/if}
@@ -418,14 +448,15 @@
       ...(here && (groundN || tab === 'ground') ? [{ id: 'ground', label: 'Ground', points: groundN, title: 'Items lying here: anyone in this place can pick them up' }] : []),
       { id: 'journal', label: 'Journal' },
     ]} />
+    </div>
   </div>
 
   <div class="pb stack" bind:this={body}>
-    {#if !z.city && area.type !== 'sea'}<div class:sunless={land?.continent === 'sunless' && !z.dungeon && !lampOf(z.region, now)}><ArtSlot slot={landArt} /></div>{/if}
+    {#if phone && pic && (!z.city || (here && tab === 'main'))}<div class:sunless={dark}><ArtSlot slot={pic} /></div>{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
       {#if here && land?.continent === 'sunless' && !z.city && !z.dungeon}<LampCard />{/if}
-      {#if here && !me.battle}<Party brief={screen.phone} onmore={() => (tab = 'here')} />{/if}
+      {#if here && !me.battle}<Party brief onmore={() => (tab = 'here')} />{/if}
       {#if here && land && !z.city}<SeaShore />{/if}
       {#if here && holdsLand && officer && land && settlementsIn(land.id).length < (settle.data?.max_per_land ?? 0)}
         <!-- v0.40.6: the list of buildings stood only on the panel of the land. -->
@@ -461,18 +492,16 @@
               {#if site === 'cleared' && cleared}<span class="small muted">monsters back in {U(hoursLeft(cleared.until), 'h')}</span>{/if}</div>
             {#if site === 'wild'}
               {#if holdsLand}
-                <div class="row">
-                  <button class="primary" disabled={!here || busy || liveHp() < 1} onclick={siteClear} title={here ? '' : 'Walk here first'}>⚔ Clear the lair</button>
-                  <span class="small muted">A hard fight alone against its brood. Then an officer can found a {fits?.name.toLowerCase() ?? 'works'} here.</span>
-                </div>
+                <Why text={held}>{#snippet children(by)}<button class="primary" disabled={!here || busy || liveHp() < 1} aria-describedby={by} onclick={siteClear}>⚔ Clear the lair</button>{/snippet}</Why>
+                <p class="small muted">A hard fight alone against its brood. Then an officer can found a {fits?.name.toLowerCase() ?? 'works'} here.</p>
               {/if}
             {:else if site === 'cleared'}
               {#if cleared && cleared.guild_id === myGuild && fits}
                 {#if officer}
                   <div class="row">
                     <input type="text" bind:value={foundName} maxlength="48" placeholder="Name (optional)" aria-label="Name of the works" />
-                    <button class="primary" disabled={!here || busy || (settle.data?.treasury ?? 0) < fits.cost} onclick={() => siteFound(foundName.trim())}
-                      title={here ? '' : 'Walk here first'}>{fits.icon} Found a {fits.name.toLowerCase()} · {fits.cost.toLocaleString()} gold</button>
+                    <Why text={!here ? held : heldBy() ?? ((settle.data?.treasury ?? 0) < fits.cost ? __t('The guild treasury is {0} gold short.', [num(fits.cost - (settle.data?.treasury ?? 0))]) : null)}>{#snippet children(by)}
+                      <button class="primary" disabled={!here || busy || (settle.data?.treasury ?? 0) < fits.cost} aria-describedby={by} onclick={() => siteFound(foundName.trim())}>{fits.icon} Found a {fits.name.toLowerCase()} · {fits.cost.toLocaleString()} gold</button>{/snippet}</Why>
                   </div>
                   <p class="small muted">Paid from the guild treasury ({(settle.data?.treasury ?? 0).toLocaleString()} gold). {fits.blurb}</p>
                   <p class="small en-note">Names must be written in English (Latin letters A-Z).</p>
@@ -491,7 +520,6 @@
         {#if site === 'wild' && roaming.length}
           <h3 class="roam">Roaming here</h3>
           {@render monsterList(roaming)}
-          {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
         {/if}
       {:else}
         {#if dungeon}
@@ -509,7 +537,6 @@
         {/if}
         {@render monsterList(mons)}
         {#if !mons.length}<p class="small muted">Nothing to hunt here.</p>{/if}
-        {#if here && liveHp() < 1}<p class="bad small">You are too wounded to fight. Your wounds close in a minute or two.</p>{/if}
       {/if}
     {:else if tab === 'board'}<BoardList village />
     {:else if tab === 'fish' && z.gather}{@render gatherCard(z.gather)}
@@ -568,6 +595,17 @@
 <style>
   .area-panel { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   .ph { padding: 0.8rem 0.9rem 0; }
+  /* v0.43.0: painting | name; the rest of the head under both. In a room the painting is bigger and all of the head stands beside it. */
+  .ph.pic { display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: var(--s-3); align-items: center; }
+  .pic > .hd { display: contents; }
+  .pic > .hd > :global(*) { grid-column: 1 / -1; min-width: 0; }
+  .pic > .hd > .top { grid-column: 2; }
+  .pic > .art-box { grid-column: 1; }
+  .art-box :global(.art)::after { display: none; }
+  .room > .ph.pic { --art: 250px; grid-template-columns: var(--art) minmax(0, 1fr); column-gap: var(--s-4); align-items: stretch; }
+  .room > .pic > .hd { display: flex; flex-direction: column; gap: var(--s-2); }
+  .room > .pic > .hd > :global(.vt) { margin-top: auto; }
+  @media (max-height: 900px) { .room > .ph.pic { --art: 196px; } }
   .top { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
   .tt { flex: 1; min-width: 0; }
   .top h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
@@ -585,6 +623,7 @@
   .ht i { flex: none; width: 0.7em; height: 0.7em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff, var(--c) 45%, color-mix(in srgb, var(--c) 60%, #000)); box-shadow: 0 0 0.5em 0.1em color-mix(in srgb, var(--c) 65%, transparent); }
   .gbar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .gbar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform 1s linear; will-change: transform; } /* see TurnClock */
+  .held { margin: 0; padding: var(--s-1) var(--s-2); border-left: 3px solid var(--line); }
   .mon { display: flex; align-items: center; gap: 0.5rem; border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 0.4rem 0.5rem; flex-wrap: wrap; }
   .who { display: flex; align-items: center; gap: 0.55rem; flex: 1 1 8.5rem; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
   .who:hover .mn { color: var(--accent); }
@@ -616,7 +655,8 @@
   .roam { margin: 0.3rem 0 0; font-size: 0.95rem; }
   .hist { padding: 0.2rem 0; }
   .blist { margin: 0.2rem 0 0 1.1rem; padding: 0; font-size: 0.9rem; }
-  .phone .ph { padding: 0.1rem 0.8rem 0; }
+  .phone .ph { padding: 0.1rem 0.8rem 0; pointer-events: none; }   /* the grip of the sheet reaches under the name (WorldMap) */
+  .phone .hd > :global(:not(.top)), .phone .top :global(button) { pointer-events: auto; }
   /* v0.22.17: phones. The description is one line until tapped; a monster is one row. */
   .phone .pb { padding: 0.6rem 0.6rem 1rem; }
   .phone .mon { padding: 0.5rem; border-radius: 12px; }

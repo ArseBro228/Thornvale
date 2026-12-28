@@ -302,7 +302,7 @@ const huntable = (m: Monster) => {
 /** How long a monster takes to bring down, about: a shell eats most of the first blow, a phasing one slips away, a coward flees. */
 const effort = (m: Monster) => m.hp * m.atk * (m.traits?.includes('shell') ? 2 : 1) * (m.traits?.includes('phasing') ? 1.4 : 1) * (m.traits?.includes('coward') ? 3 : 1);
 /** The best monster for a hero of this level out of a list: of the highest level that is not above them, the easiest. */
-function fair(list: Monster[]): Monster | undefined {
+export function fair(list: Monster[]): Monster | undefined {
   const lvl = game.me?.character.level ?? 1;
   const by = [...list].sort((a, b) => a.level - b.level || effort(b) - effort(a));
   const top = by.filter((m) => m.level <= lvl).at(-1);
