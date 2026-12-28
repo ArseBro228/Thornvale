@@ -49,8 +49,9 @@
     position: fixed; left: 50%; bottom: 0.8rem; transform: translateX(-50%); z-index: 20; /* as InstallHint: under open windows and the phone tab bar */
     width: max-content; max-width: min(560px, calc(100vw - 1.2rem)); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
   }
-  /* One line: the words are cut where the room ends, the buttons stay. */
-  .line { flex: 0 9 auto; min-width: 0; height: 1.75rem; flex-wrap: nowrap; padding: 0 0.4rem 0 0.65rem; font-size: var(--fs-2); }
+  /* One line. The reason stands there where there is room for all of it: the hero's own state beside it comes first. */
+  @media (max-width: 1500px) { .line .why { display: none; } }
+  .line { flex: none; max-width: 100%; height: 1.75rem; flex-wrap: nowrap; padding: 0 0.4rem 0 0.65rem; font-size: var(--fs-2); }
   .line .txt { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .line .btns { flex: none; }
   .line .btns button { min-height: 0; padding: 0 0.6rem; line-height: 1.4rem; white-space: nowrap; }
