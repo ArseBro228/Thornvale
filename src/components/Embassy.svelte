@@ -11,6 +11,7 @@
   import { goldShort } from '../lib/held';
   import { num } from '../lib/num';
   import { METAL_COLOR, levelTier } from '../lib/types';
+  import { confirm } from '../lib/ask.svelte';
   import { act, game } from '../lib/game.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { endsIn } from '../lib/news.svelte';
@@ -32,11 +33,14 @@
   const next = $derived(st ? st.ranks.find((r) => r.rank === st!.rank + 1) ?? null : null);
   const pct = (x: number) => `${Math.round(x * 100)}%`;
 
+  /** v0.43.0: the button is gold now, so it asks before it takes the gold, and so do the beasts. */
   async function register() {
+    if (!st || !await confirm(__t('Register as a merchant for {0} gold?', [num(st.fee)]))) return;
     if (await act('embassy_register')) game.toast = { text: 'You are now a Peddler of the merchants\' league.', kind: 'ok' };
     await load();
   }
-  async function buyMount(id: string, name: string) {
+  async function buyMount(id: string, name: string, price: number) {
+    if (!await confirm(`Buy ${name} for ${num(price)} gold?`, { yes: 'Buy' })) return;
     if (await act('embassy_buy_mount', { p_id: id })) game.toast = { text: `The ${name} is yours.`, kind: 'ok' };
     await load();
   }
@@ -153,7 +157,7 @@
         {#snippet sub()}level {m.min_level} · {rankName(m.rank)}{/snippet}
         <div>Resource Bag +{m.units.toLocaleString()} · roads {Math.round((m.drag - 1) * 100)}% slower</div>
         <div class="muted">{trData(m.flavor)}</div>
-        {#snippet act()}{#if m.owned}<span class="small muted">owned</span>{:else}<button disabled={game.busy || locked || level < m.min_level || gold < m.price} onclick={() => buyMount(m.id, m.name)}>Buy</button>{/if}{/snippet}
+        {#snippet act()}{#if m.owned}<span class="small muted">owned</span>{:else}<button disabled={game.busy || locked || level < m.min_level || gold < m.price} onclick={() => buyMount(m.id, m.name, m.price)}>Buy</button>{/if}{/snippet}
       </TradeRow>
     {/each}
   </div>

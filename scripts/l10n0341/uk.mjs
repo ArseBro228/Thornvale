@@ -98,6 +98,7 @@ export const UI = [
   ['All {0} places are taken. Part ways with someone to hire another.', 'Усі місця зайняті ({0}). Відпусти когось, щоб найняти іншого.'],
   ['Your companions', 'Твої супутники'],
   ['Register for {0} gold', 'Зареєструватися за {0} золота'],
+  ['Register as a merchant for {0} gold?', 'Зареєструватися купцем за {0} золота?'],
   ['It is full, so you cannot buy: sell something here first.', 'Вона повна, тому купити не можна: спершу продай тут щось.'],
   // the same words with "ти": every text of these screens speaks to one hero now
   ["when its moment comes, then rests for a few turns. It costs no mana and no turn. You keep one ready, and the first is yours from level 12. Many leave a state on the foe, so your next skill can cash it in as a combo. If you Defend by hand against an announced blow, the answer is saved for later. Some answers also help a party member. Changing it is free outside a fight. In the ring answers are weaker, and nobody sees which one you have ready.", "коли настає її мить, а потім відпочиває кілька ходів. Вона не коштує ні мани, ні ходу. Напоготові ти тримаєш одну, перша стає твоєю з 12 рівня. Багато відповідей лишають на ворогові стан, тож наступне вміння може розрядити його в комбо. Якщо проти оголошеного удару ти обереш Захист, відповідь збережеться на потім. Деякі відповіді допомагають і іншим у загоні. Змінювати її можна безкоштовно поза боєм. На арені відповіді слабші, і ніхто не бачить, яку саме ти тримаєш напоготові."],

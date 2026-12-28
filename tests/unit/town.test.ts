@@ -91,3 +91,11 @@ test('one button is gold: in the yard the one of the job at hand, at a building 
   assert.deepEqual(gold('SettlementActs'), ['main && !noCollect'], 'only on the card of the building, and only when something waits');
   assert.equal(gold('CityWorks').length, 0, 'no gold in the rows of the works');
 });
+
+test('the embassy asks before it takes gold', () => {
+  const s = src('components/Embassy.svelte');
+  for (const [name, call] of [['register', "act('embassy_register')"], ['buyMount', "act('embassy_buy_mount'"]]) {
+    const body = s.slice(s.indexOf(`async function ${name}(`));
+    assert.ok(body.indexOf('await confirm(') > 0 && body.indexOf('await confirm(') < body.indexOf(call), `${name} asks first`);
+  }
+});

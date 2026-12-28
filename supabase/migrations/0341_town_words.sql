@@ -17,7 +17,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (237)
+-- Interface, patch notes and journal lines (238)
 with t(k, uk, src) as (values
   ('Counts for you: from level {0} on.', 'Тобі зараховується: від рівня {0}.', 'Counts for you: from level {0} on.'),
   ('Counts for you: monsters from level {0} on, in the lands of {1} and in lands without a crown.', 'Тобі зараховуються монстри від рівня {0} у землях корони ({1}) і в землях без корони.', 'Counts for you: monsters from level {0} on, in the lands of {1} and in lands without a crown.'),
@@ -105,6 +105,7 @@ with t(k, uk, src) as (values
   ('All {0} places are taken. Part ways with someone to hire another.', 'Усі місця зайняті ({0}). Відпусти когось, щоб найняти іншого.', 'All {0} places are taken. Part ways with someone to hire another.'),
   ('Your companions', 'Твої супутники', 'Your companions'),
   ('Register for {0} gold', 'Зареєструватися за {0} золота', 'Register for {0} gold'),
+  ('Register as a merchant for {0} gold?', 'Зареєструватися купцем за {0} золота?', 'Register as a merchant for {0} gold?'),
   ('It is full, so you cannot buy: sell something here first.', 'Вона повна, тому купити не можна: спершу продай тут щось.', 'It is full, so you cannot buy: sell something here first.'),
   ('when its moment comes, then rests for a few turns. It costs no mana and no turn. You keep one ready, and the first is yours from level 12. Many leave a state on the foe, so your next skill can cash it in as a combo. If you Defend by hand against an announced blow, the answer is saved for later. Some answers also help a party member. Changing it is free outside a fight. In the ring answers are weaker, and nobody sees which one you have ready.', 'коли настає її мить, а потім відпочиває кілька ходів. Вона не коштує ні мани, ні ходу. Напоготові ти тримаєш одну, перша стає твоєю з 12 рівня. Багато відповідей лишають на ворогові стан, тож наступне вміння може розрядити його в комбо. Якщо проти оголошеного удару ти обереш Захист, відповідь збережеться на потім. Деякі відповіді допомагають і іншим у загоні. Змінювати її можна безкоштовно поза боєм. На арені відповіді слабші, і ніхто не бачить, яку саме ти тримаєш напоготові.', 'when its moment comes, then rests for a few turns. It costs no mana and no turn. You keep one ready, and the first is yours from level 12. Many leave a state on the foe, so your next skill can cash it in as a combo. If you Defend by hand against an announced blow, the answer is saved for later. Some answers also help a party member. Changing it is free outside a fight. In the ring answers are weaker, and nobody sees which one you have ready.'),
   ('tap to ready', 'торкнися, щоб обрати', 'tap to ready'),
