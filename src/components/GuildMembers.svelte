@@ -77,6 +77,7 @@
     li, .some li { grid-template-columns: minmax(0, 1fr) auto 2.75rem; grid-template-areas: 'who ls dots' 'two two dots' 'acts acts acts'; padding: var(--s-1) 0; }
     ul:not(.some) li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'who ls' 'two two'; }
     .who { grid-area: who; } .ls { grid-area: ls; font-size: var(--fs-2); }
+    .hname { white-space: normal; overflow-wrap: anywhere; text-align: start; }
     .two { display: block; grid-area: two; padding-left: 0.75rem; }
     .dots { grid-area: dots; align-self: stretch; }
     .acts { grid-area: acts; }

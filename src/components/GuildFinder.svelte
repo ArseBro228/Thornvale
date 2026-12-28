@@ -143,7 +143,8 @@
   .w { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   .go { align-self: center; max-width: 13rem; }
   .tag { justify-self: start; font-size: var(--fs-1); font-weight: 700; letter-spacing: 0.05em; padding: 0.1rem 0.4rem; border-radius: var(--r-1); background: var(--gc, var(--accent)); color: var(--gi, #14110a); }
-  .find { width: 11rem; max-width: 100%; }
+  .spread { flex-wrap: wrap; }
+  .find { flex: 0 1 11rem; min-width: 7rem; }
   label { display: grid; gap: var(--s-1); }
   @media (max-width: 860px) {
     li { grid-template-columns: auto minmax(0, 1fr); }

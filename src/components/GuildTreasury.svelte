@@ -139,6 +139,7 @@
   .panel.stack > :global(* + *) { margin-top: var(--s-2); }
   ul { padding: 0; list-style: none; }
   li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); min-height: var(--h-3); padding: var(--s-1) 0; border-top: 1px solid var(--line); }
+  .spread { flex-wrap: wrap; }
   .big { font-size: var(--fs-5); }
   .give { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s-2) var(--s-3); }
   .give .small { align-self: center; }
