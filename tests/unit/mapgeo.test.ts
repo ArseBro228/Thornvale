@@ -49,27 +49,30 @@ test('one polygon asked many times answers like the plain question', () => {
   }
 });
 
-test('trees, hills and landmarks stand where they stood', async () => {
-  const { place } = await moduleOf(
-    `import { terrainSymbols } from './mapterrain';
-     import { cellsNear, circleOutline, wobblyPath } from './mapgeo';
-     export const place = (sites: [number, number][], kinds: string[], step: number, reach: number) => {
-       const outline = circleOutline(0, 0, reach * step);
-       const cs = cellsNear(sites.map(([x, y]) => [x * step, y * step] as [number, number]), outline, 4 * step);
-       const lands = sites.map(([x, y], i) => ({
-         r: { id: kinds[i] === 'sea' ? '~sea' + i : 'land' + i, x, y, terrain: kinds[i] === 'sea' ? 'coast' : kinds[i], water: kinds[i] === 'sea' } as any,
-         poly: cs[i].poly, d: wobblyPath(cs[i].poly, 7),
-       }));
-       const b = reach * step;
-       return { d: lands.map((l) => l.d), syms: terrainSymbols(lands, outline, { x0: -b, y0: -b, w: 2 * b, h: 2 * b }, step) };
-     };`,
-    /\/(mapterrain|mapgeo)\.ts$/,
-    { geoCached: (_n: string, _k: string, compute: () => unknown) => compute(), hashOf: () => 'x' },
+test('the shapes of a world of all kinds of country are the ones kept on the devices', async () => {
+  const { layOf, laidOut, bordersOf, worldOf, washOf, polysOf, SHAPES, SYM_KINDS } = await moduleOf(
+    `export { layOf, polysOf, SHAPES } from './maplay'; export { laidOut, bordersOf, worldOf, washOf } from './mapshapes'; export { SYM_KINDS } from './mapterrain';`,
+    /\/(maplay|mapshapes|mapplace|mapterrain|mapgeo)\.ts$/, { hashOf: (s: string) => s },
   );
-  const kinds = ['meadow', 'fen', 'highland', 'ash', 'wither', 'mountain', 'fog', 'fungal', 'coast', 'volcano', 'desert', 'ice', 'cavern', 'storm', 'crystal', 'sea', 'sea', 'sea'];
-  const sites = sitesOf(150, 9, 1, 21), got = place(sites, sites.map((_, i) => kinds[i % kinds.length]), 150, 10);
-  const at = got.syms.map((s: { k: string; x: number; y: number; s: number; f: boolean }) => `${s.k} ${s.x.toFixed(1)} ${s.y.toFixed(1)} ${s.s.toFixed(2)} ${s.f}`);
-  const print = createHash('md5').update([...got.d, ...at].join('\n')).digest('hex').slice(0, 12);
-  // The fingerprint of 150 lands of all kinds. Changing it moves drawings on everybody's map: do it on purpose, then write the new one here.
-  assert.equal(`${got.syms.length} ${print}`, '2036 e9b34ca2e89e');
+  const kinds = ['meadow', 'fen', 'highland', 'ash', 'wither', 'mountain', 'fog', 'fungal', 'coast', 'volcano', 'desert', 'ice', 'cavern', 'storm', 'crystal'];
+  const step = 120, world = 12, e = (world + 0.5) * step;
+  const lands = sitesOf(110, 8, 1, 21).map(([x, y], i) => ({
+    id: `land${i}`, x, y, terrain: kinds[i % kinds.length], water: i % 37 === 36, parent: i % 5 ? null : 'land0', side: x > 3 ? 'east' : null, realm: y > 2 ? 'guild:1' : y < -5 ? 'hero:2' : null, far: i === 7, sunless: x < -5,
+  }));
+  const lay = layOf({ step, box: { x0: -e, y0: -e, w: 2 * e, h: 2 * e }, outline: circleOutline(0, 0, world * step), sea: { disc: 6, world }, lands, realms: [{ key: 'guild:1', title: 'Lands of Dawn' }, { key: 'hero:2', title: 'Realm of the Moth' }] });
+  const laid = laidOut(lay), borders = bordersOf(lay), tiles = worldOf(lay, SYM_KINDS);
+  assert.equal(polysOf(laid).length, lands.length);
+  // Something of everything: sea, coasts, drawings, a named realm, a kingdom.
+  const some = { sea: laid.sea.length, coast: tiles.coast.length, drawings: tiles.syms.length / 5, named: borders.realms.filter((r: { shown: boolean }) => r.shown).length, border: borders.kingdoms[0].edges.length };
+  assert.ok(Object.values(some).every((n) => n > 0) && some.drawings > 500 && some.coast > 10, JSON.stringify(some));
+  const flat = (v: unknown): string => (typeof v === 'number' ? v.toFixed(1) : Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v as unknown as unknown[], flat).join() : v && typeof v === 'object' ? Object.values(v).map(flat).join(';') : String(v));
+  const print = createHash('md5').update([flat(laid), flat(borders), flat(tiles), washOf(lay)].join('|')).digest('hex').slice(0, 12);
+  // Changed on purpose? Then raise SHAPES in maplay.ts, so that no device goes on with its old map, and write both here.
+  assert.equal(`${SHAPES} ${print}`, '1 f1359930f9a0');
+  // What is kept is found again under the same names, and only then.
+  assert.equal(layOf({ ...lay }).key, lay.key);
+  assert.notEqual(layOf({ ...lay, lands: lands.map((l, i) => (i ? l : { ...l, x: l.x + 0.1 })) }).key, lay.key);
+  const taken = layOf({ ...lay, lands: lands.map((l, i) => (i ? l : { ...l, realm: 'guild:9' })) });
+  assert.equal(taken.key, lay.key);
+  assert.notEqual(taken.borders, lay.borders);
 });
