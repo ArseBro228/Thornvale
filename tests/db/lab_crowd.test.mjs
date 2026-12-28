@@ -3,6 +3,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
+import './clock.mjs';
 
 const url = process.env.TEST_DB_URL;
 const own = new pg.Client({ connectionString: url }), games = Array.from({ length: 8 }, () => new pg.Client({ connectionString: url }));
