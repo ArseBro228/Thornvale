@@ -397,15 +397,15 @@ update public.translations set source = null where source = key;
 
 -- From here on tables are locked until the end of the release, for well under a second. All at once or none: whoever plays holds one of them and asks for the next,
 -- so a release that has some and waits for another would stand in the way of a player who stands in its way. The heroes come first, as in every request that
--- changes something (they can still be read). Between two tries nobody waits.
+-- changes something (they can still be read). Between two tries nobody waits. (Skills, pages, sigils and the guild chat are for 0325, which comes in the same release.)
 do $do$
 declare had text := current_setting('lock_timeout');
 begin
   for i in 1 .. 60 loop
     begin
       perform set_config('lock_timeout', '400ms', true);
-      lock table public.characters in share row exclusive mode;
-      lock table public.lab_bots, public.lab_switch, public.weather_now, public.adventure_log, public.hero_days in access exclusive mode;
+      lock table public.characters, public.character_skills, public.hero_pages, public.hero_sigils in share row exclusive mode;
+      lock table public.lab_bots, public.lab_switch, public.weather_now, public.adventure_log, public.hero_days, public.guild_chat in access exclusive mode;
       perform set_config('lock_timeout', had, true);
       return;
     exception when lock_not_available or deadlock_detected then perform pg_sleep(0.3);
