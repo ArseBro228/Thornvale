@@ -164,6 +164,9 @@ players who stand about, run Auto-Battle, fight by hand and click:
 | 60 who all reload at the same moment | 1 of 100 (the game asks again) | 2.2 s, all in after 20 s | |
 | 30 who come back together after 8 hours of Auto-Battle, 30 who play | none | 0.6 s; the replays take turns | 67% of a core |
 
+v0.42.0 needs a fifth less processor for the same 60 players (20 -> 16% of a core on a copy with 600 MB), a third less for ten players with twenty test heroes, and 2 instead of
+15 seconds for an hour in which nobody plays. The more a hero owns, the more it is.
+
 The hosted server is slower than that machine, and its core is shared. What a month of the free plan allows, for all databases of the
 organization together:
 
@@ -180,13 +183,13 @@ At 500 MB the database of the free plan only answers questions and takes nothing
 
 - A changed or deleted row keeps its room on the disk until a new one takes it; the file never gets smaller by itself. That holds for a **trial** as well: it undoes what it wrote, and
   the room it took stays. So a migration does not change a whole big table. Such tidying is run by hand after the release, once, at a quiet hour.
-- **After 0323 (v0.42.0)**, each line on its own in the SQL editor. The table is locked for one or two seconds each time, and a world of 1,091 heroes went from 163 to 142 MB:
+- **After 0323 (v0.42.0)**, a day later, when the hourly sweep has emptied the old reports of fights: each line on its own in the SQL editor. The table is locked for up to two
+  seconds each time. A world of 1,091 heroes had 163 MB before the release, 159 after it, and 138 after these lines when all its fights were more than three days old (156 when all
+  of them were newer):
   ```sql
   update public.translations set source = null where source = key;   -- the English a second time, 63,000 rows; nobody loads the dictionary anew
   vacuum (full, analyze) public.translations;
   vacuum (full, analyze) public.battles;
-  vacuum (full, analyze) public.adventure_log;
-  vacuum (full, analyze) public.hero_days;
   ```
 
 ## The shelf

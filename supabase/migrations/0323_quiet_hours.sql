@@ -7,7 +7,8 @@
 --    Measured, processor seconds an hour on the test machine: 5 heroes 11.1 always -> 0 with nobody online, 0.9 with players far away, 1.7 to 3.3 beside a player.
 --    An invitation used to wait 98 seconds on average, now about 10.
 -- 2. Less is stored: one index instead of two for the journal and for the days heroes played, 30 fights in the journal instead of 50 (the game shows 30), no
---    reports of fights older than three days, no second copy of the English text of every translation. A world with 1,091 heroes: 162.8 -> 141.6 MB.
+--    reports of fights older than three days, no second copy of the English text of every translation. A world with 1,091 heroes: 163 MB before,
+--    159 at once, 138 after the three lines below when all its fights were more than three days old (156 when all of them were newer).
 --    Sieges, wars and the damage done to a fallen world boss go 90 days after they are over.
 -- 3. The minute writes one note for all its parts instead of one for each, looks at the weather only when it changes, and works out lands every 30 minutes
 --    (every five minutes as before while somebody of a guild that builds there is online).
@@ -18,7 +19,7 @@
 -- one or two seconds):
 --   update public.translations set source = null where source = key;     the second copies that are there already: 63,000 rows. Not in this file, because every
 --   vacuum (full, analyze) public.translations;                           trial of a release would leave 20 MB of old rows behind, and the game would wait a second longer
---   and the second line for public.battles, public.adventure_log and public.hero_days
+--   vacuum (full, analyze) public.battles;                                a day later, when the hourly sweep has emptied the old reports
 --
 -- It runs in one transaction and may be run again. What locks a table comes last.
 drop function if exists pg_temp.patch(regprocedure, text, text);
