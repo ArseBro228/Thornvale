@@ -62,8 +62,9 @@ const WHY: Record<MissWhy, string> = trObj({
   gone: 'no longer yours', bank: 'in the bank', home: 'in the chest at home', need: 'cannot be worn now', gather: 'waits until you finish gathering',
   skill: 'cannot be used now', sigil: 'this Sigil is not known any more', none: 'used up',
 });
-/** What did not go on, with the reason: "Iron Band (no longer yours), Health Potion (used up)". */
-export const missWords = (list: SetWorn['missing']): string => list.map((m) => `${m.name} (${WHY[m.w]})`).join(', ');
+const FIRST: MissWhy[] = ['gone', 'bank', 'home', 'need', 'gather', 'skill', 'sigil', 'none'];
+/** What did not go on, with the reason, gear before skills and drinks: "Iron Band (no longer yours), Health Potion (used up)". */
+export const missWords = (list: SetWorn['missing']): string => [...list].sort((a, b) => FIRST.indexOf(a.w) - FIRST.indexOf(b.w)).map((m) => `${m.name} (${WHY[m.w]})`).join(', ');
 
 /** Puts a set on. What is missing stays to read under the row until it is put away. */
 export async function wearSet(s: GearSet): Promise<void> {

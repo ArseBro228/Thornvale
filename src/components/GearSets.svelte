@@ -108,6 +108,8 @@
   .nm { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .more { border-style: dashed; }
   .left { margin-bottom: var(--s-2); }
+  /* every piece is named, however many lines that takes */
+  .left :global(p) { display: block; overflow: visible; white-space: normal; font-size: var(--fs-2); overflow-wrap: anywhere; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--s-3); }
   .card { display: flex; gap: var(--s-3); align-items: center; min-width: 0; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel-2); }
   .card.on { border-color: var(--good); }
@@ -118,5 +120,5 @@
   h4 { margin: 0; overflow-wrap: anywhere; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); margin-top: var(--s-2); }
   .acts .link { min-height: var(--h-2); }
-  @media (max-width: 860px) { .acts button { min-height: var(--h-3); } }
+  @media (max-width: 860px) { .acts button { min-height: var(--h-3); } .acts .link { padding: 0; } .fig { width: 88px; } }
 </style>
