@@ -78,7 +78,7 @@ end $function$;
 revoke all on function public.battle_pack_xp(public.battles), public.oath_deed_of(public.battles), public.oath_book_add(uuid, jsonb), public.oath_deed(public.battles) from public, anon, authenticated;
 
 -- The fights of a group: where it hunts, its share, and what auto_ff() does not need.
---   f = the fight they shared, lv = the hero's level in it, d = how long it lasted, mp = the mana left, px = the pack's part of the XP, sg = what a thief ran away with; ob = the oath book
+--   f = the fight they shared, lv = the hero's level in it, d = how long it lasted, ms and mp = the mana before and after it, px = the pack's part of the XP, sg = what a thief ran away with; ob = the oath book
 -- A level more changes next to nothing in a fight, and what it changes in the pay is known (party_auto_ff): in a group, where somebody rises every quarter of an hour,
 -- it does not start the sample over. The rule of the five per cent on the stat sheet does when it adds up. The same for a companion's level, in steps of three.
 select pg_temp.patch('public.auto_sample_add(uuid, public.battles, timestamptz, timestamptz, jsonb)', $a$sig := md5(concat_ws('|', b.hero ->> 'level',$a$, $b$sig := md5(concat_ws('|', case when b.group_id is null then b.hero ->> 'level' end,$b$);
@@ -92,7 +92,7 @@ select pg_temp.patch('public.auto_sample_add(uuid, public.battles, timestamptz, 
 $a$, $b$    'um', nullif(coalesce((b.hero -> 'used' ->> 'mana')::int, 0), 0),
     'ob', public.oath_deed_of(b),   /* v0324 */
     'f', b.group_id, 'lv', case when b.group_id is not null then (b.hero ->> 'level')::int end, 'd', case when b.group_id is not null then round(extract(epoch from b.ended_at - b.started_at)::numeric, 1) end,
-    'mp', case when b.group_id is not null then greatest(0, least(coalesce(b.max_mana, 0), coalesce(b.mana, 0) + coalesce((b.h_state ->> 'reserve')::int, 0))) end,
+    'ms', case when b.group_id is not null then (b.h_state ->> 'ms')::int end, 'mp', case when b.group_id is not null then greatest(0, least(coalesce(b.max_mana, 0), coalesce(b.mana, 0) + coalesce((b.h_state ->> 'reserve')::int, 0))) end,
     'px', case when b.group_id is not null then public.battle_pack_xp(b) end, 'sg', case when b.group_id is not null and b.status <> 'won' then nullif((b.m_state ->> 'stolen')::bigint, 0) end,
 $b$);
 
@@ -269,14 +269,16 @@ end $do$;
 -- 3. The group
 -- ------------------------------------------------------------------------------------------------
 
--- The fight a group has just fought, for the sample of everybody who was in it. What changes the next fights starts the sample over: who fights, how they fight, whether there is something on the belts.
-create or replace function public.party_auto_sample(rid bigint, t timestamptz) returns void
+-- The fight a group has just fought, for the sample of everybody who was in it (p_mana = {hero: the mana before it}). What changes the next fights starts the sample over: who fights, how they fight,
+-- whether there is something on the belts.
+create or replace function public.party_auto_sample(rid bigint, t timestamptz, p_mana jsonb) returns void
 language plpgsql security definer set search_path to 'public' as $function$
 declare r public.party_autos; b public.battles; ids uuid[];
 begin
   select * into r from public.party_autos where id = rid;
   select array_agg(x.character_id order by x.character_id) into ids from public.battles x where x.group_id = r.last_fight;
   for b in select x.* from public.battles x where x.group_id = r.last_fight order by x.character_id loop
+    b.h_state := b.h_state || jsonb_build_object('ms', p_mana -> b.character_id::text);
     perform public.auto_sample_add(b.character_id, b, t, r.next_at, public.group_style(b.character_id) || jsonb_build_object('rest', r.rest_at, 'with', ids,
       'belt', (select jsonb_agg(k.consumable_id order by k.consumable_id) from public.character_consumables k
                 where k.character_id = b.character_id and k.qty > 0 and k.consumable_id in (b.hero ->> 'belt_id', b.hero ->> 'potion_id'))));
@@ -284,7 +286,8 @@ begin
 end $function$;
 
 -- Works out the next fights of a group from the latest ones that all its heroes remember (auto_sample_add) and settles them: from t on, for as long as fights are due before upto, one night, one
--- weather and one meal lasts. One draw is one fight for everybody: its length, who fell, what it cost. Size and rarity of the monster are rolled anew for each hero, as in a real fight, and so are gold and finds.
+-- weather and one meal lasts. One draw is one fight for everybody: its length, who fell, what it cost. Mana goes on from fight to fight: a hero who spends more than comes back between two fights sinks for a
+-- quarter of an hour before he needs his first tonic, and the few real fights would hardly show it. Size and rarity of the monster are rolled anew for each hero, as in a real fight, and so are gold and finds.
 -- A block ends with a hero who fell (that defeat is a real row and costs what a defeat costs) or rose a level, and with whatever changes the fights after it: a broken piece, an empty belt or quiver,
 -- the next night, weather or meal. A level more is known well enough for a while: one a hero, then a real fight has to come.
 -- null = nothing worked out, the next fight has to be a real one; 'ok' = all that was due; 'go' = somebody fell or rose, the next block may follow at once; 'stop' = a real fight has to show what has changed.
@@ -295,7 +298,7 @@ create or replace function public.party_auto_ff(r public.party_autos, t timestam
 as $function$
 declare
   hs uuid[]; sid bigint[]; ctx jsonb[]; smp jsonb[]; lv int[]; need bigint[]; nh int; fs bigint[]; m int; win numeric; mean numeric; cap int;
-  brews int[]; tonics int[]; quiver int[]; uh int[]; um int[]; ar int[]; xs bigint[]; piece bigint[]; worn_at int[]; crack int; luck boolean;
+  brews int[]; tonics int[]; tonic numeric[]; quiver int[]; mm numeric[]; mn numeric[]; dry numeric[]; ml numeric[]; ud int[]; full_in numeric := public.mana_regen_secs(); uh int[]; um int[]; ar int[]; xs bigint[]; piece bigint[]; worn_at int[]; crack int; luck boolean;
   idx int[] := '{}'; pays numeric[] := '{}'; loots numeric[] := '{}'; ix int[]; py numeric[]; lo numeric[];
   n int := 0; k int; wins int := 0; f jsonb; v jsonb; pay numeric; px numeric; ofs numeric := 0; last numeric := 0; halt boolean := false; rise boolean := false; beat boolean; fell int[] := '{}';
   broken int; edge timestamptz; ts timestamptz; te timestamptz; nx timestamptz; gid bigint; bk record; b public.battles; names text;
@@ -327,9 +330,11 @@ begin
 
   select array_agg(coalesce((select sum(q.qty) from public.character_consumables q where q.character_id = u.id and q.consumable_id = u.c ->> 'belt'), 0)::int order by u.o),
          array_agg(coalesce((select sum(q.qty) from public.character_consumables q where q.character_id = u.id and q.consumable_id = u.c ->> 'potion'), 0)::int order by u.o),
-         array_agg(case when u.c ->> 'arrow' is not null then coalesce((select sum(q.qty) from public.character_arrows q where q.character_id = u.id and q.item_id = u.c ->> 'arrow'), 0)::int end order by u.o)
-    into brews, tonics, quiver from unnest(hs, ctx) with ordinality u(id, c, o);
-  uh := array_fill(0, array[nh]); um := uh; ar := uh; xs := array_fill(0::bigint, array[nh]);
+         array_agg(case when u.c ->> 'arrow' is not null then coalesce((select sum(q.qty) from public.character_arrows q where q.character_id = u.id and q.item_id = u.c ->> 'arrow'), 0)::int end order by u.o),
+         array_agg((u.c -> 'core' ->> 'max_mana')::numeric order by u.o), array_agg(public.mana_at(u.id, t)::numeric order by u.o),
+         array_agg(case when (public.group_style(u.id) ->> 'potions')::boolean is not false then (select round(k.mana_pct * (u.c -> 'core' ->> 'max_mana')::numeric) from public.consumables k where k.id = u.c ->> 'potion' and k.mana_pct > 0) end order by u.o)
+    into brews, tonics, quiver, mm, mn, tonic from unnest(hs, ctx) with ordinality u(id, c, o);
+  uh := array_fill(0, array[nh]); um := uh; ar := uh; ud := uh; dry := mn; ml := mn; xs := array_fill(0::bigint, array[nh]);
   -- Wear is rolled first (10% per worn piece and fight): with the fight that breaks a piece the block ends.
   select coalesce(array_agg(x.id), '{}'), coalesce(array_agg(x.g), '{}'), min(x.g) filter (where x.k = x.durability) into piece, worn_at, crack
     from (select w.*, row_number() over (partition by w.id order by w.g) k
@@ -341,14 +346,17 @@ begin
     k := floor(public.rnd() * m)::int;
     for h in 1 .. nh loop   -- what a fight like this one uses up must be there; otherwise a real fight shows what running out is like
       f := smp[h] -> k;
-      halt := halt or uh[h] + coalesce((f ->> 'uh')::int, 0) > greatest(brews[h], uh[h]) or um[h] + coalesce((f ->> 'um')::int, 0) > greatest(tonics[h], um[h])
+      dry[h] := mn[h] + (f ->> 'mp')::int - (f ->> 'ms')::int - coalesce((f ->> 'um')::int * tonic[h], 0);   -- the mana after it without a tonic; below 30 % he drinks (party_auto_pick)
+      ud[h] := case when dry[h] < 0.3 * mm[h] then coalesce(ceil((0.3 * mm[h] - dry[h]) / tonic[h]), 0) else 0 end;
+      halt := halt or uh[h] + coalesce((f ->> 'uh')::int, 0) > greatest(brews[h], uh[h]) or um[h] + ud[h] > greatest(tonics[h], um[h])
               or (quiver[h] is not null and ar[h] + coalesce((f ->> 'hits')::int, 0) > quiver[h]);
     end loop;
     exit when halt;
     n := n + 1; idx := idx || k; last := ofs; ofs := ofs + (f ->> 'secs')::numeric; beat := false;
     for h in 1 .. nh loop
       f := smp[h] -> k; pay := 1; v := null;
-      uh[h] := uh[h] + coalesce((f ->> 'uh')::int, 0); um[h] := um[h] + coalesce((f ->> 'um')::int, 0);
+      uh[h] := uh[h] + coalesce((f ->> 'uh')::int, 0); um[h] := um[h] + ud[h];
+      ml[h] := least(mm[h], greatest(0, dry[h] + coalesce(ud[h] * tonic[h], 0))); mn[h] := least(mm[h], ml[h] + (f ->> 'secs')::numeric * mm[h] / full_in);
       if f ->> 'st' = 'won' then
         beat := true;
         if luck then v := public.mvar_roll((f -> 'g' ->> 0)::int); pay := (v ->> 'pay')::numeric; end if;
@@ -399,7 +407,7 @@ begin
     -- Everybody stands as after the last of these fights (a level-up has healed in full).
     update public.characters
        set hp = case when h = any (fell) or bk.levels > 0 then hp else greatest(0, (f ->> 'hp')::int) end, hp_updated_at = least(now(), te),
-           mana = case when bk.levels > 0 then null else coalesce((f ->> 'mp')::int, mana) end, mana_updated_at = least(now(), ts),
+           mana = case when bk.levels > 0 then null else round(ml[h]) end, mana_updated_at = least(now(), ts),
            action = 'group', action_zone = r.zone_id, action_started_at = least(now(), te), action_ends_at = nx
      where id = hs[h];
   end loop;
@@ -428,7 +436,7 @@ create or replace function public.party_auto_run(rid bigint, p_wait boolean defa
 as $function$
 declare
   r public.party_autos; t timestamptz; res text; way text; t0 timestamptz := clock_timestamp(); i int := 0; n int; ids uuid[];
-  seen timestamptz; quiet boolean; unseen boolean; free boolean; again int := 0; big boolean; most numeric; stop_at timestamptz;
+  seen timestamptz; quiet boolean; unseen boolean; free boolean; again int := 0; big boolean; most numeric; stop_at timestamptz; mana jsonb;
 begin
   -- Locks in one order: the party, its run, its heroes. Whoever leaves the party holds it and waits for the run; a run that finds the party held comes back later.
   if p_wait then
@@ -490,6 +498,7 @@ begin
 
     free := false;
     exit when big or (i > 1 and clock_timestamp() - t0 > make_interval(secs => most));
+    if unseen or seen < now() - interval '1 minute' then select jsonb_object_agg(x, public.mana_at(x, t)) into mana from unnest(ids) x; end if;
     res := public.party_auto_fight(r, t);
     if res = 'lost' and not r.keep_going then
       perform public.party_auto_end(rid, 'defeat'); exit;
@@ -498,7 +507,7 @@ begin
                                                     where pa.id = rid), t));   /* v02224 from the fight's end */
     -- What it shows is remembered while nobody is looking, and from a minute before that on: a group that is left alone goes on without a break.
     if (unseen or seen < now() - interval '1 minute') and exists (select 1 from public.party_autos where id = rid and last_fight is distinct from r.last_fight) then
-      perform public.party_auto_sample(rid, t);
+      perform public.party_auto_sample(rid, t, mana);
       free := true; again := 0;
     end if;
   end loop;
@@ -592,7 +601,7 @@ $a$, $b$    perform public.party_auto_settle(x.group_auto) from public.character
     select group_auto into rid from public.characters where id = u;
     if rid is not null then
 $b$);
-revoke all on function public.party_auto_sample(bigint, timestamptz), public.party_auto_ff(public.party_autos, timestamptz, timestamptz), public.party_auto_seen(public.party_autos),
+revoke all on function public.party_auto_sample(bigint, timestamptz, jsonb), public.party_auto_ff(public.party_autos, timestamptz, timestamptz), public.party_auto_seen(public.party_autos),
   public.party_auto_run(bigint, boolean, boolean), public.party_auto_due(bigint[], boolean), public.party_auto_tick(), public.party_auto_look(bigint), public.party_auto_settle(bigint) from public, anon, authenticated;
 
 -- ------------------------------------------------------------------------------------------------

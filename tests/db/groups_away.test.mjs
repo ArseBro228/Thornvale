@@ -362,6 +362,28 @@ test('no more is used up than there is', async () => {
   assert.equal(await block(g), null, 'then a real one shows how it goes without');
 });
 
+test('mana goes on from fight to fight: whoever spends more than comes back drinks as often as the difference asks for', async () => {
+  const g = await group('Thirsty', 2);
+  const tonic = await one(`select id from public.consumables where mana_pct = 0.45 and coalesce(heal_pct, 0) = 0 order by id limit 1`);
+  await sql(`insert into public.character_belt (character_id, mana_id) values ($1, $2) on conflict (character_id) do update set mana_id = excluded.mana_id`, [g.ids[0], tonic]);
+  await sql(`insert into public.character_consumables (character_id, consumable_id, qty) values ($1, $2, 30) on conflict (character_id, consumable_id) do update set qty = 30`, [g.ids[0], tonic]);
+  await pass(g, 30); await settle(g);
+  const mm = await one(`select max_mana from public.char_stats($1)`, [g.ids[0]]), e = (await sessions(g))[0].sample.at(-1);
+  assert.ok(e.ms > 0 && e.ms <= mm && e.mp <= mm, 'a real fight leaves the mana before and after it');
+  // Every fight costs half of all mana, and a tenth of it comes back until the next one.
+  await doctored(g, 0, { ms: mm, mp: mm / 2, um: 0, secs: 30 });
+  await doctored(g, 1, { secs: 30 });
+  await sql(`update public.characters set mana = $2, mana_updated_at = now() where id = $1`, [g.ids[0], mm]);
+  const r0 = await run(g);
+  await pass(g, 10); await block(g);
+  const n = (await run(g)).fights - r0.fights, drunk = 30 - await one(`select qty from public.character_consumables where character_id = $1 and consumable_id = $2`, [g.ids[0], tonic]);
+  assert.ok(n >= 9, `${n} fights`);
+  const left = Number(await one(`select mana from public.characters where id = $1`, [g.ids[0]]));
+  const should = mm - n * (mm - mm / 2) + (n - 1) * mm / 10 + drunk * Math.round(0.45 * mm);
+  assert.ok(Math.abs(left - should) <= 2, `${left} left, ${should} by the books after ${n} fights and ${drunk} tonics`);
+  assert.ok(left >= 0.3 * mm - 1 && drunk > n / 2, `${left} of ${mm}, ${drunk} tonics in ${n} fights`);
+});
+
 test('the block ends with the fight in which something breaks, and a real fight has to show how it goes without', async () => {
   const g = await away('Threadbare', 2);
   await sql(`update public.inventory set durability = 1 where character_id = $1 and equipped`, [g.ids[0]]);
