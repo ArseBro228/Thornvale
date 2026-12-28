@@ -15,7 +15,7 @@ import { capitalId, sideOf } from './sides.svelte';
 import { mail } from './mail.svelte';
 import { careFor, courtLeads, HUNT_BELOW, huntOrder, nearestPlace, offered, villageTab, type Care } from './nextpick';
 import { quickest, roadSeconds, type Pace } from './roads';
-import { climeData, roadSky, sky } from './clime.svelte';
+import { roadSky, sky } from './clime.svelte';
 import { claimTask, court } from './court.svelte';
 import { king, kingWaits } from './king.svelte';
 import { trData, __t } from './i18n/index.svelte';
@@ -54,6 +54,18 @@ function landById(id: string | null | undefined): Region | undefined {
   if (landIndex.of !== game.regions) landIndex = { of: game.regions, map: new Map(game.regions.map((r) => [r.id, r])) };
   return id ? landIndex.map.get(id) : undefined;
 }
+/** The floors of every dungeon from the top down, each with its guardian. */
+let floorIndex: { zones: unknown; monsters: unknown; map: Map<string, { zone: Zone; boss?: Monster }[]> } = { zones: null, monsters: null, map: new Map() };
+function floorsOf(dungeon: string): { zone: Zone; boss?: Monster }[] {
+  if (floorIndex.zones !== game.zones || floorIndex.monsters !== game.monsters) {
+    const boss = new Map<string, Monster>(), map: typeof floorIndex.map = new Map();
+    for (const m of game.monsters) if (m.kind === 'boss' && !boss.has(m.zone_id)) boss.set(m.zone_id, m);
+    for (const z of game.zones) if (z.dungeon) map.set(z.dungeon, [...(map.get(z.dungeon) ?? []), { zone: z, boss: boss.get(z.id) }]);
+    for (const floors of map.values()) floors.sort((a, b) => (a.zone.floor ?? 1) - (b.zone.floor ?? 1));
+    floorIndex = { zones: game.zones, monsters: game.monsters, map };
+  }
+  return floorIndex.map.get(dungeon) ?? [];
+}
 const spotOf = (id: string | undefined) => (id ? city.spots.find((s) => s.id === id) : undefined);
 /** The hero's own row first: it changes together with the action, while the town's copy may come a moment later. */
 const mySpot = () => game.me?.character.city_spot ?? city.town?.spot ?? null;
@@ -80,21 +92,19 @@ export function legSeconds(seconds: number, from: string, to: string, pace = myP
   const side = game.me!.character.side;
   return roadSeconds(seconds, pace, !!side && landById(from)?.side === side && landById(to)?.side === side, roadSky(to));
 }
-/** The quickest ways from one land over the roads, for this hero under this sky: one pass, kept until one of them changes. The isle's ships are the Harbourmaster's, never a road. */
-let far: { key: string; roads: unknown; lands: unknown; to: ReturnType<typeof quickest> } | null = null;
-function ways(from: string): ReturnType<typeof quickest> {
-  const pace = myPace(), key = JSON.stringify([from, game.me!.character.side, pace, climeData.map?.at, climeData.map ? 0 : roadSky(from)]);
-  if (far?.key !== key || far.roads !== game.roads || far.lands !== game.regions) far = {
-    key, roads: game.roads, lands: game.regions,
-    to: quickest(from, game.roads.filter((r) => !(r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b)))), (id) => { const l = landById(id); return !!l?.open && !!l.entry; },
-      (secs, a, b) => legSeconds(secs, a, b, pace)),
-  };
-  return far.to;
-}
-function roadsTo(from: string, to: string): { lands: string[]; total: number } | null {
-  const all = ways(from), end = all.get(to), lands: string[] = [];
+/** The quickest ways over the roads from the land this hero stands in, under this sky: one pass, and a new one when one of them changes. The isle's ships are the Harbourmaster's, never a road. */
+const ways = $derived.by((): ReturnType<typeof quickest> => {
+  const from = zoneOf(game.me?.character.location)?.region;
+  if (!from) return new Map();
+  const pace = myPace();
+  return quickest(from, game.roads.filter((r) => !(r.kind === 'ship' && (ISLE_REGIONS.has(r.a) || ISLE_REGIONS.has(r.b)))),
+    (id) => { const l = landById(id); return !!l?.open && !!l.entry; }, (secs, a, b) => legSeconds(secs, a, b, pace));
+});
+/** The lands on the way from here to another one, and its seconds. */
+function roadsTo(to: string): { lands: string[]; total: number } | null {
+  const end = ways.get(to), lands: string[] = [];
   if (!end) return null;
-  for (let l = to; l !== from; l = all.get(l)!.by) lands.unshift(l);
+  for (let l = to; ways.get(l)!.by; l = ways.get(l)!.by) lands.unshift(l);
   return { lands, total: end.secs };
 }
 const inLand = (land: string | undefined) => (id: string) => zoneOf(id)?.region === land;
@@ -114,7 +124,7 @@ export function secondsTo(t: Target): number | null {
   const quick = (1 - (me.perk_effects?.hunt_speed ?? 0)) * isleMul(me.character.side, from.region);
   let secs = 0, at: string = from.id;
   if (from.region !== to.region) {
-    const way = roadsTo(from.region ?? '', to.region ?? '');
+    const way = roadsTo(to.region ?? '');
     if (!way) return null;
     secs += way.total;
     at = game.regions.find((r) => r.id === to.region)?.entry ?? to.id;
@@ -131,8 +141,7 @@ export function secondsTo(t: Target): number | null {
 
 /** Road time to a land for this hero, on foot, with the post or on their mount; null when no road leads there. */
 export function landSeconds(land: string | null | undefined): number | null {
-  const from = zoneOf(game.me?.character.location)?.region;
-  const way = from && land ? ways(from).get(land) : undefined;
+  const way = land ? ways.get(land) : undefined;
   return way ? Math.round(way.secs) : null;
 }
 
@@ -200,7 +209,7 @@ export async function followTrail() {
   if (asked === here) { trail.to = null; return; } // the server refused that leg: the toast says why
   asked = here;
   if (from.region !== to.region) {
-    const way = roadsTo(from.region ?? '', to.region ?? '');
+    const way = roadsTo(to.region ?? '');
     if (!way?.lands.length) { trail.to = null; return; }
     await planRoute(way.lands);
   } else if (from.id !== to.id) {
@@ -701,19 +710,17 @@ function between(next: number | null): Step {
 
 /** v0.40.0: the last guardian of a dungeon this hero has not cleared, of their level or up to twelve below: the nearest one. */
 function dungeonStep(): Step | undefined {
-  const me = game.me!, c = me.character;
+  const me = game.me!, c = me.character, beaten = (m: Monster) => me.records[m.id]?.kills > 0;
   const left = game.dungeons.filter((d) => {
     if (d.min_level > c.level || d.min_level < c.level - 12) return false;
-    const land = game.regions.find((r) => r.id === d.region);
+    const land = landById(d.region);
     if (!land?.open || (land.side && land.side !== c.side) || landSeconds(d.region) === null) return false;
-    const last = game.zones.find((z) => z.dungeon === d.id && (z.floor ?? 1) === d.floors);
-    const boss = last && game.monsters.find((m) => m.zone_id === last.id && m.kind === 'boss');
-    return !!boss && !(me.records[boss.id]?.kills > 0);
+    const last = floorsOf(d.id).find((f) => (f.zone.floor ?? 1) === d.floors)?.boss;
+    return !!last && !beaten(last);
   }).sort((a, b) => (landSeconds(a.region) ?? 0) - (landSeconds(b.region) ?? 0))[0];
   if (!left) return undefined;
   // Down to the first guardian still standing: each one bars the stair behind it until this hero has beaten it once.
-  const guard = game.zones.filter((z) => z.dungeon === left.id).sort((a, b) => (a.floor ?? 1) - (b.floor ?? 1))
-    .map((z) => game.monsters.find((m) => m.zone_id === z.id && m.kind === 'boss')).find((m) => m && !(me.records[m.id]?.kills > 0));
+  const guard = floorsOf(left.id).map((f) => f.boss).find((m) => m && !beaten(m));
   return wise({
     key: `dungeon:${left.id}`, icon: '🗝', title: __t('Clear a dungeon: {0}', [trData(left.name)]), target: { zone: guard?.zone_id ?? left.entry }, act: fightAct(guard),
     text: __t('Level {0}, {1} floors. You have not beaten its last guardian yet. Take medicine, and company if you can.', [left.min_level, left.floors]),
