@@ -56,3 +56,29 @@ test('the clock moves its readers once a minute, and when the server\'s clock tu
   with_.flushSync();
   for (const wakes of [0, 0, 1]) { const was = n; await with_.refresh(); with_.flushSync(); assert.equal(n - was, wakes); }
 });
+
+// v0.42.0: what a player waits for at the start.
+test('the hero\'s screen does not wait for the chat, and what is heard before its history came stays', async () => {
+  let history = (_: unknown) => {}, hear: Record<string, (m: unknown) => void> = {};
+  const asked: string[] = [];
+  const chat: any = new Proxy({}, { get: (_, k) => (k === 'then' ? (go: (v: unknown) => void) => { history = go; } : () => chat) });
+  const m = await moduleOf(`export * from './game.svelte.ts';`, /\/(game\.svelte|share|logjoin)\.ts$/, {
+    HIDDEN_CLASSES: [], emailLink: {}, otherLink: null, kept: () => null, isBusy: () => false, trData: (s: string) => s, __t: (s: string) => s,
+    net: { ...quiet, on: true, onBatch() {} }, WORLD: new Proxy({}, { get: () => ({ table: 't' }) }), keptRows: async () => [], contentRevs: async () => null,
+    listen: (topic: string, on: typeof hear) => { if (topic === 'tv:world') hear = on; return { state: 'joined' }; },
+    supabase: {
+      auth: { getSession: async () => ({ data: { session: { user: { id: 'u' }, access_token: 'x' } } }), onAuthStateChange() {} },
+      from: () => chat,
+      rpc: async (fn: string) => { asked.push(fn); return fn === 'my_chat_status' ? new Promise(() => {}) : { data: fn === 'sync' ? state() : {}, error: null }; },
+    },
+  }, 'client');
+  const { document, addEventListener, setInterval, setTimeout } = globalThis;
+  Object.assign(globalThis, { document: { addEventListener() {}, hidden: false }, addEventListener() {}, setInterval: () => 0, setTimeout: (f: () => void, ms = 0) => (ms > 5000 ? 0 : setTimeout(f, ms)) });
+  try { await Promise.race([m.initAuth(), new Promise((_, no) => setTimeout(() => no(new Error('it waits')), 3000).unref())]); }
+  finally { Object.assign(globalThis, { document, addEventListener, setInterval, setTimeout }); }
+  assert.deepEqual([m.game.ready, m.game.me.character.id, asked.includes('my_chat_status')], [true, 'h', true]);
+  hear.chat({ id: 12, body: 'new' });
+  history({ data: [{ id: 11, body: 'b' }, { id: 10, body: 'a' }], error: null });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(m.game.chat.map((l: { id: number }) => l.id), [10, 11, 12]);
+});

@@ -1,7 +1,7 @@
 // v0.39.0: the mannequin. A hero of any people wears the very drawings of their gear (lib/forgeart.ts): every piece keeps its shape, the color of its material, of its temper and of its heart.
 // The figure stands on a canvas of 400 by 640. A drawing of gear is 400 by 400; WEAR says where on the figure a point of it lies, and how big it gets.
 import { inked, mixed, type Ink, type Picture } from './artkit';
-import { drawing } from './forgeart';
+import { drawing } from './gearart.svelte';
 import type { EquipSlot } from './types';
 
 /** One worn piece: the key of its drawing, its colors, how ornate it is. */

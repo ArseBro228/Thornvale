@@ -1,9 +1,10 @@
 // v0.36.4: a drawing of every kind of gear the workshops make, in two materials: the body and the temper.
 import { band, blade, box, disc, f, flip, gem, guard, l, pole, pommel, wrap, type Picture } from './artkit';
+import { plainKey, type Drawn } from './plainkey';
 import { shapePicture } from './shapeart';
 export type { Picture } from './artkit';
 
-const PICTURES: Record<string, () => Picture> = {
+export const PICTURES: Record<string, () => Picture> = {
   slash1: () => ({ tilt: 28, shapes: [...blade(200, 20, 44, 262, 40), ...guard(200, 52, 262), ...pole(200, 276, 334, 8), ...wrap(200, 282, 330), ...pommel(200, 344, 13), ...gem(200, 268, 9)] }),
   slash2: () => ({ tilt: 24, shapes: [...blade(200, 28, 14, 264, 46), ...guard(200, 70, 264), ...pole(200, 278, 358, 9), ...wrap(200, 284, 354, 10), ...pommel(200, 368, 15), ...gem(200, 270, 12)] }),
   pierce1: () => ({ tilt: 32, shapes: [...blade(200, 17, 92, 250, 62), ...guard(200, 38, 250), ...pole(200, 264, 318, 8), ...wrap(200, 270, 314), ...pommel(200, 328, 12)] }),
@@ -68,26 +69,7 @@ const PICTURES: Record<string, () => Picture> = {
   piece: () => ({ tilt: 0, shapes: [f('b', box(120, 120, 160, 160, 20)), f('b-', box(204, 122, 74, 156, 18)), l('t', 8, box(136, 136, 128, 128, 14)), ...gem(200, 200, 30)] }),
 };
 
-const HEADS: Record<string, string> = {
-  heavy_head: 'helm', plumehelm: 'plume', blindfold: 'band', goggles: 'band', veil: 'band', antlercrown: 'crown', bonecirclet: 'crown', mask: 'mask', featherhat: 'hat', light_head: 'hat', souwester: 'hat', paperhat: 'hat',
-};
-/** The drawing of an item template. Heads go by their pattern, the rest by weapon type or by place and category. */
-/** Jewelry that was not made in a workshop looks like one of its patterns. */
-const FOUND: Record<string, string> = { ring: 'swift', necklace: 'focus', artifact: 'idol' };
+/** The drawing of an item template. Heads go by their pattern, the rest by weapon type or by place and category (plainkey.ts). */
 export const pictureOf = (t: Drawn): Picture => { const form = shapePicture(t.id.split('~')[1]); return form ?? drawing(plainKey(t)); };   // v0.38.0: a piece in a shape of its own
-type Drawn = { id: string; slot: string; wtype?: string | null; armor_type?: string | null; spikes?: number; tool_kind?: string | null; camp_kind?: string | null };
-/** The key of the plain drawing for a kind of piece. */
-export function plainKey(t: Drawn): string {
-  if (FOUND[t.slot]) return /^craft_([a-z]+)_\d/.exec(t.id)?.[1] ?? FOUND[t.slot];   // v0.38.3: jewelry (lib/jewelart.ts)
-  const kit = t.slot === 'tool' ? `tool_${t.tool_kind}` : t.slot === 'camp' ? `camp_${t.camp_kind}` : ({ belt: 'belt', backpack: 'pack', arrows: 'arrows' } as Record<string, string>)[t.slot];
-  if (kit) return kit;   // v0.38.5: lib/toolart.ts
-  let key = 'piece';
-  if (t.slot === 'weapon') key = t.wtype ?? key;
-  else if (t.slot === 'shield') key = Number(t.spikes ?? 0) > 0 ? 'spiked' : 'shield';
-  else if (t.slot === 'head') key = HEADS[t.id.replace(/^shop_/, '').replace(/_\d+$/, '')] ?? (t.armor_type === 'heavy' ? 'helm' : 'hood');
-  else if (t.slot === 'chest') key = t.armor_type === 'heavy' ? 'chest_heavy' : t.armor_type === 'robe' ? 'chest_robe' : 'chest_soft';
-  else if (PICTURES[`${t.slot}_heavy`]) key = `${t.slot}_${t.armor_type === 'heavy' ? 'heavy' : 'soft'}`;
-  return key;
-}
 /** v0.39.0: a drawing by its key: a shape, or one of the plain ones above. */
 export const drawing = (key: string): Picture => shapePicture(key) ?? (PICTURES[key] ?? PICTURES.piece)();

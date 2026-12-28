@@ -40,7 +40,7 @@ export interface CourtState {
   relics: Record<string, number>;
 }
 
-export const court = $state<{ state: CourtState | null }>({ state: null });
+export const court = $state<{ state: CourtState | null; /** The card's button leads to the list of tasks: the page of the building scrolls there once. */ look: boolean }>({ state: null, look: false });
 
 /** From this level on kills in lands without a crown count for the court too. Mirrors ct('court_free_from'). */
 export const COURT_FREE_FROM = 41;

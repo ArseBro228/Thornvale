@@ -7,18 +7,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
-import { useDb, sql, Player } from './helpers.mjs';
+import { useDb, sql, Player, clime } from './helpers.mjs';
 
 useDb();
 
 const at = (f) => fileURLToPath(new URL(`../../src/${f}`, import.meta.url));
 let T;
-before(async () => {
+/** A file of the client, bundled for node; the texts stay English. */
+async function client(file) {
   const words = `export const __t = (s, v = []) => String(s).replace(/\\{(\\d+)\\}/g, (_, i) => v[i] ?? ''), trObj = (x) => x, trData = (x) => x, U = (n, u) => n + u, fmtDur = (x) => x; __t.w = (n, a, b) => (n === 1 ? a : b);`;
-  const r = await build({ entryPoints: [at('lib/types.ts')], bundle: true, format: 'esm', write: false, logLevel: 'error',
+  const r = await build({ entryPoints: [at(file)], bundle: true, format: 'esm', write: false, logLevel: 'error',
     plugins: [{ name: 'words', setup(b) { b.onResolve({ filter: /i18n\/index\.svelte$/ }, () => ({ path: 'words', namespace: 'words' })); b.onLoad({ filter: /.*/, namespace: 'words' }, () => ({ contents: words, loader: 'js' })); } }] });
-  T = await import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
-});
+  return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+}
+before(async () => { T = await client('lib/types.ts'); });
 
 const range = (a, b, step = 1) => Array.from({ length: Math.floor((b - a) / step) + 1 }, (_, i) => a + i * step);
 const cross = (...lists) => lists.reduce((all, l) => all.flatMap((x) => l.map((y) => [...x, y])), [[]]);
@@ -113,4 +115,37 @@ test('the crown\'s post: who rides it and how fast; from which level lands witho
     const c = T.roadMul(st);
     assert.ok(Math.abs(c - v) < 1e-6, `level ${level}, ${side}, ${horse}, ${goods} goods: ${c}, server ${v}`);
   }
+});
+
+test('the time the map names for a road is the time it takes: on foot, with the post, on a horse, with a cart, for every side, under any sky', async () => {
+  const { roadSeconds } = await client('lib/roads.ts');
+  assert.deepEqual(Object.fromEntries((await sql('select id, drag::float8 d from public.pack_mounts')).map((r) => [r.id, r.d])), T.PACK_DRAG);
+  await clime({ on: true });
+  // What the weather map says about a road is what the road will ask for, in every land.
+  const [{ n, off }] = await sql(`with m as materialized (select public.clime_map() j) select count(*)::int n, count(*) filter (where (m.j -> 'roads' ->> coalesce(m.j -> 'weather' ->> r.id, 'clear'))::numeric is distinct from public.clime_fx(r.id, 'travel', now()))::int off
+     from public.regions r, m where r.open and not r.water`);
+  assert.ok(n > 300 && off === 0, `${off} of ${n} lands`);
+  const p = await Player.create('Roadclock');
+  const own = (s) => sql(`select r.a, r.b, r.seconds from public.region_roads r join public.regions x on x.id = r.a join public.regions y on y.id = r.b
+    where r.kind = 'road' and r.beat is null and r.chain is null and x.open and y.open and x.side = $1 and y.side = $1 order by r.a, r.b limit 3`, [s]);
+  const out = (s) => sql(`select r.a, r.b, r.seconds from public.region_roads r join public.regions x on x.id = r.a join public.regions y on y.id = r.b
+    where r.kind = 'road' and r.beat is null and r.chain is null and x.open and y.open and x.side = $1 and y.side is distinct from $1 order by r.a, r.b limit 2`, [s]);
+  const seen = new Set();
+  for (const [side, level, ride] of [['valdremar', 12, null], ['valdremar', 40, 'thornbred'], ['varnholt', 7, null], ['varnholt', 30, 'ox_cart'], ['sunreach', 30, null], ['kaldmark', 60, 'vale_cob']]) {
+    await sql('update public.characters set level = $2, side = $3 where id = $1', [p.heroId, level, side]);
+    await sql(`delete from public.inventory where character_id = $1 and equip_slot = 'mount'`, [p.heroId]);
+    if (ride) await sql(`insert into public.inventory (character_id, item_id, equipped, equip_slot) values ($1, $2, true, 'mount')`, [p.heroId, ride]);
+    const me = await p.call('get_my_state'), [{ fx }] = await sql('select fx from public.sides where id = $1', [side]);
+    const pace = { hunt: me.perk_effects.hunt_speed ?? 0, ride: T.roadMul(me), side: Number(fx.road_pct ?? 0), own: Number(fx.own_road_pct ?? 0), isle: 1 };
+    for (const [inside, roads] of [[true, await own(side)], [false, await out(side)]]) for (const [i, r] of roads.entries()) {
+      await sql(`update public.characters set location = (select entry from public.regions where id = $2), action = null where id = $1`, [p.heroId, r.a]);
+      const [{ t, sky }] = await sql(`select t::text, public.clime_fx($1, 'travel', t)::float8 sky from (select now() + make_interval(days => 5 * $2::int, hours => 7 * $2::int) t) x`, [r.b, i + seen.size]);
+      await sql('select public.journey_leg_untolled($1, $2, $3::timestamptz)', [p.heroId, r.b, t]);
+      const [{ s }] = await sql('select extract(epoch from action_ends_at - action_started_at)::float8 s from public.characters where id = $1', [p.heroId]);
+      const c = roadSeconds(r.seconds, pace, inside, sky);
+      assert.ok(Math.abs(c - s) < 0.01, `${side}, level ${level}, ${ride ?? 'no horse'}, ${r.a} to ${r.b}, sky ${sky}: ${c}, server ${s}`);
+      seen.add(`${sky}`);
+    }
+  }
+  assert.ok(seen.size > 2, `only the skies ${[...seen]}`);
 });

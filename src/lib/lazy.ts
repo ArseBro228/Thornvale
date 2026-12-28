@@ -108,13 +108,13 @@ function host(it: () => Screen) {
 
 /**
  * Fetches screens nobody has opened yet, one after another, each when the browser has nothing better to do: the first tap on Hero
- * should not wait for a file. Not for somebody who asked their browser to save data.
+ * should not wait for a file. Not for somebody who asked their browser to save data. `more` is what these screens share.
  */
-export function ahead(names: ScreenName[]) {
+export function ahead(names: ScreenName[], more?: () => Promise<unknown>) {
   if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
   const idle = (go: () => void) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(go, { timeout: 8000 }) : setTimeout(go, 1500));
   const next = () => { const n = names.shift(); if (n) idle(() => void lazy(n).load().then(next)); };
-  next();
+  if (more) idle(() => void more().then(next)); else next();
 }
 
 /** Why a file did not come: a newer release is out and took it away, no connection, or something else. */

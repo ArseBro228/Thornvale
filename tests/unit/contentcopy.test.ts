@@ -12,7 +12,7 @@ function device() {
     ask: (rev: string, lang: string, dict: number) => rowsFor<Row>({
       rev, lang, dict,
       kept: async (w) => store[w] ?? null, keep: (w, c) => { store[w] = c; },
-      load: async () => { d.loads++; return d.server && structuredClone(d.server); },
+      load: async () => { d.loads++; return d.server && JSON.stringify(d.server); },
       translate: (rows) => { for (const r of rows) r.name = d.say[r.name] ?? r.name; return rows; },
       same: () => d.same,
     }),
@@ -48,6 +48,22 @@ test('a changed language uses the English rows that are there', async () => {
   d.say = { 'Grey Wolf': 'Сірий вовк' };
   assert.equal((await d.ask('7|', 'ua', 1))![0].name, 'Сірий вовк');
   assert.equal(d.loads, 1);
+});
+
+test('v0.42.0: rows that are here before the words wait for them, and are kept under the revision the words had then', async () => {
+  const d = device();
+  let come = (_: number) => {};
+  const rows = rowsFor<Row>({
+    rev: '7|', lang: 'ua', dict: 0, kept: async (w) => d.store[w] ?? null, keep: (w, c) => { d.store[w] = c; }, load: async () => JSON.stringify(d.server),
+    words: () => new Promise((r) => { come = r; }), translate: (all) => { for (const r of all) r.name = d.say[r.name] ?? r.name; return all; }, same: () => d.same,
+  });
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual([JSON.parse(d.store.english!.json)[0].name, d.store.own], ['Grey Wolf', undefined], 'the English rows are safe at once');
+  d.say = { 'Grey Wolf': 'Сірий вовк' };
+  come(4);
+  assert.equal((await rows)![0].name, 'Сірий вовк');
+  assert.equal((await d.ask('7|', 'ua', 4))![0].name, 'Сірий вовк');
+  assert.equal(d.loads, 0, 'found on the device');
 });
 
 test('copies made before v0.40.1 stay good; what a hero may see is part of the stamp', async () => {

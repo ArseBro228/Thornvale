@@ -5,7 +5,7 @@
   import TemperMark from './TemperMark.svelte';
   import Price from './Price.svelte';
   import Metal from './Metal.svelte';
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -147,8 +147,7 @@
   function left(iso: string): string | null {
     const ms = new Date(iso).getTime() - now;
     if (ms <= 0) return null;
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    return fmtDur(Math.ceil(ms / 60000) * 60);
   }
   /** Share of the 48 h listing time still left, 0..1. */
   const leftShare = (l: Listing) =>

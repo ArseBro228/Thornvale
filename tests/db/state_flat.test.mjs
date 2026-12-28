@@ -305,7 +305,9 @@ test('prices, the effects of the sky and the weather map are what they were', { 
   // The map of the weather: worked out on the spot, written down, written down for another block or season, and with the sky off.
   const map = async (what, some = true) => {
     const [{ o, n }] = await sql('select pg_temp.ref_clime_map() o, public.clime_map() n');
-    assert.deepEqual(diff(o, n), [], `weather map, ${what}`);
+    const { roads, ...rest } = n;   // 0326 added what the sky makes of a road; tests/db/mirrors.test.mjs compares it with clime_fx()
+    assert.equal(roads !== null, some, `roads, ${what}`);
+    assert.deepEqual(diff(o, rest), [], `weather map, ${what}`);
     assert.equal(Object.keys(n.weather).length > 50, some, what);
   };
   await clime({ on: true });

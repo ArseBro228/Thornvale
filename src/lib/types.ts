@@ -1969,17 +1969,19 @@ export interface Mount {
 
 /** Multiplier on travel times from the hero's horse (1 on foot). */
 /** Travel time multiplier from a horse. Since v0.6.7 speed is a speed bonus: +4 (400%) = 1/5 of the time. */
-export const mountMul = (m: { speed: number } | null | undefined) => 1 / (1 + Math.max(0, Number(m?.speed ?? 0)));
+export const mountMul = (m: { id?: string; speed: number } | null | undefined) => PACK_DRAG[m?.id ?? ''] ?? 1 / (1 + Math.max(0, Number(m?.speed ?? 0)));
+/** A pack animal goes at the pace of its load, on paths and on roads (server: pack_mounts). */
+export const PACK_DRAG: Record<string, number> = { pack_mule: 1.15, ox_cart: 1.25, cov_wagon: 1.4, caravan: 1.6 };
 /** v0.8.0: on long roads between lands a horse counts 5x its speed bonus (server: mount_road_mult). */
 export const MOUNT_ROAD_MULT = 5;
-export const mountRoadMul = (m: { speed: number } | null | undefined) =>
-  1 / (1 + MOUNT_ROAD_MULT * Math.max(0, Number(m?.speed ?? 0)));
+export const mountRoadMul = (m: { id?: string; speed: number } | null | undefined) =>
+  PACK_DRAG[m?.id ?? ''] ?? 1 / (1 + MOUNT_ROAD_MULT * Math.max(0, Number(m?.speed ?? 0)));
 /** The crown's post: up to this level a sworn hero without an animal of their own rides the long roads as on a Hill Pony, unless they haul trade goods. Mirrors post_ride(). */
 export const POST_LEVEL = 15;
 export const POST_SPEED = 0.75;
 /** More trade goods than this and you are a caravan (server: trade_load_limit). */
 export const TRADE_LOAD = 200;
-export interface Rider { character: { side?: string | null; level: number }; mount?: { speed: number } | null; resources?: Record<string, number> }
+export interface Rider { character: { side?: string | null; level: number }; mount?: { id?: string; speed: number } | null; resources?: Record<string, number> }
 export const tradeGoods = (res: Record<string, number> | undefined) => Object.entries(res ?? {}).reduce((n, [id, q]) => n + (id.startsWith('cargo_') ? q : 0), 0);
 export const postRide = (me: Rider) => !!me.character.side && me.character.level <= POST_LEVEL && !me.mount && tradeGoods(me.resources) <= TRADE_LOAD;
 /** Multiplier on the times of long roads: your horse, else the post, else on foot (server: mount_road_speed). */

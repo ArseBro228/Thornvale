@@ -868,6 +868,18 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 - The card "Next step" (`nextstep.svelte.ts`): what can be decided without the client's state (wounds, the open quest, the court) is in `nextpick.ts`, with `tests/unit/nextstep.test.ts`.
 - `FIRST_CLASSES` in `src/lib/classinfo.ts` are the four under "Good for a first hero". Every class on the list stays choosable.
 
+## Work close to the hero (v0.42.0, migration 0326)
+
+- **What the Court counts.** `battle_conclude()` and `auto_ff()` tell `court_kills()` about the monster that was fought, `kill_credit()` about what fell beside it. A new way to win has to do the same, once per win.
+- **What the Court offers.** `court_offers(hero)` draws from the tasks a hero can do. A task that needs a dungeon has `court_tasks.needs = 'dungeon'` and is offered from the first dungeon on that the hero may walk to. From level `court_free_from` (41) on, lands without a crown count like the own ones.
+- **Halls of the envoys** are places `<city>_envoys` (`city_spots.kind = 'court'`) in the cities that have an embassy and no Court. `court_require()` lets every sworn hero take and settle tasks there; a charter is unlocked only at the Court of the own capital. A new city with an embassy needs a hall.
+- **The board of bounties** hangs in every place with a trade post (`zones.trade`). `quest_giver_require()` decides that; the pay, the limits and the waiting times are those of the city. In the client `giverTarget()` finds the nearest one.
+- **How long a road takes** is counted twice, step by step in the same order: `journey_leg_untolled()` on the server and `roadSeconds()` in `src/lib/roads.ts` for the map, the bar of a journey and the card "Next step". `myPace()` collects what the hero brings: skill tree, horse, pack animal (`PACK_DRAG` = `pack_mounts`), the crown's post (`postRide()` = `post_ride()`) and the traits of the side. `clime_map().roads` sends what the season and the weather make of it. Whoever changes one side changes the other: `tests/db/mirrors.test.mjs` compares them.
+- **The crown's post:** up to level `post_level` a sworn hero without a horse and without a load rides the long roads at `post_speed`, the pace of a Hill Pony.
+- **Who waits by a road** is chosen by `road_ambusher(land, land, level)`: first of all somebody at most `ambush_over` levels above the hero. Below `ambush_calm_level` nobody comes where only stronger ones live.
+- **The second place by each capital** (levels 11 to 41, behind the field at the gate) is written by `node scripts/seconddoor.mjs` into migration 0330: places, monsters, loot, bounties, Ukrainian. Change the script, not the SQL; once 0330 is on the hosted databases, a change needs a new migration. A monster's English name decides its picture (`src/lib/mobfamily.ts`) and what it leaves (`monster_kin()`): try both before you settle on a name.
+- `tests/db/work_close_by.test.mjs` fails when a city loses its last ore, wood or herbs of a tier up to 7 within an hour on foot, or when a land with a village has no board.
+
 ## How a screen is built (v0.42.0)
 
 Read this before you draw or change a screen. Nearly everything is there already: the rules in `src/app.css`, the parts in `src/components`.

@@ -2,12 +2,11 @@
   // The quests one giver has for you, with their buttons: the Bounty board (in a city, and in a village at the trader's shed), the Watch,
   // the steward... It stands in City.svelte and, for villages, in AreaPanel.svelte.
   import type { Snippet } from 'svelte';
-  import { num } from '../lib/num';
   import { said } from '../lib/said';
-  import { __t, fmtDur, U } from '../lib/i18n/index.svelte';
+  import { fmtDur } from '../lib/i18n/index.svelte';
   import { game, serverNow } from '../lib/game.svelte';
-  import { acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, NPCS, questAt, questGoal, type Quest, type QuestNpc } from '../lib/city.svelte';
-  import { noticeOrder, noticeSeconds } from '../lib/nextstep.svelte';
+  import { acceptQuest, askAbandon, city, claimQuest, dialogue, loadCity, NPCS, questAt, questGoal, questRewards, type Quest, type QuestNpc } from '../lib/city.svelte';
+  import { noticeSeconds, noticesFirst } from '../lib/nextstep.svelte';
   import { TOWNSFOLK } from '../lib/townsfolk.svelte';
   import { STORY } from '../lib/storyline';
   import StoryTag from './StoryTag.svelte';
@@ -21,26 +20,18 @@
   const c = $derived(game.me!.character);
   const teller = $derived(TOWNSFOLK.find((p) => (p.gives ?? []).includes(npc)));
   const activeCount = $derived(cs ? cs.quests.filter((q) => q.status === 'active' || q.status === 'ready').length : 0);
-  // The board lists what you hold first, then the notices that suit you: near your level, and not too far a road.
+  // The board lists what you hold first, then the notices that suit you: near your level, and not too far a road. What needs its time again comes last.
   const list = $derived.by(() => {
     const all = cs ? cs.quests.filter((q) => q.npc === npc) : [];
     if (!board) return all;
-    const held = (q: Quest) => (q.status === 'ready' ? 0 : q.status === 'active' ? 1 : 2);
-    return [...all].sort((x, y) => held(x) - held(y) || noticeOrder(x) - noticeOrder(y) || x.min_level - y.min_level);
+    const held = (q: Quest) => (q.status === 'ready' ? 0 : q.status === 'active' ? 1 : q.available_at && waitText(q.available_at) ? 3 : 2);
+    return noticesFirst(all).sort((x, y) => held(x) - held(y));
   });
   let all = $state(false);
-  function rewards(q: Quest): string {
-    const r = [`${num(q.reward_gold)} gold`, `${num(q.reward_xp)} XP`];
-    if (q.reward_item) r.push(q.reward_item);
-    if (q.reward_consumable) r.push(`${q.reward_qty} × ${q.reward_consumable}`);
-    if (q.reward_relic) r.push(__t('keepsake: {0}', [q.reward_relic]));
-    return r.join(' · ');
-  }
   const waitText = (iso: string) => {
     const ms = new Date(iso).getTime() - serverNow();
     if (ms <= 0) return null;
-    const h = Math.floor(ms / 3600000), m = Math.ceil((ms % 3600000) / 60000);
-    return h > 0 ? `${U(h, 'h')} ${U(m, 'm')}` : U(m, 'm');
+    return fmtDur(Math.ceil(ms / 60000) * 60);
   };
 </script>
 
@@ -67,7 +58,7 @@
           <div class="bar thin"><div style="width:{(q.progress / q.need) * 100}%;background:var(--good)"></div></div>
           <div class="small muted">{q.progress}/{q.need}</div>
         {/if}
-        <div class="small muted">Reward: {rewards(q)}</div>
+        <div class="small muted">Reward: {questRewards(q)}</div>
         <div class="row">
           {#if q.status === 'ready'}
             <button class="primary" disabled={game.busy} onclick={() => claimQuest(q.id)}>Hand in</button>

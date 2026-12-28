@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.38.0: every shape of the workshops to look at, for the guide. v0.38.1: armor too. v0.38.3: jewelry. v0.38.5: tools, belts, bags, camp gear and arrows.
-  import { pictureOf } from '../lib/forgeart';
+  import { pictureOf } from '../lib/gearart.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { PLAIN, shapeLines, shapeName } from '../lib/shapes';
   import { SHAPES } from '../lib/shapesdata';

@@ -48,9 +48,12 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+#app { display: flow-root; }   /* v0.42.0: the margin of the first thing in it stays inside: it pushed the whole page down when the start page came */
 /* v0.25.9: no pull-to-refresh and no rubber-band bounce when a scroll reaches its end. Browsers read this from the
    root element (html); on body alone Chrome on Android still reloaded the page when you scrolled up. */
 html, body { overscroll-behavior: none; }
+/* v0.42.0: "Lighting the lanterns": over the page and not in it, so that nothing moves when a screen takes its place. */
+.lanterns { position: fixed; inset: 30vh 0 auto; margin: 0; text-align: center; }
 html { scrollbar-color: #5a5142 transparent; }   /* Firefox drew it white on some machines */
 html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Taps on buttons act at once (no wait for a double-tap zoom) and a long press on them opens no system menu. */

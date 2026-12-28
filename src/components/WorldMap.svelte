@@ -19,8 +19,8 @@
   import { borderDue, game, ISLE_REGIONS, planRoute, planWalk, serverNow, stopWalk } from '../lib/game.svelte';
   import { planEnd, planToggle, walkPlan } from '../lib/walkplan.svelte';
   import { city, districtOf, DISTRICTS, myQuests, questZones, sellsAt, standsAt } from '../lib/city.svelte';
-  import { hasVillageBoard, roadNote } from '../lib/nextstep.svelte';
-  import { DUNGEON_KIND, GATHER_INFO, isleMul, roadMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
+  import { hasVillageBoard, legSeconds, myPace, roadNote } from '../lib/nextstep.svelte';
+  import { DUNGEON_KIND, GATHER_INFO, isleMul, type Region, type RegionRoad, type Terrain, tierName } from '../lib/types';
   const SiegePanel = lazy('SiegePanel');
   const SettlementsPanel = lazy('SettlementsPanel');
   import { settle, typeOf, resting as stlResting, type Settlement } from '../lib/settlement.svelte';
@@ -69,7 +69,7 @@
   const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * roadMul(me) * isleMul(c.side, hereRegion));
+  const roadPace = $derived(myPace());
   const busy = $derived(game.busy || !!c.action || !!c.auto_monster);
   // Only a long road to another land counts; walking between areas of this land does not.
   const headingTo = $derived(c.action === 'travel' && zoneRegion(c.action_zone) !== hereRegion ? zoneRegion(c.action_zone) : null);
@@ -94,7 +94,6 @@
   function road(a: string | null, b: string) {
     return a ? roadIndex.get(`${a}|${b}`) : undefined;
   }
-  const secs = (s: number) => Math.max(60, Math.round(s * travelMul));
   const fmt = (s: number) => fmtDur(s);
 
   /** v0.36.6: a land in one of the island groups, v0.38.2: or on a far land. No road and no ferry goes there. */
@@ -117,7 +116,7 @@
   /** Seconds on this road from that land, waiting included. */
   const roadSecs = (x: RegionRoad | undefined, from: string, at: number) => {
     const hold = holdOf(x, from, at);
-    return x ? Math.round(secs(x.seconds) * chainPace(chainFrom(x, from), winds, at + hold * 1000)) + hold : 60;
+    return x ? Math.round(legSeconds(x.seconds, from, x.a === from ? x.b : x.a, roadPace) * chainPace(chainFrom(x, from), winds, at + hold * 1000)) + hold : 60;
   };
   /** Why the hero can't set out for this land now, or null. Mirrors journey() on the server. */
   function blocker(r: Region): string | null {
@@ -655,7 +654,9 @@
   let areaKey = $state<string | null>(null);
   let sheetOpen = $state(true);
   // v0.13.0: on a phone the sheet has three heights: folded, half and full; drag the handle or tap it.
-  let sheetFull = $state(false);
+  /** v0.42.0: whether the hero stands in a building of a city (its gate is none). */
+  const inside = () => { const id = standsAt(), sp = id ? city.spots.find((s) => s.id === id) : null; return !!sp && sp.kind !== 'gate' && c.action !== 'travel'; };
+  let sheetFull = $state(untrack(() => narrow && inside()));   // (from the first drawing on: a sheet that grows afterwards moves everything under the thumb)
   let dragY: number | null = null;
   function grabDown(e: PointerEvent) {
     dragY = e.clientY;
@@ -701,8 +702,7 @@
     const spotId = standsAt();
     if (!narrow || spotId === lastSpot) return;
     lastSpot = spotId ?? null;
-    const sp = spotId ? city.spots.find((s) => s.id === spotId) : null;
-    if (!sp || sp.kind === 'gate' || c.action === 'travel') return;
+    if (!inside()) return;
     sheetOpen = true;
     sheetFull = true;
   });
@@ -1315,9 +1315,12 @@
 
   /** The usual time between two frames while the map moves, in ms. */
   let pace = 16, drawnAt = 0, moved = false;
+  // v0.42.0: the first picture is drawn once the page around it has been painted. Together they were one block of more than a second on a slow phone.
+  let painted = $state(false);
+  $effect(() => { const id = requestAnimationFrame(() => setTimeout(() => { painted = true; })); return () => cancelAnimationFrame(id); });
   $effect(() => {
     const el = canvas;
-    if (!el || !cam.w || !cam.h || !screen.map) return;   // behind another tab nobody sees it
+    if (!el || !cam.w || !cam.h || !screen.map || !painted) return;   // behind another tab nobody sees it
     const [s, now, moving, chartNow] = [scene, cam.at, cam.moving, seaChart];
     // A device that cannot keep up draws fewer pixels while the map moves, and all of them once it rests.
     const t = performance.now(), gap = t - drawnAt;

@@ -5,6 +5,7 @@
   import { holdFocus, revealed } from './lib/modal';
   import Safe from './components/Safe.svelte';
   import { ahead, lazy } from './lib/lazy';
+  import { loadArt } from './lib/gearart.svelte';
   import { onMount, tick, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
@@ -34,7 +35,7 @@
   import { onPulse } from './lib/pulse';
   import { myShip, resetShips, ships, startShips } from './lib/ships.svelte';
   import { resetSea, seaFight } from './lib/seabattle.svelte';
-  import { configured, kept } from './lib/supabase';
+  import { configured } from './lib/supabase';
   import { line } from './lib/line.svelte';
   import { game, initAuth, onIsle, refresh, retryLogin, leave, toast, wandererOpen } from './lib/game.svelte';
   import SetupNeeded from './components/SetupNeeded.svelte';
@@ -49,7 +50,8 @@
   // v0.31.4: where the lab is switched on an admin also gets the Test lab's script interface (window.tvlab) at login.
   // Players never load it, and on the players' server it does not even ask.
   $effect(() => { if (game.isAdmin) void import('./lib/lab.svelte').then((m) => m.labInit()).catch(() => {}); });
-  const Login = lazy('Login');
+  import Login from './components/Login.svelte';
+  import Toasts from './components/Toasts.svelte';
   const CreateHero = lazy('CreateHero');
   const RacePicker = lazy('RacePicker');
   const SidePicker = lazy('SidePicker');
@@ -203,11 +205,10 @@
   // v0.39.8: only now is there room on the line for the worker that brings the rest of the game onto the device.
   $effect(() => { if (heroId && game.ready) startServiceWorker(); });
   // v0.40.1: the screens somebody is about to open, fetched while nothing else is going on.
-  if (!kept()) void Login.load();
   const next = $derived(!game.ready ? '' : heroId ? 'game' : game.session ? '' : 'start');
   $effect(() => {
     if (next === 'start') ahead(['CreateHero', 'RacePicker', 'StoryScene']);
-    else if (next === 'game') ahead(['Fight', 'Hero', 'Skills', 'QuestLog']);
+    else if (next === 'game') ahead(['Fight', 'Hero', 'Skills', 'QuestLog'], loadArt);
   });
   /** SeaBattle finds out by itself whether there is a battle, for everybody who has a ship, is on one or sails. */
   const atSea = $derived(!!(seaFight.now || ships.state?.aboard || ships.state?.ships.length || (game.me?.character.action === 'sail' && !game.me.character.action_ends_at)));
@@ -361,7 +362,7 @@
 {#if !configured}
   <SetupNeeded />
 {:else if !game.ready}
-  <p class="muted" style="text-align:center;margin-top:30vh">Lighting the lanterns…{#if game.world.of && game.world.have < game.world.of}<br /><span class="small">{game.world.have} / {game.world.of}</span>{/if}</p>
+  <p class="lanterns muted">Lighting the lanterns…{#if game.world.of && game.world.have < game.world.of}<br /><span class="small">{game.world.have} / {game.world.of}</span>{/if}</p>
 {:else if game.loadFailed && !game.me}
   <!-- v0.39.8: before the log-in form: a hero that is only out of reach must never look like a hero that is gone. -->
   <div class="panel stack banned">
@@ -563,12 +564,7 @@
   </div>
 {/if}
 
-<!-- v0.40.3: the two places that are read out stand here from the start; one that comes together with its text is often not read. -->
-{#snippet toastOf(kind: 'error' | 'ok')}
-  {#if game.toast?.kind === kind}<button class="toast {kind}" style:--header="{headH}px" onclick={() => (game.toast = null)} title="Dismiss">{kind === 'error' ? '⚠ ' : ''}{game.toast.text}</button>{/if}
-{/snippet}
-<div role="status" aria-live="polite">{@render toastOf('ok')}</div>
-<div role="alert">{@render toastOf('error')}</div>
+<Toasts top={headH} />
 
 <style>
   /* v0.34.0: menu | screen | chat, the same frame on every screen, so nothing jumps when you change tabs. */
@@ -669,25 +665,7 @@
   .notice.bad { border-color: var(--bad); }
   .notice .ni { flex: none; }
   @keyframes notice-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
-  .toast {
-    position: fixed;
-    left: 50%;
-    bottom: 5rem;
-    transform: translateX(-50%);
-    background: var(--panel-2);
-    border: 1px solid var(--accent);
-    padding: 0.6rem 1rem;
-    border-radius: 10px;
-    /* v0.18.0: above every popup (trade, ring, setups, the full tree), so a refusal is never hidden. */
-    z-index: 200;
-    max-width: 90vw;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
-    min-height: 0; text-align: center; color: inherit; font-size: 0.95rem;
-  }
-  .toast.error { border: 2px solid var(--bad); color: #f3c2b8; font-weight: 600; }
-  /* v0.22.17: on phones the toast sits at the top, clear of the tab bar and of the fight buttons. v0.40.3: under the hero bar, which it covered. */
   @media (max-width: 860px) {
-    .toast { bottom: auto; top: calc(var(--header, 0px) + 0.4rem); width: max-content; max-width: 94vw; }
     :global(body:has(input:focus:not([type='checkbox']):not([type='radio']):not([type='range']), textarea:focus)) .cards { display: none; }
   }
   .banned { max-width: 32rem; margin: 20vh auto 0; text-align: center; }

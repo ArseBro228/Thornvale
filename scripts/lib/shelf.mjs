@@ -7,7 +7,7 @@
 // only what is new (all of it is 3.6 MB, and the plan allows 5 GB a month).
 import { createHash } from 'node:crypto';
 import { allRows, revOf, WORLD } from '../../src/lib/worldtables.ts';
-import { newestWords } from '../../src/lib/i18n/words.ts';
+import { cutWords, newestWords, PIECES } from '../../src/lib/i18n/words.ts';
 import { readFile, siteOf } from '../../src/lib/shelf.ts';
 
 const print = (text) => createHash('sha256').update(text).digest('hex').slice(0, 10);
@@ -16,12 +16,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const WEEK = 7 * 86_400_000;
 
 /**
- * @param {{ db: any, server: string, from?: string, log?: (s: string) => void, until?: number, pause?: number }} o `db` is a Supabase client,
- *   `from` the address of the site as it is now, `until` the time (ms) after which nothing more is begun, `pause` the rest between tries
+ * @param {{ db: any, server: string, from?: string, log?: (s: string) => void, until?: number, pause?: number, pieceOf?: (key: string) => any }} o `db` is a
+ *   Supabase client, `from` the address of the site as it is now, `until` the time (ms) after which nothing more is begun, `pause` the rest
+ *   between tries, `pieceOf` where a text of the interface belongs (wordcut.mjs): with it the dictionaries lie there in pieces as well
  * @returns {Promise<{ files: { fileName: string, source: string }[], index: import('../../src/lib/shelf.ts').Shelf, taken: number } | null>}
  *   `taken` counts what came from the site itself
  */
-export async function fillShelf({ db, server, from, log = () => {}, until = Date.now() + 120_000, pause = 1000 }) {
+export async function fillShelf({ db, server, from, log = () => {}, until = Date.now() + 120_000, pause = 1000, pieceOf }) {
   /** Three tries, then without it. */
   const tried = async (job, till = until) => {
     for (let i = 0; i < 3 && Date.now() < till; i++) {
@@ -38,7 +39,7 @@ export async function fillShelf({ db, server, from, log = () => {}, until = Date
   /** A file that lies there already. */
   const there = (at) => (at ? readFile(`${from}/shelf/${at[0]}`) : null);
   let taken = 0;
-  const index = { site: siteOf(server), tables: {}, words: {} };
+  const index = { site: siteOf(server), tables: {}, words: {}, pieces: {} };
   const files = [];
   const lay = (name, value) => {
     const source = JSON.stringify(value), file = `${name}.${print(source)}.json`;
@@ -66,8 +67,12 @@ export async function fillShelf({ db, server, from, log = () => {}, until = Date
     }, async () => null));
     if (kept && got) taken++;
     const words = got === 'same' ? kept : got;
-    if (words?.at) index.words[l.code] = [lay(`words-${l.code}`, words), words.rev]; else log(`the words of ${l.code} left out`);
+    if (!words?.at) { log(`the words of ${l.code} left out`); continue; }
+    index.words[l.code] = [lay(`words-${l.code}`, words), words.rev];
+    if (!pieceOf) continue;
+    const cut = cutWords(words, pieceOf);
+    index.pieces[l.code] = { start: cut.start.ui, files: PIECES.map((p) => [lay(`words-${l.code}-${p}`, cut[p]), Buffer.byteLength(files.at(-1).source)]) };
   }
-  const used = new Set([...Object.values(index.tables), ...Object.values(index.words)].map((x) => `shelf/${x[0]}`));
+  const used = new Set([...Object.values(index.tables), ...Object.values(index.words), ...Object.values(index.pieces).flatMap((p) => p.files)].map((x) => `shelf/${x[0]}`));
   return { files: files.filter((f) => used.has(f.fileName)), index, taken };
 }

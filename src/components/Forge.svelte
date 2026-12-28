@@ -10,7 +10,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { above, aimP, baseRar, bench, canAim, aimChoices, aimCost, canMake, failP, goldOf, have, lacks, needs, pct, skillOf } from '../lib/bench.svelte';
   import { richOf } from '../lib/gearlook';
-  import { pictureOf } from '../lib/forgeart';
+  import { pictureOf } from '../lib/gearart.svelte';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText, takesHeart } from '../lib/hearts';
