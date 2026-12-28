@@ -155,7 +155,7 @@
               <Why text={noStrike}>{#snippet children(by)}<button class="primary" disabled={busy || cooldownLeft > 0 || !!noStrike} aria-describedby={by} onclick={strike}>
                 {ourSide === 'attack' ? 'Assault the walls' : 'Repair the walls'}{cooldownLeft > 0 ? ` (${fmtDur(cooldownLeft)})` : ''}
               </button>{/snippet}</Why>
-              <span class="muted small">Once a minute. {ourSide === 'attack' ? 'The walls hit back.' : 'Defenders mend 3/4 of what they would hit.'}</span>
+              {#if !compact}<span class="muted small">Once a minute. {ourSide === 'attack' ? 'The walls hit back.' : 'Defenders mend 3/4 of what they would hit.'}</span>{/if}
             </div>
             {#if ourSide === 'attack' && ((arm.ram ?? 0) > 0 || (arm.fire_pot ?? 0) > 0)}
               <div class="row">
@@ -197,12 +197,24 @@
   {/if}
 {/snippet}
 
+{#snippet openBattle()}
+  {#if s?.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}
+    <button class="primary" onclick={() => watchFight(s.battle!.pvp_id!)}>⚔ {ourSide ? 'Open the battle' : 'Watch the battle'}</button>
+  {/if}
+{/snippet}
+
+{#snippet whereToBe()}
+  {#if s && ourSide && s.breached_at && !s.battle?.live}
+    <p class="small {inLand ? 'good' : 'warn'}">{inLand ? 'You are in the land: you will fight.' : `Travel to ${land.name} before the countdown ends to fight.`}</p>
+  {/if}
+{/snippet}
+
 {#snippet rule()}The battle for the land begins when the time runs out, walls or no walls: what is left of them gives the defenders up to +25% armour, and walls broken to nothing give the attackers Breach.{/snippet}
 
 {#snippet how()}<Info label="How a siege works">{#if capital}The capital of a player kingdom can be besieged only in a war that claims it. The battle begins 3 hours after the siege is declared, against its defenders and 30 crown soldiers; strike the walls until then.{:else if land.owner_kind === 'guild'}A guild's land can be besieged only in a war that claims it. 30 minutes after the siege is declared, the battle for the land begins against its defenders and the soldiers stationed there; strike the walls until then.{:else}No war is needed for this land, and no battle is fought for it. Declare the siege, go there and strike the walls once a minute. If they fall within 30 minutes, the land and everything in it belong to your guild at once. If they stand, the siege is lost.{/if}</Info>{/snippet}
 
 {#if d && land.open}
-  {#if !compact}<ArtSlot slot="scene-siege" />{/if}
+  {#if !compact}<ArtSlot slot="scene-siege" top />{/if}
   <div class="siege" class:compact style="--a:{s?.attacker_color ?? 'var(--accent)'}">
     {#if s}
       <div class="spread">
@@ -216,10 +228,9 @@
       {#if !compact}{@render held()}{/if}
       <div class="spread small"><span>{s.breached_at && s.garrison_hp <= 0 ? 'The walls are down' : 'Garrison (the walls)'}</span><span>{s.garrison_hp.toLocaleString()} / {s.garrison_max.toLocaleString()}</span></div>
       <div class="gbar"><div style="width:{pct}%"></div></div>
-      {#if compact}{@render held()}{/if}
-      {#if compact}
-        {#if ph === 'assault' && s.defender_kind === 'guild'}<p class="small muted">{@render rule()}</p>{/if}
-      {/if}
+      <!-- On the Adventure tab the card keeps what is done here: the time, the button and the walls. Who besieges, the rule and who
+           stands on the field fold into one line, so the card never pushes the place's own screen away. -->
+      {#if compact && !(s.defender_kind === 'guild' && s.field)}{@render held()}{/if}
       {#if s.sfx && (s.sfx.burn_until || s.sfx.bastion || s.sfx.treb)}
         {@const burning = !!s.sfx.burn_until && new Date(s.sfx.burn_until).getTime() > now}
         {@const holding = !!s.sfx.bastion && new Date(s.sfx.bastion).getTime() > now}
@@ -232,13 +243,17 @@
       {/if}
       {#if s.defender_kind === 'guild' && s.field}
         {@const f = s.field}
-        <!-- v0.27.5: on the Adventure tab the field list folds away until the walls fall, so the assault buttons stay in view on phones. -->
-        <svelte:element this={compact && !s.breached_at ? 'details' : 'div'} class="field small" class:hot={!!s.breached_at}>
-          {#if compact && !s.breached_at}
+        {#if compact}{@render openBattle()}{@render whereToBe()}{/if}
+        <svelte:element this={compact ? 'details' : 'div'} class="field small" class:hot={!!s.breached_at}>
+          {#if compact}
             <summary><strong>The battle for the land</strong> <span class="muted">({f.attackers.length} vs {f.defenders.length}{f.soldiers ? ` + ${f.soldiers} ${f.soldiers === 1 ? 'soldier' : 'soldiers'}` : ''})</span></summary>
           {:else}
           <div class="spread"><strong>{s.breached_at ? '⚔ The battle for the land' : 'The battle for the land'}</strong>
             {#if ph === 'muster'}<span class="bad">{countdown(s.battle_at!, now)}</span>{/if}</div>
+          {/if}
+          {#if compact}
+            {@render held()}
+            {#if ph === 'assault'}<p class="small muted">{@render rule()}</p>{/if}
           {/if}
           <div class="sides">
             <div>
@@ -257,9 +272,7 @@
             {:else if s.breached_at}Everyone of both sides standing in {land.name} when the countdown ends is called to a live, hand-played battle: the more heroes play, the shorter each turn (23 seconds for one, 8 for four). Heroes who are away fight on instinct until they come back. No more soldiers can be hired.
             {:else}When the time runs out, a live battle starts in {land.name}, played by hand turn by turn: the besiegers and their allies there against the defenders and their allies there and every soldier stationed in the land's buildings. What is left of the walls shields the defenders. The winner holds the land.{/if}
           </p>
-          {#if s.battle?.live && s.battle.pvp_id && !s.battle.winner && inLand}
-            <button class="primary" onclick={() => watchFight(s.battle!.pvp_id!)}>⚔ {ourSide ? 'Open the battle' : 'Watch the battle'}</button>
-          {/if}
+          {#if !compact}{@render openBattle()}{/if}
           {#if mySide === 'defend' && s.crown_ok && officer && d}
             <div class="row small">
               <span>👑 The crown sends soldiers to a kingdom guild fighting another kingdom's guild: up to {d.crown_max ?? 30} for this siege, {num(d.crown_price)} gold each from the treasury.</span>
@@ -267,9 +280,7 @@
               <button disabled={game.busy || crowns <= (s.crown_soldiers ?? 0)} onclick={() => hireCrown(s.id, crowns)}>Hire {Math.max(0, crowns - (s.crown_soldiers ?? 0))} ({(Math.max(0, crowns - (s.crown_soldiers ?? 0)) * (d.crown_price ?? 0)).toLocaleString()}g)</button>
             </div>
           {/if}
-          {#if ourSide && s.breached_at && !s.battle?.live}
-            <p class={inLand ? 'good' : 'warn'}>{inLand ? 'You are in the land: you will fight.' : `Travel to ${land.name} before the countdown ends to fight.`}</p>
-          {/if}
+          {#if !compact}{@render whereToBe()}{/if}
         </svelte:element>
       {/if}
 
@@ -322,6 +333,7 @@
   .siege { border-left: 3px solid var(--a); padding: 0.5rem 0 0.5rem 0.6rem; margin: 0.5rem 0; }
   .siege > * + * { margin-top: 0.4rem; }
   .siege.compact { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--a); border-radius: 12px; padding: 0.75rem 1rem; margin: 0; }
+  @media (max-width: 860px) { .siege.compact { padding: 0.5rem 0.75rem; } .siege.compact > * + * { margin-top: 0.3rem; } .siege.compact .field { padding: 0.3rem 0.55rem; } }
   .tag { display: inline-block; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; padding: 0.05rem 0.35rem; border-radius: 4px; background: var(--a); color: #14110a; }
   .gbar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .gbar > div { height: 100%; background: linear-gradient(90deg, #8a6d3b, #c9a14a); transition: width 0.4s ease; }
