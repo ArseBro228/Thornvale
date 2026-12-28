@@ -128,16 +128,16 @@ test('the level decides how many omens wait and how far they reach; the client k
   const m = await augur('Midseer', { level: 7, skills: ['cut_the_deck'] }); await solo(m); await assert.rejects(lay(m, 'cut_the_deck', 3, 'a'), /from level 8/); let b = await lay(m, 'cut_the_deck', 2, 'a'); assert.equal(cm(b).aw.length, 1);
   await act(m, 'guard'); await assert.rejects(lay(m, 'the_fool', 1, 'a'), /1 omens are waiting/);
   const c = { k: 'doom', c: 'augur', n: 3, x: { 'omen:dmg': 0.2, 'omen:far': 0.25, 'dice:dmg': 0.1 } };
-  const all = await sql(`select * from public.skills k where class = 'augur' or subclass in (select id from public.subclasses where class = 'augur')`); let mute = 0;
+  const all = await sql(`select * from public.skills k where class = 'augur' or subclass in (select id from public.subclasses where class = 'augur')`); let mute = 0, silent = null;
   for (const s of all) for (const ring of [false, true]) for (const [k, w] of [[1, 'a'], [2, 's'], [3, 'n']]) {
     const o = await one(`select public.omen_make($1::jsonb, k, $3, $4, $5) from public.skills k where id = $2`, [JSON.stringify(c), s.id, k, w, ring]), mine = omenOf(c, s, k, w, ring);
-    if (!o) { assert.equal(mine, null, s.id); mute++; continue; }
+    if (!o) { assert.equal(mine, null, s.id); mute++; if (k === 1 && !ring) silent ??= s; continue; }
     const pays = omenPays(o); for (const q of ['dmg', 'heal', 'shield', 'mana']) assert.ok(Math.abs(pays[q] - mine[q]) <= 1, `${s.id} ${q} ${pays[q]} ${mine[q]}`);
     assert.equal(suitOf(s), await one(`select public.card_suit(k) from public.skills k where id = $1`, [s.id]));
   }
   assert.ok(mute > 0); assert.ok(omenWorth(c, 3, 'n') > omenWorth({}, 3, 'n'));
   const cut = all.find((s) => s.id === 'cut_the_deck');
-  assert.deepEqual([omenRefuse({ aw: [] }, cut, 5, 3, 99), omenRefuse({ ot: 5 }, cut, 5, 4, 99), omenRefuse({ aw: [{ l: 1 }] }, cut, 5, 4, 99), omenRefuse({}, cut, 5, 4, 3), omenRefuse({}, cut, 5, 4, 99), omenRefuse({}, all.find((s) => s.id === 'a_good_feeling_about_this'), 5, 9, 99)], ['level', 'once', 'full', 'mana', null, 'mute']);
+  assert.deepEqual([omenRefuse({ aw: [] }, cut, 5, 3, 99), omenRefuse({ ot: 5 }, cut, 5, 4, 99), omenRefuse({ aw: [{ l: 1 }] }, cut, 5, 4, 99), omenRefuse({}, cut, 5, 4, 3), omenRefuse({}, cut, 5, 4, 99), omenRefuse({}, silent, 5, 9, 99)], ['level', 'once', 'full', 'mana', null, 'mute']);
 });
 
 test('Certainty: what it adds, what pours it out, and skills that look at the table', async () => {

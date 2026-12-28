@@ -1,8 +1,11 @@
 // v0338: the Hall of Names: four ladders of fifty (this week, level, duels, guilds), worked out at most every ten minutes.
-import { test } from 'node:test';
+import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, Player, sql } from './helpers.mjs';
 
+// Heroes of other test files stay out of these ladders, and come back afterwards (before useDb() lets go of the database).
+const AWAY = '2099-01-01T00:00:00Z';
+after(() => sql(`update public.characters set banned_until = null where banned_until = $1`, [AWAY]));
 useDb();
 
 const one = async (q, v = []) => Object.values((await sql(q, v))[0] ?? { x: undefined })[0];
@@ -11,6 +14,8 @@ const names = (l) => l.rows.map((r) => r.hero_name ?? r.guild_name);
 const full = async (level) => Number(await one('select public.xp_to_next($1)', [level]));
 const win = (level) => level * 12 + 6;   // what a win at one's own level gives
 const old = (minutes = 11) => sql(`update public.ladders set at = now() - make_interval(mins => $1) where true`, [minutes]);
+
+before(() => sql(`update public.characters set banned_until = $1 where banned_until is null`, [AWAY]));
 
 async function hero(name, level, xp = 0) {
   const p = await Player.create(name);
