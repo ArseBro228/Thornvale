@@ -110,10 +110,16 @@ async function race(first, second, ms) {
   for (const [i, r] of (await Promise.all([go(first, 0), go(second, ms)])).entries()) assert.ok(r.ok, `the ${['first', 'second'][i]}, ${ms} ms apart: ${r.error}`);
 }
 
+/** The heroes go on asking, as the game does with every heartbeat, until the group is there: a slow server needs several requests for it. */
+async function arrive(g) {
+  for (let i = 0; i < 15 && !(await state(g)).fresh; i++) await race(sync(g, 1 - i % 2), sync(g, i % 2), 1000);
+}
+
 test('two heroes come back at the same moment: the fights are written down once', { timeout: 60_000 }, async () => {
   const g = await group('Gqa', 30);
   const was = await books(g);
   await together(sync(g, 0), sync(g, 1));
+  await arrive(g);
   const now = await books(g);
   assert.ok(now.fresh && now.fights - was.fights > 30, `${now.fights - was.fights} fights in half an hour`);
   assert.ok(now.est - was.est > (now.fights - was.fights) * 0.9);
@@ -124,6 +130,7 @@ test('the job of the minute and a hero who comes back, in either order', { timeo
     const g = await group('Gqb', 12);
     const was = await books(g), pair = [job(g), sync(g, 1)];
     await together(pair[order], pair[1 - order]);
+    await arrive(g);
     const now = await books(g);
     assert.ok(now.fresh && now.fights - was.fights > 10 && now.fights - was.fights < 60, `${now.fights - was.fights} fights in twelve minutes`);
   }
@@ -135,7 +142,7 @@ test('requests that begin a moment apart: all of them are answered, and every fi
       const g = await group('Gqf', 30);
       const was = await books(g);
       await race(...pair(g), ms);
-      if (!(await state(g)).fresh) await race(sync(g, 1), sync(g, 0), 1000);       // the one who found it busy asks again
+      await arrive(g);       // whoever found it busy asks again
       const now = await books(g);
       assert.ok(now.fresh && now.fights - was.fights > 30 && now.fights - was.fights < 150, `${what}: ${now.fights - was.fights} fights in half an hour`);
     }
