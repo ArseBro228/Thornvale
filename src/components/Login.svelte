@@ -1,11 +1,11 @@
 <script lang="ts">
   import { DISCORD, legal } from '../lib/contact';
-  import { tabKeys } from '../lib/tabkeys';
   import { i18n } from '../lib/i18n/index.svelte';
   import { store } from '../lib/store';
   import { game, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/game.svelte';
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
+  import { tabKeys } from '../lib/tabkeys';
 
   // v0.34.2: somebody new gets one big button; a device that has played before opens on the log-in form.
   let mode = $state<'start' | 'login' | 'signup' | 'forgot'>(store.get('tv-known') ? 'login' : 'start');
@@ -34,12 +34,13 @@
       <h1>Thornvale</h1>
       <LangPicker />
     </div>
+    {#if mode === 'start'}<p>
+      The Empire of Vael is forty years dead, and the thorns that killed it are growing again. Six crowns and a free
+      city fight over its ruins. You wash up alone on Hearthmoor Isle, and every hero who answers the call fights in
+      the same world.
+    </p>{/if}
+
     {#if mode === 'start'}
-      <p>
-        The Empire of Vael is forty years dead, and the thorns that killed it are growing again. Six crowns and a free
-        city fight over its ruins. You wash up alone on Hearthmoor Isle, and every hero who answers the call fights in
-        the same world.
-      </p>
       <button class="primary big" disabled={game.busy} onclick={playAsGuest}>▶ Play now</button>
       <p class="muted small">Free, and no account needed. Save your hero with an email and password at any time, in Settings: without that, a hero cannot be reached again after logging out or from another device.</p>
       <hr />
