@@ -27,7 +27,7 @@ export interface LiveFighter {
   weak: { p: number; t: number } | null;
   dots: { name: string; d: number; t: number }[];
   buffs: { k: 'atk' | 'crit' | 'ward'; name: string; t: number }[];
-  pets: { name: string; turns?: number; part?: number | null; /** v0.43.0: which companion of the taverns */ merc?: string | null }[];
+  pets: { name: string; turns?: number; part?: number | null; /** v0.43.0: which companion of the taverns */ merc?: string | null; /** v0.43.0: only of a wolf and a thornling */ id?: string | null }[];
   out: 'ko' | 'yield' | null;
   swings: number;
   swings_total?: number;

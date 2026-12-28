@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { DUNGEON, mobKeys, monsterFamily } from '../../src/lib/mobfamily.ts';
 import { slugOf } from '../../src/lib/i18n/english.ts';
-import { sql, useDb } from './helpers.mjs';
+import { Player, sql, useDb } from './helpers.mjs';
 
 useDb();
 
@@ -85,4 +85,29 @@ test('every painting is shown somewhere', async () => {
   for (const m of text.matchAll(/['"`/](scene-[a-z-]+|tree-web|login|race-picker|side-picker)(?=['"`.])/g)) used.add(m[1]);
   for (const m of text.matchAll(/^ {4}id: '([a-z_]+)',$/gm)) used.add(`npc-${m[1]}`);
   assert.deepEqual([...ART].filter((a) => !used.has(a)), []);
+});
+
+test('a hired companion says who it is, in a fight and to everybody in a ring, so that it has its painted face there', async () => {
+  const [p, rival] = [await Player.create('Tavernfriend'), await Player.create('Ringrival')];
+  await sql(`update public.characters set level = 20, gold = 5000000, location = 'hearthmoor', city_spot = 'hm_tavern' where id = $1`, [p.heroId]);
+  await sql(`update public.characters set class = 'ranger' where id = $1`, [rival.heroId]);
+  await p.call('tavern_state');
+  await sql(`update public.tavern_boards set recruits = jsonb_set(jsonb_set(recruits, '{0,taken}', 'false'), '{0,merc}', '"hedge_witch"') where character_id = $1`, [p.heroId]);
+  await p.call('tavern_hire_recruit', { p_slot: 1 });
+  const [{ f }] = await sql(`select jsonb_build_array(public.pvp_fighter_live($1, 'a'), public.pvp_fighter_live($2, 'b')) f`, [p.heroId, rival.heroId]);
+  const [{ id }] = await sql(`insert into public.pvp_fights (location, challenger, target, side_a, side_b, kind, stake, status, live, started_at, state, log)
+    values ('hearthmoor', $1, $2, array[$1]::uuid[], array[$2]::uuid[], 'duel', 0, 'active', true, now(), $3, '[]') returning id`,
+    [p.heroId, rival.heroId, JSON.stringify({ f, order: [0, 1], pos: 0, round: 1, dist: 1, actor: 0 })]);
+  for (const who of [p, rival]) {
+    const [{ seen }] = await sql('select public.pvp_live_json(p, $2) seen from public.pvp_fights p where id = $1', [id, who.heroId]);
+    // the wolf of a ranger is known by its id
+    assert.deepEqual(seen.fighters.map((x) => x.pets.map((y) => y.merc ?? y.id)), [['hedge_witch'], ['wolf']]);
+  }
+  await sql(`update public.pvp_fights set status = 'cancelled', live = false where id = $1`, [id]);
+  await p.moveTo('mossy_hollow');
+  await sql('update public.characters set city_spot = null where id = $1', [p.heroId]);
+  await p.call('start_fight', { p_monster: 'thornrat' });
+  const [{ pets }] = await sql(`select pets from public.battles where character_id = $1 and status = 'active'`, [p.heroId]);
+  assert.deepEqual(pets.map((x) => x.merc), ['hedge_witch']);
+  assert.ok(ART.has('companion-hedge_witch'));
 });

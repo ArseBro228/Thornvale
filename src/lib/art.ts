@@ -27,4 +27,4 @@ export const heroArt = (race: string | null | undefined, cls: string | null | un
 };
 
 /** v0.43.0: the picture of somebody who fights beside a hero: a hired companion, the wolf of a ranger, a thornling. '' for summons and machines: they keep their sign. */
-export const petArt = (p: { id?: string; merc?: string | null }): string => (p.merc ? `companion-${p.merc}` : p.id === 'wolf' || p.id === 'thornling' ? `mob-${p.id}` : '');
+export const petArt = (p: { id?: string | null; merc?: string | null }): string => (p.merc ? `companion-${p.merc}` : p.id === 'wolf' || p.id === 'thornling' ? `mob-${p.id}` : '');

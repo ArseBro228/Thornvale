@@ -309,7 +309,8 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | VIEW-03 | Fights, party fights and duels on small phones (with UX-30, UX-31) | P1 | M | in work, part two |
 | VIEW-04 | About twenty places write a message on the screen that no timer takes away | P2 | XS | in work, part two |
 | VIEW-05 | "Ти" and "ви" are mixed in about 3,900 Ukrainian texts | P3 | L | open; everything new says "ти" |
-| PIC-01 | Monsters, heroes, companions and cities with pictures that show what they are | P1 | L | painted, being chosen, part two |
+| PIC-01 | Monsters, heroes, companions and cities with pictures that show what they are | P1 | L | done, v0.43.0 |
+| PIC-02 | Portraits for the three newest classes (Deathless, Tidecaller, Unwritten) and backdrops for the trees of their six paths: until then a sign and the shared backdrop | P3 | M | open |
 | TEST-01 | The golden comparison, tests at another moment, faster suite | P1 | M | done, v0.42.0 |
 | TEST-02 | 28 functions of the admin panel and four of the players have no test (`tests/db/untested.json`) | P3 | M | open |
 | KNOWN-01 | Rare things come in clusters in worked-out fights: on average as often as before, but several at once | P4 | S | open; `group_look_mins` 6 instead of 12 would halve it |
