@@ -1,6 +1,7 @@
 // Work close to the hero: the board of bounties in every village, the crown's post, who waits by the road, and what grows near a city.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { useDb, Player, GameError, sql, clime } from './helpers.mjs';
 
 useDb();
@@ -134,6 +135,29 @@ test('a horse of the own goes before the post, and the last ride is told once', 
   await sql(`select public.give_xp($1, (public.xp_to_next(14) + public.xp_to_next(15) + 1)::int)`, [q.heroId]);
   assert.equal((await q.hero()).level, 16);
   assert.equal((await sql(`select 1 from public.adventure_log where character_id = $1 and body like 'The post rider%'`, [q.heroId])).length, 1);
+});
+
+test('the banner chooser names the roads of the steward\'s story as they are on the map, with the post as far as it goes', async () => {
+  const src = (f) => readFileSync(new URL(`../../src/${f}`, import.meta.url), 'utf8');
+  const told = Object.fromEntries([.../STORY_ROAD[^{]*\{([^}]+)\}/.exec(src('components/SidePicker.svelte'))[1].matchAll(/(\w+): (\d+)/g)].map((m) => [m[1], Number(m[2])]));
+  const [level, speed] = ['POST_LEVEL', 'POST_SPEED'].map((k) => Number(new RegExp(`${k} = ([\\d.]+)`).exec(src('lib/types.ts'))[1]));
+  const roads = new Map();
+  for (const { a, b, seconds } of await sql(`select rr.a, rr.b, rr.seconds from public.region_roads rr join public.regions x on x.id = rr.a and x.open join public.regions y on y.id = rr.b and y.open where x.entry is not null and y.entry is not null`))
+    for (const [x, y] of [[a, b], [b, a]]) roads.set(x, [...(roads.get(x) ?? []), [y, seconds]]);
+  const counted = {};
+  for (const { id, land } of await sql(`select s.id, z.region land from public.sides s join public.city_spots c on c.kind = 'court' and c.npc = s.id join public.zones z on z.id = c.city`)) {
+    const d = new Map([[land, 0]]), open = new Map(d);
+    while (open.size) {
+      const [at, t] = [...open].reduce((x, y) => (y[1] < x[1] ? y : x));
+      open.delete(at);
+      for (const [to, s] of roads.get(at) ?? []) if (t + s < (d.get(to) ?? Infinity)) { d.set(to, t + s); open.set(to, t + s); }
+    }
+    const goals = await sql(`select q.min_level, case q.kind when 'land' then q.target when 'zone' then (select region from public.zones where id = q.target)
+      when 'kill' then (select z.region from public.monsters m join public.zones z on z.id = m.zone_id where m.id = q.target) end land from public.quests q where starts_with(q.id, 'first_' || $1 || '_')`, [id]);
+    assert.ok(goals.length >= 15, id);
+    counted[id] = Math.round(goals.reduce((n, g) => n + (g.land ? d.get(g.land) : 0) / (g.min_level <= level ? 1 + 5 * speed : 1), 0) / 60);
+  }
+  assert.deepEqual(told, counted);
 });
 
 // ---------------------------------------------------------------- who waits by the road

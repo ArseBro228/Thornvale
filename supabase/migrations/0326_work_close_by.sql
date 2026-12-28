@@ -136,7 +136,7 @@ update public.zones set name = 'Duskmoor End' where id = 'v_kl_heathley' and nam
 
 insert into public.combat_tune (key, val) values ('post_level', 15), ('post_speed', 0.75) on conflict (key) do nothing;   -- as fast as a Hill Pony
 
--- Who rides the post: sworn to a side, not above the level, no horse worn, no load of trade goods. (src/lib/types.ts: postMul)
+-- Who rides the post: sworn to a side, not above the level, no horse worn, no load of trade goods. (src/lib/types.ts: postRide)
 create or replace function public.post_ride(cid uuid) returns boolean
 language plpgsql stable security definer set search_path to 'public' as $function$
 declare c record;

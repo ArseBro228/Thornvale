@@ -6,7 +6,7 @@
   import { __t, U, fmtDur } from '../lib/i18n/index.svelte';
   import { line } from '../lib/line.svelte';
   import { game, heroHp, liveMana } from '../lib/game.svelte';
-  import { className, isleMul, mountRoadMul } from '../lib/types';
+  import { className, isleMul, roadMul } from '../lib/types';
   import DualMeter from './DualMeter.svelte';
   import Meter from './Meter.svelte';
   import ActivityWindow from './ActivityWindow.svelte';
@@ -57,7 +57,7 @@
   // from the road lengths like the map does; the ones behind are remembered in this browser.
   const regionOf = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.region ?? null;
   const regionName = (id: string | null) => game.regions.find((r) => r.id === id)?.name ?? '';
-  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * mountRoadMul(me.mount));
+  const travelMul = $derived((1 - (me.perk_effects?.hunt_speed ?? 0)) * roadMul(me));
   const roadSecs = (a: string | null, b: string) => {
     const r = game.roads.find((x) => (x.a === a && x.b === b) || (x.b === a && x.a === b));
     return Math.max(60, Math.round((r?.seconds ?? 0) * travelMul * isleMul(c.side, b)));
