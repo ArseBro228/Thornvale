@@ -378,7 +378,7 @@ test('the block ends with the fight in which something breaks, and a real fight 
 test('night, weather and a meal: no block goes on past the edge, and a real fight comes after it', async () => {
   const g = await away('Dusk', 2);
   await pass(g, 60);
-  const edge = await one(`select next_at + interval '20 minutes' from public.party_autos where id = $1`, [g.id]);
+  const edge = await one(`select next_at + interval '8 minutes' from public.party_autos where id = $1`, [g.id]);
   await sql(`create or replace function public.clime_until(p_zone text, t timestamptz) returns timestamptz language sql stable as $$
     select case when t < '${edge.toISOString()}' then '${edge.toISOString()}' else t + interval '1 day' end::timestamptz $$`);
   const n = await real(g);
