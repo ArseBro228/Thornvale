@@ -4,7 +4,7 @@ import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { keptQuery } from './contentcache';
-import { game, refresh, toast } from './game.svelte';
+import { act, toast } from './game.svelte';
 
 export type MercRole = 'fighter' | 'archer' | 'mage' | 'healer' | 'guardian';
 export type CompRarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
@@ -185,21 +185,8 @@ export const nextRarity = (id: string) => {
   return r ? (tavern.data?.rarities.find((x) => x.sort === r.sort + 1) ?? null) : null;
 };
 
-async function call(fn: string, args: Record<string, unknown>, ok: string) {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    toast(typeof data === 'string' ? ok.replace('{}', data) : ok);
-    await Promise.all([refresh(), loadTavern()]);
-    return data ?? true;
-  } finally {
-    game.busy = false;
-  }
-}
+const call = (fn: string, args: Record<string, unknown>, ok: string) =>
+  act<unknown>(fn, args, true, { ok: (d) => (typeof d === 'string' ? ok.replace('{}', d) : ok), also: loadTavern });
 
 export const trainCompanion = (c: Companion) => call('companion_train', { p_id: c.id }, `${c.name} trained.`);
 export const setActive = (c: Companion, on: boolean) =>

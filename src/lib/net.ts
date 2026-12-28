@@ -273,8 +273,9 @@ export function makeNet(opts: NetOptions = {}) {
     if (!args || typeof args !== 'object' || Array.isArray(args)) return reach(input, init);
     const dot = mark ? mark.lastIndexOf('.') : -1;
     return new Promise<Response>((resolve, reject) => {
-      // The same question already waits (two parts of the screen asking at once): one answer serves both.
-      const twin = kind === 'read' && !mark ? queue.find((c) => c.fn === fn && !c.chain && c.body === init!.body) : undefined;
+      // The same question already waits (two parts of the screen asking at once): one answer serves both. Not across an action:
+      // whoever asks after it wants to know how things stand then.
+      const twin = kind === 'read' && !mark ? queue.slice(queue.map((c) => c.kind).lastIndexOf('act') + 1).find((c) => c.fn === fn && !c.chain && c.body === init!.body) : undefined;
       if (twin) { stats.shared++; twin.more.push({ resolve, reject }); return; }
       queue.push({
         fn, kind, args, url, headers, body: init!.body as string,

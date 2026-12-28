@@ -3,7 +3,6 @@
   import LoadLine from './LoadLine.svelte';
   import { loadInto } from '../lib/loading.svelte';
   import { confirm } from '../lib/ask.svelte';
-  import { errText } from '../lib/logtext.svelte';
   import { __t, trObj } from '../lib/i18n/index.svelte';
   // Enchanting table at the Workshop (v0.7.4).
   import Info from './Info.svelte';
@@ -16,8 +15,7 @@
   import { ItemView } from '../lib/itemview.svelte';
   import { grandPart, grandText, magicKind, type Grand } from '../lib/magic';
   import { BONUS_GROUPS, BONUS_INFO, RARITY_ORDER, describeBonus, groupLabel, matId, type BonusKey, type ItemTemplate } from '../lib/types';
-  import { game, refresh, toast } from '../lib/game.svelte';
-  import { supabase } from '../lib/supabase';
+  import { act, game } from '../lib/game.svelte';
 
   interface EnchItem {
     id: number; name: string; slot: string; level: number; tier: number; rarity: string; equipped: boolean; locked: boolean;
@@ -91,17 +89,7 @@
   const does = (i: EnchItem, g: Grand) => (g.grow && i.grand?.id === g.id && grandPart(g, i.grand.n) < 1 && grandPart(g, i.grand.n) > 0
     ? `${grandText(g, i.grand.n).join(', ')} (${__t('up to {0}', [grandText(g).join(', ')])})` : g.grow ? __t('up to {0}', [grandText(g).join(', ')]) : grandText(g).join(', '));
 
-  async function run(fn: string, args: Record<string, unknown>, ok: (d: unknown) => string) {
-    game.busy = true;
-    try {
-      const { data, error } = await supabase.rpc(fn, args);
-      if (error) return toast(errText(error), 'error');
-      toast(ok(data));
-      await Promise.all([load(), refresh()]);
-    } finally {
-      game.busy = false;
-    }
-  }
+  const run = (fn: string, args: Record<string, unknown>, ok: (d: unknown) => string) => act<unknown>(fn, args, true, { ok, also: load });
   const lines = (e: Record<string, number>) => Object.entries(e).map(([k, v]) => `${STAT[k] ?? k} ${fmt(k, v)}`).join(', ');
   const enchantRandom = (i: EnchItem) => run('enchant_random', { p_inv: i.id }, (d) => `Enchanted: ${lines(d as Record<string, number>)}`);
   const enchantTarget = (i: EnchItem) => run('enchant_targeted', { p_inv: i.id, p_stats: picks }, (d) => `Enchanted: ${lines(d as Record<string, number>)}`);

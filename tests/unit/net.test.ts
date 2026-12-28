@@ -258,6 +258,14 @@ test('the same question asked twice at once is sent once', async () => {
   assert.equal(srv.plays()[1].body.p.c.length, 2);
 });
 
+test('a question asked after an action is answered as things stand after it, also when the same one waits already', async () => {
+  const srv = server(game());
+  const { net, rpc } = client(srv);
+  await Promise.all([rpc('peek', { x: 1 }), rpc('do_spend', { n: 1 }), rpc('peek', { x: 1 }), rpc('peek', { x: 1 })]);
+  assert.deepEqual(srv.plays()[0].body.p.c.map((x: any) => x.f), ['peek', 'do_spend', 'peek']);
+  assert.equal(net.stats.shared, 1, 'the two that ask after the action still share one place');
+});
+
 test('one batch at a time: what is asked meanwhile waits and leaves together, in order', async () => {
   const srv = server(game());
   const { rpc } = client(srv);

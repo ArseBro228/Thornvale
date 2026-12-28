@@ -6,7 +6,7 @@ import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { contentRevs, keptQuery } from './contentcache';
 import { errText } from './logtext.svelte';
-import { game, refresh, toast, worldRows } from './game.svelte';
+import { act, game, refresh, toast, worldRows } from './game.svelte';
 import { trData, __t } from './i18n/index.svelte';
 import type { InventoryEntry, Mount, ShopItem, Station } from './types';
 import { loadLarder } from './cooking.svelte';
@@ -294,21 +294,7 @@ export async function loadTown() {
   await loadInto<TownState>('get_town', (d) => { city.town = d; });
 }
 
-async function call<T>(fn: string, args: Record<string, unknown>, ok?: string): Promise<T | null> {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    if (ok) toast(ok);
-    await Promise.all([refresh(), loadCity()]);
-    return (data ?? true) as T;
-  } finally {
-    game.busy = false;
-  }
-}
+const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, true, { ok, also: loadCity });
 
 export const buyConsumable = (id: string, qty: number, name: string) =>
   call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
@@ -351,14 +337,8 @@ export async function loadMounts() {
 }
 export const upgradeItem = (id: number) => call<number>('upgrade_item', { p_inventory_id: id });
 export async function walkTo(spot: CitySpot) {
-  game.busy = true;
-  try {
-    const { error } = await supabase.rpc('city_walk', { p_spot: spot.id });
-    if (error) toast(errText(error), 'error');
-    await Promise.all([refresh(), loadTown()]);
-  } finally {
-    game.busy = false;
-  }
+  // Refused: the hero is not where this screen thinks they are.
+  if (!(await act('city_walk', { p_spot: spot.id }, true, { also: loadTown }))) await Promise.all([refresh(), loadTown()]);
 }
 export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats reset. Spend your points on the Hero tab.');
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
