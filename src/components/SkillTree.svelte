@@ -440,7 +440,7 @@
         </button>
         {#if openFx}
           {#if !totals.size}<p class="small muted">Everything your web and branch give you adds up here.</p>{/if}
-          {#each grouped as g (g.title)}
+          {#each grouped as g, i (i)}
             <div class="fx-g small muted">{g.title}</div>
             <ul class="totals small">
               {#each g.rows as [eff, t] (eff)}
@@ -461,7 +461,7 @@
           {#if myRole}
             <div class="fx-g small muted">From your subclass ({myRole.name})</div>
             <ul class="totals small plain">
-              {#each roleEffects(myRole) as e (e.text)}<li class:bad={!e.good}><span class="g">◇</span> {e.text}</li>{/each}
+              {#each roleEffects(myRole) as e}<li class:bad={!e.good}><span class="g">◇</span> {e.text}</li>{/each}
             </ul>
           {/if}
         {/if}

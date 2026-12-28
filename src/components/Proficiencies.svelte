@@ -49,15 +49,15 @@
             <div class="detail small">
               <p class="muted">{p.blurb}</p>
               <strong>At level {lv}</strong>
-              <ul>{#each b.now as t (t)}<li>{t}</li>{/each}</ul>
+              <ul>{#each b.now as t}<li>{t}</li>{/each}</ul>
               {#if b.next.length}
                 <strong>Level {lv + 1} adds</strong>
-                <ul class="good">{#each b.next as t (t)}<li>{t}</li>{/each}</ul>
+                <ul class="good">{#each b.next as t}<li>{t}</li>{/each}</ul>
               {:else if lv >= 100}<p class="good">Mastered: level 100 is the top.</p>{/if}
               {#if b.milestones.length}
                 <strong>Milestones</strong>
                 <div class="miles">
-                  {#each b.milestones as m (m.level + m.text)}
+                  {#each b.milestones as m}
                     <span class:done={lv >= m.level}><b>{m.level}</b> {m.text}</span>
                   {/each}
                 </div>

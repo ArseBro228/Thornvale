@@ -243,7 +243,7 @@
   .do.hot { border-color: var(--a); background: color-mix(in srgb, var(--a) 22%, var(--panel-2)); }
   .do.coin.hot { border-color: var(--g); background: color-mix(in srgb, var(--g) 20%, var(--panel-2)); }
   .fell { flex: 1 1 100%; color: var(--g); font-weight: 600; }
-  .fell.lost { color: var(--bad); }
+  .fell.lost { color: var(--bad-text); }
   @media (max-width: 620px) {
     .hand { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
     .card { grid-template-rows: none; grid-template-columns: minmax(0, 1fr) 4.9rem; }

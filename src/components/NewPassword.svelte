@@ -25,5 +25,5 @@
 
 <style>
   .wrap { max-width: 420px; margin: 8vh auto; padding: 1rem; }
-  .bad { color: var(--bad); margin: 0; }
+  .bad { color: var(--bad-text); margin: 0; }
 </style>

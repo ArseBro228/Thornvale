@@ -4,6 +4,8 @@
 // A tile holds everything on the map that stays put. What the player points at (markers, names, roads) is drawn
 // over the tiles every frame by mapdraw.ts, so a zoom or a drag only moves finished pictures around.
 
+import { GRAIN } from './maplay';
+
 export type Box = [x0: number, y0: number, x1: number, y1: number];
 /** A line or an outline: x,y pairs in map units, and the box around them. */
 export type Shape = { p: Float32Array; b: Box };
@@ -47,8 +49,6 @@ type Canvas = OffscreenCanvas | HTMLCanvasElement;
 type Ctx = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
 const INK = '#2a1d10';
-/** The grain is baked at two pixels per unit of a square this many units wide (see MapSymbols). */
-export const GRAIN = 256;
 const CELL = 512;
 
 const meets = (a: Box, b: Box) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];

@@ -147,8 +147,8 @@
   {/snippet}
     {#if monster.flavor}<p class="small muted flav">{monster.flavor}</p>{/if}
     <div class="stats">
-      <div>HP<b>{monster.hp.toLocaleString()}{#if vinfo} <span class="sp" title="Each one you meet has a little more or less">{spread(vinfo.hp_spread)}</span>{/if}{#if p2} <span class="p2hp" title="Second bar">+ {Math.round(monster.hp * (p2.hp ?? 1)).toLocaleString()}</span>{/if}</b></div>
-      <div>Attack<b>{monster.atk.toLocaleString()}{#if vinfo} <span class="sp" title="Each one you meet hits a little harder or softer">{spread(vinfo.dmg_spread)}</span>{/if}</b></div>
+      <div>HP<b>{monster.hp.toLocaleString()}{#if vinfo}{' '}<span class="sp" title="Each one you meet has a little more or less">{spread(vinfo.hp_spread)}</span>{/if}{#if p2}{' '}<span class="p2hp" title="Second bar">+ {Math.round(monster.hp * (p2.hp ?? 1)).toLocaleString()}</span>{/if}</b></div>
+      <div>Attack<b>{monster.atk.toLocaleString()}{#if vinfo}{' '}<span class="sp" title="Each one you meet hits a little harder or softer">{spread(vinfo.dmg_spread)}</span>{/if}</b></div>
       <div>Your record<b>{rec?.kills ?? 0} – {rec?.deaths ?? 0}</b></div>
       <div>Best hit<b>{rec?.best_hit ?? '—'}</b></div>
     </div>

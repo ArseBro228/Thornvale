@@ -28,7 +28,7 @@
     <span class="small muted">{total.toLocaleString()} arrow{total === 1 ? '' : 's'}</span>
   </div>
   {#if kinds.length === 0}
-    <p class="small muted">Empty. The Fletcher in the Hearthmoor market sells arrows by the quiver.</p>
+    <p class="small muted">Empty. The Fletcher of any city sells arrows by the quiver.</p>
   {:else}
     <div class="row small pickrow">
       <span class="muted">Shoot:</span>

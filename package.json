@@ -11,7 +11,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "check": "node scripts/spaces.mjs && svelte-check --tsconfig ./tsconfig.json",
     "i18n:catalog": "node scripts/i18n-extract.mjs",
     "db:local": "node scripts/db-local.mjs",
     "sql:current": "node scripts/sql-current.mjs",

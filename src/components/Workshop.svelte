@@ -155,7 +155,7 @@
 
 {#snippet jobBox()}{#if job}
     <div class="job stack">
-      <div class="spread"><strong>⚒ Making {job.name}{#if job.aim} <span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart} <span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [dur(jobLeft)]) : 'finishing…'}</span></div>
+      <div class="spread"><strong>⚒ Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [dur(jobLeft)]) : 'finishing…'}</span></div>
       <div class="jbar"><i style:transform="scaleX({jobEnd > jobStart ? Math.max(0, Math.min(1, (now - jobStart) / (jobEnd - jobStart))) : 1})"></i></div>
       <div class="spread small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {dur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
         <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>
@@ -168,7 +168,7 @@
       {#if last.error}
         <div><strong>{last.name}</strong>: the work came to nothing. <span class="muted">{last.error}</span></div>
       {:else}
-        <div><strong>{last.name}</strong>{#if last.aim} <span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart} <span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk} <span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
+        <div><strong>{last.name}</strong>{#if last.aim}{' '}<span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart}{' '}<span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk}{' '}<span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.</div>
         {#if last.made?.length}<MadePieces made={last.made} count={(last.units ?? 0) + (last.junk ?? 0)} />{/if}
       {/if}
       {#if last.prof}<ProfProgress prof={last.prof} />{/if}

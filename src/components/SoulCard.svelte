@@ -124,7 +124,7 @@
   .mid { display: flex; gap: 0.6rem; align-items: center; min-width: 0; }
   .say { flex: 1 1 12rem; min-width: 0; }
   .fresh { color: var(--good); font-weight: 600; }
-  .late { color: var(--bad); font-weight: 600; }
+  .late { color: var(--bad-text); font-weight: 600; }
   .btns { flex: 0 1 auto; display: flex; gap: 0.4rem; min-width: 0; }
   .do { display: grid; gap: 0.1rem; justify-items: center; align-content: center; text-align: center; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
   .do.hot { border-color: var(--d); background: linear-gradient(100deg, color-mix(in srgb, var(--d) 24%, var(--panel-2)), color-mix(in srgb, var(--n) 24%, var(--panel-2))); }

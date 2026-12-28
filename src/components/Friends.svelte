@@ -81,7 +81,7 @@
               <span class="muted small">lv {f.level} {#if f.race}{raceName(f.race)}{" "}{/if}{className(f.class as ClassId)}</span>
             </span>
             <span class="muted small where">
-              {#if f.land}{trData(f.land)}{#if f.zone_name && f.zone_name !== f.land} · {trData(f.zone_name)}{/if}{/if}
+              {#if f.land}{trData(f.land)}{#if f.zone_name && f.zone_name !== f.land}{' '}· {trData(f.zone_name)}{/if}{/if}
               {#if !on && f.seen_at} · seen {lastSeen(f)} ago{/if}
             </span>
           </button>

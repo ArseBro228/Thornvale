@@ -1,5 +1,8 @@
 <script lang="ts">
+  import RunBar from './RunBar.svelte';
   import LoadLine from './LoadLine.svelte';
+  import Story from './Story.svelte';
+  import Why from './Why.svelte';
   // v0.37.5: the bank, one with a door in every city: the account, the vault, deposits, loans.
   import { store } from '../lib/store';
   import { onMount } from 'svelte';
@@ -114,7 +117,7 @@
         <button disabled={busy || purse < 1} onclick={() => void move(putGold, null)}>Put all in ({n(purse)})</button>
         <button disabled={busy || st.gold < 1} onclick={() => void move(takeGold, null)}>Take all out ({n(st.gold)})</button>
       </div>
-      <p class="story">“I count it twice when it comes in, and twice when it goes out.”</p>
+      <Story>“I count it twice when it comes in, and twice when it goes out.”</Story>
     {:else if view === 'vault'}
       {#if vault}
         <Stash kind="vault" items={st.items} goods={st.goods} space={vault} store={storeVault} take={takeVault} />
@@ -127,7 +130,7 @@
           <div class="txt">
             <strong class="name">{nextVault.name}</strong>
             <span class="small">{#if vault}Items: {vault.items} → {nextVault.items}. Materials: {n(vault.goods)} → {n(nextVault.goods)}.{:else}{nextVault.items} items and {n(nextVault.goods)} materials.{/if}</span>
-            <div class="row"><button class:primary={!vault} disabled={busy || funds < nextVault.gold} onclick={buy}>Buy for {n(nextVault.gold)} gold</button>{#if funds < nextVault.gold}<span class="small bad">You have {n(funds)}.</span>{/if}</div>
+            <Why text={funds < nextVault.gold ? __t('You have {0}.', [n(funds)]) : null}>{#snippet children(by)}<button class:primary={!vault} disabled={busy || funds < nextVault.gold} aria-describedby={by} onclick={buy}>Buy for {n(nextVault.gold)} gold</button>{/snippet}</Why>
           </div>
         </div>
       {:else}<p class="small good">The bank has no bigger vault than yours.</p>{/if}
@@ -142,7 +145,7 @@
         <div class="paper" class:done={left === 0}>
           <div class="txt"><strong>{n(d.amount)} gold</strong> <span class="good">+{n(Math.floor(d.amount * d.rate))}</span>
             <div class="small muted">{left > 0 ? __t('{0} left, until {1}', [longTime(left), bankDay(d.until, true)]) : __t('The time is over: collect your gold.')}</div>
-            {#if left > 0}<div class="bar thin"><div style="width:{Math.min(100, 100 - (left / (d.days * 86400)) * 100)}%"></div></div>{/if}
+            {#if left > 0}<RunBar from={Date.parse(d.until) - d.days * 86400e3} to={Date.parse(d.until)} />{/if}
           </div>
           <button class="small" class:primary={left === 0} disabled={busy} onclick={() => void unlock(d)}>{left === 0 ? __t('Collect') : __t('Take out early')}</button>
         </div>
@@ -166,7 +169,7 @@
         <div class="paper" class:warn={dueLeft < 86400}>
           <div class="txt"><strong>{n(loan.amount)} gold for {plural(loan.days, 'day', 'days')}</strong> <span class="muted small">{rate(loan.rate)}</span>
             <div class="small" class:bad={dueLeft < 86400}>{__t('{0} left, until {1}', [longTime(dueLeft), bankDay(loan.due, true)])}</div>
-            <div class="bar thin"><div style="width:{Math.min(100, 100 - (dueLeft / (loan.days * 86400)) * 100)}%"></div></div>
+            <RunBar from={Date.parse(loan.due) - loan.days * 86400e3} to={Date.parse(loan.due)} />
             <div class="small muted">Paid back now: {n(loan.owed)}. On the last day: {n(dueSum)}.{loan.paid ? ` ${__t('You have paid {0} already.', [n(loan.paid)])}` : ''}</div>
           </div>
         </div>
@@ -180,7 +183,7 @@
       <p class="small muted note">The gold is taken from your account first, then from the gold on you. {loan.late ? '' : __t('On the last day the bank takes it from your account by itself.')} {loan.backed ? __t('Your houses stand behind this loan: you cannot sell them until it is paid.') : ''}</p>
     {:else if me.character.level < st.rules.level}
       <p class="small note">The bank lends gold to heroes from level {st.rules.level}.</p>
-      <p class="story">“Come back when you are taller. I mean it kindly.”</p>
+      <Story>“Come back when you are taller. I mean it kindly.”</Story>
     {:else}
       <p class="small note">{st.house ? __t('You can borrow up to {0} gold, {1} of it because of your houses.', [n(limit), n(st.house)]) : __t('You can borrow up to {0} gold.', [n(limit)])} <Info><p>The gold comes into your account. If you pay back early, you pay interest only for the days you used; a day begun is a day.</p><p>With more than {n(credit?.limit ?? 0)} gold your houses stand behind the loan, and you cannot sell them until it is paid.</p></Info></p>
       <div class="offer col">
@@ -237,8 +240,7 @@
   .paper { display: flex; gap: 0.7rem; align-items: center; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; }
   .paper.done { border-color: var(--good); }
   .paper.warn { border-color: var(--bad); }
-  .paper .bar { margin: 0.3rem 0; }
-  .paper .bar div { background: var(--accent); }
+  .paper :global(.bar) { margin: 0.3rem 0; }
   .gets { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { text-align: right; padding: 0.25rem 0.4rem; border-bottom: 1px solid var(--line); }

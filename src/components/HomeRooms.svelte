@@ -1,7 +1,9 @@
 <script lang="ts">
   // v0.37.0: the rooms of a house: which ones there are, what they do, the beds of the Garden, the wall of the Trophy hall, and the next level of each.
   import { store } from '../lib/store';
+  import RunBar from './RunBar.svelte';
   import Fold from './Fold.svelte';
+  import Story from './Story.svelte';
   import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
@@ -108,8 +110,8 @@
       <strong class="big">{cur.name}</strong>
       <span class="pips" title="Level {level} of {cur.levels.length}" aria-label="Level {level} of {cur.levels.length}">{#each cur.levels as x (x.level)}<i class:f={x.level <= level}></i>{/each}</span>
     </div>
-    <p class="small story note">{cur.blurb}</p>
-    {#if has}<div class="facts small">{#each does(cur.kind, has.fx) as t (t)}<span>{t}</span>{/each}</div>{/if}
+    <Story small>{cur.blurb}</Story>
+    {#if has}<div class="facts small">{#each does(cur.kind, has.fx) as t}<span>{t}</span>{/each}</div>{/if}
 
     {#if has && cur.kind === 'kitchen'}
       <div class="row"><button class="primary" disabled={!!me.character.action} onclick={() => { game.cookTab = 'cook'; game.cookOpen = true; }}>Cook</button><span class="small muted">The bonus counts for every pot you start here, on Home Street.</span></div>
@@ -171,10 +173,11 @@
     {#if left > 0}
       {@const z = cur.levels[level]}
       <div class="small">The builders are at work: level {level + 1} in {fmtDur(left)}.</div>
-      <div class="bar thin"><div style="width:{Math.min(100, 100 - (left / Math.max(1, z?.secs ?? 1)) * 100)}%;background:var(--good)"></div></div>
+      {@const end = Date.parse(mine!.ready_at!)}
+      <RunBar from={end - (z?.secs ?? 1) * 1000} to={end} tone="good" />
     {:else if next}
       <div class="next stack" class:first={!has}>
-        <div class="facts small"><strong>Level {next.level}</strong>{#each does(cur.kind, next.fx) as t (t)}<span>{t}</span>{/each}</div>
+        <div class="facts small"><strong>Level {next.level}</strong>{#each does(cur.kind, next.fx) as t}<span>{t}</span>{/each}</div>
         {#if why}<p class="small bad note">{why}</p>
         {:else}
           <div class="cost small">
@@ -205,7 +208,7 @@
   .kt { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
   .deal { --gap: 0.55rem; padding: 0.7rem 0.9rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--panel-2); }
   .big { font-size: 1.1rem; }
-  .note { margin: 0; }
+  .note, .deal > :global(.tale) { margin: 0; }
   .pips { display: inline-flex; gap: 0.25rem; }
   .pips i { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid var(--accent); }
   .pips i.f { background: var(--accent); }

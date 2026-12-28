@@ -42,7 +42,7 @@
         above its stars switch off until it earns them back.
       </p>
       {#if d.hall}
-        <p class="small good">You are at the Guild Hall of {d.hall}.{#if !leader} Only the guild leader can buy upgrades.{/if}</p>
+        <p class="small good">You are at the Guild Hall of {d.hall}.{#if !leader}{' '}Only the guild leader can buy upgrades.{/if}</p>
       {:else}
         <p class="small muted">Upgrades are bought by the leader at the Guild Hall of a capital: {d.capitals.join(', ')}.</p>
       {/if}
@@ -57,7 +57,7 @@
                 <div class="muted">{u.blurb}</div>
                 {#if !u.owned}
                   <div class="muted">
-                    {u.gold.toLocaleString()} gold{#each u.mats as m (m.id)} · <span class:bad={short(m)}>{m.qty} {m.name ?? m.id} ({m.store + m.bag})</span>{/each}
+                    {u.gold.toLocaleString()} gold{#each u.mats as m (m.id)}{' '}· <span class:bad={short(m)}>{m.qty} {m.name ?? m.id} ({m.store + m.bag})</span>{/each}
                   </div>
                 {/if}
               </div>

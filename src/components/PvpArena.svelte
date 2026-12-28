@@ -334,7 +334,7 @@
       <div class="spread head">
         <h2>⚔ {siege ? `The battle for ${siege.land}` : f.sea ? __t('The fight on the deck') : KIND_TEXT[f.kind]} <span class="muted small">{siege ? `${siege.attacker} vs ${siege.defender ?? 'the defenders'}` : `${f.side_a} vs ${f.side_b}`}</span></h2>
         <span class="muted small">
-          {#if f.stake}<span class="gold">{honour ? __t('{0} gold each from {1}', [f.stake.toLocaleString(), stakerNames(f)]) : `${f.stake.toLocaleString()} gold each`}</span> · {/if}Round {Math.min(f.round, f.max_rounds)}/{f.max_rounds}{watching ? ' · watching' : ''}
+          {#if f.stake}<span class="gold">{honour ? __t('{0} gold each from {1}', [f.stake.toLocaleString(), stakerNames(f)]) : `${f.stake.toLocaleString()} gold each`}</span> ·{' '}{/if}Round {Math.min(f.round, f.max_rounds)}/{f.max_rounds}{watching ? ' · watching' : ''}
         </span>
       </div>
 
@@ -370,7 +370,7 @@
                 onclick={() => { if (canHelp) help = help === x.i ? null : x.i; else if (canAim) aim = x.i; }}
                 onkeydown={(e) => { if (e.key !== 'Enter') return; if (canHelp) help = help === x.i ? null : x.i; else if (canAim) aim = x.i; }}>
                 <div class="spread small">
-                  <span class="nm">{#if x.company}<span title="Garrison company, fights on its own">{x.icon ?? '🛡'}</span> {/if}<strong>{x.name}</strong> <span class="muted">{x.company ? `${men(x)}/${x.men} soldiers` : `${className(x.class)} ${x.level}`}</span>{#if x.ai && !x.company}<span class="muted" title="Played by the server until they take command">&nbsp;· on instinct</span>{/if}</span>
+                  <span class="nm">{#if x.company}<span title="Garrison company, fights on its own">{x.icon ?? '🛡'}</span>{' '}{/if}<strong>{x.name}</strong> <span class="muted">{x.company ? `${men(x)}/${x.men} soldiers` : `${className(x.class)} ${x.level}`}</span>{#if x.ai && !x.company}<span class="muted" title="Played by the server until they take command">&nbsp;· on instinct</span>{/if}</span>
                   {#if isActor}
                     <span class="pips" title="Attacks left this turn">{#each { length: x.swings_total ?? 1 } as _, i}<span class="pip" class:spent={i >= x.swings}></span>{/each}</span>
                   {:else if f.status === 'done'}
@@ -458,7 +458,7 @@
                 <button class="skill" class:lit={(!!cb || meets) && !why} style={meets ? '--c:#d66aa8' : cb ? `--c:${stateLook(cb).color}` : ''} disabled={pvp.acting || settling || !!why} onclick={() => useSkill(s)} title="{s.sk.description}{why ? `\n${why}` : ''}">
                   <SkillIcon skill={s.sk} size={30} dim={!!why} />
                   <span class="sn">
-                    <span class="t">{#if souls && soulOf(s.sk)}<SoulMark soul={soulOf(s.sk)!} size={15} />{' '}{/if}{isEcho(s.sk) && !isGreat(s.sk) ? `👥 ${plainEcho(s.sk.name)}` : s.sk.name}<PlanTick fits={fits(`skill:${s.id}`, s.sk)} />{#if forOne(s.sk)}<span class="good small"> → {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small"> → {target.name}</span>{/if}</span>
+                    <span class="t">{#if souls && soulOf(s.sk)}<SoulMark soul={soulOf(s.sk)!} size={15} />{' '}{/if}{isEcho(s.sk) && !isGreat(s.sk) ? `👥 ${plainEcho(s.sk.name)}` : s.sk.name}<PlanTick fits={fits(`skill:${s.id}`, s.sk)} />{#if forOne(s.sk)}<span class="good small">{' '}→ {helpTarget ? helpTarget.name : 'you'}</span>{:else if s.sk.mult && foes.length > 1 && target}<span class="muted small">{' '}→ {target.name}</span>{/if}</span>
                     <span class="small muted">{why || `${s.sk.mana} mana`}{#if !why && n < 9}<span class="keyh">{` · key ${n + 1}`}</span>{/if} {#if !cb && !meets}<ComboTag skill={effSkill(s.sk)} short />{/if}</span>
                     {#if breaks(`skill:${s.id}`, effSkill(s.sk))}<span class="small cbl" style="--c:#d0544a">✗ Breaks your oath</span>{/if}
                     {#if nt && nt.k !== 'swears'}<span class="small cbl" style="--c:#d9c07a">⚖ {__t('+{0}% of attack', [nt.n])}</span>{/if}
@@ -526,11 +526,11 @@
   .clock.low .fill { background: var(--bad); }
   .ready { margin: 0; }
   .clock .secs { font-variant-numeric: tabular-nums; min-width: 2.2rem; text-align: right; }
-  .clock.low .secs { color: var(--bad); }
+  .clock.low .secs { color: var(--bad-text); }
   .outcome { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.5rem 0.7rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
   .outcome strong { font-size: 1.25rem; }
   .outcome.win { background: rgba(201, 161, 74, 0.16); } .outcome.win strong { color: var(--accent); }
-  .outcome.loss { background: rgba(208, 100, 79, 0.12); } .outcome.loss strong { color: var(--bad); }
+  .outcome.loss { background: rgba(208, 100, 79, 0.12); } .outcome.loss strong { color: var(--bad-text); }
   .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .sides.big { max-height: 42vh; overflow-y: auto; }
   .sidename { font-weight: 600; }
@@ -579,7 +579,7 @@
   .waiting { margin: 0; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(91, 155, 213, 0.1); }
   .foot { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
   .foot .muted { margin-right: auto; }
-  .danger { border-color: var(--bad); color: var(--bad); }
+  .danger { border-color: var(--bad); color: var(--bad-text); }
   @media (max-width: 860px) {
     .ring-backdrop { padding: 0; align-items: stretch; }
     /* v0.27.6: one column that scrolls as a whole. The old fixed grid rows squeezed the fighter list to a sliver

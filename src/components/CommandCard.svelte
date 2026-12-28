@@ -218,7 +218,7 @@
   .cloth { fill: var(--r); stroke: #7c1f2a; stroke-width: 1; }
   .banner:not(.up) .cloth { fill: #7d8aa5; stroke: #465068; }
   .chev { fill: none; stroke: var(--g); stroke-width: 2.600; stroke-linejoin: round; stroke-linecap: round; }
-  .late { color: var(--bad); font-weight: 600; }
+  .late { color: var(--bad-text); font-weight: 600; }
   .btns { flex: 0 1 auto; display: flex; gap: 0.4rem; min-width: 0; }
   .do { display: grid; gap: 0.1rem; justify-items: center; align-content: center; text-align: center; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
   .do.hot { border-color: var(--g); background: color-mix(in srgb, var(--g) 18%, var(--panel-2)); }

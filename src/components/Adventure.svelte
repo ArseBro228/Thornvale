@@ -13,6 +13,7 @@
   const Fight = lazy('Fight');
   import BattleLog from './BattleLog.svelte';
   import WorldMap from './WorldMap.svelte';
+  import RunBar from './RunBar.svelte';
 
   /** Shows how the level gap changes XP, e.g. " · 40% XP" or " · +16% XP". */
 
@@ -48,7 +49,6 @@
     (c.action === 'hunt' || c.action === 'travel' || c.action === 'gather') && c.action_ends_at ? new Date(c.action_ends_at).getTime() : 0,
   );
   const left = $derived(Math.max(0, Math.ceil((endsAt - now) / 1000)));
-  const progress = $derived(endsAt && startedAt ? Math.min(1, (now - startedAt) / Math.max(1, endsAt - startedAt)) : 0);
 
   // v0.13.1: timers that run out are resolved by the global ticker (lib/ticker.svelte.ts) on every tab.
 
@@ -128,7 +128,7 @@
             <span class="tm">{fmtSecs(left)}</span>
             <button class="link small" disabled={game.busy} onclick={cancelTravel} title="Turn back">↩ Back</button>
           </div>
-          <div class="bar thin"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>
+          <RunBar from={startedAt} to={endsAt} high={4} />
           {#if c.route?.length}
             <div class="srow tiny">
               <span class="ttl muted">then {c.route.map((id) => game.regions.find((r) => r.id === id)?.name ?? id).join(' → ')}</span>
@@ -155,7 +155,7 @@
             {#if c.action === 'hunt'}<span class="tm" title="Next fight in">{fmtSecs(left)}</span>{/if}
             <button class="small" disabled={game.busy} onclick={stopAuto}>■ Stop</button>
           </div>
-          {#if c.action === 'hunt'}<div class="bar thin"><div style="width:{progress * 100}%; background: var(--accent)"></div></div>{/if}
+          {#if c.action === 'hunt'}<RunBar from={startedAt} to={endsAt} high={4} />{/if}
           {#if autoTally.fights}
             <div class="srow tiny">
               <span class="ttl muted">{autoTally.won}/{autoTally.fights} won · +{autoTally.xp.toLocaleString()} XP · +{autoTally.gold.toLocaleString()} gold{autoTally.items.length ? ` · ${autoTally.items.length} drops` : ''}</span>
@@ -191,7 +191,6 @@
   .srow .tm { flex: none; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
   .srow.tiny .ttl { font-size: max(0.76rem, var(--fs-min)); }
   .srow button { flex: none; min-height: 0; }
-  .bar.thin { height: 4px; }
   .drops { gap: 0.25rem; flex-wrap: wrap; }
   .fight-backdrop { position: fixed; inset: 0; z-index: 24; background: rgba(8, 7, 5, 0.62); display: grid; place-items: center; padding: 1rem; }
   .fight-window { width: min(800px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; position: relative; }

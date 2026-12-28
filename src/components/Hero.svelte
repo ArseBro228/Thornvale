@@ -276,7 +276,7 @@
   .who { flex: 1; min-width: 0; }
   .who h2 { margin: 0; }
   .who-b { display: flex; flex-direction: column; align-items: flex-end; gap: 0.2rem; flex: none; }
-  .bad { color: var(--bad); margin: 0; }
+  .bad { color: var(--bad-text); margin: 0; }
   /* The row of views stays in sight; on phones it covers the gap above it. */
   .views { position: sticky; top: 0; z-index: 2; background: var(--bg); }
   @media (max-width: 860px) { .views { top: -0.75rem; padding-top: 0.4rem; } }
@@ -293,7 +293,7 @@
   .attr .parts { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .attr button { min-height: 32px; min-width: 32px; padding: 0 0.6rem; }
   .base { min-width: 2.2rem; text-align: right; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
-  .over { font-size: max(0.72rem, var(--fs-min)); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 999px; padding: 0 0.4rem; }
+  .over { font-size: max(0.72rem, var(--fs-min)); color: var(--bad-text); border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent); border-radius: 999px; padding: 0 0.4rem; }
   .sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.6rem; align-items: start; }
   .sheet h4, .rh { margin: 0 0 0.3rem; color: var(--accent); font-size: 0.95rem; }
   .rows div { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.15rem 0; }
@@ -301,9 +301,9 @@
   .rows b { font-variant-numeric: tabular-nums; }
   @media (max-width: 520px) { .attrs, .sheet { grid-template-columns: minmax(0, 1fr); } }
   .gb { color: var(--good); }
-  .gb.neg { color: var(--bad); }
+  .gb.neg { color: var(--bad-text); }
   .legend { margin: 0.2rem 0 0; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
   .res { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.35rem; margin-top: 0.5rem; }
   .res .r { display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--panel-2); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); }
   .res .ic { color: var(--c); }

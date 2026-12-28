@@ -159,6 +159,10 @@ function processAttributes(node, src, out, keys) {
   }
 }
 
+/** Only a space: written as such, or as {' '}. */
+const blank = (n) => (n.type === 'Text' ? /^[ \t\r\n]*$/.test(n.data)
+  : n.expression.type === 'Literal' && typeof n.expression.value === 'string' && /^ *$/.test(n.expression.value));
+
 function processNodes(nodes, src, out, keys) {
   if (RICH && nodes.some((n) => n.type === 'RegularElement' && INLINE.has(n.name)) &&
       nodes.some((n) => n.type === 'Text' && LETTERS.test(n.data))) {
@@ -178,6 +182,9 @@ function processNodes(nodes, src, out, keys) {
   }
   let run = [];
   const flush = () => {
+    // {' '} at the edge keeps a space that Svelte would drop there. It is no part of the sentence: the key stays the same with and without it.
+    while (run.length && blank(run[0])) run.shift();
+    while (run.length && blank(run[run.length - 1])) run.pop();
     if (!run.length) return;
     const texts = run.filter((n) => n.type === 'Text');
     const plain = texts.map((t) => t.data).join('');

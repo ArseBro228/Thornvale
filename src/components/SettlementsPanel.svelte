@@ -277,7 +277,7 @@
             <p class="small">{t.blurb}</p>
             <p class="small muted">
               {#if t.gold_hour}Fills {t.gold_hour} gold an hour, up to {t.stash_cap.toLocaleString()}, times its people (×1, +1 per 6 residents). {/if}
-              {#if t.housing}Houses {t.housing}. {/if}{#if t.workers}Needs {t.workers} workers. {/if}{#if t.food_hour}{t.food_hour} food an hour. {/if}{#if t.res_hour}{t.res_hour} {t.res_kind} an hour for the storehouse. {/if}
+              {#if t.housing}Houses {t.housing}.{' '}{/if}{#if t.workers}Needs {t.workers} workers.{' '}{/if}{#if t.food_hour}{t.food_hour} food an hour.{' '}{/if}{#if t.res_hour}{t.res_hour} {t.res_kind} an hour for the storehouse. {/if}
               Up to {t.max_soldiers} soldiers. Unguarded, only settlers defend it. No level limit.
             </p>
             <input bind:value={bname} maxlength="32" placeholder="Name (optional)" />
@@ -309,7 +309,7 @@
   .settle { border-left: 3px solid var(--line); padding: 0.4rem 0 0.4rem 0.6rem; margin: 0.5rem 0; }
   .settle > * + * { margin-top: 0.4rem; }
   .eco { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; padding: 0.35rem 0.5rem; background: var(--panel-2); border-radius: 8px; }
-  .eco .bad, .bad { color: var(--bad); }
+  .eco .bad, .bad { color: var(--bad-text); }
   .goods { color: #cdbf9c; }
   .law { color: var(--accent); }
   .tracks { display: grid; gap: 0.25rem; margin-top: 0.25rem; }
@@ -329,7 +329,7 @@
   .tag { display: inline-block; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; padding: 0 0.3rem; border-radius: 4px; background: var(--g); color: #14110a; }
   button.tiny { min-height: 30px; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
   button.ghost { opacity: 0.8; }
-  button.raid { border-color: var(--bad); color: var(--bad); }
+  button.raid { border-color: var(--bad); color: var(--bad-text); }
   .garrison { gap: 0.4rem; margin-top: 0.25rem; flex-wrap: wrap; align-items: center; }
   .garrison .num { width: 4.2rem; padding: 0.15rem 0.3rem; text-align: center; }
   .types { display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.4rem; }

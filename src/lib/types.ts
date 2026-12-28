@@ -525,6 +525,8 @@ export interface MyState {
   pouch?: Record<string, number>;
   /** v0.41.6: what the running Auto-Battle brought so far (auto.svelte.ts). */
   tally?: import('./auto.svelte').AutoSession | null;
+  /** The Day's Embers (embers.ts); null without a banner. */
+  embers?: import('./embers').Embers | null;
   stats: Stats;
   hp: number;
   xp_to_next: number;
@@ -1398,22 +1400,6 @@ export interface ChatStatus {
   notices: { id: number; kind: 'warn' | 'mute'; reason: string; until: string | null; at: string }[];
 }
 
-export interface WorldBoss {
-  name: string;
-  level: number;
-  hp: number;
-  max_hp: number;
-  generation: number;
-}
-
-export interface BossDamage {
-  generation: number;
-  character_id: string;
-  name: string;
-  damage: number;
-  hits: number;
-}
-
 export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: StatId }> = trObj({
   warden: {
     name: 'Warden',
@@ -1437,7 +1423,7 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   },
   monk: {
     name: 'Monk',
-    blurb: 'Martial artist of the empty hand. Agility for fists and staves, the most dodge, and chi that strengthens the party.',
+    blurb: 'Martial artist of the empty hand. Dexterity for fists and staves, the most dodge, and chi that strengthens the party.',
     primary: 'dex',
   },
   necromancer: {
@@ -1988,6 +1974,16 @@ export const mountMul = (m: { speed: number } | null | undefined) => 1 / (1 + Ma
 export const MOUNT_ROAD_MULT = 5;
 export const mountRoadMul = (m: { speed: number } | null | undefined) =>
   1 / (1 + MOUNT_ROAD_MULT * Math.max(0, Number(m?.speed ?? 0)));
+/** The crown's post: up to this level a sworn hero without an animal of their own rides the long roads as on a Hill Pony, unless they haul trade goods. Mirrors post_ride(). */
+export const POST_LEVEL = 15;
+export const POST_SPEED = 0.75;
+/** More trade goods than this and you are a caravan (server: trade_load_limit). */
+export const TRADE_LOAD = 200;
+export interface Rider { character: { side?: string | null; level: number }; mount?: { speed: number } | null; resources?: Record<string, number> }
+export const tradeGoods = (res: Record<string, number> | undefined) => Object.entries(res ?? {}).reduce((n, [id, q]) => n + (id.startsWith('cargo_') ? q : 0), 0);
+export const postRide = (me: Rider) => !!me.character.side && me.character.level <= POST_LEVEL && !me.mount && tradeGoods(me.resources) <= TRADE_LOAD;
+/** Multiplier on the times of long roads: your horse, else the post, else on foot (server: mount_road_speed). */
+export const roadMul = (me: Rider) => mountRoadMul(postRide(me) ? { speed: POST_SPEED } : me.mount);
 
 // ---------------------------------------------------------------------------
 // v0.5.7: weapon and armor categories

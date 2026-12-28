@@ -13,13 +13,14 @@
   import TemperTable from './TemperTable.svelte';
   import Metal from './Metal.svelte';
   import { ATTR, CLASS_INFO, CLASS_ORDER, CLASS_START } from '../lib/classinfo';
-  import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, TIERS as ALL_TIERS, matId, tierPow, DMG_INFO, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
+  import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, TIERS as ALL_TIERS, matId, tierPow, DMG_INFO, POST_LEVEL, TRADE_LOAD, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { className } from '../lib/types';
   import { harderBlows, partyHp, partyShare } from '../lib/bigparty';
   import { TRAINERS } from '../lib/city.svelte';
   import { board, isSecret, knownClasses, knows, loadSecretBoard } from '../lib/secrets.svelte';
   import { guideData, loadGuideData } from '../lib/guidedata.svelte';
+  import { COURT_FREE_FROM } from '../lib/court.svelte';
   import ItemDb from './ItemDb.svelte';
   import BrewBook from './BrewBook.svelte';
   import ShapeBook from './ShapeBook.svelte';
@@ -138,8 +139,10 @@
   }
   $effect(() => { if (tab === 'classes' || searching) void loadSecretBoard(); });
   $effect(() => {
-    if (tab === 'tables' || tab === 'craft' || searching) void loadGuideData();
+    if (tab === 'tables' || tab === 'craft' || tab === 'city' || searching) void loadGuideData();
   });
+  /** The prices of the Stables, as the server asks them. */
+  const horsePrices = $derived(guideData.mounts.map((m) => __t('{0} {1} gold (level {2})', [m.name, m.price.toLocaleString(), m.min_level])).join(', '));
 
   // --- Classes, from the game's own data -------------------------------------------------------
   /** pvp_role_hp() (0119): how much of its health a subclass fights with in the ring. */
@@ -213,7 +216,7 @@
         {#if searching}
           <div class="intro">
             <h2 class="ititle">🔍 “{gq.trim()}”</h2>
-            <p class="small muted">{plural(toc.length, 'section', 'sections')} found in all categories.{#if !toc.length} Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
+            <p class="small muted">{plural(toc.length, 'section', 'sections')} found in all categories.{#if !toc.length}{' '}Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
             {#if toc.length}<div class="found">{#each toc as t (t.id)}<button class="gchip link" onclick={() => jump(t.id)}>{t.label} <span class="muted">· {t.tab}</span></button>{/each}</div>{/if}
           </div>
         {:else}
@@ -276,7 +279,7 @@
           <tr><th>Rings, pendants, artifacts</th><td>Jewelry Workshop (Linnea Goldwright)</td></tr>
           <tr><th>A house, a chest, a workshop of your own</th><td>Home Street and Craftsmen's Row, in the Homes section of every city beyond the isle</td></tr>
           <tr><th>Crafting gear</th><td>Melee Workshop (Brann Ironhand), Ranged Workshop (Ysolde Quill), Arcane Workshop (Orrin Vael)</td></tr>
-          <tr><th>Quests</th><td>Townsfolk with 📜, the Steward's hall in a capital, the Bounty board by the gate of every city; your Quests tab lists them all</td></tr>
+          <tr><th>Quests</th><td>Townsfolk with 📜, the Steward's hall in a capital, the Bounty board by the gate of every city and in every village; your Quests tab lists them all</td></tr>
           <tr><th>Guilds</th><td>Guild hall (found or join), then the Guild tab</td></tr>
           <tr><th>Other heroes, parties, PvP, calls for help</th><td>The Here now tab of the place you stand in</td></tr>
           <tr><th>Travel between lands</th><td>The world map (the Adventure tab)</td></tr>
@@ -329,7 +332,7 @@
       <h2>🧭 How the game works</h2>
       <ul>
         <li>The Adventure tab is one big <strong>map</strong> (see World &amp; travel, The map). You are always in one <strong>area</strong> of one land. Pick a monster in the area panel and press <strong>Fight</strong>. Fights open in a window over the map and are turn-based: you act, then the monster strikes back.</li>
-        <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. Battle history keeps the full log of your last 30 fights.</li>
+        <li>Winning gives <strong>XP</strong>, <strong>gold</strong> and sometimes <strong>gear</strong>. The Journal tab of any place keeps the full log of your last 15 fights.</li>
         <li>Each level gives <strong>5 stat points</strong> and fully heals you. The level cap is 70, and every level takes longer than the one before.</li>
         <li>Monsters far below your level give much less XP and gold (10 levels below: a tenth, and less the further you go). Monsters above your level give up to 40% more. The Adventure tab shows it next to each monster.</li>
         <li><strong>HP</strong> refills on its own: from empty to full in about 2 minutes.</li>
@@ -357,14 +360,14 @@
         <li><strong>Gold for a win</strong> is a handful of coins, between 1 and 2 gold per monster level (level + 1, plus a random 0 to level + 2), times the same kind multiplier, times the level gap, times gold bonuses. In a party of up to four every winner gets full XP and 75% of the gold; with more heroes everybody gets less (see Party &amp; PvP, Parties). What a monster is really worth is what it leaves: hides, gems, essence and gear. Tap its name to see all of it.</li>
         <li><strong>To gain a level</strong> you need 40 × level<sup>2.5</sup> + 100 XP: 140 at level 1, about 2,300 at level 5, 12,700 at level 10, 71,700 at level 20, 197,000 at level 30, 380,000 at level 39. Past level 40 the climb is gentler: each level needs the level-40 amount times (level ÷ 40)<sup>1.3</sup>, about 541,000 at level 50 and 823,000 at level 69. The road to level 40 is about 4.4 million XP, and to level 70 about 22.7 million. The level table is under Tables &amp; numbers.</li>
         <li><strong>Each level gives</strong> 5 attribute points, 1 passive point for the skill tree (2 on every 5th level), a skill point on every even level (2 on every 10th), and a full heal and mana refill.</li>
-        <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes, wherever you are; mana takes 5 minutes. Nothing else is lost: no XP, no items.</li>
+        <li><strong>Losing a fight</strong> costs 10% of the gold you carry and leaves you at 0 HP. HP grows back by itself, empty to full in 2 minutes; mana takes 5 minutes. At night wounds do not heal in the wild: rest in a city, a village or at a camp fire. Nothing else is lost: no XP, no items.</li>
         <li><strong>Fleeing</strong> works about half the time and costs nothing. A fight that drags past 80 turns (120 against a boss with two health bars, 10 more for each pack helper) ends the same way: the monster loses interest and slinks away, with no reward and no penalty. You always know the limit: a monster's card (tap its name) shows how many turns it stays before you start, the fight shows <strong>Turn 7 of 80</strong>, and a warning counts down the last 10 turns.</li>
       </ul>
       <table>
         <tbody>
-          <tr><th>Level 1</th><td>2 skill slots. Classless skills. Gathering, crafting, quests, parties, trading.</td></tr>
+          <tr><th>Level 1</th><td>Your class: the story leads you to the trainers. 2 skill slots. Classless skills. Gathering, crafting, quests, parties, trading.</td></tr>
           <tr><th>Level 3</th><td>The Briar King (Boss tab). Ambushers start to hunt you.</td></tr>
-          <tr><th>Level 5</th><td>Class (trainer's initiation quest). Auction house. 3rd skill slot. First horse (Hill Pony).</td></tr>
+          <tr><th>Level 5</th><td>Auction house. 3rd skill slot. First horse (Hill Pony).</td></tr>
           <tr><th>Level 8</th><td>Monsters from this level on have traits and special attacks.</td></tr>
           <tr><th>Level 10</th><td>Subclass and its 4 skills (10, 13, 16, 19). Your subclass branch opens. Found a guild. Targeted enchanting needs Enchanting 10.</td></tr>
           <tr><th>Level 20</th><td>Specialization: 8 skills (20, 22, 24, 27, 30, 33, 36, 40) and its own crown on your subclass branch.</td></tr>
@@ -384,7 +387,7 @@
 
     <section data-tab="start" class:off={tab !== 'start'}>
       <h2>🌙 What keeps going while you are away</h2>
-      <p class="small muted">You can close the game at any time. When you come back, a window tells you what happened meanwhile. The Journal keeps the last 50 fights and finds, and the last 50 news of every other kind.</p>
+      <p class="small muted">You can close the game at any time. When you come back, a window tells you what happened meanwhile. The Journal keeps the last 30 fights and finds, and the last 50 news of every other kind.</p>
       <table>
         <tbody>
           <tr><th>Travel</th><td>Walks, long roads and whole planned routes finish on their own. A road ambush waits for you: the fight starts when you return.</td></tr>
@@ -494,7 +497,7 @@
         <li><strong>The first one.</strong> The first hero of Thornvale to find such a class is named to everybody. How it was done is not.</li>
       </ul>
       {#if board.data}
-        <p>There {board.data.n === 1 ? 'is one of them' : `are ${board.data.n} of them`} in Thornvale today.{#if !board.data.found.length} Nobody has found any yet.{/if}</p>
+        <p>There {board.data.n === 1 ? 'is one of them' : `are ${board.data.n} of them`} in Thornvale today.{#if !board.data.found.length}{' '}Nobody has found any yet.{/if}</p>
         {#if board.data.found.length}<div class="scroll"><table class="grid"><thead><tr><th>Class</th><th>First found by</th><th>When</th></tr></thead><tbody>
           {#each board.data.found as f (f.id)}<tr><th>{knows(f.id) ? className(f.id as ClassId) : f.class}</th><td>{f.name}</td><td>{new Date(f.at).toLocaleDateString()}</td></tr>{/each}
         </tbody></table></div>{/if}
@@ -541,7 +544,7 @@
           {@const m = mechOf(r.id)}
           <div class="sub">
             <div class="subhead"><h3>{r.name} <span class="muted small">· {r.role}</span></h3>
-              <span class="small chips">{#each roleEffects(r) as e (e.text)}<span class="gchip" class:bad={!e.good}>{e.text}</span>{/each}{#if PVP_HP[r.id]}<span class="gchip ring" title="Share of its health a {r.name} fights with in the PvP ring">ring {Math.round(PVP_HP[r.id] * 100)}% HP</span>{/if}</span></div>
+              <span class="small chips">{#each roleEffects(r) as e}<span class="gchip" class:bad={!e.good}>{e.text}</span>{/each}{#if PVP_HP[r.id]}<span class="gchip ring" title="Share of its health a {r.name} fights with in the PvP ring">ring {Math.round(PVP_HP[r.id] * 100)}% HP</span>{/if}</span></div>
             {#if r.blurb}<p class="small">{r.blurb}</p>{/if}
             {#if m}<p class="small mech"><strong>{m.icon} {m.name}</strong>: {m.long}</p>{/if}
             {#if specsOf(r.id).length}
@@ -847,13 +850,13 @@
     <section data-tab="kingdoms" class:off={tab !== 'kingdoms'}>
       <h2>🧭 From the isle to a banner</h2>
       <ol>
-        <li><strong>Hearthmoor Isle.</strong> New heroes wash ashore at the Wreck of the Gull, a hunting place on the isle's shore, where Captain Brannoc finds them. The isle is safe: nobody may attack another hero there and dying costs no gold. Captain Brannoc, Old Mag and Sister Wren give twelve story quests that teach fighting, gear, shops, gathering, crafting and a class, one at a time.</li>
+        <li><strong>Hearthmoor Isle.</strong> New heroes wash ashore at the Wreck of the Gull, a hunting place on the isle's shore, where Captain Brannoc finds them. The isle is safe: nobody may attack another hero there and dying costs no gold. Captain Brannoc, Old Mag and Sister Wren give fourteen story quests that teach fighting, gear, shops, gathering, crafting and a class, one at a time. The fifteenth is the Harbourmaster's.</li>
         <li><strong>The Hearth Moot.</strong> At level 5 the envoys of the crowns arrive, and the truce ends with the Briarsworn assassin in Mossy Hollow, a level 6 boss. Use <em>Call for help</em> if he is too strong alone.</li>
         <li><strong>Passage off the isle.</strong> No road or sea lane leaves Hearthmoor Isle. After the Moot, walk to the <strong>Harbour</strong> in Hearthmoor and take <em>Passage off the isle</em> from Osric Harrow, the Harbourmaster. At level 6 you choose your banner there: one of the six kingdoms or the Free City of Ashcross (compare them below). The ship takes you to that side's capital at once, and no ship ever comes back to the isle. Heroes of level 10 or more who skipped the story may board without it.</li>
         <li><strong>Keepsakes.</strong> Most story quests (and the steward's last first-days quest) give a keepsake: a unique item that stays with you and cannot be traded, sold, mailed or dropped. Use it once on the Hero tab (Stats) for Thornweb points or attribute points, for good.</li>
         <li><strong>First days.</strong> In your capital, the <strong>Steward's hall</strong> gives quests only to your side. There are fifteen, up to level 30. The first four are for your first days: read the war board, use the mailbox, clear the threat at the gate and look at the land next door.</li>
         <li><strong>The story of your banner.</strong> The steward has eleven more quests, one for almost every second level from 10 to 30: your subclass and your specialization, lands, dungeon guardians and bosses, a different story for each of the seven sides. A quest that leads into another land is handed in from your quest log, wherever you stand. Three of them pay with a <strong>gift of the crown</strong> made for your class: a ring around level 15, a necklace around 21 and an artifact at 30.</li>
-        <li><strong>Under Ashcross.</strong> The Free City has no quiet lands of its own, so its story goes down instead: the Toll Cellars (levels 11 to 15), the Glass Gardens (16 to 21) and the Crater Stair (22 to 30), a few minutes from the square and each with a boss of its own.</li>
+        <li><strong>Under Ashcross.</strong> The Free City has no quiet lands of its own, so its story goes down instead: the Toll Cellars (levels 11 to 15), the Glass Gardens (16 to 21) and the Crater Stair (22 to 30), a few minutes from the square and each with a boss of its own. Behind each of them lie a mine, a wood and herbs of the same levels.</li>
         <li>Every story page you have heard is kept in the <strong>Chronicle</strong> tab of this guide. Heroes from before the kingdoms skipped the isle and went straight to their capital.</li>
         <li><strong>Border writs.</strong> Your own kingdom, the neutral lands of Ashcross and the Thornwild are free to walk. Entering the lands of <strong>another kingdom</strong> needs a border writ: 100 gold per level (at least 600), paid as you set out, good for 24 hours in that kingdom. A route through several kingdoms buys a writ for each, and the map shows the price before you go. A war contract on a front lets you cross into that front's enemy for free. Ashcross heroes pay at every kingdom border.</li>
       </ol>
@@ -879,7 +882,7 @@
         <li>Six kingdoms fight over the ruins of the Empire of Vael, and the neutral <strong>Free City of Ashcross</strong> stands between them. Every hero picks a <strong>side</strong> once, at level 6 at the end of the story on Hearthmoor Isle. Each side has an advantage and a drawback, listed in the table below.</li>
         <li><strong>Changing sides</strong> costs 500 gold per level, works only in a city, and you must then wait 7 days to change again. Open it from your side's line on the Hero tab. You leave a kingdom guild of another side; a guild leader must hand the guild on or make it independent first.</li>
         <li><strong>Kingdom guilds:</strong> a guild belongs to its founder's side and only takes heroes of that side. Guilds founded by Ashcross heroes are independent from the start. Guilds from before the kingdoms take their leader's side once the leader picks one.</li>
-        <li><strong>Independence:</strong> the leader can break away from the kingdom for 5,000 gold (from the treasury first, then their purse); it is free until Dec 27 for guilds founded before the kingdoms. An independent guild takes heroes of every side. After 7 days it may swear to its leader's kingdom again for 5,000 gold, once every member belongs to that kingdom.</li>
+        <li><strong>Independence:</strong> the leader can break away from the kingdom for 5,000 gold (from the treasury first, then their purse). An independent guild takes heroes of every side. After 7 days it may swear to its leader's kingdom again for 5,000 gold, once every member belongs to that kingdom.</li>
       </ul>
       <table>
         <tbody>
@@ -915,8 +918,9 @@
       <h2>👑 The Royal Court</h2>
       <ul>
         <li>Every capital has a <strong>Royal Court</strong> beside the Steward's hall (in Ashcross the <strong>Free Council</strong>). Its Herald gives tasks only to heroes of that side.</li>
+        <li><strong>Envoys' halls.</strong> Far from home the crowns share one roof: the six port cities, Varrow Landing, Dustwater and Last Wharf each have a hall where the envoy of your own side gives out the same tasks and settles them. Only the charters stay at the court in your capital.</li>
         <li>Each day you are offered <strong>3 daily tasks</strong> and <strong>1 hard task</strong>, and each week <strong>2 weekly tasks</strong>, picked for your level. Days turn at midnight Kyiv time, weeks on Monday. Tasks you took and did not finish run out with their day or week.</li>
-        <li>Take a task at the Court, do it anywhere, and hand it in at the Court. Kill tasks count monsters in your own kingdom's lands no more than 5 levels below you; Auto-Battle and the fast-forward for time away count too. Other tasks count dungeon guardians, land rulers, gathering, crafting jobs, cooking, dismantling or bounties.</li>
+        <li>Take a task at the Court, do it anywhere, and hand it in at the Court or in any envoys' hall. Kill tasks count monsters in your own kingdom's lands no more than 5 levels below you, and from level {COURT_FREE_FROM} on also those in lands without a crown. Auto-Battle and the fast-forward for time away count too. Dungeon tasks wait until you reach the level of your side's first dungeon. Other tasks count dungeon guardians, land rulers, gathering, crafting jobs, cooking, dismantling or bounties.</li>
         <li><strong>Rewards</strong> grow with your level: gold, XP, <strong>Royal Reputation</strong> (10 for a daily task, 25 for the hard one, 100 for a weekly one) and sometimes an item for your level (always for weekly tasks).</li>
         <li>The hard task pays a <strong>Guild Cipher</strong>. A weekly task pays a <strong>Master's Seal</strong> (two Guild Ciphers below level 25), and from level 40 has a 25% chance of a <strong>Founders' Codex</strong>.</li>
         <li><strong>Royal Reputation</strong> is the game's second currency, after gold. It is kept per side: you earn it with the side you serve. Your own kingdom's Royal Reputation shows next to your gold at the top of the screen (👑); hover or tap it to see what you hold with other kingdoms. It opens the profession <strong>Specialist Charters</strong>, together with gold.</li>
@@ -1425,7 +1429,7 @@
         <li>The <strong>Heroes here</strong> list (the area panel's <strong>Here now</strong> tab) lists every hero in the same place as you (active in the last 5 minutes, not travelling), with their level, class, guild tag, PvP record and duel rating. Tap a hero for what you can do.</li>
         <li><strong>🤝 Trade</strong>: swap items, materials, dishes and gold with a hero standing in the same place. They get a request in the corner of the screen and press <strong>Open trade</strong>. Each side puts in up to 12 items from the bag (not worn or locked ones) and some gold, then presses <strong>Update offer</strong>. Under <strong>Materials and dishes</strong> each side can also put in up to 12 kinds of goods by count, from the Resource Bag and the Larder, and press <strong>Update goods</strong>. The other side sees your items with their requirements and can compare each with what they wear. When both press <strong>Accept</strong> on the same offer, the swap happens at once; any change clears both accepts, so nobody can be tricked by a last-second swap. Both of you must still be in the same place, have the gold and the goods, and have room in the bag and the Resource Bag (dishes go to the Larder and need no room). A trade with no changes for 15 minutes closes by itself, and <strong>Call it off</strong> closes it any time.</li>
         <li><strong>Invite to party:</strong> the same invite as typing their name in the Party panel. <strong>Invite to guild:</strong> leaders and officers can invite heroes without a guild. The invite comes up on their screen at once, stands on their Guild page for a day, and they can answer it from anywhere.</li>
-        <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse. The challenge pops up at the top of their screen wherever they are in the game.</li>
+        <li><strong>Challenge:</strong> fight another hero. Your side is you plus your party members standing here and not busy; theirs is them plus their party members here. So it can be a <strong>duel</strong> (1v1), <strong>party vs one</strong> or <strong>party vs party</strong>. They have 3 minutes to accept or refuse. The challenge pops up at the top of their screen wherever they are in the game. If the two of you are in one party, only you two fight and the others look on.</li>
         <li>You can put up a <strong>stake</strong>: you and the hero who accepts put it up, and the one of you whose side wins takes it all. Party members fight for honour: they pay nothing and win nothing. A draw gives it back.</li>
       </ul>
     </section>
@@ -1571,7 +1575,7 @@
         <li><strong>The port cities</strong> (v0.36.6): each of the six kingdoms has one on its coast. Kaldhavn stands in the Kald Glaciers, Bellquay in Mournblight, Lionhaven in Goldshard, Cindermouth in the Cinder Fields, Mosshithe in the Bracken Old Groves and Bannerhaven in the Holy Shrines. The land around a port is still wild: you arrive at its hunting place and walk on to the gate. Its wharf is a safe place to fish. On the map an ⚓ marks a land with a port.</li>
         <li><strong>The islands</strong> (v0.36.6): seven groups lie far out in the sea. The <strong>Candle Isles</strong> (20-30) are in the south, the <strong>Cutpurse Keys</strong> (28-38) in the south-west, the <strong>Parrot Isles</strong> (32-42) in the south-east, the <strong>Giant's Steps</strong> (42-52) in the east, the <strong>Saltbones</strong> (45-55) in the west, the <strong>Long Floes</strong> (55-65) in the north-west and the <strong>Storm Teeth</strong> (60-70) in the north-east. Each group has one harbour village with a trade post and a hearth. No ferry goes there: only a ship of your own, or a friend's, will take you (see <em>A ship of your own</em>).</li>
         <li><strong>The far lands</strong> (v0.36.6): three lands at the edge of the world, for parties: a hero alone will hardly win a fight there. <strong>Whalefall</strong> (71-80) is open since v0.38.2 and has a page of its own below, and so has the <strong>Sunless Coast</strong> (81-90), open since v0.38.6. <strong>Worldsend</strong> (91-100) still lies in the mist.</li>
-        <li><strong>The story start</strong> (v0.20.7): new heroes wash ashore on Hearthmoor Isle. Captain Brannoc, Old Mag and Sister Wren give twelve story quests that teach the game one step at a time and tell the history of the world. A side is chosen from level 6 (the last story quest, <em>Choose a banner</em>); choosing on the isle sails you to that side's capital at once, and no ship takes a hero with a side back. Dying on the isle costs no gold, and nobody may fight another hero there.</li>
+        <li><strong>The story start</strong> (v0.20.7): new heroes wash ashore on Hearthmoor Isle. Captain Brannoc, Old Mag and Sister Wren give fourteen story quests that teach the game one step at a time and tell the history of the world. A side is chosen from level 6 (the fifteenth and last one, <em>Passage off the isle</em>); choosing on the isle sails you to that side's capital at once, and no ship takes a hero with a side back. Dying on the isle costs no gold, and nobody may fight another hero there.</li>
         <li><strong>The Moot's end and first days</strong> (v0.20.8): the Hearth Moot quest ends with the Briarsworn assassin, a level 6 boss in Mossy Hollow (use Call for help if he is too strong). Story quests open as a short scene. In your capital (or Ashcross) the Steward's hall gives quests only to your side. Every story page you have heard is kept in the <em>Chronicle</em> tab of this guide.</li>
         <li><strong>The endless wars</strong> (v0.20.6): seven fronts run between the crowns (and two against the Thornwild). Each front has a war meter that moves every 6 hours: a little by chance, and by monsters slain in the front's lands, open-world fights won against the other side and war contracts finished. The Briar King pushes on his own. When a meter is full, the loser's front land nearest the line falls to the winner and world chat hears of it; cities, towns and guild-held lands never fall this way. Open the <strong>⚔ War board</strong> from your side line on the Hero page. At the war board in your own capital you can take one <strong>war contract</strong> at a time: slay 25 monsters in a front's lands within 24 hours for 20 gold a level.</li>
         <li><strong>Kingdom lands</strong> (v0.20.4): each kingdom's wedge is full of hunting lands with that kingdom's own monster families, from about level 8 near the capital to 35 at the crater and the coast. The Thornwild is level 32-38 and the lands around Ashcross 36-40. Each land has a hunting ground (three monsters), a warlord's lair, a garrison, a mine and a herb patch or wood. Every monster drops its own signature piece, every land has a keepsake, and each warlord rules its land until a guild takes it.</li>
@@ -1741,12 +1745,12 @@
         <li>Most lands have two places; the smaller ones, <strong>provinces</strong>, have one place with three monsters and a warlord boss. Every province starts in the <strong>realm</strong> of the land next to it.</li>
         <li>A <strong>realm</strong> is all the lands one ruler holds. The World map draws a realm inside one coloured border with its name, and lists every realm and how many lands it has under the map. When a guild takes lands, they form that guild's realm.</li>
         <li><strong>Inside a land</strong> you walk area to area on its region map: open an area and press Walk here, and you follow the shortest path there, stop after stop, without clicking each one; or plan your own route through the places you choose. Each step takes about 1 to 6 minutes. Lands are hidden at first: you only know the places you have been and the paths out of where you stand.</li>
-        <li><strong>Between lands</strong> you take a long road from the <strong>world map</strong> (tap the land and press Set out). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse (see Horses). On Hearthmoor Isle a newcomer walks the short roads in half the time: a minute and a half at most. It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
+        <li><strong>Between lands</strong> you take a long road from the <strong>world map</strong> (tap the land and press Set out). A long road takes <strong>30 to 60 minutes on foot</strong>, and only a few minutes on a good horse or, up to level {POST_LEVEL}, with the crown's post (see Horses). On Hearthmoor Isle a newcomer walks the short roads in half the time: a minute and a half at most. It arrives at the land's first place, where something may be waiting. Pick any land you know of and the shortest known way is taken, one long road after another, or plan a route with your own stops in order. There are no level locks: you may go anywhere at your own risk (⚠ marks lands well above you). Turn back, or stop at the next land, any time.</li>
         <li>The map <strong>reveals itself</strong>: lands you have visited are drawn in full, their neighbours show as unexplored outlines (?), the rest is fog.</li>
-        <li><strong>Road ambushes:</strong> each long road has a 30% chance that a monster from one of its two lands jumps you on the way (horse Barding lowers it by 10% per level). Win or flee and you ride on; lose and you limp back to where you set out from.</li>
+        <li><strong>Road ambushes:</strong> each long road has a 30% chance that a monster from one of its two lands jumps you on the way (horse Barding lowers it by 10% per level). Win or flee and you ride on; lose and you limp back to where you set out from. Those who fit your level come first. Below level 20 nobody waits for you who is more than 3 levels above you.</li>
         <li>Lands are sealed from each other: no path leads from one land into another, so the World map is the only way across. On the map, the small marks next to a land are its places (filled once found, hollow while unexplored, a house for a city).</li>
         <li>Every land has a <strong>ruler</strong>, shown by a banner on the World map (⚑ a faction, ☠ a boss). Tap a land to see who holds it. A boss ruler has a seat in one of the land's places, where you can challenge them like any boss. Guilds can take lands in sieges (⚔ on the map marks a guild-held land; see Guilds).</li>
-        <li>The World map is big: drag or scroll it to explore, and press ⌂ Where am I to find your land again. Further lands are more dangerous. Two more are drawn on the map but sealed for now: the Southern Pass and the Unmapped North.</li>
+        <li>The World map is big: drag or scroll it to explore, and press ⌂ Where am I to find your land again. Further lands are more dangerous. Two more are drawn on the map, but no road leads there yet: the Southern Pass, and the Unmapped North inside the Heartstone Crater.</li>
         <li>Each place shows a level: below it, monsters there will be much stronger than you, but nothing stops you going. You can close the game while you travel; you arrive anyway. Skill tree bonuses to travel speed shorten long roads too, down to at least 1 minute.</li>
       </ul>
     </section>
@@ -1755,6 +1759,7 @@
       <h2>🐎 Horses</h2>
       <ul>
         <li><strong>Horses</strong> (Stables in every city, worn in the Mount slot) make all travel faster: city walks, paths and long roads. A horse's bonus is real speed: <strong>+400%</strong> means five times as fast, so a journey takes a fifth of the time. Hill Pony (level 5) +75%, Vale Cob (12) +150%, Fen Courser (20) +250%, Thornbred Charger (30) +400%. On the <strong>long roads between lands</strong> a horse counts <strong>five times</strong> its bonus: a road takes about 6 to 13 minutes on a Hill Pony, 3.5 to 7 on a Vale Cob, 2 to 4.5 on a Fen Courser and 1.5 to 3 on a Thornbred. This stacks with skill tree travel bonuses; long roads still take at least 1 minute and paths at least 10 seconds.</li>
+        <li><strong>The crown's post</strong> carries you for free up to level {POST_LEVEL}. Once you serve one of the kingdoms or Ashcross, it takes you along the long roads as fast as a Hill Pony, until you ride a horse of your own. It is no caravan: with more than {TRADE_LOAD} units of trade goods you walk. From level {POST_LEVEL + 1} on you need your own horse, so put some gold aside in time.</li>
         <li><strong>Horse training</strong>: Hobb at the Stables trains the horse in your Mount slot. <strong>Gait</strong> (+10% travel speed per level, 10 levels), <strong>Saddlebags</strong> (+2 bag slots and +200 resource capacity, 5 levels) and <strong>Barding</strong> (10% fewer road ambushes per level, 5 levels). Each level costs more; training stays with that horse when you sell or trade it. On long roads Gait counts five times too (+50% per level).</li>
       </ul>
     </section>
@@ -1775,7 +1780,7 @@
     <section data-tab="world" class:off={tab !== 'world'}>
       <h2>⚖ Villages and trade</h2>
       <ul>
-        <li><strong>Villages</strong>: about one land in three has a hamlet, a village or a market town, a minute and a half's walk from the land's way in, marked 🏡 or 🏘 on the map. Each has a <strong>trade post</strong>. Every city has a <strong>Market</strong> in its market square, which deals in more goods than any village.</li>
+        <li><strong>Villages</strong>: about one land in three has a hamlet, a village or a market town, a minute and a half's walk from the land's way in, marked 🏡 or 🏘 on the map. Each has a <strong>trade post</strong> and a <strong>Bounty board</strong>. Every city has a <strong>Market</strong> in its market square, which deals in more goods than any village.</li>
         <li><strong>Guild holdings</strong> trade too (v0.30.1): every guild Village, Watchtower and Castle has a trade post in its own place (a tower's is a small one; a village or castle from level 5 is a market town), and every guild City has a Market beside its gate from the day it is founded. Their goods follow the land's terrain. Anyone may trade there; buying at a guild city's Market pays its shop tax to the guild.</li>
         <li><strong>Local prices</strong>: each place <em>makes</em> some kinds of goods and is <em>short of</em> others, depending on its land (coasts make fish and salt and want timber, mining hills want food, deserts trade spices and glass and want drink). What a place makes is about half price there; what it lacks sells for about 1.6 times as much. Each kingdom also has its own cheap and dear goods.</li>
         <li><strong>Goods</strong>: ores, metals, gems, timber, hides, herbs, food, and 16 bulk goods made for trade (grain sacks, salt, wool, coal, ale, pottery, lamp oil, timber beams, cloth, tools, wine, dyes, medicine, glassware, spices and silk). Everything goes into your Resource Bag. A post deals in goods near its land's level: a small hamlet in about 8, a market town in about 20.</li>
@@ -1829,7 +1834,7 @@
     <section data-tab="craft" class:off={tab !== 'craft'}>
       <h2>⛏ Gathering</h2>
       <ul>
-        <li><strong>Where:</strong> every land has gathering areas: ⛏ mines (ore, and gems now and then), 🌲 timberwoods (logs) and 🌿 herb glades (herbs). Most lands have two of the three; Hearthmoor Vale has all three. They are areas on the land's region map, a short walk from where the road arrives. The Item database lists every place for each material.</li>
+        <li><strong>Where:</strong> every land has gathering areas: ⛏ mines (ore, and gems now and then), 🌲 timberwoods (logs) and 🌿 herb glades (herbs). Most lands have two of the three; Hearthmoor Vale has all three. They are areas on the land's region map, a short walk from where the road arrives. Every capital has iron, oak and bloodmoss two minutes from its gate. The Item database lists the places for each material, the nearest one you may enter first, and takes you there.</li>
         <li><strong>Tier:</strong> a place gives materials of its land's tier: Copper in lands of level 1-4, Iron (5-9), Silver (10-14), Blackiron (15-19), Starsilver (20-24), Emberite (25-29), Thornheart (30-34), and so on, a new tier every five levels up to Vaelsteel (70). Godmarrow's tier (item level 75) lies on Whalefall and nowhere else. Gloomsilver's (item level 80) lies on the Sunless Coast. The highest, Worldsteel (90), lies at Worldsend. A floor guardian of level 65 or more in a dungeon also lies on a hoard of one raw material of Vaelsteel's tier. You find it when you beat it.</li>
         <li><strong>Tools:</strong> a pickaxe for mines, a woodaxe for timber, a sickle for herbs, in all 18 tiers. A tool only works while worn in its own slot (Hero tab, Tools row); worn tools take no bag room, and you cannot swap them while you are gathering. Tools from Iron up need the matching skill (5, 10, 20 and so on up to 100) and Strength (pickaxe 6 per tier above the first, woodaxe 5) or Agility (sickle 5). The Toolmaker sells Copper and Iron; the rest are made at the General Workshop.</li>
         <li><strong>Chance to find something on a try:</strong> 30% with a bare hand's worth of luck, +25% for holding any tool of the right kind, +20% for each tier the tool is above the place (−20% for each tier below), +0.4% per level of the skill. Never below 5% or above 97%. So bare hands at a Copper place find something 10% of the time, a same-tier tool 55%, one tier better 75%, two tiers better 95%.</li>
@@ -2251,8 +2256,8 @@
       <ul>
         <li><strong>Quests:</strong> Captain Brannoc, Old Mag and Sister Wren each have a chain of quests (beat certain monsters, or win fights in a place). Each quest says where to go: the place and its land, and for a boss its lair. You can carry 6 quests at once. Wins count in manual and auto fights.</li>
         <li><strong>Quest log:</strong> the Quests tab lists every quest you carry, from anywhere: what to beat, where, your progress and who to hand it in to. You can carry 6 at once, class initiations included, and a finished quest keeps its slot until you hand it in. Monsters that count toward a quest are marked with 📜 on the Adventure tab (for "win fights in a place" quests, every monster there).</li>
-        <li><strong>The Bounty Board</strong> stands by the gate of every city and port. It has two kinds of repeatable notice, each once every 20 hours: a <strong>bounty for a land</strong> (win 15 fights anywhere in that land) and a <strong>Wanted</strong> notice for the strongest boss of a land (about fifteen fights' pay for one head). A board posts the 24 notices that suit you best: up to 2 levels above you and 8 below, in your own kingdom's lands, the lands around that city and the neutral ones. Each shows how long the road is.</li>
-        <li><strong>☠ Board of the fallen</strong>, beside the Bounty Board: a hero beaten by a monster that one of their quests asked for is posted there with the monster and the place. A Bounty Board contract is <strong>lost</strong> with that fight and must be taken again (there is no wait); quests from people keep their progress. <strong>Avenge</strong> a posted hero by beating the same monster within a day: the Watch pays you a purse of about three fights' gold at that monster's level, and both of you are told. One posting per defeat, and at most one per quest every six hours.</li>
+        <li><strong>The Bounty Board</strong> stands by the gate of every city and port, and in every village, hamlet and town with a trade post. Take a bounty at one board and hand it in at any other. It has two kinds of repeatable notice, each once every 20 hours: a <strong>bounty for a land</strong> (win 15 fights anywhere in that land) and a <strong>Wanted</strong> notice for the strongest boss of a land (about fifteen fights' pay for one head). A board posts the 24 notices that suit you best: up to 2 levels above you and 8 below, in your own kingdom's lands, the lands around that board and the neutral ones. Each shows how long the road is.</li>
+        <li><strong>☠ Board of the fallen</strong>, beside the Bounty Board of every city: a hero beaten by a monster that one of their quests asked for is posted there with the monster and the place. A Bounty Board contract is <strong>lost</strong> with that fight and must be taken again (there is no wait); quests from people keep their progress. <strong>Avenge</strong> a posted hero by beating the same monster within a day: the Watch pays you a purse of about three fights' gold at that monster's level, and both of you are told. One posting per defeat, and at most one per quest every six hours.</li>
         <li><strong>Townsfolk:</strong> most places in the city have someone to talk to. Walk there and choose <strong>Talk</strong> to ask about their lives and the valley's past. Some questions only open after others, or once you are a higher level. A 💬 on a place means someone there has something new to say. Talking is free and changes nothing but what you know.</li>
       </ul>
     </section>
@@ -2262,7 +2267,8 @@
       <ul>
         <li><strong>Apothecary:</strong> buy Bandages, poultices, draughts and tonics, and mana potions from Dewdrop Vials (level 1) up to Wellspring Essence (level 35), and combat items (oils, charms, flasks). The strongest brews are made only by alchemists. They sit in your pouch (no bag space). Put one medicine and one mana potion on your <strong>belt</strong>: that is what you use in fights. Your belt item sets how many you can use per fight and how many of each you can carry (see Gear). Every hero starts with 20 Bandages and 10 Dewdrop Vials.</li>
         <li><strong>Enhancement Center</strong> (Crafts): everything that makes gear you already own better, in three tabs: <strong>Upgrades &amp; repairs</strong> (no limit but rising prices; repairs are only done here; lifting known curses), <strong>Enchanting</strong> and <strong>Runes</strong>.</li>
-        <li><strong>Stables</strong> (Shops district): Hobb Tanner sells horses, and they are very expensive: Hill Pony 6,000 gold (level 5), Vale Cob 30,000 (12), Fen Courser 120,000 (20), Thornbred Charger 500,000 (30). A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33) and room to your Resource Bag (+900, +1,500, +2,200, +3,300). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
+        <li><strong>Stables</strong> (Shops district): Hobb Tanner sells horses, and they are very expensive. A horse is gear: equip it in your <strong>Mount</strong> slot on the Hero tab. Only the equipped horse counts: it makes travel faster and adds saddlebag slots to your bag (+9, +15, +22, +33) and room to your Resource Bag (+900, +1,500, +2,200, +3,300). A new horse is saddled at once if your Mount slot is empty, otherwise it goes to your bag. Sell a spare horse for half its price, or trade it at the auction house.</li>
+        {#if horsePrices}<li><strong>What a horse costs:</strong> {horsePrices}.</li>{/if}
         <li><strong>The Thorn &amp; Tankard</strong> (Square): the tavern, where you hire companions who fight beside you (see Combat, Companions and summons).</li>
       </ul>
     </section>
@@ -2739,7 +2745,7 @@
           <thead><tr><th>Rune</th><th>Letter</th><th>Stat</th><th class="n">Rank I gives</th></tr></thead>
           <tbody>
             {#each guideData.runes as r (r.id)}
-              <tr><th>{r.glyph} {r.name}</th><td>{r.letter ?? ''}{#if r.means}<span class="muted"> · {r.means}</span>{/if}</td><td>{r.blurb}</td><td class="n">{Math.abs(Number(r.base)) < 1 ? `${Number(r.base) < 0 ? '−' : '+'}${(Math.abs(Number(r.base)) * 100).toFixed(2).replace(/\.?0+$/, '')}%` : `+${r.base}`}</td></tr>
+              <tr><th>{r.glyph} {r.name}</th><td>{r.letter ?? ''}{#if r.means}<span class="muted">{' '}· {r.means}</span>{/if}</td><td>{r.blurb}</td><td class="n">{Math.abs(Number(r.base)) < 1 ? `${Number(r.base) < 0 ? '−' : '+'}${(Math.abs(Number(r.base)) * 100).toFixed(2).replace(/\.?0+$/, '')}%` : `+${r.base}`}</td></tr>
             {/each}
           </tbody>
         </table>
@@ -2848,7 +2854,7 @@
   .gchip.sub { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   td .good { color: var(--good, #7fbf7f); }
   td .bad { color: var(--bad, #d98a7a); }
-  .gchip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+  .gchip.bad { color: var(--bad-text); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
   .gchip.ring { color: var(--muted); }
   button.gchip { min-height: 0; cursor: pointer; }
   .sub { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }

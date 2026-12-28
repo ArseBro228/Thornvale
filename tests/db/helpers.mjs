@@ -49,6 +49,8 @@ export function useDb(seed = 0.42) {
     // v0.33.0: no battle for a land starts in the quiet hours (Kyiv night). Tests run at any hour, so the quiet hours
     // are off unless a test sets them.
     await db.query(`update public.combat_tune set val = 0 where key in ('quiet_from', 'quiet_to')`);
+    // The King's Night follows the clock too (Saturday evening): off unless a test sets one (king_night.test.mjs).
+    await db.query(`update public.combat_tune set val = 0 where key = 'king_mins'`);
   });
   afterEach(() => db.query('rollback'));
 }
