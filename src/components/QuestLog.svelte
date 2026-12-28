@@ -198,7 +198,7 @@
       <span class="muted small">{questGiver(q.npc)}</span>
     </div>
     <div class="small">
-      {questGoal(q)}{#if where && q.kind !== 'land'}<span class="muted">{' '}· {q.kind === 'kill' ? 'at' : 'in'} {where}</span>{/if}
+      {questGoal(q)}{#if where && q.kind !== 'land'}<span class="muted">{' '}{q.kind === 'kill' ? __t('· at {0}', [where]) : __t('· in {0}', [where])}</span>{/if}
       {#if q.status === 'active' && hereToo(q)}<span class="good">{' '}· you are here</span>{/if}
     </div>
     <div class="track"><div style="width:{(q.progress / q.need) * 100}%"></div></div>

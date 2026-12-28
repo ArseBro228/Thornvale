@@ -281,7 +281,7 @@ function walk(v: unknown, dict: Dict, depth: number): unknown {
   for (const k in o) {
     const x = o[k];
     if (typeof x === 'string') {
-      if (x === GONE) { o[k] = UI?.[GONE] || x; continue; }
+      if (x === GONE || (x === 'Companion' && o.id === 'companion')) { o[k] = UI?.[x] || x; continue; }   // v0.42.0: + a companion without a name of its own (hero_pets)
       if (PLAYER_KEYS.has(k) || (hero && k === 'name') || (typed && k === 'body') || x.length < 2 || x.length > 2000) continue;
       // Lowercase one-word values are ids the game compares (class 'warden', rarity 'epic'), whatever the field.
       if (/^[a-z0-9_.:-]+$/.test(x) && !TEXT_KEYS.has(k)) continue;
@@ -363,6 +363,12 @@ const ITEM_NAME = /^(Thornblessed )?((?:Crude|Fine|Superior|Masterwork) )?(.+?)(
 // too ("Heavy Crossbow"), so the whole name is looked up first.
 const TEMPERED = /^(Lively|Honest|Pure|Heavy|True|Angry|Barbed|Hungry|Swift|Living|Light|Stout|Springy|Patient|Stubborn|Warm|Wild|Pale|Deep|Kind|Patched|Nimble|Weathered|Padded|Scaly|Hot|Bristly|Sated|Towering|Faithful|Merciless|Moonlit|Radiant|Proud|Steadfast|Primal|Shrouded|Titanic|Crisp|Dreaming|Bright|Noble|Thorny|Hollow|Glowing|Final|Shaggy|Stealthy|Soaring|Massive|Fiery|Tidal|Ghostly|Unbroken|Homely|Airy|Snug|Smooth|Restful|Starry|Stately|Chilly|Dusky|Silent|Lofty|Sunny|Devoted|Kingly|Ancient|Flowing|Shaded|Endless|Clear|Golden|Lucky|Crimson|Calm|Dreamy|Keen|Icy|Bottomless|Twilit|Stormy|Blazing|Beating|Regal|Flawless|Soothing|Eclipsed|Everlasting) (.+)$/;
 
+// v0.42.0: the words before a name ("Fine Iron Sword") have one form in the dictionary, and in a language with genders it fits only some of the names. Where there
+// is a row for the make itself, it comes behind the name as tempers do: "... · добротна якість"; else the word stays in front, as before.
+const MAKE: Record<string, () => string> = {
+  Thornblessed: () => glue('Thornblessed make'), Crude: () => glue('Crude make'), Fine: () => glue('Fine make'), Superior: () => glue('Superior make'), Masterwork: () => glue('Masterwork make'),
+};
+
 // v0.37.6: a piece with a heart has it after its name ("Iron Sword of Rime", "Crown of Thorns and Rime"); heart_word() on the server.
 const HEARTED = /^(.+) (?:of|and) (Embers|Rime|Thunder|Rot|Night|Prisms)$/;
 
@@ -422,8 +428,13 @@ export function trServer(s: string, depth = 0): string {
   const nature = body && !CONTENT?.[body] ? TEMPERED.exec(body) : null;
   const plain = nature ? nature[2] : body;
   if (item && plain && (item[1] || item[2] || item[4] || nature || heart) && CONTENT?.[plain]) {
-    const w = (x?: string) => (x ? (UI?.[x.trim()] || x.trim()) : '');
-    out = [w(item[1]), w(item[2]), CONTENT[plain], item[4]?.trim() ?? ''].filter(Boolean).join(' ');
+    const front: string[] = [], behind: string[] = [];
+    for (const x of [item[1], item[2]]) {
+      if (!x) continue;
+      const k = x.trim(), make = MAKE[k]();
+      if (make === `${k} make`) front.push(UI[k] || k); else behind.push(` · ${make}`);
+    }
+    out = [...front, CONTENT[plain], item[4]?.trim() ?? ''].filter(Boolean).join(' ') + behind.join('');
     if (nature) { const n = UI[`${nature[1]} temper`] || UI[`${nature[1]} stone`] || nature[1]; out += ` · ${n[0].toLowerCase()}${n.slice(1)}`; }
     if (heart) { const n = UI[`Heart of ${heart[2]}`] || heart[2]; out += ` · ${n[0].toLowerCase()}${n.slice(1)}`; }
   }
@@ -442,6 +453,12 @@ function trOwn(s: string, depth: number): string | null {
     const n = CONTENT?.[pet[1]] || (pet[1] === 'Companion' && glue('Companion'));
     if (n) return glue('your {0}').replace('{0}', n);
   }
+  // v0.42.0: "Tobin the Wandering Monk": a companion's own name, and what they are (tavern_state).
+  const who = /^([A-Z]\S*) the (.+)$/.exec(s), what = who && CONTENT?.[who[2]];
+  if (who && what) return glue('{0} the {1}').replace('{0}', who[1]).replace('{1}', what[0].toLowerCase() + what.slice(1));
+  // v0.42.0: "It takes 217 fire every turn for 3 turns.": a sentence of its own; else "{0} takes {1}." has it, with "It" as a name.
+  const dot = /^It (takes \d+(?: [a-z]+)? every turn for \d+ turns?)(\.?)$/.exec(s);
+  if (dot) { const x = trServer(`it ${dot[1]}`, depth + 1); if (x !== `it ${dot[1]}`) return x[0].toUpperCase() + x.slice(1) + dot[2]; }
   // "Heavy Blow hits": the label of a skill's blow.
   const blow = /^(.+) (?:hits|strikes)$/.exec(s);
   if (blow && CONTENT?.[blow[1]]) return glue('{0} strikes').replace('{0}', CONTENT[blow[1]]);
@@ -474,9 +491,10 @@ function trPieces(s: string, depth: number): string {
   const count = /^(\d[\d,.\s]*) × (.+)$/.exec(s);
   if (count) return `${count[1]} × ${trServer(count[2], depth + 1)}`;
   const a = /^(a|an|A|An) (.+)$/.exec(s);
-  if (a && CONTENT?.[a[2]]) {
+  const one = a && (CONTENT?.[a[2]] || (/^[A-Z]/.test(a[2]) && UI?.[a[2]]));   // v0.42.0: "a Druid": the classes are words of the interface
+  if (one) {
     const own = UI?.['a {0}'];
-    return own ? own.replace('{0}', CONTENT[a[2]]) : CONTENT[a[2]];
+    return own ? own.replace('{0}', one) : one;
   }
   const parts = (re: RegExp) => {
     const bits = s.split(re);

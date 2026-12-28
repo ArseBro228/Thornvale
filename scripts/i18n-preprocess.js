@@ -16,15 +16,10 @@ import { readFileSync as _read, readdirSync as _readdir } from 'node:fs';
 import { join as _join } from 'node:path';
 import MagicString from 'magic-string';
 
-const ATTRS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label']);
+// v0.42.0: + the words the shared parts take: <OneLine sub="…">, <Why text="…">, <Invitation yes="…" no="…">.
+const ATTRS = new Set(['title', 'placeholder', 'aria-label', 'alt', 'label', 'sub', 'text', 'yes', 'no']);
 const SKIP_TAGS = new Set(['script', 'style', 'code', 'pre', 'svelte:head']);
 const LETTERS = /[A-Za-z]{2,}/;
-// Lower-case single words that are shown as text (a lone lower-case word is usually an id).
-const WORDS = new Set(['turn', 'turns', 'walk', 'ride', 'walking', 'riding', 'none', 'nobody', 'guest', 'admin', 'level', 'levels',
-  'win', 'wins', 'loss', 'losses', 'member', 'members', 'officer', 'leader', 'gold', 'point', 'points', 'slot', 'slots', 'day', 'days',
-  'hour', 'hours', 'minute', 'minutes', 'second', 'seconds', 'fight', 'fights', 'item', 'items', 'kill', 'kills', 'time', 'times',
-  'piece', 'pieces', 'use', 'uses', 'charge', 'charges', 'step', 'steps', 'land', 'lands', 'place', 'places', 'hero', 'heroes',
-  'soldier', 'soldiers', 'empty', 'equipped', 'locked', 'ready', 'done', 'active', 'away', 'here', 'you', 'on', 'off', 'yes', 'no']);
 const IMPORT = "import { __t } from '/src/lib/i18n/index.svelte.ts';";
 
 const collapse = (s) => s.replace(/\s+/g, ' ');
@@ -70,7 +65,8 @@ function exprEdits(expr, src, out, keys) {
   if (!expr) return;
   switch (expr.type) {
     case 'Literal':
-      if (typeof expr.value === 'string' && LETTERS.test(expr.value) && !/^[a-z0-9_-]+$/.test(expr.value) || (typeof expr.value === 'string' && /^[a-z]{3,}$/.test(expr.value) && WORDS.has(expr.value))) {
+      // v0.42.0: a lone lower-case word too ("sold", "nothing"): what stands here is shown, so it is no id. (In scripts it mostly is one: there it needs __t().)
+      if (typeof expr.value === 'string' && LETTERS.test(expr.value) && (/^[a-z-]+$/.test(expr.value) || !/^[a-z0-9_-]+$/.test(expr.value))) {
         keys.add(expr.value);
         out.push([expr.start, expr.end, `__t(${JSON.stringify(expr.value)})`]);
       }
@@ -93,15 +89,14 @@ function exprEdits(expr, src, out, keys) {
       out.push([expr.start, expr.end, `__t(${JSON.stringify(tmpl)}${args.length ? `, [${args.join(', ')}]` : ''})`]);
       return;
     }
-    case 'ConditionalExpression':
+    case 'ConditionalExpression': {
+      // v0.42.0: {n} {n === 1 ? 'recipe' : 'recipes'}: the word for a count, with its plural forms (as in scripts).
+      const count = countWord(expr, src, keys);
+      if (count) { out.push([expr.start, expr.end, count]); return; }
       exprEdits(expr.consequent, src, out, keys);
       exprEdits(expr.alternate, src, out, keys);
-      // v0.19.3: a lowercase word beside text: leader ? 'leads a pack' : 'pack'
-      for (const [a, b] of [[expr.consequent, expr.alternate], [expr.alternate, expr.consequent]]) {
-        if (b?.type === 'Literal' && typeof b.value === 'string' && /\s/.test(b.value) && /[A-Za-z]{2}/.test(b.value) &&
-            a?.type === 'Literal' && typeof a.value === 'string' && /^[a-z]{3,}$/.test(a.value) && !WORDS.has(a.value)) forceLit(a, out, keys);
-      }
       return;
+    }
     case 'LogicalExpression':
       if (expr.operator === '??' || expr.operator === '||') {
         exprEdits(expr.left, src, out, keys);
@@ -128,7 +123,7 @@ function hasNoI18n(node) {
 
 function processAttributes(node, src, out, keys) {
   for (const a of node.attributes ?? []) {
-    if (a.type !== 'Attribute') continue;
+    if (a.type !== 'Attribute' || a.name === 'class' || a.name === 'style') continue;   // no words for a player in there
     const val = a.value;
     if (val === true) continue;
     const parts = Array.isArray(val) ? val : [val];
@@ -265,13 +260,23 @@ const labelish = (n) => capWord(n) || (n?.type === 'TemplateLiteral' && /^[A-Z][
 const capWord = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Z][a-z]/.test(n.value);
 const looksLikeText = (v) => LETTERS.test(v) && (/\s/.test(v) || /^[A-Z]/.test(v));
 
+const word = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Za-z][a-z -]{2,}$/.test(n.value);   // v0.27.2: 'Walking', 'Auto-gathering' too
+/** n === 1 ? 'land' : 'lands' -> __t.w(n, 'land', 'lands') (plural forms); null for anything else (which === 1 ? 'first ' : 'second ' counts nothing). */
+function countWord(e, src, keys) {
+  const t = e.test;
+  if (!(word(e.consequent) && word(e.alternate) && !/ $/.test(e.consequent.value) && t.type === 'BinaryExpression' && ['===', '!=='].includes(t.operator) &&
+      t.right.type === 'Literal' && t.right.value === 1)) return null;
+  const [one, other] = t.operator === '===' ? [e.consequent.value, e.alternate.value] : [e.alternate.value, e.consequent.value];
+  keys.add(`${one}|${other}`);
+  return `__t.w(${src.slice(t.left.start, t.left.end)}, ${JSON.stringify(one)}, ${JSON.stringify(other)})`;
+}
+
 /**
  * v0.19.3: source for a value inside a wrapped template. A word picked by a ternary is translated too:
  * n === 1 ? 'land' : 'lands' -> __t.w(n, 'land', 'lands') (plural forms); x ? 'healing' : 'mana' -> __t('healing')...
  */
 function argSource(e, src, keys) {
   const raw = src.slice(e.start, e.end);
-  const word = (n) => n?.type === 'Literal' && typeof n.value === 'string' && /^[A-Za-z][a-z -]{2,}$/.test(n.value);   // v0.27.2: 'Walking', 'Auto-gathering' too
   // v0.27.2: a fallback word or phrase after ?? or || ("${name ?? 'Someone'} calls") is translated too.
   if (e.type === 'LogicalExpression' && (e.operator === '??' || e.operator === '||') && e.right.type === 'Literal' &&
       typeof e.right.value === 'string' && /^[A-Z][A-Za-z' -]{2,}$/.test(e.right.value)) {
@@ -279,13 +284,9 @@ function argSource(e, src, keys) {
     return `(${src.slice(e.left.start, e.left.end)} ${e.operator} __t(${JSON.stringify(e.right.value)}))`;
   }
   if (e.type !== 'ConditionalExpression') return raw;
+  const count = countWord(e, src, keys);
+  if (count) return count;
   const t = e.test;
-  if (word(e.consequent) && word(e.alternate) && t.type === 'BinaryExpression' && ['===', '!=='].includes(t.operator) &&
-      t.right.type === 'Literal' && t.right.value === 1) {
-    const [one, other] = t.operator === '===' ? [e.consequent.value, e.alternate.value] : [e.alternate.value, e.consequent.value];
-    keys.add(`${one}|${other}`);
-    return `__t.w(${src.slice(t.left.start, t.left.end)}, ${JSON.stringify(one)}, ${JSON.stringify(other)})`;
-  }
   const side = (n) => {
     if (word(n)) { keys.add(n.value); return `__t(${JSON.stringify(n.value)})`; }
     if (n.type === 'ConditionalExpression') return argSource(n, src, keys);
@@ -365,6 +366,12 @@ function scriptLiteral(node, src, out, keys) {
   }
 }
 
+/** __t(worn(e) ? 'worn' : 'in your bag'): wrapped by hand, and every text it may come out as is a key. */
+function choices(n, keys) {
+  if (n?.type !== 'ConditionalExpression') return;
+  for (const x of [n.consequent, n.alternate]) if (x.type === 'Literal' && typeof x.value === 'string') keys.add(x.value); else choices(x, keys);
+}
+
 function calleeName(c) {
   if (!c) return '';
   if (c.type === 'Identifier') return c.name;
@@ -388,6 +395,7 @@ export function scriptEdits(program, src, out, keys) {
                PROPS.has(node.key.type === 'Identifier' ? node.key.name : node.key.value)) {
       scriptLiteral(node.value, src, out, keys);
     } else if (node.type === 'CallExpression' && ['__t', '__tH', 'trData', 'trServer', 'plural', 'tr', 't'].includes(calleeName(node.callee))) {
+      if (calleeName(node.callee) === '__t') choices(node.arguments[0], keys);
       return; // already wrapped by hand
     } else if ((node.type === 'ReturnStatement' || node.type === 'ArrowFunctionExpression') && isProse(node.type === 'ReturnStatement' ? node.argument : node.body)) {
       // return 'Join a guild to lay sieges'; () => 'Some sentence'
@@ -449,6 +457,8 @@ function cssClasses() {
   try { walkDir(_join(process.cwd(), 'src')); } catch { /* not in the repo root */ }
   return CSS;
 }
+/** v0.42.0: phrases that were taken for lists of style names. tests/unit/one-word-labels.test.ts knows them all: a text among them needs __t() by hand. */
+export const classy = new Set();
 /** Words a player reads, in any case: "per fight", `${n} armor` (not an id, CSS class list, URL or key). */
 function wordy(n, pushed = false) {
   const text = n.type === 'Literal' ? (typeof n.value === 'string' ? n.value : '') : n.quasis.map((q) => q.value.cooked).join('\u0001');
@@ -462,7 +472,8 @@ function wordy(n, pushed = false) {
   const css = cssClasses();
   // Parts pushed onto a list of stat bits (`${n} armor`) are text even when the words double as CSS classes.
   // A class list never has punctuation; "(tier {0})" or "+{0}% summon dmg" is text even when its words are class names.
-  if (!pushed && !/[(),.:;·!?%+]/.test(text.replace(/\u0001/g, '')) && words.every((w) => css.has(w))) return false;
+  // v0.42.0: nor a value beside a space ("then {0} more {1}", "piece {0} of {1}"): the more parts the game has, the more of its words are names of styles.
+  if (!pushed && !/[(),.:;·!?%+…]| \u0001|\u0001 /.test(text) && words.every((w) => css.has(w))) { classy.add(text); return false; }
   return true;
 }
 const FONTS = /^(Times New Roman|Segoe UI|Segoe UI Symbol|Noto|Apple Color Emoji|Courier New)/;

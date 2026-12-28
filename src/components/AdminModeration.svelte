@@ -6,7 +6,7 @@
   // word filter and Global chat's slow mode / minimum level. Every action is also in the History tab.
   import { onMount } from 'svelte';
   import { adminCall, game } from '../lib/game.svelte';
-  import { dateLocale } from '../lib/i18n/index.svelte';
+  import { __t, dateLocale } from '../lib/i18n/index.svelte';
 
   type Report = {
     id: number; channel: string; message_id: number; author: string; body: string; said_at: string; reason: string;
@@ -105,7 +105,7 @@
   }
 
   const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' }) : '');
-  const until = (iso: string | null) => (!iso ? '' : new Date(iso).getFullYear() > 9000 ? 'for good' : `until ${when(iso)}`);
+  const until = (iso: string | null) => (!iso ? '' : new Date(iso).getFullYear() > 9000 ? __t('for good') : `until ${when(iso)}`);
   const active = (iso: string | null) => !!iso && new Date(iso).getTime() > Date.now();
   const CH: Record<string, string> = { global: '🌍 Global', guild: '🛡 Guild', party: '⚔ Party', place: '📍 Location', book: '📖 Guest book', mail: '✉ Letter' };
   let view = $state<'reports' | 'find' | 'active' | 'rules'>('reports');

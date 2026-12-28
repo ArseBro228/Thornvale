@@ -14,7 +14,7 @@
   let { e, kind = 'other', label, active = false, faded = false, cant = false, better = false, fresh = false, fits = false, picked = null, level = false, small = false, onpick, onquick, ondrag, ondropin }: Props = $props();
   const rarity = $derived(e?.rarity ?? e?.item.rarity ?? 'empty');
   const broken = $derived(!!e && e.durability !== null && e.durability !== undefined && e.durability <= 0);
-  const up = $derived(e ? e.upgrade ?? Number(/\+(\d+)$/.exec(e.name ?? '')?.[1] ?? 0) : 0);
+  const up = $derived(e ? e.upgrade ?? Number(/\+(\d+)(?= ·|$)/.exec(e.name ?? '')?.[1] ?? 0) : 0);
   let over = $state(false);
 </script>
 

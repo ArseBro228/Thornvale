@@ -4,7 +4,7 @@
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import TreeCanvas from './TreeCanvas.svelte';
-  import { __t, plural } from '../lib/i18n/index.svelte';
+  import { __t, plural, trObj } from '../lib/i18n/index.svelte';
   // v0.18.6: the Thornweb. One shared passive tree for every class (each starts at its own crest) and a small subclass
   // branch. v0.34.7: the wide web, with gates, forks, full circles, growing, cursed and combo nodes, drawn as a painting
   // (treeart.ts, TreeCanvas.svelte). This file knows the rules: what you can learn, the cheapest road, what it all adds up to.
@@ -177,6 +177,8 @@
   const grown = $derived(Object.fromEntries(nodes.filter((p) => p.grow).map((p) => [p.id, Math.min(1, deed(p) / p.grow!.goal)])));
 
   // ------------------------------------------------------------------ search and filters
+  /** The families of WEB_TAGS in the order they are shown: the key is compared, the value is read. */
+  const FAMILY = trObj({ Style: 'Style', Element: 'Element', Defence: 'Defence', Utility: 'Utility' });
   const KINDS: { kind: Perk['kind']; name: string }[] = [
     { kind: 'keystone', name: __t('Keystones') }, { kind: 'gate', name: __t('Gates') }, { kind: 'fork', name: __t('Forks') }, { kind: 'grow', name: __t('Growing') },
     { kind: 'curse', name: __t('Cursed') }, { kind: 'combo', name: __t('Combo and answer') }, { kind: 'sigil', name: __t('Sigils') }, { kind: 'graft', name: __t('Graft') },
@@ -413,8 +415,8 @@
             <div class="chips">
               {#each KINDS.filter((k) => nodes.some((p) => p.kind === k.kind)) as k (k.kind)}<button class="chip small" style="--t:#c9a14a" aria-pressed={kindOn.has(k.kind)} onclick={() => (kindOn = flip(kindOn, k.kind))}>{k.name}</button>{/each}
             </div>
-          {#each ['Style', 'Element', 'Defence', 'Utility'] as fam (fam)}
-            <div class="fx-g small muted">{__t(fam)}</div>
+          {#each Object.entries(FAMILY) as [fam, name] (fam)}
+            <div class="fx-g small muted">{name}</div>
             <div class="chips">
               {#each Object.entries(WEB_TAGS).filter(([, t]) => t.family === fam) as [t, info] (t)}
                 <button class="chip small" style="--t:{info.color}" aria-pressed={tagOn.has(t)} onclick={() => (tagOn = flip(tagOn, t))}><i></i>{tagName(t)}</button>

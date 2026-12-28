@@ -668,15 +668,26 @@ as a file of the website (see "The shelf" below), and what is newer than their c
 server answers are translated as they arrive (`translateData` in `src/lib/i18n/index.svelte.ts`).
 
 - Interface text needs nothing extra: new text shows up in the Localization tab as Missing after the next deploy.
-- Constant tables of labels are wrapped in `trObj(...)`; the catalog reads their values too.
+- In the markup of a component every word that is shown is asked for, also a lone lower-case one (`{out ? 'sold' : …}`), and so are the
+  attributes title, label, placeholder, alt, aria-label, and sub, text, yes and no of the shared parts.
+- In a script a single word may be a label or an id, and the build cannot tell: a table of labels goes into `trObj({ … })`, a lone word
+  into `__t('never')`. An id is shown through its table (`SLOT_LABEL[x.slot]`, `QUALITY_LABEL`, `PROF_LABEL`, `elWord()`), a name of the
+  server through `trData(name)`. `tests/unit/one-word-labels.test.ts` finds single words and ids that are shown as they are.
 - A component with `<!-- i18n:skip -->` on its first line is left alone; elements with `data-noi18n` too.
 - The game mounts only after the language's dictionary has loaded (`src/main.ts`), so labels built when a module
   loads (`trObj` tables, constant lists) are already translated.
 - Literals in scripts are wrapped when they read like text (a sentence, or words next to a space such as
   `{0} armor`); strings compared in code (`===`, `case`, `includes`...) and ids are not. Never compare a shown text
   in code: compare the id or state behind it (`scripts/i18n-leftovers.mjs` lists prose left unwrapped).
+- A few small words in a script that are all names of styles as well ("at sea") look like a list of classes and need `__t('at sea')`; the same
+  test knows every phrase the build took for one.
 - Counts: `${n} turn${n === 1 ? '' : 's'}` and `n === 1 ? 'land' : 'lands'` become `__t.w(n, 'turn', 'turns')`, translated
   under the key `turn|turns` with the language's own plural forms (as `plural()`); prefer writing them that way.
+- Many languages bend a name inside a sentence, and the dictionary has only its basic form. So give the translator the whole sentence with the name in it
+  (`Swear to {0}`, not `Swear to` and then the name): the Ukrainian row then puts it behind a colon or in brackets («Присягнути: {0}»).
+  One English word with two meanings is two texts ("Keep as a friend", not "Keep", which is also the tower of a castle).
+- The make of a piece and its temper stand behind its name when the language has the rows "Fine make", "Superior make" and so on (`trServer()`): «Залізний меч +1 · добротна якість».
+- New Ukrainian texts come with a migration of the release: `scripts/l10n0328/uk.mjs` holds the pairs, `gen.mjs` checks every key and writes the SQL, which leaves an admin's own wording as it is.
 - `<!-- i18n:rich -->` on a component's first line (the guide) keeps `<strong>`/`<em>`/`<br>` inside one sentence
   key (`__tH`); translators keep the same tags.
 - Every string field of a server answer is looked up (content names first). Lowercase one-word values are ids and are
@@ -886,6 +897,8 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `Info` | An explanation behind a small ⓘ, at the end of a title or a line |
 | `LoadLine` | Where a list will be while it loads, and "Try again" when it did not come |
 | `NavIcon` | The line icons. On a button they stand instead of an emoji: an emoji looks different on every system, keeps its colour when the button is off, and is read aloud. A button with only an icon has an `aria-label`. |
+
+**Words.** Write plain English; what stands in the markup is translated by itself. In a script a lone word needs `__t('…')` and a table of labels `trObj({ … })`, and an id is never shown as it is: see "Translations" above. New texts bring their Ukrainian along.
 
 **Titles in a panel** are `h4`/`h5` as they are; `class="sub"` makes the quiet line of capitals over a list. Links, checkboxes and sliders are gold by themselves. `class="sr"` = words only for a screen reader.
 

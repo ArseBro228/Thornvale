@@ -12,7 +12,7 @@
   import { acceptTrade, answerTrade, cancelTrade, passTrade, setGoods, setOffer, trade, type Trade, type TradeGood } from '../lib/trade.svelte';
   import { cooking, dishName, loadLarder, QUALITY } from '../lib/cooking.svelte';
   import { __t, trData } from '../lib/i18n/index.svelte';
-  import { rarityName, type InventoryEntry } from '../lib/types';
+  import { rarityName, SLOT_LABEL, type InventoryEntry } from '../lib/types';
   import ItemCompare from './ItemCompare.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import ItemTools from './ItemTools.svelte';
@@ -22,7 +22,7 @@
   const t = $derived(trade.current);
   const me = $derived(game.me);
   const bag = $derived((me?.inventory ?? []).filter((e) => !e.equipped && !e.locked));
-  const view = new ItemView<InventoryEntry>('trade', fromEntry, (e) => e.item.slot, 'value');
+  const view = new ItemView<InventoryEntry>('trade', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'value');
   const shown = $derived(view.apply(bag, game.weaponTypes).flatMap((g) => g.items));
 
   // My draft offer: starts from what the server has, edited locally, sent with "Update offer".

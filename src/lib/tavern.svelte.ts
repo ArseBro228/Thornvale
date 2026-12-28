@@ -1,4 +1,4 @@
-import { trObj } from './i18n/index.svelte';
+import { trObj, trServer } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 // v0.8.1: companions hired at taverns. They fight beside the hero as separate units (battles.pets).
 import { supabase } from './supabase';
@@ -145,7 +145,7 @@ export async function loadCompData() {
 }
 
 export async function loadTavern() {
-  await Promise.all([loadInto<TavernState>('tavern_state', (d) => { tavern.state = d; }), loadCompData()]);
+  await Promise.all([loadInto<TavernState>('tavern_state', (d) => { tavern.state = { ...d, mine: d.mine.map((m) => ({ ...m, name: trServer(m.name) })) }; }), loadCompData()]);
 }
 
 /** Branch title: class branches by class, the rest by name. */

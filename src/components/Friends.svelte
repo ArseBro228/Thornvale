@@ -94,7 +94,7 @@
                 onclick={() => tradeWith(f.id, f.name)}>🤝 Trade</button>
               {#if confirmRemove === f.id}
                 <button disabled={game.busy} onclick={() => { confirmRemove = null; void removeFriend(f); }}>Yes, remove {f.name}</button>
-                <button onclick={() => (confirmRemove = null)}>Keep</button>
+                <button onclick={() => (confirmRemove = null)}>Keep as a friend</button>
               {:else}
                 <button disabled={game.busy} onclick={() => (confirmRemove = f.id)}>✕ Remove</button>
               {/if}

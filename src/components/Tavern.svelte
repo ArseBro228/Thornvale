@@ -72,7 +72,7 @@
         </div>
       {/each}
     </div>
-    {#if full}<p class="small muted">Your roster is full. Dismiss someone to hire another.</p>{/if}
+    {#if full}<p class="small muted">Your roster is full. Part ways with someone to hire another.</p>{/if}
   {/if}
 </div>
 

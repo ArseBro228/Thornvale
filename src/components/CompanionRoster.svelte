@@ -84,7 +84,7 @@
                 Ascend to <span class={a.nx.id}>{rarityName(a.nx.id)}</span>
               </button>
             {/if}
-            <button class="link small" disabled={game.busy || inFight} onclick={() => doDismiss(m)}>Dismiss</button>
+            <button class="link small" disabled={game.busy || inFight} onclick={() => doDismiss(m)}>Part ways</button>
           </div>
           {#if atTavern && m.level >= m.cap && ascCost(m)}
             {@const a = ascCost(m)!}

@@ -41,11 +41,11 @@
       Use equipped skills when they are ready and there is mana ({skillNames || 'none equipped'})
     </label>
     <label>
-      <span class="spread"><span>Bandage when HP is below</span><strong>{style.heal_below ? `${style.heal_below}%` : 'never'}</strong></span>
+      <span class="spread"><span>Bandage when HP is below</span><strong>{style.heal_below ? `${style.heal_below}%` : __t('never')}</strong></span>
       <input type="range" min="0" max="90" step="5" bind:value={style.heal_below} />
     </label>
     <label>
-      <span class="spread"><span>Flee when HP is below</span><strong>{style.flee_below ? `${style.flee_below}%` : 'never'}</strong></span>
+      <span class="spread"><span>Flee when HP is below</span><strong>{style.flee_below ? `${style.flee_below}%` : __t('never')}</strong></span>
       <input type="range" min="0" max="90" step="5" bind:value={style.flee_below} />
     </label>
     <label>

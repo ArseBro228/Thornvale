@@ -118,7 +118,7 @@
   const p2 = $derived(monster.phase2 ?? null);
   const p2Traits = $derived((p2?.traits ?? []).filter((id) => !(monster.traits ?? []).includes(id)).map((id) => game.monsterTraits[id]).filter(Boolean));
   const p2Moves = $derived((p2?.moves ?? []).map((id) => game.monsterMoves[id]).filter(Boolean));
-  const nth = (n: number) => (n === 1 ? 'every' : n === 2 ? 'every 2nd' : n === 3 ? 'every 3rd' : `every ${n}th`);
+  const nth = (n: number) => (n === 1 ? __t('every') : n === 2 ? 'every 2nd' : n === 3 ? 'every 3rd' : `every ${n}th`);
   const uniq = <T extends { id: string }>(l: T[]) => [...new Map(l.map((x) => [x.id, x])).values()];
   // v0.22.20: ordinary monsters and ambushers come in sizes and rarities; bosses and two-bar monsters do not.
   const rolls = $derived((monster.kind === 'normal' || monster.kind === 'aggressive') && !monster.phase2 && !giant);
@@ -196,7 +196,7 @@
       </div>
     {/if}
     {#if packs}
-      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'pack'}.</strong><Info>{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call. They are there from the first turn, strike you from the flank every turn at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls. Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</Info></p>
+      <p class="small limit">🐾 <strong>{leader ? 'Always brings its' : 'Hunts in a'} {PACK_NAME[monster.pack ?? ''] ?? 'hunting pack'}.</strong><Info>{leader ? 'Every fight' : `In about ${Math.round((monster.pack_chance ?? 0) * 100)}% of fights`}, {leader ? `${Math.min(2, monster.pack_max ?? 1)} to ${monster.pack_max}` : `1 to ${monster.pack_max}`} more from this place answer its call. They are there from the first turn, strike you from the flank every turn at {Math.round((leader ? PACK.flankLed : PACK.flank) * 100)}% strength, and step up one by one with {Math.round(PACK.hp * 100)}% of their health when the one in front falls. Each adds {Math.round(PACK.pay * 100)}% of its own XP and gold to the reward and {PACK_TURNS} turns to the limit.</Info></p>
     {/if}
     {#if giant || traits.length || moves.length || p2}
       <div class="kit">

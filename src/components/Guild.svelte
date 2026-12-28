@@ -467,7 +467,7 @@
             {#if l.motto}<div class="small"><em>“{l.motto}”</em></div>{/if}
             <div class="muted small">
               {l.members}/{l.max_members} members · led by {l.leader ?? '—'} · average level {l.avg_level ?? '—'}
-              {#if l.lands.length} · holds {l.lands.join(', ')}{/if}
+              {#if l.lands.length} · holds {l.lands.map((x) => trData(x)).join(', ')}{/if}
               · {__t(l.open ? 'open' : 'asks first')}
             </div>
           </div>

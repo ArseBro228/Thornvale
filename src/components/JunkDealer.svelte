@@ -24,7 +24,7 @@
   import { baseStatList } from '../lib/itemtext';
   import { precious } from '../lib/precious';
   import { prefs } from '../lib/prefs.svelte';
-  import { SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
+  import { RESOURCE_KIND, SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
   const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
 
   const me = $derived(game.me!);
@@ -291,7 +291,7 @@
       </div>
       {#if showMats}
         <div class="row small matf">
-          <select bind:value={matKind} aria-label="Material kind"><option value="all">Every kind</option>{#each matKinds as k (k)}<option value={k}>{k[0].toUpperCase() + k.slice(1)}</option>{/each}</select>
+          <select bind:value={matKind} aria-label="Material kind"><option value="all">Every kind</option>{#each matKinds as k (k)}<option value={k}>{RESOURCE_KIND[k]}</option>{/each}</select>
           <select bind:value={matTier} aria-label="Tier"><option value={0}>Every tier</option>{#each matTiers as t (t)}<option value={t}>{tierName(t)}</option>{/each}</select>
           <input type="search" bind:value={matQ} placeholder="Search materials" aria-label="Search materials" />
           <span class="muted">{matsShown.length} shown, worth {matsShown.reduce((a, x) => a + x.n * x.r.value, 0).toLocaleString()}g</span>

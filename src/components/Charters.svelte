@@ -24,7 +24,7 @@
   const relicName = (id: string) => trData(game.resources[id]?.name ?? id);
   const have = (id: string) => s?.relics[id] ?? 0;
   const g = (n: number) => n.toLocaleString();
-  const mats = (kind: string, tier: number, n: number) => __t('{0} × {1}, {2} or better', [n, __t(MAT_LABEL[kind] ?? kind), tierName(tier)]);
+  const mats = (kind: string, tier: number, n: number) => __t('{0} × {1}, {2} or better', [n, MAT_LABEL[kind] ?? kind, tierName(tier)]);
 
   const BRANCHES: CharterBranch[] = ['mastery', 'guild', 'workshop'];
   const byBranch = (c: Charter, b: CharterBranch) => c.nodes.filter((n) => n.branch === b).sort((a, z) => a.slot - z.slot);

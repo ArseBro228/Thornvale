@@ -37,15 +37,16 @@
     if (await confirm(`Remove ${m.name} from the party?`, { yes: 'Remove', danger: true })) void partyKick(m.id);
   }
 
+  /** Where a hero of the party is, when not here (then it is ''). */
   function where(m: { location: string; action: string | null; auto: boolean }): string {
     if (m.location !== me.character.location) return zoneName(m.location);
     if (m.action === 'group') return __t('on group auto');
-    if (m.action === 'fight') return 'fighting';
-    if (m.action === 'travel') return 'travelling';
-    if (m.action === 'sail') return 'at sea';
+    if (m.action === 'fight') return __t('fighting');
+    if (m.action === 'travel') return __t('travelling');
+    if (m.action === 'sail') return __t('at sea');
     if (m.action === 'walk') return __t('in town');
     if (m.auto || m.action === 'hunt') return 'on auto-combat';
-    return 'here';
+    return '';
   }
 </script>
 
@@ -89,7 +90,7 @@
                 <span class="muted">{className(m.class)} {m.level}</span>
                 {#if game.online.includes(m.name)}<span class="dot" title="Online"></span>{/if}
               </span>
-              <span class="where" class:here={w === 'here'}>{w}</span>
+              <span class="where" class:here={!w}>{w || 'here'}</span>
             </div>
             <Meter value={m.hp} max={m.max_hp} kind={isMe ? 'hp' : 'ally'} size={many ? 'xs' : 'md'} floaters={false} />
             {#if leader && !isMe}

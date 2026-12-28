@@ -3,6 +3,7 @@
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { act, toast } from './game.svelte';
+import { trObj } from './i18n/index.svelte';
 
 export type CharterBranch = 'mastery' | 'guild' | 'workshop' | 'capstone';
 export interface CharterCost {
@@ -71,10 +72,10 @@ export const BRANCH_LABEL: Record<CharterBranch, string> = {
   capstone: 'Capstones',
 };
 
-export const MAT_LABEL: Record<string, string> = {
+export const MAT_LABEL: Record<string, string> = trObj({
   ingot: 'ingots', plank: 'planks', leather: 'leather', herb: 'herbs', cutgem: 'cut gems', essence: 'essence',
   food: 'fish and ingredients', ore: 'ore', wood: 'logs', hide: 'hides',
-};
+});
 
 export async function loadCharters() {
   await loadInto<CharterState>('charter_state', (d) => { charters.state = d; });

@@ -22,7 +22,7 @@ export type EquipSlot =
 /** v0.12.2: one slot per tool kind (0080). */
 export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod', 'fishrod', 'cookpot'] as const;
 export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
-  pick: { name: 'Pickaxe', prof: 'Mining', does: 'mining' },
+  pick: { name: 'Pickaxe', prof: 'Mining', does: __t('mining') },
   axe: { name: 'Woodaxe', prof: 'Woodcutting', does: 'cutting logs' },
   sickle: { name: 'Sickle', prof: 'Herbalism', does: 'picking herbs' },
   skinknife: { name: 'Skinning knife', prof: 'Skinning', does: '+2% hide chance per tier' },
@@ -33,8 +33,8 @@ export const TOOL_INFO: Record<string, { name: string; prof: string; does: strin
   mortar: { name: 'Mortar and pestle', prof: 'Alchemy', does: 'Alchemy brews' },
   chisel: { name: 'Gem chisel', prof: 'Gemcutting', does: 'Gemcutting patterns' },
   rod: { name: 'Enchanter\'s rod', prof: 'Enchanting', does: 'Enchanting patterns' },
-  fishrod: { name: 'Fishing rod', prof: 'Fishing', does: 'fishing' },
-  cookpot: { name: 'Chef\'s pot', prof: 'Cooking', does: 'cooking' },
+  fishrod: { name: 'Fishing rod', prof: 'Fishing', does: __t('fishing') },
+  cookpot: { name: 'Chef\'s pot', prof: 'Cooking', does: __t('cooking') },
 };
 const r1 = (v: number) => Math.round(v * 10) / 10;
 /** v0.32.6: camp gear, packed in the Camp kit (equip slot camp_<kind>); tier = tool_tier. Mirrors 0234. */
@@ -1374,8 +1374,8 @@ export function treeBonusFor(s: Skill, fx: Partial<Record<string, number>>): { p
   const add = (k: string, label: string) => { const v = fx[k] ?? 0; if (v) { pct += v; parts.push(`${label} ${v > 0 ? '+' : ''}${Math.round(v * 100)}%`); } };
   if ((s.mult ?? 0) <= 0 && !s.summon) return { pct, parts };
   const t = s.tags ?? [];
-  if (t.includes('Melee')) add('melee_pct', 'Melee');
-  if (t.includes('Ranged')) add('ranged_pct', 'Ranged');
+  if (t.includes('Melee')) add('melee_pct', __t('Melee'));
+  if (t.includes('Ranged')) add('ranged_pct', __t('Ranged'));
   add(`dmg_${s.dmg_type ?? 'physical'}`, DMG_INFO[s.dmg_type ?? 'physical'].name);
   add(s.kind === 'magic' ? 'spell_pct' : 'skill_pct', s.kind === 'magic' ? 'Spell damage' : 'Skill damage');
   return { pct, parts };
@@ -1962,7 +1962,7 @@ export interface GroupRun {
   members: GroupRunMember[]; last_log: BattleLine[] | null; last_status: string | null;
 }
 export const GROUP_END: Record<string, string> = {
-  defeat: 'the group was beaten', stopped: 'stopped by the leader', left: 'left', alone: 'too few members left', offline: 'nobody came back for 12 hours',
+  defeat: 'the group was beaten', stopped: 'stopped by the leader', left: 'left the group', alone: 'too few members left', offline: 'nobody came back for 12 hours',
   dark: 'the dark was faster than the camp fires',
 };
 

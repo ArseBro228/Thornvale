@@ -1,6 +1,7 @@
 // v0.9.9: one way to sort and group items everywhere (Arsen's update 6, point 4).
 // Weapons by weapon type, armor by armor category, accessories, travel gear and tools by kind.
 // Used by the bag, the Junk Dealer, the Smith, enchanting, the auction house and more.
+import { trObj } from './i18n/index.svelte';
 import { store } from './store';
 import { ARMOR_INFO, CAMP_INFO, CAMP_KINDS, type CampKind, type ArmorType, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
 
@@ -30,14 +31,14 @@ const CAT_ORDER = Object.fromEntries(CATEGORIES.map((c, i) => [c.id, i]));
 const CAT_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const ARMOR_ORDER: ArmorType[] = ['robe', 'light', 'medium', 'heavy'];
 const BODY = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
-const ACC: Record<string, [string, number]> = { ring: ['Rings', 0], necklace: ['Necklaces', 1], artifact: ['Artifacts', 2] };
-const TRAVEL: Record<string, [string, number]> = { belt: ['Belts', 0], backpack: ['Backpacks', 1], mount: ['Mounts', 2] };
+const ACC: Record<string, [string, number]> = trObj({ ring: ['Rings', 0], necklace: ['Necklaces', 1], artifact: ['Artifacts', 2] });
+const TRAVEL: Record<string, [string, number]> = trObj({ belt: ['Belts', 0], backpack: ['Backpacks', 1], mount: ['Mounts', 2] });
 // v0.31.7: every tool kind has its own group name (crafting tools all showed as "Tools" in the filter).
-const TOOLS: Record<string, [string, number]> = {
+const TOOLS: Record<string, [string, number]> = trObj({
   pick: ['Pickaxes', 0], axe: ['Woodaxes', 1], sickle: ['Sickles', 2], fishrod: ['Fishing rods', 3], skinknife: ['Skinning knives', 4],
   hammer: ['Smithing hammers', 5], saw: ['Carpenter\'s saws', 6], knife: ['Tanner\'s knives', 7], needle: ['Tailor\'s needles', 8],
   mortar: ['Mortars and pestles', 9], chisel: ['Gem chisels', 10], rod: ['Enchanter\'s rods', 11], cookpot: ['Chef\'s pots', 12],
-};
+});
 const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
 
 const mk = (cat: string, sub: string, subLabel: string, subOrder: number): ItemCat => ({
@@ -61,15 +62,15 @@ export function itemCat(t: ItemTemplate, types: Record<string, WeaponType>): Ite
   if (t.slot in ACC) return mk('accessories', t.slot, ACC[t.slot][0], ACC[t.slot][1]);
   if (t.slot in TRAVEL) return mk('travel', t.slot, TRAVEL[t.slot][0], TRAVEL[t.slot][1]);
   if (t.slot === 'tool') {
-    const k = TOOLS[t.tool_kind ?? ''] ?? ['Tools', 99];
+    const k = TOOLS[t.tool_kind ?? ''] ?? [CAT_LABEL.tools, 99];
     return mk('tools', t.tool_kind ?? 'tool', k[0], k[1]);
   }
   if (t.slot === 'camp') {  // v0.32.6
     const i = CAMP_KINDS.indexOf((t.camp_kind ?? '') as CampKind);
     return mk('camp', t.camp_kind ?? 'camp', i < 0 ? 'Camp gear' : CAMP_INFO[CAMP_KINDS[i]].name, i < 0 ? 99 : i);
   }
-  if (t.slot === 'tome') return mk('tomes', 'tome', 'Tomes', 0);
-  return mk('other', t.slot, 'Other', 0);
+  if (t.slot === 'tome') return mk('tomes', 'tome', CAT_LABEL.tomes, 0);
+  return mk('other', t.slot, CAT_LABEL.other, 0);
 }
 
 export type SortMode = 'category' | 'newest' | 'oldest' | 'rarity' | 'level' | 'value' | 'name';
@@ -107,7 +108,7 @@ export interface Sortable {
 export const fromEntry = (e: InventoryEntry): Sortable => ({
   t: e.item, id: e.id, name: e.name, rarity: e.rarity, quality: e.quality, value: e.value,
   bonus: e.bonus as Record<string, number>, equipped: e.equipped, locked: !!e.locked, enchanted: e.enchanted, cursed: !!e.curse,
-  broken: e.durability !== null && e.durability !== undefined && e.durability <= 0, upgrade: e.upgrade ?? Number(/\+(\d+)$/.exec(e.name ?? '')?.[1] ?? 0),
+  broken: e.durability !== null && e.durability !== undefined && e.durability <= 0, upgrade: e.upgrade ?? Number(/\+(\d+)(?= ·|$)/.exec(e.name ?? '')?.[1] ?? 0),
   qm: e.quality_mult ?? 1,
 });
 

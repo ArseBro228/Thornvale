@@ -65,7 +65,7 @@
       .sort((a, b) => b.value - a.value),
   );
   // v0.9.9: the sell picker sorts and groups like the bag; the buy page can group by category too.
-  const sellView = new ItemView<InventoryEntry>('ah-sell', fromEntry, (e) => e.item.slot, 'value');
+  const sellView = new ItemView<InventoryEntry>('ah-sell', fromEntry, (e) => SLOT_LABEL[e.item.slot] ?? e.item.slot, 'value');
   const sellGroups = $derived(sellView.apply(sellable, game.weaponTypes));
   let groupLots = $state(store.get('tv-ah-group') === '1');
   $effect(() => store.set('tv-ah-group', groupLots ? '1' : '0'));

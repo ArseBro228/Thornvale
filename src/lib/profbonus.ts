@@ -1,4 +1,4 @@
-import { __t } from './i18n/index.svelte';
+import { __t, trObj } from './i18n/index.svelte';
 import { softUp } from './softcap';
 import { TIER_LEVELS, tierName } from './types';
 // v0.9.6: what each proficiency level gives, in numbers. Mirrors the server formulas:
@@ -21,23 +21,23 @@ export interface ProfBonus {
 
 const pct = (x: number) => `${Math.round(x * 1000) / 10}%`;
 
-const GATHER: Record<string, { what: string; tool: string }> = {
+const GATHER: Record<string, { what: string; tool: string }> = trObj({
   mining: { what: 'mining ore and gems', tool: 'pickaxes' },
   woodcutting: { what: 'cutting logs', tool: 'woodaxes' },
   herbalism: { what: 'picking herbs', tool: 'sickles' },
   fishing: { what: 'fishing', tool: 'fishing rods' },
-};
-const CRAFT_MATERIAL: Record<string, string> = {
+});
+const CRAFT_MATERIAL: Record<string, string> = trObj({
   smithing: 'ingots', woodworking: 'planks', leatherworking: 'leather', tailoring: 'cloth', gemcutting: 'cut gems',
-};
-const WEAPON_WHAT: Record<string, string> = {
+});
+const WEAPON_WHAT: Record<string, string> = trObj({
   blades: 'swords, greatswords, daggers and warpicks', blunt: 'maces and mauls', polearms: 'spears and halberds',
   bows: 'bows', quarterstaves: 'quarterstaves', magic_staves: 'magic staves', wands: 'wands', grimoires: 'grimoires', unarmed: 'brass knuckles and spiked gauntlets',
   scythes: 'scythes', totems: 'totems', lutes: 'lutes', chains: 'chain blades', crossbows: 'crossbows', vowblades: 'vowblades', twinblades: 'twinblades', bannerspears: 'banner spears', clockhands: 'clock hands', decks: 'decks of cards', gravespades: 'grave spades', tridents: 'tridents', quills: 'quills',
-};
-const ARMOR_WHAT: Record<string, string> = {
+});
+const ARMOR_WHAT: Record<string, string> = trObj({
   robes: 'robes', light_armor: 'light armor', medium_armor: 'medium armor', heavy_armor: 'heavy armor',
-};
+});
 
 /** Tiers 2-18 open at TIER_NEED levels: one milestone each. */
 function tierMilestones(what: string, needs = TIER_NEED): { level: number; text: string }[] {
@@ -110,7 +110,7 @@ export function profBonus(id: string, kind: string, lv: number): ProfBonus {
     }
   } else if (kind === 'weapon') {
     // v0.11.9 (0078): +0.5% attack per level while holding them (two weapons: the average).
-    now.push(`+${pct(0.005 * lv)} attack while you fight with ${id === 'unarmed' ? 'bare hands, ' : ''}${WEAPON_WHAT[id] ?? id}`);
+    now.push(`+${pct(0.005 * lv)} attack while you fight with ${id === 'unarmed' ? __t('bare hands, ') : ''}${WEAPON_WHAT[id] ?? id}`);
     next.push('+0.5% attack');
     if (['wands', 'magic_staves', 'grimoires'].includes(id)) {
       now.push(`+${pct(0.005 * lv)} spell damage while you hold them`);
