@@ -65,7 +65,7 @@
 </script>
 
 <div class="panel stack">
-  <p class="small">{#if bagFree < 1}<strong class="bad">Your bag is full.</strong>{:else}<strong>{bagFree}</strong> free bag {bagFree === 1 ? 'slot' : 'slots'}.{/if}<Info><p><em>"{keeper.hello}"</em> {keeper.name}</p><p>Shop gear is plain (common, normal quality): the best pieces still come from monsters.</p><p><span class="good">Green</span> and <span class="bad">red</span> numbers say what changes when you put a piece on instead of what you wear now. A two-handed weapon counts against both hands, and a free finger or hand is always a gain.</p></Info></p>
+  <p class="small">{#if bagFree < 1}<strong class="bad">Your bag is full.</strong>{:else}<strong>{bagFree}</strong> free bag {bagFree === 1 ? 'slot' : 'slots'}.{/if}<Info><p><em>"{keeper.hello}"</em> {keeper.name}</p><p>Shop gear is plain (common, normal quality): the best pieces still come from monsters.</p><p>Green and red numbers say what changes when you put a piece on instead of what you wear now. A two-handed weapon counts against both hands, and a free finger or hand is always a gain.</p></Info></p>
 
   {#if stock.length === 0}
     <LoadLine of="shop_stock" again={loadShops} />
