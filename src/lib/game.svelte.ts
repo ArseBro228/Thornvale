@@ -13,7 +13,7 @@ import { listen, unlisten } from './realtime';
 import { errorCode, lineTrouble, noFunction } from './textcodes';
 import { CHAIN_HEADER, chainHeader, keepRules, net, type Rules } from './net';
 import { askPulse, onBeat, onPulse, pokePulse, setHot, startPulse } from './pulse';
-import { __t, trData } from './i18n/index.svelte';
+import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { setMagic, type Grand, type RuneWord } from './magic';
 import type { Oath } from './oath';
@@ -36,7 +36,6 @@ import type {
   Resource,
   Ingredient,
   Battle,
-  BossDamage,
   FightAction,
   ChatMessage,
   ChatStatus,
@@ -56,7 +55,6 @@ import type {
   Subclass,
   StatId,
   WeaponType,
-  WorldBoss,
   Zone,
   PlaceSpot,
 } from './types';
@@ -136,8 +134,6 @@ export const game = $state({
   set runeWords(v: RuneWord[]) { raw_words = v; },
   skillPoints: null as SkillPoints | null,
   chat: [] as ChatMessage[],
-  boss: null as WorldBoss | null,
-  board: [] as BossDamage[],
   online: [] as string[],
   // difference between server clock and ours, so timers line up
   clockSkewMs: 0,
@@ -395,7 +391,7 @@ async function afterLogin() {
   if (!came && !game.banned) { game.me = null; ok = false; }
   game.loadFailed = !ok && !game.banned;
   if (game.banned || !ok) return;
-  await Promise.all([loadChat(), loadBoss(), loadChatStatus()]);
+  await Promise.all([loadChat(), loadChatStatus()]);
   startRealtime();
   startPartyPoll();
   startPulse(() => myChannel?.state === 'joined');
@@ -889,25 +885,8 @@ async function loadChat() {
   if (!error) game.chat = ((data ?? []) as ChatMessage[]).reverse();
 }
 
-async function loadBoss() {
-  const { data } = await supabase.from('world_boss').select('*').eq('id', 1).single();
-  if (!data) return;
-  game.boss = data as WorldBoss;
-  await loadBoard(game.boss.generation);
-}
-
-async function loadBoard(generation: number) {
-  const { data } = await supabase
-    .from('boss_damage')
-    .select('*')
-    .eq('generation', generation)
-    .order('damage', { ascending: false })
-    .limit(20);
-  if (data) game.board = data as BossDamage[];
-}
-
 // ---------------------------------------------------------------------------
-// Realtime: chat, boss and who is online
+// Realtime: chat and who is online
 // ---------------------------------------------------------------------------
 
 let channels: RealtimeChannel[] = [];
@@ -918,16 +897,6 @@ let myChannel: RealtimeChannel | null = null;
 export async function loadChatStatus() {
   const { data, error } = await supabase.rpc('my_chat_status');
   if (!error) game.chatStatus = (data ?? null) as ChatStatus | null;
-}
-
-/** Applies a world boss row (from a load or a broadcast). */
-function bossNews(next: WorldBoss) {
-  const newGen = game.boss && next.generation !== game.boss.generation;
-  game.boss = next;
-  if (newGen) {
-    game.board = [];
-    void refresh(); // rewards may have landed in our log
-  }
 }
 
 function startRealtime() {
@@ -945,16 +914,9 @@ function startRealtime() {
         const ids = new Set((m.ids as number[]) ?? []);
         game.chat = game.chat.filter((x) => !ids.has(x.id));
       },
-      boss: (m) => bossNews(m as unknown as WorldBoss),
-      dmg: (m) => {
-        const row = m as unknown as BossDamage;
-        if (!game.boss || row.generation !== game.boss.generation) return;
-        const others = game.board.filter((b) => b.character_id !== row.character_id);
-        game.board = [...others, row].sort((a, b) => b.damage - a.damage).slice(0, 20);
-      },
     },
-    // Back after a drop: catch up on what was said and hit in between.
-    () => void Promise.all([loadChat(), loadBoss()]),
+    // Back after a drop: catch up on what was said in between.
+    () => void loadChat(),
   );
   const me = game.me?.character.id;
   const mine = me
@@ -1298,24 +1260,6 @@ export async function dismantle(ids: number[]) {
 export async function sell(id: number) {
   const gold = await act<number>('sell_item', { p_inventory_id: id });
   if (gold) toast(`Sold for ${gold} gold.`);
-}
-
-export async function attackBoss(skill?: string) {
-  const r = await act<{
-    damage: number; crit: boolean; taken: number; killed: boolean;
-    skill?: string | null; hits?: number; healed?: number; stunned?: boolean; shielded?: boolean;
-  }>('attack_boss', skill ? { p_skill: skill } : undefined);
-  if (r) {
-    const dmg = r.damage.toLocaleString();
-    const how = r.skill ? __t('{0} hits for {1}{2}', [trData(r.skill), dmg, (r.hits ?? 1) > 1 ? __t(' in {0} hits', [r.hits]) : '']) : `You hit for ${dmg}`;
-    const back = r.stunned ? 'The king reels and cannot answer.' : r.taken > 0 ? `The king lashes you for ${r.taken}${r.shielded ? __t(' through your shield') : ''}.` : r.shielded ? 'Your shield takes the king\'s answer.' : 'You slip the king\'s answer.';
-    toast(
-      r.killed
-        ? `Final blow! ${how}.`
-        : `${how}${r.crit ? ' (critical!)' : ''}.${r.healed ? ` You recover ${r.healed} HP.` : ''} ${back}`,
-    );
-  }
-  return r;
 }
 
 export async function sendChat(body: string) {
