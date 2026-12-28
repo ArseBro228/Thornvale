@@ -16,7 +16,7 @@ import { errorCode, lineTrouble, noFunction } from './textcodes';
 import { CHAIN_HEADER, chainHeader, keepRules, net, type Rules } from './net';
 import { askPulse, onBeat, onPulse, pokePulse, setHot, startPulse } from './pulse';
 import { onceSeen } from './seen';
-import { __t, trData } from './i18n/index.svelte';
+import { __t } from './i18n/index.svelte';
 import { noticeChanges } from './notify.svelte';
 import { setMagic, type Grand, type RuneWord } from './magic';
 import type { Oath } from './oath';
