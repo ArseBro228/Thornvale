@@ -57,12 +57,14 @@ async function settle(g, max = 40) {
   }
   assert.fail('still behind');
 }
-/** A group that everybody left a while ago; its latest fights are known. */
+/** A group that everybody left a while ago; its latest fights are known, each of them four times over: so no block ends early because little is known. */
 async function away(...a) {
   const g = await group(...a);
   await pass(g, 30);
   await settle(g);
   assert.equal((await run(g)).known, true);
+  await sql(`update public.auto_sessions s set sample = (select jsonb_agg(case k when 0 then x.e else x.e || jsonb_build_object('f', -4 * (x.e ->> 'f')::bigint - k) end order by k desc, x.o)
+      from jsonb_array_elements(s.sample) with ordinality x(e, o) cross join generate_series(0, 3) k) where group_run = $1`, [g.id]);
   return g;
 }
 /** Every hero of the group has the fights of the group, each of them once. */
