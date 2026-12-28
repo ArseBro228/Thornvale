@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   // v0342: the "Feats" view of the Hero tab: what a hero has done in all their days, in six groups with three seals each, and the titles that come of it.
   import { num } from '../lib/num';
   import { game } from '../lib/game.svelte';
@@ -9,7 +10,9 @@
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
-  $effect(() => { void c.id; void loadFeats(); });
+  const id = $derived(c.id);
+  // asked when the page opens and when the hero changes, never because the state came in again
+  $effect(() => { void id; untrack(() => void loadFeats()); });
   const wait = $derived(waiting(feats.list));
   const groups = $derived((Object.keys(GROUP_LABEL) as FeatGroup[]).map((g) => ({ g, rows: feats.list.filter((d) => d.grp === g) })).filter((x) => x.rows.length));
   const ROMAN = ['I', 'II', 'III'];

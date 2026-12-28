@@ -173,6 +173,8 @@
     onpick={(el) => openPlace(s, el)} onquick={() => quick(worn[s])} ondrag={held ? undefined : (on) => (dragId = on && e ? e.id : null)} ondropin={() => { if (drag) void equip(drag.id, s); dragId = null; close(); }} />
 {/snippet}
 
+{#snippet about()}<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info>{/snippet}
+
 <div class="room"><div class="gear">
   {#if part !== 'bag'}
   <section class="panel hero">
@@ -209,8 +211,7 @@
   <!-- A worn piece that is dropped on the bag comes off. -->
   <section class="panel bag" class:over={overBag && drag?.equipped} role="group" aria-label={__t('Bag')} ondragover={(ev) => { if (drag?.equipped) { ev.preventDefault(); overBag = true; } }} ondragleave={() => (overBag = false)}
     ondrop={(ev) => { overBag = false; if (drag?.equipped) { ev.preventDefault(); void unequip(drag.id); dragId = null; close(); } }}>
-    <div class="spread wrap">
-      {#snippet about()}<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info>{/snippet}
+    {#if part !== 'bag' || bag.length || selecting}<div class="spread wrap">
       <h3 class={{ bad: bagFull, sr: part === 'bag' }}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}){#if part !== 'bag'}{@render about()}{/if}</h3>
       <div class="row">
         {#if tools}<label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>{/if}
@@ -220,7 +221,7 @@
         {/if}
         {#if part === 'bag'}{@render about()}{/if}
       </div>
-    </div>
+    </div>{/if}
     {#if part !== 'bag'}<AutoDismantle />{/if}
     {#if bagFull}<p class="small bad full">{#if me.auto_salvage?.on}Your bag is full: drops your auto-dismantle rules don't take are left behind.{:else}Your bag is full: new loot is left behind. With auto-dismantle on, junk never needs a slot.{/if}</p>{/if}
     {#if selecting}
@@ -251,7 +252,7 @@
         {#if salvageList.length}<p class="small muted salv">Dismantling gives {resText(salvageSum)}.</p>{/if}
       </div>
     {/if}
-    {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.</p>
+    {#if bag.length === 0}<p class="muted small">Nothing yet. Monsters drop gear. No two drops are quite the same.{#if part === 'bag'}{@render about()}{/if}</p>
     {:else}
       {#if tools || bagView.advCount > 0}<ItemTools view={bagView} items={bag} placeholder="Search">
         {#snippet extra()}
@@ -359,8 +360,10 @@
   }
   @media (max-width: 860px) {
     .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
-    .stage { grid-template-columns: 46px minmax(0, 1fr) 46px; padding: 0.4rem; }
-    .col { gap: 0.3rem; }
-    .fig { margin: 0 -44px; } .fig :global(.mq) { max-height: 354px; }
+    /* 44 px for a finger, and all seven rows over the bar at the bottom */
+    .hero { padding: 0.5rem 0.7rem; }
+    .stage { grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 0.35rem; }
+    .col { gap: 0.28rem; }
+    .fig { margin: 0 -42px; } .fig :global(.mq) { max-height: 340px; }
   }
 </style>

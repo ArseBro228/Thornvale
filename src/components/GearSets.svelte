@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   // v0342: the row over the figure of "Gear & bag": your saved sets as chips. A tap puts one on; the one you wear is marked. "Before" is what you wore until the last change.
   // The window behind the last button shows every set as a dressed figure: put on, save over, rename, delete.
   import { confirm, prompt } from '../lib/ask.svelte';
   import { game } from '../lib/game.svelte';
   import { outfit } from '../lib/gearslots';
-  import { dropSet, gearsets, isOn, loadSets, lost, MORE_SETS_AT, nameSet, same, saveSet, setName, wearSet, type GearSet } from '../lib/gearsets.svelte';
+  import { dropSet, gearsets, isOn, loadSets, lost, MORE_SETS_AT, nameSet, same, saveSet, setName, SETS_FROM, wearSet, type GearSet } from '../lib/gearsets.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import HScroll from './HScroll.svelte';
   import Info from './Info.svelte';
@@ -15,7 +16,10 @@
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
-  $effect(() => { void c.id; void loadSets(); });
+  const id = $derived(c.id);
+  /** The first levels have nothing to change into: no row, and nothing is asked. */
+  const early = $derived(c.level < SETS_FROM);
+  $effect(() => { void id; if (!early) untrack(() => void loadSets()); });
   let open = $state(false);
   const mine = $derived(gearsets.sets.filter((s) => s.no > 0));
   const on = $derived(new Set(gearsets.sets.filter((s) => isOn(s, me.inventory, me.my_skills, me.skill_sigils)).map((s) => s.no)));
@@ -41,7 +45,7 @@
   const wear = (s: GearSet) => { open = false; void wearSet(s); };
 </script>
 
-{#if gearsets.ready}
+{#if gearsets.ready && !early}
   <div class="sets">
     {#if mine.length}
       <div class="slide"><HScroll role="group" label={__t('Saved sets')}>
@@ -97,6 +101,7 @@
 
 <style>
   .sets { display: flex; align-items: center; gap: var(--s-2); min-height: var(--h-2); margin-bottom: var(--s-2); }
+  @media (max-width: 860px) { .sets { margin-bottom: var(--s-1); } }
   .sets > p { flex: 1; min-width: 0; margin: 0; }
   .slide { flex: 1; min-width: 0; }
   .chip { flex: none; }

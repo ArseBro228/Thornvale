@@ -35,8 +35,8 @@ export async function loadSets(): Promise<void> {
 
 const NAME: Record<number, string> = trObj({ 1: 'Hunt', 2: 'Gathering', 3: 'Duel', 4: 'Fourth set', 5: 'Fifth set' });
 export const setName = (s: { no: number; tag?: string | null }): string => (s.no === 0 ? __t('Before') : s.tag || NAME[s.no]);
-/** From level 40 a hero has five. */
-export const MORE_SETS_AT = 40;
+/** The row over the figure comes with level 5; from level 40 a hero has five sets. */
+export const SETS_FROM = 5, MORE_SETS_AT = 40;
 
 /** The places a set empties when it has nothing for them. Tools, backpack and mount stay on. */
 const EXACT = new Set(['head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'necklace', 'ring1', 'ring2', 'artifact', 'belt', 'hand1', 'hand2']);

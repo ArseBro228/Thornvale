@@ -141,7 +141,7 @@
     {#if sideOpen}<SidePicker mode="change" onclose={() => (sideOpen = false)} />{/if}
     {#if wars.open}<WarBoard />{/if}
     <h3>Attributes<Info><p>⚔ marks the attribute your weapon in hand strikes with{c.class ? ", ★ your class's usual main attribute" : ''}. The big number is your own points; <span class="gb">(+N bonus)</span> is what worn gear, the skill tree, your race and your side add (broken gear adds nothing). Past <strong>{cap}</strong> (20 + 4 per level) a point counts half for everything but health, mana and bag slots, so spreading points pays.</p>{#if newSheet}{#each statIds as s (s)}<p><strong>{STAT_NAMES[s]}</strong>: {STAT_BLURB[s]}</p>{/each}{/if}<p>You get 5 more with every level.</p></Info></h3>
-    <div class="attrs">
+    <div class="attrs" class:spend={c.stat_points > 0}>
       {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}
         {@const own = c[s] ?? 0}
         {@const tot = me.stats[s] ?? own}
@@ -296,7 +296,8 @@
     font-weight: 700; font-variant-numeric: tabular-nums; color: #10200c; background: var(--good); }
   .points strong { color: var(--good); }
   .attrs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.6rem; }
-  .attr { display: flex; align-items: center; gap: 0.5rem; min-height: 2.5rem; border-bottom: 1px solid var(--line); }
+  .attr { display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; border-bottom: 1px solid var(--line); }
+  .spend .attr { min-height: 2.5rem; }   /* room for the + buttons only while there is something to spend */
   .attr .sl { flex: 1; min-width: 0; }
   .attr.main .sl { color: var(--accent); }
   .attr .parts { white-space: nowrap; font-variant-numeric: tabular-nums; }
