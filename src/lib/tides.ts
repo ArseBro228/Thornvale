@@ -71,13 +71,13 @@ export const surgePct = (cm: Cm) => pct(SURGE * (1 + x(cm, 'wave:dmg')));
 export function fitsTide(cm: Cm, s: Part | null): boolean {
   if (!cm || cm.wa === undefined) return false;
   if (!s) return lowTide(cm);
-  if (Number(s.mult ?? 0) > 0) return s.kind === 'magic' ? highTide(cm) : lowTide(cm);
+  if (Number(s.mult ?? 0) > 0 && s.kind !== 'support') return s.kind === 'magic' ? highTide(cm) : lowTide(cm);
   return highTide(cm) && (Number(s.heal_pct ?? 0) > 0 || Number(s.shield_pct ?? 0) > 0 || !!s.buff_k);
 }
 /** What the water does to a skill now: `fit`: it fits (`dmg`: percent more damage), `n`: percent of attack that its own rule adds, `all`: all the Swell goes into it. */
 export function tideNote(cm: Cm, s: Part): { fit: boolean; dmg: number; n: number; all: boolean } | null {
   if (!cm || cm.wa === undefined) return null;
-  const fit = fitsTide(cm, s), hit = Number(s.mult ?? 0) > 0;
+  const fit = fitsTide(cm, s), hit = Number(s.mult ?? 0) > 0 && s.kind !== 'support';
   const n = !hit ? 0 : (lowTide(cm) ? val(s.fx, 'low') : 0) + (highTide(cm) ? val(s.fx, 'high') : 0) + (val(s.fx, 'pour') + val(s.fx, 'held')) * swell(cm);
   return fit || n > 0 ? { fit, dmg: fit && hit ? (s.kind === 'magic' ? highPct(cm) : lowPct(cm)) : 0, n: pct(n), all: hit && val(s.fx, 'pour') > 0 && swell(cm) > 0 } : null;
 }
