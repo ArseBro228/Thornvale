@@ -948,10 +948,9 @@ function lootName(b: Battle) {
   return b.loot_item ? game.lootNames[b.loot_item] : null;
 }
 
+/** 0333: no message about the find: the end of the fight shows it (FightEnd.svelte), and the message lay over it. */
 function endFight(b: Battle) {
   game.lastBattle = b;
-  const loot = lootName(b);
-  if (loot) toast(`Loot: ${loot}`);
 }
 
 export async function startFight(monster: string) {

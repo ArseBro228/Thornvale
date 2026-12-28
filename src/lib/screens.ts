@@ -38,6 +38,7 @@ export const SCREENS = {
   CookCamp: { get: () => import('../components/CookCamp.svelte'), name: 'Cooking and camp', window: true },
   SkyWindow: { get: () => import('../components/SkyWindow.svelte'), name: 'Sky', window: true },
   HeroLook: { get: () => import('../components/HeroLook.svelte'), name: 'Hero look', window: true },
+  CompareCard: { get: () => import('../components/CompareCard.svelte'), name: 'Item card', window: true, quiet: true },
   AutoDismantleSheet: { get: () => import('../components/AutoDismantleSheet.svelte'), name: 'Auto-Dismantle', window: true },
   // windows that open by themselves
   StoryScene: { get: () => import('../components/StoryScene.svelte'), name: 'Story scene', window: true, quiet: true },

@@ -1,10 +1,8 @@
 <script lang="ts">
-  import { num } from '../lib/num';
   import { store } from '../lib/store';
   import { adrift, topWindow } from '../lib/modal';
   import { screen } from '../lib/screen.svelte';
-  import NextStep from './NextStep.svelte';
-  import { stepAfterFight } from '../lib/nextstep.svelte';
+  import FightEnd from './FightEnd.svelte';
   import Info from './Info.svelte';
   import BattleStage, { type Flank } from './BattleStage.svelte';
   import { flankStrikes } from '../lib/packacts';
@@ -42,9 +40,8 @@
   import { __t, trData, plural } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
   import BrewIcon from './BrewIcon.svelte';
-  import ItemIcon from './ItemIcon.svelte';
   import GiantCard from './GiantCard.svelte';
-  import { equippedSkills, fightAction, game, heroHp, kitSkills, partyFight, serverNow, startFight } from '../lib/game.svelte';
+  import { equippedSkills, fightAction, game, heroHp, kitSkills, serverNow } from '../lib/game.svelte';
   import { CONSUMABLE_CATS, DMG_INFO, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState, type Skill } from '../lib/types';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
@@ -115,8 +112,6 @@
   // --- Party fight -----------------------------------------------------------
   const pf = $derived(game.party?.fight && battle.group_id && game.party.fight.id === battle.group_id ? game.party.fight : null);
   const party = $derived(!!battle.group_id);
-  /** v0.34.2: the story has a next step somewhere else: that button leads, "Fight another" stands back. */
-  const onward = $derived(!!stepAfterFight());
   /** v0.15.1: "Fight another" only where it can work: not for ambushers (they find you) and only where the monster lives. */
   const canAgain = $derived.by(() => {
     const m = game.monsters.find((x) => x.id === battle.monster_id);
@@ -182,7 +177,6 @@
   // --- Damage types ------------------------------------------------------------
   const mType = $derived((battle.m_dmg_type ?? 'physical') as DmgType);
   const mRes = $derived(resistList(battle.m_res));
-  const loot = $derived(battle.loot_item ? game.lootNames[battle.loot_item] : null);
   const used = $derived(battle.swings_total - battle.swings_left);
   const turnNow = $derived(pf && follow ? pf.turn : battle.turn);
   // --- v0.13.5: traits, special attacks and the second bar ----------------------
@@ -314,8 +308,6 @@
   // An ally who fell or left is no longer aimed at.
   $effect(() => { if (helpAim && !allies.some((x) => sameAim(x, helpAim))) helpAim = null; });
   const helpName = (sk: { heal_pct?: number }) => (helpAim && (helpAim.k === 'a' || (sk.heal_pct ?? 0) > 0) ? helpAim.name : null);
-  /** v0.40.8: the place where a beaten hero wakes (h_state.wake, set by hero_beaten() on the server). */
-  const wakes = $derived(hs.wake ? game.zones.find((z) => z.id === hs.wake)?.name ?? '' : '');
   const pct = (n: number | undefined) => Math.round(Number(n ?? 0) * 100);
 
   // --- v0.35.2: the Oathsworn ------------------------------------------------------------
@@ -436,7 +428,7 @@
   let said = $state('');
   $effect(() => {
     if (active) return;
-    const a = setTimeout(() => { said = root?.querySelector<HTMLElement>('.result')?.innerText.split('\n')[0] ?? ''; }, 60);
+    const a = setTimeout(() => { said = root?.querySelector<HTMLElement>('.fend')?.dataset.say ?? ''; }, 60);
     const b = setTimeout(() => { if (lost() || document.activeElement?.contains(root ?? null)) root?.querySelector<HTMLElement>('.again button:not(:disabled)')?.focus({ preventScroll: true }); }, 700);
     return () => { clearTimeout(a); clearTimeout(b); };
   });
@@ -529,6 +521,10 @@
     {friends} {behind} pets={(battle.pets ?? []).map((p) => ({ icon: p.icon ?? '🐾', name: p.name, down: !!p.max_hp && (p.hp ?? 0) <= 0 }))}
     foe={{ key: 'foe', name: battle.monster_name, url: null }} beast={foeBeast} foeHp={monHp} foeKey={`${battle.id}|${battle.monster_name}|${monMax}`} crits={battle.crits} {flank}
     dist={ranged ? dist : null} reach={myReach} foeReach={mReach} intent={active ? __t(intent) : ''} danger={!!nextMove?.warned || heavyNext} guarding={active && guarded} stunned={foeStunned} status={follow && pf?.status === 'won' ? 'won' : battle.status} {caption} />
+
+  {#if !active}
+    <FightEnd {battle} {pf} {othersFight} {canAgain} leader={isLeader} giant={!!ms.gi} bars={phases} {turnMax} slain={slainList} hp={youHp} now={tick} />
+  {/if}
 
   <div class="foe">
     <Meter value={monHp} max={monMax} kind="enemy" size="lg" label={battle.monster_name} floaters={false} />
@@ -799,49 +795,6 @@
         {/each}
       </div>
     {/if}
-  {:else}
-    <div class="result {battle.status}">
-      {#if battle.status === 'won'}
-        <strong>Victory</strong> in {battle.turn} turns. +{battle.xp.toLocaleString()} XP, +{battle.gold.toLocaleString()} gold{#if loot}, {#if game.itemBrief[battle.loot_item!]}<ItemIcon of={game.itemBrief[battle.loot_item!]} size={20} />{' '}{/if}{loot}{/if}.
-      {:else if battle.status === 'lost'}
-        <strong>Defeat.</strong> {#if battle.gold < 0}You lost {(-battle.gold).toLocaleString()} gold and need to rest.{:else}You lost no gold, but you need to rest.{/if}
-        {#if wakes && hs.lie && othersFight}{' '}{__t('You lie where you fell until the fight is over, then you wake in {0}.', [wakes])}
-        {:else if wakes && me.character.location === hs.wake}{' '}{__t('You wake in {0}.', [wakes])}{/if}
-      {:else}
-        {#if othersFight}<strong>You got away.</strong>{:else}<strong>The fight ends</strong> without a winner.{/if}{#if battle.turn > turnMax}{' '}The {turnMax} turns ran out and {battle.monster_name} slunk away. Hit harder or bring a faster build next time.{/if}
-      {/if}
-      <div class="muted small">
-        Dealt {num(battle.dmg_dealt)} · Taken {num(battle.dmg_taken)} · Best hit {num(battle.best_hit)} · Crits {battle.crits}
-        {#if battle.status !== 'won'}{:else if party && Number(battle.xp_share ?? 1) < 1} · {__t('Big party: {0}% of the XP and spoils, {1}% of the gold', [Math.round(Number(battle.xp_share) * 100), Math.round(Number(battle.gold_share ?? 0.75) * 100)])}{:else if party} · Party fight: full XP, 75% gold{/if}
-        {#if battle.status === 'won' && phases > 1} · Two bars beaten: +50% XP and gold{/if}
-      </div>
-      {#if othersFight && pf}
-        <div class="small onfight">⚔ {__t('Your party fights on: {0} has {1}% of its health left, {2} of {3} heroes stand.', [battle.monster_name, Math.max(1, Math.round((pf.monster_hp / Math.max(1, pf.monster_max_hp)) * 100)), standing, pf.heroes.length])}</div>
-      {:else if pf && battle.status !== 'won' && pf.status === 'won'}
-        <div class="small good">{__t('Your party won without you.')}</div>
-      {:else if pf && battle.status !== 'won' && pf.status !== 'active'}
-        <div class="small muted">{__t('The fight of your party is over too, and nobody won it.')}</div>
-      {/if}
-      {#if slainList.length}
-        <div class="muted small">Slain in this fight: {slainList.map((s) => s.n > 1 ? `${s.name} ×${s.n}` : s.name).join(', ')} (each counts for quests)</div>
-      {/if}
-    </div>
-    {#if battle.mode === 'manual'}
-      {#if !othersFight && !me.character.location.startsWith('sea_')}<NextStep after />{/if}
-      <div class="row again">
-        {#if party && (isLeader || (ms.gi && !game.party?.party)) && canAgain}
-          <button class:primary={!onward} disabled={game.busy || !!me.character.action} onclick={() => partyFight(battle.monster_id)}>
-            {ms.gi && !isLeader ? __t('Fight another') : 'Fight another together'}
-          </button>
-        {/if}
-        {#if canAgain && !(party && ms.gi)}
-        <button class:primary={!onward && !(party && isLeader)} disabled={game.busy || !!me.character.action} onclick={() => startFight(battle.monster_id)}>
-          Fight another {battle.monster_name}{party ? ' alone' : ''}
-        </button>
-        {/if}
-        <button onclick={() => (game.lastBattle = null)}>Back to the map</button>
-      </div>
-    {/if}
   {/if}
 
   <div class="side"><BattleLog {lines} live={active} {names} me={me.character.id} /></div>
@@ -858,7 +811,6 @@
   .aim > span { flex: none; }
   .aim.long .to { font-size: 0.86em; letter-spacing: -0.02em; }
   .aim > .to { flex: 0 1 auto; }
-  .onfight { color: var(--accent); margin-top: 0.2rem; }
   .said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
   .tnow { flex: none; }
   .mychips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -934,9 +886,6 @@
   .banner.warn.hurry { color: var(--bad-text); background: rgba(208, 100, 79, 0.14); }
   .banner.warn { color: var(--accent); background: rgba(201, 161, 74, 0.12); }
   .banner.wait { color: var(--text); background: rgba(91, 155, 213, 0.12); display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
-  .result { background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem; }
-  .result.won strong { color: var(--good); }
-  .result.lost strong { color: var(--bad-text); }
   /* v0.40.8: PC. Your bar and the buttons stay at the edge of the window whatever stands above them. */
   @media (min-width: 861px) {
     .dock { position: sticky; bottom: 0; z-index: 8; margin: 0.75rem -1rem 0; padding: 0.6rem 1rem 0.75rem; background: var(--panel); border-top: 1px solid var(--line); }
@@ -986,8 +935,8 @@
     .fight > :global(* + *) { margin-top: 0.5rem; }
     .side { display: contents; }
     .fight > .side > :global(.blog) { order: 1; margin-top: 0.5rem; flex: 1 1 3rem; min-height: 3rem; max-height: none; font-size: 0.95rem; }
-    .fight > .you, .fight > .mychips, .fight > .range, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > :global(.ghosts), .fight > :global(.tides), .fight > :global(.verses), .fight > :global(.command), .fight > :global(.hours), .fight > :global(.omens), .fight > :global(.tclock), .fight > .banner.wait, .fight > .dock,
-    .fight > .buffs, .fight > .kit, .fight > .skills, .fight > .result, .fight > .again { order: 2; }
+    .fight > .you, .fight > .mychips, .fight > :global(.boiler), .fight > :global(.oath), .fight > :global(.souls), .fight > :global(.ghosts), .fight > :global(.tides), .fight > :global(.verses), .fight > :global(.command), .fight > :global(.hours), .fight > :global(.omens), .fight > :global(.tclock), .fight > .banner.wait, .fight > .dock,
+    .fight > .buffs, .fight > .kit, .fight > .skills { order: 2; }
     /* v0.40.8: who you fight stays in sight when the rest slides. */
     .fight > .top { position: sticky; top: -0.7rem; z-index: 9; margin: -0.35rem -0.75rem 0; padding: 0.35rem 0.75rem; background: var(--panel); }
     .fight > .top + :global(*) { margin-top: 0.1rem; }
@@ -1010,7 +959,6 @@
     .tnow { font-size: calc(0.85rem / var(--fs-scale)); }
     .pack .coming { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     /* v0.40.3: when it is over, what came of it and where to go stand right under the scene; the foe and the log come after. */
-    .fight.over > .result, .fight.over > .again { order: 0; }
     .fight.over > .foe, .fight.over > :global(.mates), .fight.over > .you, .fight.over > .mychips { order: 1; }
     .fight.party > :global(.stage) { --h: 132px; }
     :global(html[data-text='xlarge']) .fight.party > :global(.stage) { --h: 84px; }
@@ -1032,7 +980,6 @@
     .turnline:has(> .aim) .aw, .turnline:has(> .aim.on) :global(.inst) { display: none; }
     .turnline { column-gap: 0.6rem; }
     .turnline .tc { flex: 1 1 0; }
-    .again button { flex: 1 1 100%; min-height: 2.9rem; }
   }
   /* Narrow phones: the foe and the turn on one line. */
   @media (max-width: 380px) {
