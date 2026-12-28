@@ -5,11 +5,12 @@
   import { screen } from '../lib/screen.svelte';
   import CraftWorth from './CraftWorth.svelte';
   import Info from './Info.svelte';
-  let { r, aim = '', temper = null, heart = null }: { r: Recipe; aim?: string; temper?: string | null; heart?: string | null } = $props();
+  import NavIcon from './NavIcon.svelte';
+  let { r, aim = '', temper = null, heart = null, brief = false }: { r: Recipe; aim?: string; temper?: string | null; heart?: string | null; /** the button below says how long it takes */ brief?: boolean } = $props();
 </script>
 
 <div class="small odds">
-  <span class="muted">⏱ {dur(secsOf(r))} a piece</span>
+  {#if !brief}<span class="muted ic"><NavIcon name="clock" size={14} /><span>{dur(secsOf(r))} a piece</span></span>{/if}
   {#if missP(r, aim) > 0}<span class="bad" title="{failP(r) > 0 ? 'Below the level the pattern asks for: 25% + 7% for every missing level, at most 95%. ' : ''}{aim ? `Aiming for ${rarityName(aim)}: each step above the pattern's rarity multiplies the chance to come out by 45% (a little better for every level you are above the pattern). ` : ''}A failed piece spends its materials.">✗ {pc(missP(r, aim))} fails</span>{/if}
   {#if aim}<span class="aimed" title="A piece that comes out is at least {rarityName(aim)}, and can still roll rarer">◆ at least {rarityName(aim)}</span>{/if}
   {#if hasQ(r)}<span class="qual" title={qTip(r)}>◈ quality +{pc(qOf(r))} · {pc(fineP(r))} Fine or better{#if screen.phone}<Info>{qTip(r)}</Info>{/if}</span>{/if}
@@ -18,7 +19,8 @@
 </div>
 
 <style>
-  .odds { display: flex; flex-wrap: wrap; gap: 0.2rem 0.7rem; margin-top: 0.15rem; }
+  .odds { display: flex; flex-wrap: wrap; gap: 0.1rem 0.7rem; margin-top: 0.15rem; line-height: 1.4; }
+  .ic { display: inline-flex; align-items: center; gap: 0.3em; }
   .aimed { color: #b58cff; }
   .qual { color: #6fb7d9; cursor: help; }
 </style>
