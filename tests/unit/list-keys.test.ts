@@ -8,7 +8,7 @@ import { parse } from 'svelte/compiler';
 type Node = { type?: string; start: number; end: number; [k: string]: any };
 const SHOWN = new Set(['title', 'label', 'text', 'name', 'note', 'blurb', 'hint', 'tip']);
 /** Names that people choose: the same in every language, and there is only one of each. */
-const CHOSEN = new Set(['PvpLadder.svelte (h.name)', 'AdminLab.svelte (s.name)']);
+const CHOSEN = new Set(['AdminLab.svelte (s.name)']);
 
 function walk(n: unknown, see: (n: Node) => void) {
   if (!n || typeof n !== 'object') return;

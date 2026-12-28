@@ -60,7 +60,7 @@ test('work at home is still handed in to the steward, and so is every quest that
     assert.equal(qs.find((q) => q.id === id).afar, false, id);
     await assert.rejects(p.call('claim_quest', { p_id: id }));
   }
-  const near = await sql(`select id from public.quests q where public.quest_afar(q) and (q.id like 'first\\_ashcross%' or q.kind = 'do' or q.npc <> 'steward')`);
+  const near = await sql(`select id from public.quests q where public.quest_afar(q) and (q.id like 'first\\_ashcross%' or q.kind = 'do' or q.npc <> 'steward') and q.npc <> 'surveyor'`);   // hers are all handed in from afar: unfinished.test.mjs
   assert.deepEqual(near, []);
 });
 

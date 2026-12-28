@@ -33,7 +33,9 @@ export interface Consumable {
 
 export type QuestNpc = 'captain' | 'mag' | 'wren' | 'board' | 'steward' | 'harbourmaster'
   // v0.22.15: townsfolk who give beginner errands (they stand at a building or out on the isle: quest_posts).
-  | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya';
+  | 'nell' | 'corwin' | 'hollin' | 'ebb' | 'tobin' | 'pell' | 'dunmar' | 'hedda' | 'ambrose' | 'marda' | 'orsolya'
+  // v0338: the story from level 31 on.
+  | 'surveyor';
 export type TrainerNpc = 'warden' | 'arcanist' | 'ranger' | 'priest' | 'monk' | 'necromancer' | 'druid' | 'bard' | 'mimic' | 'artificer' | 'oathsworn' | 'twinsoul' | 'marshal' | 'hourkeeper' | 'augur' | 'deathless' | 'tidecaller' | 'unwritten';
 
 export interface CitySpot {
@@ -149,6 +151,7 @@ export const NPCS: Record<QuestNpc, { name: string; role: string; blurb: string 
   wren: { name: 'Sister Wren', role: 'Chapel of the Drowned', blurb: 'Lays the restless dead to rest, one way or another.' },
   board: { name: 'Bounty board', role: 'Repeatable', blurb: 'Fresh bounties every 20 hours. Only ones near your level are posted.' },
   steward: { name: 'The Steward', role: 'Your crown', blurb: 'Keeps the war rolls of the realm and hands out the first tasks to new arrivals.' },
+  surveyor: { name: 'Perpetua Thwaite', role: 'Surveyor of the Accord', blurb: 'Has measured thorns for eleven years, for every crown that pays and for two that do not.' },
   harbourmaster: { name: 'Osric Harrow', role: 'Harbourmaster', blurb: 'Has run the harbour of Hearthmoor for thirty years. Every ship off the isle sails on his word, and none comes back.' },
   nell: { name: 'Nell Gannet', role: 'Beachcomber', blurb: 'Walks the tideline at the Wreck of the Gull.' },
   corwin: { name: 'Corwin Salt', role: 'Old angler', blurb: 'Fishes from the Hearthmoor Isle Shore.' },
@@ -293,8 +296,9 @@ export async function loadTown() {
     // (a guild just built something) asks the server for its change counts again first.
     const data = await worldRows<CitySpot>('city_spots');
     if (data) {
-      // Place names and blurbs come from the server in English.
-      city.spots = ((data ?? []) as CitySpot[]).map((x) => ({ ...x, name: trData(x.name), blurb: trData(x.blurb) }));
+      // Place names and blurbs come from the server in English. v0338: the surveyor's tables have a kind of their own, because pages
+      // from before her know no such giver; for everything here they are a place with quests.
+      city.spots = ((data ?? []) as CitySpot[]).map((x) => ({ ...x, kind: (x.kind as string) === 'survey' ? 'quests' : x.kind, name: trData(x.name), blurb: trData(x.blurb) }));
       spotsLoaded = true;
     }
   }
@@ -351,13 +355,19 @@ export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats r
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');
 /** v0.20.8: a story quest opens as a scene: the giver speaks its intro. */
 /** `board`: the Harbourmaster's list of banners is open. `classes` (v0.34.2): the class chooser is open. */
-export const story = $state<{ scene: { title: string; npc: string; intro: string } | null; board: boolean; classes: boolean }>({ scene: null, board: false, classes: false });
+/** `end` (v0338): the last words of a story, nothing begins after them. */
+export const story = $state<{ scene: { title: string; npc: string; intro: string; end?: boolean } | null; board: boolean; classes: boolean }>({ scene: null, board: false, classes: false });
 /** v0.21.5: the lore a brand-new hero hears before waking on the shore (shown once, after the race is chosen).
  *  v0.22.8: it ends where the hero really is now: on the shingle at the Wreck of the Gull. */
 export const PROLOGUE = {
   title: 'Washed ashore',
   npc: '',
   intro: 'Forty years ago the Empire of Vael ruled the world from the Heartstone, a crystal the size of a hill at its heart. Then the stone cracked, and thorns poured out of it like blood from a wound. They call it the Thornfall. Six great houses fled outward and each crowned itself: Kaldmark in the frozen north, Duskmere on the drowned coast, the Sunreach Dominion, Varnholt under the mountains, the Sylvarran Covenant of the groves and Valdremar of the oath-knights. The Accord of Ashes gave the crater to no one, and the Free City of Ashcross rose on its rim. The crowns have fought over the corpse of the empire ever since. Now the thorns are waking again, and in the southern wild something that calls itself the Briar King stirs. You were aboard the Gull, a refugee ship running for Hearthmoor Isle, the one harbour in the south the wars had not reached, when a thorn storm broke her apart. The sea gave back only you. You wake on wet shingle with salt in your mouth, among the ribs of the Gull, and someone is hauling you up by the collar.',
+};
+/** v0338: the end of "The Unfinished" (first_<side>_16 to _30). */
+export const UNFINISHED = {
+  title: 'A white place',
+  intro: 'Her answer comes with the next post. "Ten times, you write, and he still has not finished his sentence. Nor have I. I have rolled up the map. There is one white place left on it, about the size of a hand, and I am leaving it white. Somebody must have something to come back for." Under it, in smaller ink: "A thorn has come up between the stones of my doorstep. I step over it."',
 };
 /** The piece on the hero's chest, if there is one. */
 export const chestWorn = () => game.me?.inventory.find((e) => e.equipped && e.item.slot === 'chest');
@@ -386,7 +396,12 @@ export async function askAbandon(q: { id: string; title: string; npc: string; st
     : back ? `Abandon ${q.title}? Your progress is lost, but you can take it again from ${questGiver(q.npc)}.` : `Abandon ${q.title}? Your progress is lost.`;
   return (await confirm(text, { yes: 'Abandon', danger: true })) ? abandonQuest(q.id) : null;
 }
-export const claimQuest = (id: string) => call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
+export async function claimQuest(id: string) {
+  const r = await call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
+  // v0338: the last of the surveyor's quests is answered by post.
+  if (r !== null && /^first_.*_30$/.test(id)) story.scene = { ...UNFINISHED, npc: 'surveyor', end: true };
+  return r;
+}
 export const listItem = (id: number, price: number, scope: AhScope = 'global') =>
   call('auction_list', { p_inventory_id: id, p_price: price, p_scope: scope }, 'Listed on the auction house.');
 export const cancelListing = (id: number) => call('auction_cancel', { p_listing: id }, 'Back in your bag.');
@@ -657,6 +672,7 @@ export function doGoal(target: string, need: number): string {
     case 'gather_forest': return __t('Cut wood {0} times', [need]);
     case 'gather_mine': return __t('Mine {0} times', [need]);
     case 'gather_wild': return __t('Gather {0} times at a wild resource site', [need]);
+    case 'king': return __t('Strike the Briar King {0} times', [need]);
     default: return target;
   }
 }

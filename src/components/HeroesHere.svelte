@@ -13,8 +13,8 @@
   } from '../lib/social.svelte';
   import { sideOf } from '../lib/sides.svelte';
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
-  import { openLadder, pvp, watchFight } from '../lib/pvp.svelte';
-  import PvpLadder from './PvpLadder.svelte';
+  import { pvp, watchFight } from '../lib/pvp.svelte';
+  import { showLadder } from '../lib/ladders.svelte';
 
   const me = $derived(game.me!);
   const d = $derived(social.data);
@@ -70,7 +70,7 @@
     <div class="spread">
       <h3>Heroes <span class="muted small">({hereN.toLocaleString()})</span></h3>
       <span class="row">
-        <button class="link small" onclick={openLadder} title="The best duellists of Thornvale">🏆 Duel ladder{d.rating != null ? ` · ${d.rating}` : ''}</button>
+        <button class="link small" onclick={() => showLadder('duels')} title="The best duellists of Thornvale">🏆 Duel ladder{d.rating != null ? ` · ${d.rating}` : ''}</button>
       </span>
     </div>
 
@@ -198,8 +198,6 @@
       {/if}
   </div>
 {/if}
-
-{#if pvp.ladderOpen}<PvpLadder />{/if}
 
 {#if social.viewing}
   {@const f = social.viewing}

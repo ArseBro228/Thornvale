@@ -10,6 +10,7 @@
   import { sideOf } from '../lib/sides.svelte';
   import { endsIn, loadNews, news } from '../lib/news.svelte';
   import { effectLine, TRADE_GROUP, type TradeEvent } from '../lib/trade';
+  import { showLadder } from '../lib/ladders.svelte';
 
   let { modal = false }: { modal?: boolean } = $props();
   let view = $state<'events' | 'crowns'>('events');
@@ -41,6 +42,7 @@
 {#snippet views()}<Tabs label="World news" value={view} onpick={(v) => (view = v as typeof view)} tabs={[{ id: 'events', label: 'Events' }, { id: 'crowns', label: 'Kingdom prices' }]} />{/snippet}
 {#snippet body()}
   <div><ArtSlot slot="scene-world-news" /></div>
+  <button class="link small" onclick={() => showLadder('week')}>🏆 Hall of Names: who leads this week</button>
   {#if !modal}{@render views()}{/if}
   {#if !d}
     <p class="muted small">Loading…</p>

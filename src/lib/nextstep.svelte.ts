@@ -545,6 +545,7 @@ function doing(q: Quest): Step {
         ] };
     }
     case 'auto': return autoStep(base);
+    case 'king': return { ...base, icon: '👑', text: __t('Every strike counts, from wherever you are. Between two of them you catch your breath for half a minute.'), act: { tab: 'boss', label: __t('Strike the king'), run: openTab('boss') } };
     case 'role': return { ...base, icon: '🔀', text: __t('Two paths lead on from your class. Read both: the skills you get from now on follow the one you take.'), act: pathAct() };
     case 'spec': return { ...base, icon: '🔀', text: __t('Five specializations grow from your subclass. Each brings its own skills and its own branch of the tree.'), act: pathAct() };
     case 'mail': return { ...base, text: __t('A letter to any hero counts, also one to a friend from the isle.'), act: { tab: 'friends', label: __t('✉ Write a letter'), run: writeLetter } };
@@ -562,7 +563,7 @@ export const stepFor = (q: Quest): Step | null => (game.me && q.status === 'acti
 function handIn(q: Quest): Step {
   // v0.40.9: the steward's work in another land is paid where the hero stands.
   if (q.afar && q.status === 'ready')
-    return { key: `letter:${q.id}`, icon: '✔', title: __t('Hand in: {0}', [q.title]), text: __t('You hand this one in from where you stand: a letter goes to the steward.'),
+    return { key: `letter:${q.id}`, icon: '✔', title: __t('Hand in: {0}', [q.title]), text: q.npc === 'steward' ? __t('You hand this one in from where you stand: a letter goes to the steward.') : __t('You hand this one in from where you stand: {0} gets a letter.', [questGiver(q.npc)]),
       act: { label: __t('✔ Hand in'), disabled: game.busy, run: () => { void claimQuest(q.id); } } };
   const p = folk(q.npc);
   const t = giverTarget(q);
