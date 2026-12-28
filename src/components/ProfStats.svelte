@@ -5,7 +5,7 @@
   import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { GATHER_INFO, GATHER_PROF, PROF_LABEL, profLevel, profXpFor, qualityAvg, qualityChances, QUALITIES, QUALITY_LABEL, QUALITY_MULT, type GatherKind, type ProfSheet, tierName } from '../lib/types';
@@ -54,14 +54,14 @@
         <div class="open">
           <div class="rows small">
             <div><span>Best places</span><b><Metal t={g.tier} /></b></div>
-            <div><span>Time per attempt</span><b>{g.secs}s</b></div>
+            <div><span>Time per attempt</span><b>{fmtDur(g.secs)}</b></div>
             <div><span>Chance to find</span><b>{pct(g.chance)}</b></div>
             <div><span>Units per find</span><b>{g.yield_avg}</b></div>
             <div><span>Extra unit chance</span><b>{pct(g.extra_chance + (g.extra_master ?? 0))}</b></div>
             {#if g.gem_chance}<div><span>Gem with a find</span><b>{pct(g.gem_chance)}</b></div>{/if}
             <div><span>XP per find</span><b>{Math.round(g.xp_find * (1 + (g.xp_master ?? 0)))}</b></div>
           </div>
-          <p class="small muted">Speed: base {g.base_secs}s, {PROF_LABEL[p]} +{pct(g.speed_prof)}, tool{g.tool?.name ? ` (${g.tool.name})` : ''} +{pct(g.speed_tool)}{(g.speed_master ?? 0) > 0 ? `, Master +${pct(g.speed_master)}` : ''}. Never faster than 4s.</p>
+          <p class="small muted">Speed: base {fmtDur(g.base_secs)}, {PROF_LABEL[p]} +{pct(g.speed_prof)}, tool{g.tool?.name ? ` (${g.tool.name})` : ''} +{pct(g.speed_tool)}{(g.speed_master ?? 0) > 0 ? `, Master +${pct(g.speed_master)}` : ''}. Never faster than {fmtDur(4)}.</p>
         </div>
       {/if}
     {/each}

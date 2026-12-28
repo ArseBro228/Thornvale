@@ -292,6 +292,7 @@
   /* v0.22.20: unspent attribute points, in sight all the way down the list. */
   .points { position: sticky; top: 3rem; z-index: 1; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 10px;
     border: 1px solid var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); }
+  @media (max-width: 860px) { .points { min-height: 3.9rem; } }   /* its words take one line or two, by the number: the + buttons under it stay where they are */
   .points .pn { flex: none; min-width: 1.9rem; height: 1.9rem; padding: 0 0.4rem; border-radius: 999px; display: grid; place-items: center; font-family: var(--font-body);
     font-weight: 700; font-variant-numeric: tabular-nums; color: #10200c; background: var(--good); }
   .points strong { color: var(--good); }

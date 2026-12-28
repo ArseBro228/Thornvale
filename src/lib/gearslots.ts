@@ -3,7 +3,7 @@ import type { Outfit } from './dollart';
 import { game } from './game.svelte';
 import { dressed, isDrawn, lookKey, OVER_FACE } from './gearlook';
 import { __t, trObj } from './i18n/index.svelte';
-import { allBetter, linesWorth, sumNums, wornNums } from './itemnums';
+import { allBetter, itemNums, linesWorth, sumNums } from './itemnums';
 import { equipPlaces, GRIP_TEXT, handGrip, missingReqs, TOOL_INFO, TOOL_KINDS, wearLevel, type EquipSlot, type InventoryEntry } from './types';
 
 export const PLACE_LABEL: Record<EquipSlot, string> = trObj({
@@ -58,7 +58,7 @@ const kindOf = (e: InventoryEntry) => (e.item.wtype === 'grimoire' ? 'grimoire' 
  */
 export function against(w: Worn, e: InventoryEntry): { at: EquipSlot; on: InventoryEntry } | null {
   const lvl = game.me!.character.level;
-  const all = placesOf(e).flatMap((at) => { const on = w[at]; return on && kindOf(on) === kindOf(e) ? [{ at, on, n: linesWorth(wornNums(on), lvl) }] : []; });
+  const all = placesOf(e).flatMap((at) => { const on = w[at]; return on && kindOf(on) === kindOf(e) ? [{ at, on, n: linesWorth(itemNums(on), lvl) }] : []; });
   return all.sort((a, b) => a.n - b.n)[0] ?? null;
 }
 /** What a new piece takes the place of, and with it what the item card and the shops measure it with. */
@@ -99,7 +99,7 @@ function pairOf(held: InventoryEntry[]): 'dual' | 'titan' | 'grimoires' | 'bow' 
 }
 /** v0.42.5: what pieces give together. The server adds up what is worn, except in the hands: two weapons strike as one with half of both, and a bow with its arrows. */
 export function together(...all: (InventoryEntry | null | undefined)[]): Record<string, number> {
-  const held = all.filter((x): x is InventoryEntry => !!x), o = sumNums(held.map(wornNums)), pair = pairOf(held), atk = o.atk ?? 0;
+  const held = all.filter((x): x is InventoryEntry => !!x), o = sumNums(held.map(itemNums)), pair = pairOf(held), atk = o.atk ?? 0;
   if (pair === 'dual' || pair === 'titan') o.atk = (atk / 2) * (pair === 'titan' ? 1.35 : 1.05);
   if (pair === 'bow') o.atk = atk + arrows();
   if (pair === 'bow_empty') o.atk = Math.round(atk * 0.6);

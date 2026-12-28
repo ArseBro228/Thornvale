@@ -300,9 +300,11 @@
   const flank = $derived<Flank[]>(pack.flatMap((p, i) => (p.in ? [{ key: `${i}`, struck: struck[i], name: p.name, url: null, beast: beast(p.name), hp: p.hp, max: p.mx ?? p.hp, hint: __t('{0}: turn on it', [p.name]), onpick: hold ? undefined : () => act(`target:${i}`) }] : [])));
   const foeStunned = $derived(!!(pf && active ? pf.stunned : battle.stunned) || reeling);
   /** The banner asks for Defend: it is the gold button then. */
-  const brace = $derived(!foeStunned && !out && (nextMove?.warned ? ['heavy', 'counter', 'daze', 'silence', 'mana_burn', 'pierce', 'unleash'].includes(nextMove.id) : heavyNext));
+  const brace = $derived(!foeStunned && !out && (ms.gi?.bt === turnNow || ms.gi?.sw === turnNow || (nextMove?.warned ? ['heavy', 'counter', 'daze', 'silence', 'mana_burn', 'pierce', 'unleash'].includes(nextMove.id) : heavyNext)));
+  /** What the attack button is called out of reach. */
+  const stepWord = $derived(newRange && !hs.charged ? __t('Charge') : __t('Advance'));
   const caption = $derived(!active || !ranged ? '' : [dist === 0 ? __t('Face to face') : __t('{0} apart', [plural(dist, 'step', 'steps')]),
-    inReach ? __t('you can strike') : __t('Attack closes {0}', [newRange ? advanceBy : battle.h_move ?? 1]), dist > mReach ? __t('it cannot reach you') : __t('it can hit you')].join(' · '));
+    inReach ? __t('you can strike') : __t('{0} closes {1}', [stepWord, newRange ? advanceBy : battle.h_move ?? 1]), dist > mReach ? __t('it cannot reach you') : __t('it can hit you')].join(' · '));
   const bar = $derived<Tile[]>(skills.map((sk) => {
     const wait = cd(sk.id), cb = combo(sk), hit = clash(sk);
     const why = cards ? cardWhy(sk) : silenced ? __t('skills are sealed') : dazed ? (hs.grip ? __t('the giant holds you') : __t('you are dazed')) : wait > 0 ? __t('ready in {0}', [wait]) : hasMana && (sk.mana ?? 0) > mana ? __t('not enough mana') : !skillReach(sk.kind) ? __t('out of reach')
@@ -814,7 +816,7 @@
       {#if (battle.hero.gear as { no_attack?: boolean } | undefined)?.no_attack}
         <button class="big" class:primary={!brace} disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title="{({ shields: 'Two shields', tome_shield: 'Grimoire and shield', grimoires: 'Two grimoires' } as Record<string, string>)[String((battle.hero.gear as { grip?: string } | undefined)?.grip)] ?? 'Your hands are full'}: no basic attack, skills only. Channel to gather 12% mana; ends your turn.">Channel</button>
       {:else if !inReach}
-        <button class="big" class:primary={!brace} disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{newRange && !hs.charged ? 'Charge' : 'Advance'}</button>
+        <button class="big" class:primary={!brace} disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title="Out of your reach ({myReach}). Close in by {newRange ? advanceBy : battle.h_move ?? 1} step(s); ends your turn.{newRange && !hs.charged ? ' Your first advance of a fight is a charge: one extra step.' : ''}">{stepWord}</button>
       {:else}
         <button class="big" class:primary={!brace} disabled={dazed} aria-disabled={hold} onclick={() => act('attack')} title={dazed ? 'You are dazed this turn: Defend, wait or use your belt' : ''}>{dazed ? (hs.grip ? __t('Held') : 'Dazed') : 'Attack'}{#if breaks('attack')}<OathCrack />{/if}<PlanTick fits={fits('attack')} /></button>
       {/if}

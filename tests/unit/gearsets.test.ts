@@ -33,9 +33,9 @@ test('what a set has lost, what it is called, and when two are the same', () => 
 });
 
 test('every reason why a piece is not on has its words', () => {
-  const why = ['none', 'sigil', 'skill', 'gather', 'need', 'home', 'bank', 'gone'];   // as they come: the lost piece is still named first
+  const why = ['none', 'sigil', 'skill', 'gather', 'need', 'auction', 'home', 'bank', 'gone'];   // as they come: the lost piece is still named first
   const text = sets.missWords(why.map((w) => ({ name: 'Iron Band', w })));
-  assert.equal(text.split(', ').length, 8);
+  assert.equal(text.split(', ').length, 9);
   assert.ok(text.startsWith('Iron Band (no longer yours), ') && !/undefined/.test(text));
 });
 

@@ -7,6 +7,7 @@
   import Fold from './Fold.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { lazy } from '../lib/lazy';
+  import { screen } from '../lib/screen.svelte';
 
   const AccountData = lazy('AccountData');
 
@@ -34,7 +35,7 @@
     </div>
     <label>
       <span class="q">What is your hero called?</span>
-      <input bind:value={name} maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" oninput={() => (game.authError = null)} aria-invalid={!!game.authError || !!wrong} aria-describedby="name-rule" />
+      <input {@attach (el) => { if (!screen.phone) el.focus(); }} bind:value={name} maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" oninput={() => (game.authError = null)} aria-invalid={!!game.authError || !!wrong} aria-describedby="name-rule" />
       <span class="small" id="name-rule" class:bad={!!game.authError || !!wrong} class:muted={!game.authError && !wrong} role="status">{game.authError || wrong || __t('3 to 16 letters from A to Z. You also log in with this name.')}</span>
     </label>
     <button class="primary" type="submit" disabled={!valid || game.busy}>Enter Thornvale</button>

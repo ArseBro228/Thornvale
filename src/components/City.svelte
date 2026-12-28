@@ -16,7 +16,7 @@
   import { upgradeGain } from '../lib/upgradegain';
   import SellTag from './SellTag.svelte';
   const FallenBoard = lazy('FallenBoard');
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { cityAt } from '../lib/settlement.svelte';
   import { guild } from '../lib/guild.svelte';
   import BrewIcon from './BrewIcon.svelte';
@@ -34,6 +34,7 @@
     type ShopNpc,
     NPCS,
     TRAINERS,
+    aClass,
     askAbandon,
     questAt,
     questGoal,
@@ -61,6 +62,7 @@
     type QuestNpc,
     type TrainerNpc,
   } from '../lib/city.svelte';
+  import { nextStep } from '../lib/nextstep.svelte';
   import { TOWNSFOLK, loadHeard, newAt } from '../lib/townsfolk.svelte';
   import PeopleHere from './PeopleHere.svelte';
   const BoardList = lazy('BoardList');
@@ -175,7 +177,6 @@
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
     : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
-  const aClass = (id: TrainerNpc) => __t(/^(a|o|hour)/.test(id) ? 'an {0}' : 'a {0}', [CLASSES[id].name]);
   // v0.35.7: what the gravedigger tells people who only came to look. He says nothing about a class, because nobody has asked him the right thing yet.
   // v0.35.8: and what the woman under the upturned boat says.
   const BOAT = [
@@ -277,7 +278,7 @@
     <span class="sname"><PlaceIcon spot={s} size={26} /> <span class="nm">{__t(s.name)}</span>{#if ready}<span class="dot"></span>{/if}</span>
     {#if who}<span class="muted small">{who}</span>{/if}
     {#if sellsAt(s)}<SellTag what={sellsAt(s)!} />{/if}
-    <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}</span>
+    <span class="small {at ? 'good' : 'muted'}">{at ? 'you are here' : going ? 'walking…' : __t(me.mount ? '{0} ride' : '{0} walk', [fmtDur(walkSeconds(spot, s, mountMul(me.mount)))])}</span>
     {#if offer || newAt(s.id, c.level)}<span class="marks">{#if newAt(s.id, c.level)}<span class="talk" title="Someone here has something new to tell you">💬</span>{/if}{#if offer}<span class="qmk" title="Someone here has work for you">!</span>{/if}</span>{/if}
   </button>
 {/snippet}
@@ -309,7 +310,7 @@
     {@const mineHere = spots.filter((s) => districtOf(s) === area)}
     {#if walking}
       <div class="wk">
-        <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
+        <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{fmtDur(walkLeft)}</span></div>
         <RunBar from={walkStart} to={walkEnd} />
       </div>
     {/if}
@@ -320,7 +321,7 @@
           {#each mineHere as s (s.id)}
             {@const at = s.id === spot.id}
             <button class="sb" class:at aria-pressed={at} disabled={game.busy || at || !!c.action} onclick={() => walkTo(s)}
-              title={at ? 'You are here' : __t(me.mount ? '{0}s ride' : '{0}s walk', [walkSeconds(spot, s, mountMul(me.mount))])}>
+              title={at ? 'You are here' : __t(me.mount ? '{0} ride' : '{0} walk', [fmtDur(walkSeconds(spot, s, mountMul(me.mount)))])}>
               <PlaceIcon spot={s} size={20} /><span>{__t(s.name)}</span>{#if spotReady(s)}<span class="d"></span>{/if}
             </button>
           {/each}
@@ -342,7 +343,7 @@
     <h2>{here?.name}{#if c.location === 'hearthmoor'}{' '}<span class="muted small">· the Starting City</span>{/if}<Info>The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.</Info></h2>
     {/if}
     {#if walking}
-      <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
+      <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{fmtDur(walkLeft)}</span></div>
       <RunBar from={walkStart} to={walkEnd} high={10} />
     {:else}
       <p class="small">You stand at <strong>{spot ? __t(spot.name) : 'the gate'}</strong>. Walk to a place to use it.</p>
@@ -629,7 +630,7 @@
           {#snippet left()}<select aria-label="How many" value={n} onchange={(e) => (qty[k.id] = Number((e.target as HTMLSelectElement).value))}>
               {#each [1, 5, 10, 20] as o (o)}<option value={o}>{o}</option>{/each}
             </select>{/snippet}
-          {#snippet act()}<button disabled={game.busy || locked || gold < k.price * n} onclick={() => buyConsumable(k.id, n, k.name)}>Buy {num(k.price * n)}g</button>{/snippet}
+          {#snippet act()}<button class:primary={k.id === 'bandage' && !!nextStep()?.inList} disabled={game.busy || locked || gold < k.price * n} onclick={() => buyConsumable(k.id, n, k.name)}>Buy {num(k.price * n)}g</button>{/snippet}
         </TradeRow>
       {/each}
     </div>

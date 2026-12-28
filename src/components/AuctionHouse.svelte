@@ -7,6 +7,7 @@
   import Info from './Info.svelte';
   import Tabs from './Tabs.svelte';
   import { confirm } from '../lib/ask.svelte';
+  import { loadSets, setLoss } from '../lib/gearsets.svelte';
   import ItemTools from './ItemTools.svelte';
   import { fromEntry, itemCat } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
@@ -140,6 +141,9 @@
   }
   async function confirmSell() {
     if (sellId === null || sellPrice < 1) return;
+    await loadSets();
+    const loss = picked ? setLoss([picked]) : '';   // v0.42.5: asked only for a piece of a saved set
+    if (loss && !await confirm(`Sell ${picked!.name} at the auction?` + loss, { yes: 'Sell' })) return;
     if (await listItem(sellId, Math.floor(sellPrice), sellScope)) {
       sellId = null;
       sellPrice = 0;

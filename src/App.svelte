@@ -435,6 +435,8 @@
     <a class="skip" href="#game" onclick={skip}>{tab === 'adventure' ? 'Skip to the place' : 'Skip to the screen'}</a>
     <header bind:offsetHeight={headH}>
       <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)}>{#snippet extra()}{#if !notesOpen}{@render cards(true)}{/if}{/snippet}</HeroBar></Safe>
+      <!-- v0.42.5: on a phone under the hero bar, where they cover no button (not in the chat, and not while you type). v0.42.3: on a PC they are a line in it. -->
+      {#if narrow && !notesOpen && tab !== 'chat'}<div class="cards">{@render cards(false)}</div>{/if}
     </header>
     {#if narrow}
       <nav class="tabbar" bind:clientHeight={navH}>
@@ -561,8 +563,6 @@
   <Safe what="Secret found" window><SecretFound /></Safe>
   <Safe what="Calls for help"><HelpCards /></Safe>
   <NewVersion />
-  <!-- v0.40.3: on a phone these cards lay over the line where you write: not in the chat, and not while you type. v0.42.3: on a PC they are a line in the hero bar. -->
-  {#if narrow && !notesOpen && tab !== 'chat'}<div class="cards">{@render cards(false)}</div>{/if}
 {/if}
 
 <AskWindow />

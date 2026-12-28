@@ -20,7 +20,7 @@
   import { artSlug, artUrl, dungeonArt } from '../lib/art';
   import { isGiant } from '../lib/giants';
   import { beatOpen } from '../lib/beat';
-  import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
+  import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk, withMe } from '../lib/game.svelte';
   import {
     autoKills, BOSS_COOLDOWN_MIN, DUNGEON_KIND, PARTY_MAX, GATHER_INFO, dungeonMult, GATHER_PROF, PROF_LABEL, TIER_LEVELS, isleMul, mountMul, profLevel, xpGap, type GatherRun,
     tierName, type Battle, type Monster, type Zone,
@@ -39,7 +39,7 @@
   const MonsterInfo = lazy('MonsterInfo');
   import HeroesHere from './HeroesHere.svelte';
   import NextStep from './NextStep.svelte';
-  import { fair, firstVillageTab, hasVillageBoard } from '../lib/nextstep.svelte';
+  import { atTarget, fair, firstVillageTab, hasVillageBoard, nextStep } from '../lib/nextstep.svelte';
   import { heldBy } from '../lib/held';
   import { goldFight } from '../lib/placeview';
   import Why from './Why.svelte';
@@ -104,21 +104,25 @@
   const huntHere = $derived(!z.city && area.type !== 'gather' && mons.length > 0);
   const spotKey = $derived(`${z.id}|${here ? c.city_spot : ''}`);
   // v0.40.3: inside a building on a phone what you came for is on the screen: the painting moves up as far as the building needs, and no further.
+  const told = $derived(!!nextStep());
   $effect(() => {
     void spotKey;
+    void told;   // the first step comes a moment after the hero
     const el = body;
     if (!el) return;
     el.scrollTo({ top: 0 });
     // v0.40.9: the same where monsters are: the first of them with its Fight button, and above it the rest of the painting.
+    // v0.42.5: the step card scrolls with the place. It is never pushed out above, and in the building it is about it stands at the top, the counter right below.
     const hunt = huntHere;
-    if (!screen.phone || !here || !(c.city_spot || hunt) || c.action) return;
+    if (!screen.phone || !here || c.action) return;
     let top = 0;
     const show = () => {
-      const strip = el.querySelector(hunt ? '.mon' : '.strip');
-      if (!strip || Math.abs(el.scrollTop - top) > 2) return;   // the player scrolls by hand
-      const box = el.getBoundingClientRect(), s = strip.getBoundingClientRect(), at = s.top - box.top + el.scrollTop;
-      const low = hunt ? at + s.height + 8 - box.height : at + s.height - box.height * 0.45;
-      el.scrollTo({ top: Math.max(0, Math.min(at - 8, low)) });
+      const card = el.querySelector('.step-of-place > *'), first = (hunt && el.querySelector('.mon.next')) || el.querySelector(hunt ? '.mon' : '.strip') || card;
+      if (!first || Math.abs(el.scrollTop - top) > 2) return;   // the player scrolls by hand
+      const box = el.getBoundingClientRect(), at = (e: Element) => e.getBoundingClientRect().top - box.top + el.scrollTop;
+      const end = at(first) + first.getBoundingClientRect().height, target = nextStep()?.target;
+      const low = !hunt && first !== card ? end - box.height * (card && target && atTarget(target) ? 0 : 0.45) : end + 8 - box.height;
+      el.scrollTo({ top: Math.max(0, Math.min(at(card ?? first) - 8, low)) });
       top = el.scrollTop;
     };
     const waits = [60, 400, 1000].map((ms) => setTimeout(show, ms));   // the picture, the sheet that grows and the shop itself come one after the other
@@ -235,7 +239,7 @@
   }
   const pty = $derived(game.party?.party ?? null);
   const leadsParty = $derived(!!pty && pty.leader_id === c.id);
-  const alliesHere = $derived((pty?.members ?? []).filter((m) => m.id !== c.id && m.location === c.location && !m.action && !m.auto && m.hp > 0).length);
+  const alliesHere = $derived(withMe());
   const danger = $derived(z.min_level > c.level + 2);
   const hereCount = $derived(here ? (social.data?.here_n ?? social.data?.here?.length ?? 0) : 0);
   const helpCalls = $derived(here ? (social.data?.help ?? []) : []);
@@ -247,9 +251,11 @@
   /** v0.42.1: why nothing can begin here right now. Said once over a list and tied to its buttons, because it counts for every row. */
   const held = $derived(!here ? __t('Walk here first.') : heldBy() ?? (heroHp(now).hp < 1 ? __t('You are too wounded to fight. Your wounds close in a minute or two.') : null));
   const heldId = $props.id();
-  /** The one gold button among the monsters: at the one a task of yours asks for, else at the one that is a fair fight for your level. */
+  /** The monster of the step card, when it is one of these. */
+  const stepMon = $derived.by(() => { const id = here ? nextStep()?.act?.fight : undefined; return mons.find((m) => m.id === id)?.id; });
+  /** The one gold button among the monsters: at the one of the step card, at one a task of yours asks for, else at the one that is a fair fight for your level. */
   const gold = $derived.by(() => !here ? null : goldFight(area.type === 'gather' ? roaming : mons, c.level,
-    { ready: (m) => !(m.kind === 'boss' && bossWait(m) > 0), asked: (m) => questsFor(m).length > 0, best: fair }));
+    { ready: (m) => !(m.kind === 'boss' && bossWait(m) > 0), asked: (m) => stepMon ? m.id === stepMon : questsFor(m).length > 0, best: fair }));
   let setup = $state<Monster | null>(null);
   let gsetup = $state<Monster | null>(null);
   let info = $state<Monster | null>(null);
@@ -311,7 +317,7 @@
   {@const kills = r?.kills ?? 0}
   {@const qs = questsFor(m)}
   {@const wait = m.kind === 'boss' ? bossWait(m) : 0}
-  <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0}>
+  <div class="mon" class:boss={m.kind === 'boss'} class:quest={qs.length > 0} class:next={m.id === stepMon}>
     <!-- The portrait and the name open everything about the monster. -->
     <button class="who" onclick={() => (info = m)} title="About {m.name}">
       <span class="av" class:pic={!!mobArt(m.name)}>{#if mobArt(m.name)}<img src={artUrl(mobArt(m.name)!)} alt="" />{:else}{monsterIcon(m)}{/if}</span>
@@ -330,12 +336,13 @@
         {#if isGiant(m)}
         <!-- v0.38.2: a giant is always fought the party way, also by a hero who came alone. -->
         <button class:primary={gold === m.id} disabled={!here || busy || wait > 0 || liveHp() < 1 || (!!pty && !leadsParty)} onclick={() => fight(m)} aria-describedby={held || (pty && !leadsParty) ? heldId : undefined}
-          title={pty && !leadsParty ? __t('Only the leader of your party starts the fight') : alliesHere ? `You and ${alliesHere} more` : __t('It fights as if three heroes had come. You are alone.')}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}{alliesHere && leadsParty ? ` 👥${alliesHere + 1}` : ''}</button>
+          title={pty && !leadsParty ? __t('Only the leader of your party starts the fight') : alliesHere ? undefined : __t('It fights as if three heroes had come. You are alone.')}>{#if alliesHere}👥 Fight together: {alliesHere + 1}{:else}⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}{/if}</button>
         {:else}
-        <button class:primary={gold === m.id} disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} aria-describedby={held ? heldId : undefined}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
-        {#if leadsParty}<button class="together" disabled={!here || busy || wait > 0 || liveHp() < 1 || alliesHere === 0} onclick={() => partyFight(m.id)} title={alliesHere ? `You and ${alliesHere} more` : 'Nobody in your party is here and free'}>👥</button>{/if}
+        <!-- v0.42.5: the party stands together: its fight comes first and is the gold one. -->
+        {#if alliesHere}<button class:primary={gold === m.id} disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => partyFight(m.id)} aria-describedby={held ? heldId : undefined}>👥 Fight together: {alliesHere + 1}</button>{/if}
+        <button class:primary={gold === m.id && !alliesHere} disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} aria-describedby={held ? heldId : undefined}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
         {/if}
-        {#if leadsParty && m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy || alliesHere === 0} onclick={() => (gsetup = m)} title={alliesHere ? `Group Auto-Battle: you and ${alliesHere} more fight it on repeat` : 'Nobody in your party is here and free'}>👥⟳</button>{/if}
+        {#if alliesHere && m.kind === 'normal'}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (gsetup = m)} title="Group Auto-Battle: you and {alliesHere} more fight it on repeat">👥⟳ Group Auto</button>{/if}
         {#if m.kind === 'normal' && !isGiant(m)}<button class="auto" class:locked={kills < autoKills(m, game.zones)} disabled={!here || busy} onclick={() => (setup = m)} title={kills >= autoKills(m, game.zones) ? 'Auto-Battle: fight it on repeat' : `Auto-Battle opens after ${autoKills(m, game.zones)} kills`}>⟳ {kills >= autoKills(m, game.zones) ? 'Auto' : `${kills}/${autoKills(m, game.zones)}`}</button>{/if}
       {/if}
     </div>
@@ -394,6 +401,8 @@
         </div>
 {/snippet}
 
+{#snippet step()}{#if area.type !== 'sea'}<div class="step-of-place"><NextStep brief={here} line={phone && !here} /></div>{/if}{/snippet}
+
 <div class="area-panel" class:phone class:room>
   <!-- v0.34.0: name and one short line; the long description is under ⓘ. In a city the name is the building you stand
        in, not its district. v0.42.1: on a PC the painting stands small beside the name, so what you came for begins at once. -->
@@ -434,7 +443,7 @@
     </div>
     {/if}
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
-    {#if area.type !== 'sea'}<NextStep brief={here} />{/if}
+    {#if !phone}{@render step()}{/if}
     <!-- Tabs with nothing behind them are not shown: People when nobody here talks, Ground when nothing lies there. -->
     <Tabs label="This place" value={tab} onpick={(v) => (tab = v as Tab)} tabs={[
       ...(board && village ? [{ id: 'board', label: 'Board', dot: boardReady }] : []),
@@ -450,7 +459,9 @@
   </div>
 
   <div class="pb stack" bind:this={body}>
+    {#if phone && !here}{@render step()}{/if}
     {#if phone && pic && (!z.city || (here && tab === 'main'))}<div class:sunless={dark}><ArtSlot slot={pic} /></div>{/if}
+    {#if phone && here}{@render step()}{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
       {#if here && land?.continent === 'sunless' && !z.city && !z.dungeon}<LampCard />{/if}
@@ -602,6 +613,7 @@
   .room > .pic > .hd { display: flex; flex-direction: column; gap: var(--s-2); }
   .room > .pic > .hd > :global(.vt) { margin-top: auto; }
   @media (max-height: 900px) { .room > .ph.pic { --art: 196px; } }
+  .step-of-place:empty { display: none; }
   .top { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
   .tt { flex: 1; min-width: 0; }
   .top h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
@@ -627,13 +639,14 @@
   .mn { line-height: 1.25; overflow-wrap: anywhere; }
   .mon.boss { border-color: #6b4a20; }
   .mon.quest { box-shadow: inset 3px 0 0 var(--accent); }
+  .mon.next { border-color: var(--accent); }
   .av.pic { overflow: hidden; }
   /* the thorn frame of the painting takes a quarter of a square this small */
   .av.pic img { transform: scale(1.3); filter: brightness(1.18); }
   .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .av { width: 36px; height: 36px; border-radius: 9px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 19px; flex: none; }
   .grow { flex: 1; min-width: 0; }
-  .acts { display: flex; gap: 0.3rem; flex: none; margin-left: auto; }
+  .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.3rem; margin-left: auto; }
   .acts button { padding: 0.35rem 0.55rem; font-size: 0.85rem; }
   .acts .auto { border-color: #5b7d47; color: #b8e0a0; }
   .acts .auto.locked { border-color: var(--line); color: var(--muted); }

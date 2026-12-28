@@ -12,7 +12,7 @@
   import { outfit, wornOf } from '../lib/gearslots';
   import { heroUrl } from '../lib/stage';
   import { DMG_INFO, type DmgType } from '../lib/types';
-  import { __t, plural } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { num } from '../lib/num';
   import SkillIcon from './SkillIcon.svelte';
   import SkillFacts from './SkillFacts.svelte';
@@ -39,7 +39,7 @@
     const at = me.character.boss_cds?.[id];
     return at ? Math.max(0, Math.ceil((new Date(at).getTime() - now) / 1000)) : 0;
   };
-  const clock = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s}s`);
+  const clock = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : fmtDur(s));
   let listOpen = $state(false);
 
   // v0.39.5: every skill as a picture, as in any fight.

@@ -2,7 +2,7 @@
 // every number of its own is rounded anew, so a small number may stay as it is for a level or two: then `later` says at which level the first one grows.
 // tests/db/upgrade_gain.test.mjs lets the server make the upgrade and compares.
 import { __t } from './i18n/index.svelte';
-import { numRows, numText, wornNums, type NumRow, type Numbered } from './itemnums';
+import { itemNums, numRows, numText, type NumRow, type Numbered } from './itemnums';
 import { toolPower } from './types';
 
 export interface Gain { key: string; label: string; now: string; then: string }
@@ -14,7 +14,7 @@ export function upgradeGain(e: Numbered & { quality?: string | null }, up: numbe
     return { rows: [{ key: 'power', label: __t('Power'), now: power(0, d), then: power(1, d) }], later: null };
   }
   // Its own numbers only: what is enchanted or set into it does not grow.
-  const at = (n: number) => wornNums({ ...e, bonus: {}, quality_mult: (e.quality_mult ?? 1) + step * n, upgrade: up + n } as Numbered);
+  const at = (n: number) => itemNums({ ...e, bonus: {}, quality_mult: (e.quality_mult ?? 1) + step * n, upgrade: up + n } as Numbered);
   const now = at(0);
   const grown = (n: number): Gain[] => {
     const then = at(n);

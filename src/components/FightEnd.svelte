@@ -68,7 +68,8 @@
   const hurt = $derived(!othersFight && tooHurt(hp.hp, hp.max, battle.dmg_taken, lost));
   const care = $derived(hurt ? bleeding(now) : null);
   const home = $derived.by(() => { const t = care?.kind === 'dark' ? hearthTarget() : undefined; return t && !atTarget(t) ? t : undefined; });
-  const lead = $derived(leadOf({ trail: !!trail.to, hurt: !!care, ready: isReady(step?.key), again: canAgain, step: !!step }));
+  // v0.42.5: a step that can be done right here without another fight (start Auto-Battle, gather) counts as well: gold is the story.
+  const lead = $derived(leadOf({ trail: !!trail.to, hurt: !!care, ready: isReady(step?.key) || (!!step?.target && there && !!step.act), again: canAgain, step: !!step }));
   /** Said once by the screen reader (Fight.svelte). */
   const aloud = $derived([title, won ? __t('+{0} XP', [num(battle.xp)]) : '', battle.gold ? __t('{0} gold', [`${battle.gold > 0 ? '+' : '−'}${num(Math.abs(battle.gold))}`]) : '', lootName].filter(Boolean).join(', '));
 </script>
@@ -127,7 +128,7 @@
   {/if}
 
   {#if battle.mode === 'manual'}
-    <div class="row again">
+    <div class="row again" class:late={lead === 'step'}>
       {#if party && (leader || (giant && !game.party?.party)) && canAgain}
         <button class:primary={lead === 'again'} disabled={stuck} onclick={() => partyFight(battle.monster_id)}><NavIcon name="swords" size={18} />{giant && !leader ? __t('Fight another') : __t('Fight another together')}</button>
       {/if}
@@ -142,10 +143,10 @@
       <button class:primary={lead === 'back'} onclick={() => (game.lastBattle = null)}>Back to the map</button>
     </div>
     {#if step && !trail.to}
-      <OneLine tone="accent" title="{step.icon} {step.title}" sub={there || !step.target ? '' : placeName(step.target)}>
+      <OneLine tone="accent" whole={screen.phone} title="{step.icon} {step.title}" sub={there || !step.target ? '' : placeName(step.target)}>
         {#snippet act()}
-          {#if !there && step.target && secs !== null}<button class="go" class:primary={lead === 'step'} disabled={stuck} aria-label={screen.phone ? __t('Take me there') : undefined} onclick={() => goTo(step.target!)}><NavIcon name="walk" size={17} />{screen.phone ? '' : `${__t('Take me there')} · `}{fmtDur(secs || 1)}</button>
-          {:else if there && step.act}<button class:primary={lead === 'step'} disabled={step.act.disabled || hp.hp < 1} onclick={() => { if (step.act!.tab) game.lastBattle = null; step.act!.run(); }}>{step.act.label}</button>{/if}
+          {#if !there && step.target && secs !== null}<button class="go" class:primary={lead === 'step'} disabled={stuck} onclick={() => goTo(step.target!)}><NavIcon name="walk" size={17} />Take me there · {fmtDur(secs || 1)}</button>
+          {:else if there && step.act}<button class:primary={lead === 'step'} disabled={step.act.disabled || hp.hp < 1} onclick={() => { const a = step.act!; if (a.tab || step.target) game.lastBattle = null; a.run(); }}>{step.act.label}</button>{/if}
         {/snippet}
       </OneLine>
     {/if}
@@ -189,5 +190,6 @@
     .find { flex: 1 1 100%; }
     .find .cmp { margin-left: auto; }
     .again button { flex: 1 1 100%; min-height: 2.9rem; }
+    .again.late { order: 1; }   /* the step is the gold one: it stands above them, or it would be under the edge of the screen */
   }
 </style>

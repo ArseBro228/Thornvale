@@ -38,7 +38,9 @@
     : __t('{0} gold set aside · to {1} · ends in {2}', [num(o.kept), o.city_name, left(o.expires_at)]));
   async function takeBack(o: WantOrder) {
     const fee = listingFee(o.qty * o.price, 'kingdom', sideOf(game.me!.character.side)?.fx);
-    if (o.status !== 'open' || await confirm(__t('Take back your order for {0} × {1}? The {2} gold set aside comes back to you, the fee of {3} gold does not.', [num(o.qty), o.name, num(o.kept), num(fee)]), { yes: 'Take back' })) void cancelWanted(o);
+    const says = [num(o.qty), o.name, num(o.kept), num(fee)];
+    if (o.status !== 'open' || await confirm(o.tax ? __t('Take back your order for {0} × {1}? The {2} gold set aside comes back to you, with the city tax in it. The fee of {3} gold does not.', says)
+      : __t('Take back your order for {0} × {1}? The {2} gold set aside comes back to you, the fee of {3} gold does not.', says), { yes: 'Take back' })) void cancelWanted(o);
   }
 </script>
 

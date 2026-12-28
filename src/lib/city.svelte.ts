@@ -7,8 +7,8 @@ import { supabase } from './supabase';
 import { loadInto, trouble } from './loading.svelte';
 import { contentRevs, keptQuery } from './contentcache';
 import { act, game, refresh, toast, worldRows } from './game.svelte';
-import { englishOf, trData, __t } from './i18n/index.svelte';
-import type { InventoryEntry, Mount, ShopItem, Station } from './types';
+import { englishOf, i18n, trData, __t } from './i18n/index.svelte';
+import { CLASSES, type InventoryEntry, type Mount, type ShopItem, type Station } from './types';
 import { loadLarder } from './cooking.svelte';
 import { matSearch } from './matsearch';
 import { goldUp } from './settleview';
@@ -380,7 +380,7 @@ export async function wearAgain() {
 /** v0.22.15: `quiet` when the giver has already told the story in a conversation (no scene after). */
 export async function acceptQuest(id: string, quiet = false) {
   const q = city.state?.quests?.find((x) => x.id === id);
-  const r = await call('accept_quest', { p_id: id }, 'Quest accepted.');
+  const r = await call('accept_quest', { p_id: id }, quiet ? undefined : 'Quest accepted.');
   // v0.40.3: "Dry clothes" for a hero who has put the found vest on already: the vest is worn once more, which is what counts.
   if (r !== null && q?.kind === 'do' && q.target === 'equip') await wearAgain();
   if (r !== null && q && !quiet && (id.startsWith('story_') || id.startsWith('first_'))) story.scene = { title: q.title, npc: q.npc, intro: q.intro };
@@ -397,8 +397,13 @@ export async function askAbandon(q: { id: string; title: string; npc: string; st
     : back ? `Abandon ${q.title}? Your progress is lost, but you can take it again from ${questGiver(q.npc)}.` : `Abandon ${q.title}? Your progress is lost.`;
   return (await confirm(text, { yes: 'Abandon', danger: true })) ? abandonQuest(q.id) : null;
 }
-export async function claimQuest(id: string) {
-  const r = await call('claim_quest', { p_id: id }, 'Quest done. Reward collected.');
+export const aClass = (id: TrainerNpc) => __t(/^(a|o|hour)/.test(id) ? 'an {0}' : 'a {0}', [CLASSES[id].name]);
+/** `quiet`: the talk says it by itself. */
+export async function claimQuest(id: string, quiet = false) {
+  // v0.42.5: from afar, or on joining a class, nothing else on the screen says what came of it.
+  const q = city.state?.quests.find((x) => x.id === id), init = city.town?.initiations.find((x) => x.id === id);
+  const r = await call('claim_quest', { p_id: id }, quiet ? undefined : init ? __t('You are now {0}. The weapon of the class is in your hand, and its first skill is ready.', [aClass(init.reward_class)])
+    : q ? __t('Quest done: {0}. {1}', [q.title, questRewards(q)]) : 'Quest done. Reward collected.');
   // v0338: the last of the surveyor's quests is answered by post.
   if (r !== null && /^first_.*_30$/.test(id)) story.scene = { ...UNFINISHED, npc: 'surveyor', end: true };
   return r;
@@ -435,7 +440,8 @@ export async function browse(q = lastQuery) {
   trouble.auction_browse = null;
   await loadInto('auction_browse', show, {
     refused: () => show([]),
-    args: { p_search: q.search || null, p_slot: q.slot || null, p_sort: q.sort, p_page: q.page, p_filters: q.filters ?? {} },
+    // The server looks the names up in the player's language as well: a word like "boots" fits hundreds of pieces, too many to send along as for materials.
+    args: { p_search: q.search || null, p_slot: q.slot || null, p_sort: q.sort, p_page: q.page, p_filters: q.search ? { ...q.filters, lang: i18n.lang } : q.filters ?? {} },
   });
 }
 

@@ -20,6 +20,9 @@ export function setResponseHook(h: Hook | null) {
 /** v0.40.1: a query with this header gets its answer as it is, in English (contentcache.ts). It never leaves the page. */
 export const ENGLISH = 'x-tv-english';
 
+/** v0.39.8: the page is being left on purpose (logging out), so that nothing else reloads it. v0.42.5: until the new page is there nothing more is asked: the timers still run, and would ask as nobody. */
+export const leaving = { yes: false };
+
 async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   let asItIs = false;
   if (init?.headers) {
@@ -28,6 +31,7 @@ async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
   }
   // v0.31.1: calls made close together travel as one request (see net.ts). Each still gets its own answer here.
   const u = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (leaving.yes && u.includes('/rest/v1/')) return new Promise(() => {});
   const res = await loginAnswer(u, await net.fetch(input, init));
   const hook = responseHook;
   if (asItIs || !hook || !res.ok || res.status === 204) return res;

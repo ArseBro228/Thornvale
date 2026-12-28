@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { __t } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { game, partyAccept, partyDecline, partyInvite, partyKick, partyLeave } from '../lib/game.svelte';
+  import { heldBy } from '../lib/held';
   import { lookAt } from '../lib/herolook.svelte';
+  import { goTo, secondsTo } from '../lib/nextstep.svelte';
   import { PARTY_MAX, className } from '../lib/types';
   import { CROWD, PARTY, partyHp, partyShare } from '../lib/bigparty';
   import Meter from './Meter.svelte';
@@ -88,6 +90,7 @@
         {#each party.members as m (m.id)}
           {@const isMe = m.id === me.character.id}
           {@const w = where(m)}
+          {@const away = m.location === me.character.location ? null : secondsTo({ zone: m.location })}
           <div class="member" class:me={isMe}>
             <div class="spread small">
               <span class="nm">
@@ -97,7 +100,8 @@
                 <span class="muted">{className(m.class)} {m.level}</span>
                 {#if game.online.includes(m.name)}<span class="dot" title="Online"></span>{/if}
               </span>
-              <span class="where" class:here={!w}>{w || __t('here')}</span>
+              {#if away !== null}<button class="link small where" disabled={game.busy || !!heldBy()} title="Take me there: {w}" onclick={() => goTo({ zone: m.location })}>{w} <NavIcon name="walk" size={15} /> {fmtDur(away)}</button>
+              {:else}<span class="where" class:here={!w}>{w || __t('here')}</span>{/if}
             </div>
             <Meter value={m.hp} max={m.max_hp} kind={isMe ? 'hp' : 'ally'} size={many ? 'xs' : 'md'} floaters={false} />
             {#if leader && !isMe}
@@ -148,6 +152,7 @@
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--good); margin-left: 0.25rem; vertical-align: middle; }
   .where { font-size: max(0.72rem, var(--fs-min)); color: var(--muted); white-space: nowrap; }
   .where.here { color: var(--good); }
+  button.where { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 0; color: var(--accent); }
   .kick { justify-self: end; font-size: max(0.75rem, var(--fs-min)); }
   form input { flex: 1; min-width: 10rem; }
   button.small { min-height: 32px; padding: 0.3rem 0.7rem; font-size: 0.85rem; }

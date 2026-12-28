@@ -14,7 +14,7 @@ export interface GearSet {
   skills: { id: string; name: string; s: string[] }[];
   belt: { heal?: string; mana?: string };
 }
-export type MissWhy = 'gone' | 'bank' | 'home' | 'need' | 'gather' | 'skill' | 'sigil' | 'none';
+export type MissWhy = 'gone' | 'bank' | 'home' | 'auction' | 'need' | 'gather' | 'skill' | 'sigil' | 'none';
 export interface SetWorn { no: number; on: number; of: number; skills: number; skills_of: number; missing: { name: string; w: MissWhy }[]; /** the new number 0, when something changed */ before: GearSet | null }
 interface Page { max: number; sets: GearSet[] }
 
@@ -66,10 +66,10 @@ const key = (s: GearSet) => JSON.stringify([Object.entries(s.gear).map(([p, g]) 
 export const same = (a: GearSet, b: GearSet): boolean => key(a) === key(b);
 
 const WHY: Record<MissWhy, string> = trObj({
-  gone: 'no longer yours', bank: 'in the bank', home: 'in the chest at home', need: 'cannot be worn now', gather: 'waits until you finish gathering',
+  gone: 'no longer yours', bank: 'in the bank', home: 'in the chest at home', auction: 'in your own lot at the auction house', need: 'cannot be worn now', gather: 'waits until you finish gathering',
   skill: 'cannot be used now', sigil: 'this Sigil is not known any more', none: 'used up',
 });
-const FIRST: MissWhy[] = ['gone', 'bank', 'home', 'need', 'gather', 'skill', 'sigil', 'none'];
+const FIRST: MissWhy[] = ['gone', 'bank', 'home', 'auction', 'need', 'gather', 'skill', 'sigil', 'none'];
 /** What did not go on, with the reason, gear before skills and drinks: "Iron Band (no longer yours), Health Potion (used up)". */
 export const missWords = (list: SetWorn['missing']): string => [...list].sort((a, b) => FIRST.indexOf(a.w) - FIRST.indexOf(b.w)).map((m) => `${m.name} (${WHY[m.w]})`).join(', ');
 

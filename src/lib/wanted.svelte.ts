@@ -24,6 +24,8 @@ export interface WantOrder {
   price: number;
   /** Your own order: the gold that still lies with it. */
   kept: number;
+  /** Your own order: how much of `kept` is for the city's tax. */
+  tax?: number;
   /** The hero who asks; null for a quartermaster. */
   buyer_name: string | null;
   /** The side whose quartermaster asks. */

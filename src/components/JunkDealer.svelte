@@ -398,6 +398,7 @@
   .foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; margin: 0.2rem -0.2rem 0; padding: 0.5rem 0.6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); }
   .foot.has { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
   .foot button { min-height: var(--h-4); min-width: 9rem; }
+  @media (max-width: 860px) { .foot { flex-wrap: nowrap; padding-block: 0.35rem; } .foot button { min-height: var(--h-3); min-width: 0; flex: none; } }   /* v0.42.5: one row, it lies over the list */
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Beside the map and on a phone: what it is stands under the name. */
   @container (max-width: 480px) {
