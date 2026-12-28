@@ -73,5 +73,7 @@
 <style>
   .good { color: var(--good); }
   .dish { font-size: 1.7rem; line-height: 1; }
+  /* on a phone the button takes two lines and leaves the name its room */
+  @media (max-width: 500px) { .panel :global(.act button) { width: min-content; } }
   .ghead:first-child { margin-top: 0; }
 </style>

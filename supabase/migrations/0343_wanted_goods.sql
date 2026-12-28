@@ -41,7 +41,7 @@ create table if not exists public.want_orders (
   city text not null,                                                    -- the post the goods go to
   scope text not null default 'global' check (scope in ('guild', 'kingdom', 'global')),
   scope_ref text,
-  parcel bigint,                                                         -- the parcel on the road that takes more of the same
+  parcel bigint,                                                         -- the last parcel, which takes more of the same for a quarter of an hour
   status text not null default 'open' check (status in ('open', 'done', 'cancelled', 'expired')),
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,
@@ -83,18 +83,24 @@ begin
   select * into r from public.resources where id = o.resource_id;
   return jsonb_build_object('id', o.id, 'resource_id', r.id, 'name', r.name, 'kind', r.kind, 'tier', r.tier, 'value', r.value,
     'qty', o.qty, 'filled', o.filled, 'left', o.qty - o.filled, 'price', o.unit_price, 'kept', case when o.buyer_id = cid then o.kept else 0 end,
-    'buyer', case when o.crown is null then o.buyer_name end, 'crown', o.crown, 'mine', coalesce(o.buyer_id = cid, false),
+    'buyer_name', case when o.crown is null then o.buyer_name end, 'crown', o.crown, 'mine', coalesce(o.buyer_id = cid, false),
     'city', o.city, 'city_name', (select z.name from public.zones z where z.id = o.city), 'scope', o.scope,
     'status', case when o.status = 'open' and o.expires_at <= now() then 'expired' else o.status end, 'expires_at', o.expires_at, 'closed_at', o.closed_at);
 end $$;
 
+/** What was typed into a search, as patterns for "ilike any": one part of a name, or several with | between them (the names that fit in the player's own language). Null: everything. */
+create or replace function public.name_marks(p_search text) returns text[]
+language sql immutable set search_path to 'public' as $$
+  select array_agg('%' || trim(x) || '%') from unnest(string_to_array(translate(p_search, '%_\\', ''), '|')) x where trim(x) <> ''
+$$;
+
 /**
  * What is wanted, thirty on a page, and the hero's own orders. p_sort: 'have' = what the hero carries first (then the best pay against the Junk Dealer),
- * 'dear' = most gold for one, 'new', 'tier'. p_res = only this material (the Item database).
+ * 'dear' = most gold for one, 'new', 'tier'. p_search = a part of a name, or several with | between. p_res = only this material (the Item database).
  */
 create or replace function public.want_list(p_search text default null, p_kind text default null, p_tier integer default null, p_sort text default 'have', p_page integer default 0, p_res text default null)
 returns jsonb language plpgsql stable security definer set search_path to 'public' as $$
-declare c public.characters := public.my_character(); q text := lower(coalesce(p_search, ''));
+declare c public.characters := public.my_character(); q text[] := public.name_marks(p_search);
 begin
   if c.id is null then raise exception 'No hero' using detail = public.err_ev('e_no_hero', '[]'::jsonb); end if;
   return jsonb_build_object(
@@ -114,7 +120,7 @@ begin
          and (p_res is null or o.resource_id = p_res)
          and (coalesce(p_kind, '') = '' or r.kind = p_kind)
          and (coalesce(p_tier, 0) = 0 or r.tier = p_tier)
-         and (q = '' or position(q in lower(r.name)) > 0)
+         and (q is null or r.name ilike any (q))
        order by rn offset greatest(0, coalesce(p_page, 0)) * 30 limit 30) x), '[]'::jsonb),
     'mine', case when p_res is null then coalesce((select jsonb_agg(public.want_json(o, c.id) order by o.id desc) from public.want_orders o
        where o.buyer_id = c.id and (o.status = 'open' or o.kept > 0 or o.closed_at > now() - interval '3 days')), '[]'::jsonb) end);
@@ -182,11 +188,12 @@ begin
   perform public.res_take(c.id, r.id, n);
   update public.characters set gold = gold + pay::int where id = c.id;
   if o.crown is null then
-    -- The goods: into the parcel of this order that is still on the road, or into a new one. It comes from the auction house, so there is nobody it could go back to.
+    -- The goods: into the parcel of this order that left in the last quarter of an hour, or into a new one (one that waited for everybody would never arrive).
+    -- It comes from the auction house, so there is nobody it could go back to.
     secs := public.mail_parcel_secs(c.location, o.city);
     update public.mail m set res = jsonb_build_object(r.id, (m.res ->> r.id)::int + n), subject = left(format('Order: %s × %s', (m.res ->> r.id)::int + n, r.name), 60),
            arrives_at = greatest(m.arrives_at, now() + make_interval(secs => secs))
-     where m.id = o.parcel and m.to_id = o.buyer_id and m.post = o.city and m.arrives_at > now() and m.collected_at is null returning m.id into pid;
+     where m.id = o.parcel and m.to_id = o.buyer_id and m.post = o.city and m.arrives_at > now() and m.sent_at > now() - interval '15 minutes' and m.collected_at is null returning m.id into pid;
     if pid is null then
       insert into public.mail (from_id, from_name, to_id, subject, body, gold, res, post, from_post, arrives_at)
       values (null, 'Auction house', o.buyer_id, left(format('Order: %s × %s', n, r.name), 60), '', 0, jsonb_build_object(r.id, n), o.city, c.location, now() + make_interval(secs => secs))
@@ -305,6 +312,9 @@ select pg_temp.patch('public.mail_post_gone(text,text,text)'::regprocedure, 'wan
 $b$  update public.mail set from_post = p_to where from_post = p_post and collected_at is null;
   update public.want_orders set city = p_to where city = p_post and status = 'open';   /* v0343 */$b$);
 -- the gold of the world, day by day: what lies with the orders is somebody's
+-- the search of the material market takes several names too, so that a name is found in the language the player reads
+select pg_temp.patch('public.auction_browse_resources(text,text,integer,text,integer)'::regprocedure, 'name_marks', $a$(p_search is null or p_search = '' or coalesce(r.name, d.name) ilike '%' || replace(replace(p_search, '%', ''), '_', '') || '%')$a$,
+$b$(public.name_marks(p_search) is null or coalesce(r.name, d.name) ilike any (public.name_marks(p_search)))   /* v0343 */$b$);
 -- "My own" in the auction house knows from the start how many orders are up: the question for your own stacks says it too
 select pg_temp.patch('public.auction_my_resources()'::regprocedure, 'want_orders', $a$    'max', public.auction_max_material_listings(),
     'listings', coalesce($a$, $b$    'max', public.auction_max_material_listings(),

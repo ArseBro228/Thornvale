@@ -6,7 +6,7 @@ import { __t } from './i18n/index.svelte';
 import { errText } from './logtext.svelte';
 import { num } from './num';
 import { supabase } from './supabase';
-import { matMarket, type AhScope } from './city.svelte';
+import { matMarket, searchFor, type AhScope } from './city.svelte';
 
 export interface WantOrder {
   id: number;
@@ -25,7 +25,7 @@ export interface WantOrder {
   /** Your own order: the gold that still lies with it. */
   kept: number;
   /** The hero who asks; null for a quartermaster. */
-  buyer: string | null;
+  buyer_name: string | null;
   /** The side whose quartermaster asks. */
   crown: string | null;
   mine: boolean;
@@ -51,7 +51,7 @@ export async function loadWanted(q: WantQuery = last) {
   const my = ++asked;            // answers can cross; only the newest question's is shown
   wanted.asking = true;
   try {
-    const { data, error } = await supabase.rpc('want_list', { p_search: q.search || null, p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page });
+    const { data, error } = await supabase.rpc('want_list', { p_search: searchFor(q.search), p_kind: q.kind || null, p_tier: q.tier || null, p_sort: q.sort, p_page: q.page });
     if (my !== asked) return;
     if (error) return void toast(errText(error), 'error');
     const d = data as { orders: WantOrder[]; mine: WantOrder[]; max: number; days: number };

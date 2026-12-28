@@ -44,7 +44,7 @@ test('an order sets the gold aside at once, with a fee of two in a hundred, and 
   assert.equal(await gold(a), 100000 - 2000 - 40);
   assert.equal(o.kept, 2000);
   const [found] = (await seen(b)).filter((x) => x.id === o.id);
-  assert.deepEqual([found.left, found.price, found.buyer, found.city, found.mine, found.kept], [40, 50, 'Askera', 'crownwatch', false, 0]);
+  assert.deepEqual([found.left, found.price, found.buyer_name, found.city, found.mine, found.kept], [40, 50, 'Askera', 'crownwatch', false, 0]);
   assert.ok(!(await seen(a)).some((x) => x.id === o.id), 'the own order stands under "mine"');
   assert.deepEqual((await mine(a)).map((x) => [x.id, x.kept]), [[o.id, 2000]]);
   assert.deepEqual((await a.call('auction_my_resources')).wants, { open: 1, waits: 0 });
@@ -54,6 +54,15 @@ test('an order sets the gold aside at once, with a fee of two in a hundred, and 
   assert.deepEqual((await seen(b, { p_res: 'ore_9', p_sort: 'dear' })).map((x) => x.price), [9000]);
   assert.equal((await b.call('want_list', { p_res: 'ore_9' })).mine, null);
   assert.ok((await seen(b, { p_kind: 'wood' })).every((x) => x.kind === 'wood'));
+  // a search may hold several names: what was typed, and the names that fit in the language of the player
+  const nine = await one(`select name from public.resources where id = 'ore_9'`);
+  assert.deepEqual((await seen(b, { p_search: `руда|${nine}` })).map((x) => x.resource_id), ['ore_9']);
+  assert.deepEqual(await seen(b, { p_search: 'руда' }), []);
+  await b.call('auction_list_resource', { p_res: ORE, p_qty: 2, p_unit_price: 7, p_scope: 'global' });
+  const silver = await one(`select name from public.resources where id = $1`, [ORE]);
+  for (const [q, n] of [[silver.slice(1), 1], [`руда|${silver}`, 1], ['руда', 0], ['', 1]]) {
+    assert.equal((await a.call('auction_browse_resources', { p_search: q })).filter((x) => x.resource_id === ORE && x.unit_price === 7).length, n, q);
+  }
 });
 
 test('what an order may be: price, amount, gold, five at a time, in the auction house', async () => {

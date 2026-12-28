@@ -238,7 +238,7 @@
     <MaterialMarket {tab} onmine={() => (tab = 'mine')} />
   {:else if tab === 'buy'}
     <div class="panel stack">
-      <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
+      <form class="row find" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
         <input type="search" bind:value={search} placeholder="Search by name" aria-label="Search by name" style="flex:1;min-width:10rem" />
         <button type="submit">Search</button>
         <select bind:value={sort} aria-label="Sort" onchange={() => doBrowse(0)}>
@@ -354,6 +354,7 @@
   .locked p { margin: 0; }
   .lock { font-size: 1.6rem; }
   .icon { padding: 0.5rem 0.7rem; }
+  @media (max-width: 500px) { .find select { flex: 1 1 6rem; min-width: 0; } }   /* the order, the filters and ↻ on one line */
   .slotchips { display: flex; gap: 0.3rem; overflow-x: auto; padding-bottom: 0.2rem; scrollbar-width: thin; }
   .empty { text-align: center; padding: 1.5rem 0; margin: 0; }
   .dim { opacity: 0.5; }

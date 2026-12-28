@@ -326,6 +326,7 @@
   .filters { flex-wrap: wrap; gap: var(--s-1); }
   .filters input { flex: 1 1 8rem; min-width: 0; }
   .filters select { max-width: 10.4rem; }
+  @media (max-width: 500px) { .filters select { flex: 1 1 8rem; min-width: 0; max-width: none; } }
   .much { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.5rem; }
   .open p { margin: 0 0 0.4rem; }
   .open { padding: 0.4rem 0.7rem 0.7rem; margin-bottom: 0.3rem; background: var(--panel-2); border-radius: var(--r-2); }
