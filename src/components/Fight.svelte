@@ -1058,6 +1058,7 @@
     .fight.carded:not(.over) > :global(.stage) { --h: 92px; }
     .fight:not(.over) > .side > :global(.blog) { flex-basis: 2.7rem; min-height: 2.7rem; }
     .fight.party:not(.over) > :global(.stage) { --h: 84px; }
+    :global(html[data-text='xlarge']) .fight:not(.over) > :global(.stage) { --h: 60px; }
     /* A party needs its tiles and its buttons in sight: what is known of the foe shares one line that slides, and the log gives way first. */
     .fight.party:not(.over) .facts { display: flex; align-items: center; overflow-x: auto; scrollbar-width: none; margin-inline: -0.75rem; padding: 0 0.75rem; }
     .fight.party:not(.over) .facts > * { flex: none; overflow: visible; margin: 0; padding: 0; }

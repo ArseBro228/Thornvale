@@ -25,6 +25,7 @@ export const UI = [
   ['Owed: {0}', 'Борг: {0}'],
   ['Omens: {0} of {1}', 'Прикмети: {0} з {1}'],
   ['Who fights beside you', 'Хто б’ється поруч'],
+  ['Blessings on you', 'Благословення на тобі'],
   // ---- short words for the buttons of a phone
   ['Step back', 'Назад'],
   ['Pass turn', 'Пропуск'],
@@ -36,6 +37,7 @@ export const UI = [
   ['turn +{0}', 'хід +{0}'],
   // ---- the duel (PvpArena.svelte)
   ['Give up this fight and your {0} gold?', 'Здатися й віддати свої {0} золота?'],
+  ['Give up this fight', 'Здатися в цьому бою'],
   ['Give up this fight?', 'Здатися в цьому бою?'],
   ['click to aim', 'клацни, щоб прицілитися'],
   ['click to help with heals and shields', 'клацни, щоб лікувати й прикривати'],
@@ -50,8 +52,10 @@ export const UI = [
   ['More in your bag', 'Ще в сумці'],
   ['In your bag', 'У сумці'],
   ['Left behind', 'Залишено'],
-  ['Your bag was full. On the ground where you fought: {0}, for {1} more min at most', 'Сумка була повна. На землі, де ти бився, лежить: {0}, ще щонайбільше {1} хв'],
+  ['Your bag was full. On the ground where you fought: {0}, for {1} more min at most', 'Сумка була повна. На місці бою лежить: {0}, ще щонайбільше {1} хв'],
   ['Your bag was full. Left on the ground, and gone by now: {0}', 'Сумка була повна. Лишилося на землі, і вже зникло: {0}'],
+  ['{0} lost', 'програно: {0}'],
+  ['ambushes: {0}', 'засідок: {0}'],
   ['Open the bag', 'Відкрити сумку'],
   ['Fight on', 'Битися далі'],
 ];

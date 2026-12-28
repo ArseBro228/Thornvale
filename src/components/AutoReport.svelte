@@ -125,7 +125,6 @@
   .stats div { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; min-width: 0; }
   .stats b { font-size: 1.05rem; font-variant-numeric: tabular-nums; } .stats span { font-size: max(0.75rem, var(--fs-min)); color: var(--muted); }
   .stats b, .nb { white-space: nowrap; }
-  @media (max-width: 480px) { .stats { grid-template-columns: 1.15fr 1fr; } .stats b { font-size: 1rem; } }
   .gold { color: var(--accent); }
   .best { padding: 0.55rem 0.6rem 0.3rem; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--good) 55%, var(--line)); background: color-mix(in srgb, var(--good) 7%, transparent); }
   .up { color: var(--good); }
@@ -136,6 +135,14 @@
   .nm { flex: 1; display: flex; flex-direction: column; min-width: 0; line-height: 1.2; overflow-wrap: anywhere; }
   .n { flex: none; font-variant-numeric: tabular-nums; }
   .cmp { flex: none; min-height: var(--h-2, 2.5rem); }
+  @media (max-width: 480px) {
+    .stats { grid-template-columns: 1.15fr 1fr; }
+    .stats b { font-size: 1rem; }
+    .best { padding-inline: 0.5rem; }
+    .best h3 { letter-spacing: 0.02em; }
+    .best .list li { gap: 0.45rem; }
+    .cmp { padding-inline: 0.55rem; font-size: 0.9rem; }
+  }
   .ground { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); }
   .ground > span { flex: 1; min-width: 0; }
   .hint { color: #e0a35a; margin: 0; }
