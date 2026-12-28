@@ -384,7 +384,7 @@
 
     <section data-tab="start" class:off={tab !== 'start'}>
       <h2>🌙 What keeps going while you are away</h2>
-      <p class="small muted">You can close the game at any time. When you come back, a window tells you what happened meanwhile. The Journal keeps the last 50 fights and finds, and the last 50 news of every other kind.</p>
+      <p class="small muted">You can close the game at any time. When you come back, a window tells you what happened meanwhile. The Journal keeps the last 30 fights and finds, and the last 50 news of every other kind.</p>
       <table>
         <tbody>
           <tr><th>Travel</th><td>Walks, long roads and whole planned routes finish on their own. A road ambush waits for you: the fight starts when you return.</td></tr>

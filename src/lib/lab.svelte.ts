@@ -45,7 +45,7 @@ export interface Kit {
  */
 export interface Mode { answer?: boolean; duels?: boolean; duel?: boolean; siege?: boolean; fight?: 'attack' | 'skills' | 'defend' | ''; hunt?: boolean; monster?: string; chat?: number; chat_free?: boolean }
 /**
- * v0.31.6: life on the server, with no browser open. The server gives the hero a turn every minute or few:
+ * v0.31.6: life on the server, with no admin's browser open. v0.42.0: the hero moves with the heartbeats of whoever plays:
  * hunt (fights by hand, Auto-Battle once the monster allows it), wander (walks to neighbouring places),
  * answer (party, friend and guild invitations, trades), duels (accepts and fights duels), chat (how often it
  * speaks) and langs (the languages of its lines, one is drawn per hero).
@@ -344,7 +344,7 @@ export function live(who: Who | undefined, mode: Live | null): Promise<LogEntry>
     return [{ id: '', name: mode ? `${n} live on the server now` : `${n} stopped`, ok: true }];
   });
 }
-/** A turn right now for the living heroes among `who`, instead of waiting for their minute. */
+/** A turn right now for the living heroes among `who`. */
 export function liveNow(who: Who | undefined): Promise<LogEntry> {
   const ids = pick(who).filter((b) => b.live).map((b) => b.id);
   return order_(`A turn now · ${describe(who, ids.length)}`, null, async () => {

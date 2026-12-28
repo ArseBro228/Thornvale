@@ -532,7 +532,7 @@
             vs {b.monster_name} · {b.turn} turns{b.mode === 'auto' ? ' · auto' : ''}{b.ambush ? ' · ambush' : ''}
             <span class="muted small">· {b.ended_at ? ago(b.ended_at) : ''}</span>
           </button>
-          {#if openId === b.id}<BattleLog lines={b.log} />{/if}
+          {#if openId === b.id}{#if b.log?.length}<BattleLog lines={b.log} />{:else}<p class="small muted">The report of this fight is no longer kept.</p>{/if}{/if}
         </div>
       {/each}
     {/if}

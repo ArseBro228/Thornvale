@@ -315,8 +315,8 @@ test('prices, the effects of the sky and the weather map are what they were', { 
   assert.ok(lands > 500);
   await map('written down');
   assert.equal((await sql('select public.weather_fill() n'))[0].n, 0, 'nothing to do twice');
-  await sql(`update public.weather_now set kind = 'storm', block = block - 1 where region in (select region from public.weather_now order by region limit 300)`);
-  await sql(`update public.weather_now set kind = 'storm', season = 'no such season' where region in (select region from public.weather_now order by region desc limit 300)`);
+  await sql(`update public.weather_now set kind = 'storm', block = block - 1, until = now() where region in (select region from public.weather_now order by region limit 300)`);
+  await sql(`update public.weather_now set kind = 'storm', season = 'no such season', until = now() where region in (select region from public.weather_now order by region desc limit 300)`);
   await map('of another block or season');
   assert.equal((await sql('select public.weather_fill() n'))[0].n, 600);
   await map('filled again');

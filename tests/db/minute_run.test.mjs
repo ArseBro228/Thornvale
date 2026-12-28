@@ -73,3 +73,45 @@ test('a group that fails is noted, the others fight on, and the old rows are loo
     await look.query('drop function public.zz_poison()');
   }
 });
+
+// ---- v0.42.0 (migration 0323): one note for all the parts that went well -----------------------------------------
+const parts = async () => (await one(look, 'select public.tick_parts()')).map((p) => p[0]);
+const notes = async () => Object.fromEntries((await look.query(`select part, ran_at, ok_at, fails, last_error, xmin::text as written from public.tick_log`)).rows.map((r) => [r.part, r]));
+
+test('the parts that went well are written down together', { timeout: 60_000 }, async () => {
+  await cron.query('call public.minute_run()');
+  const all = await parts(), before = await notes();
+  await cron.query('call public.minute_run()');
+  const now = await notes();
+  assert.ok(all.length > 10 && all.includes('siege'));
+  assert.equal(new Set(all.map((p) => now[p].written)).size, 1, 'one write');
+  for (const p of all) {
+    assert.ok(now[p].ran_at > before[p].ran_at && now[p].ok_at.getTime() === now[p].ran_at.getTime(), p);
+    assert.equal(now[p].fails, 0, p);
+  }
+});
+
+test('a part that fails is noted at once, by itself, and until it has gone well again', { timeout: 60_000 }, async () => {
+  const def = await one(look, `select pg_get_functiondef('public.world_day_note()'::regprocedure)`);
+  await look.query(`create or replace function public.world_day_note() returns boolean language plpgsql security definer set search_path to 'public' as $$ begin raise exception 'no such day'; end $$`);
+  try {
+    for (const n of [1, 2]) {
+      await cron.query('call public.minute_run()');
+      const t = await notes();
+      assert.equal(t.days.fails, n); assert.match(t.days.last_error, /no such day/);
+      assert.ok(t.days.ran_at > t.days.ok_at);
+      assert.notEqual(t.days.written, t.bank.written, 'not together with the others');
+      assert.deepEqual([t.farewell.fails, t.bank.fails, t.minute.fails], [0, 0, 0], 'the parts after it run');
+    }
+  } finally { await look.query(def); }
+  await cron.query('call public.minute_run()');
+  const t = await notes();
+  assert.equal(t.days.fails, 0); assert.equal(t.days.ok_at.getTime(), t.days.ran_at.getTime());
+});
+
+test('after minutes that never came to their end each part is noted by itself, to show where it stops', { timeout: 60_000 }, async () => {
+  await look.query(`update public.tick_log set ran_at = now() - interval '4 minutes' where part = 'minute'`);
+  await cron.query('call public.minute_run()');
+  const all = await parts(), t = await notes();
+  assert.equal(new Set(all.map((p) => t[p].written)).size, all.length);
+});

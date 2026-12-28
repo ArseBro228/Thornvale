@@ -586,7 +586,7 @@
 
       {:else if tab === 'life'}
         <div class="stack">
-          <p class="small muted">Heroes that live on the server itself: no page has to stay open, not even this one. Every minute or few each of them gets a turn: it fights the monsters of its place by hand until Auto-Battle opens for them, walks to places nearby, answers invitations and, rarely, says a line in chat (Location chat when a player stands beside it, otherwise Global). They also count in the "online" list.</p>
+          <p class="small muted">Heroes that live on the server itself: no page has to stay open, not even this one. They move while somebody plays. A hero beside a player gets a turn about every 45 seconds, fights the monsters there by hand and answers an invitation after a few seconds. The others get a turn every 10 to 20 minutes, walk to places nearby and, rarely, say a line in chat (Location chat when a player stands beside them, otherwise Global). They also count in the "online" list.</p>
           <div class="opts">
             <label><input type="checkbox" bind:checked={lf.hunt} /> Hunt the monsters of their place</label>
             <label><input type="checkbox" bind:checked={lf.wander} /> Walk to neighbouring places of their level</label>
@@ -599,16 +599,15 @@
             <label>Who <select bind:value={lf.who}><option value="selected">the {ticked.length} ticked</option><option value="all">all test heroes</option>{#each squadList as s (s.name)}<option value={`squad:${s.name}`}>squad {s.name}</option>{/each}</select></label>
             <button class="primary" disabled={lab.busy || (lf.who === 'selected' && needTick)} onclick={() => void live(lf.who as Who, lfMode)}>Start living</button>
             <button disabled={lab.busy || (lf.who === 'selected' && needTick)} onclick={() => void live(lf.who as Who, null)}>Stop</button>
-            <button disabled={lab.busy || !living.length} title="Do not wait for the minute: the living heroes among them take a turn at once" onclick={() => void liveNow(lf.who as Who)}>A turn now</button>
+            <button disabled={lab.busy || !living.length} title="The living heroes among them take a turn at once" onclick={() => void liveNow(lf.who as Who)}>A turn now</button>
           </div>
           <p class="small">
             <strong>{living.length}</strong> of {lab.bots.length} live on the server.
-            <span class="muted">Last round: {ago(lab.life?.ran_at)}{lab.life?.note ? ` (${lab.life.note})` : ''}. {liveText(lfMode)}.</span>
+            <span class="muted">Last seen moving: {ago(lab.life?.ran_at)}. {liveText(lfMode)}.</span>
           </p>
           <details>
-            <summary class="small">Pace and waiting times between chat lines</summary>
+            <summary class="small">Waiting times between chat lines</summary>
             <div class="row wrap small" style="margin-top:0.4rem">
-              <label title="How many heroes get a turn in one minute at most">Turns a minute <input type="number" min="1" max="300" bind:value={pace.live_batch} style="width:5rem" /></label>
               <label title="All test heroes together say at most one line in Global chat in this many seconds">Global: one line in <input type="number" min="10" bind:value={pace.chat_gap_global} style="width:5.5rem" /> s</label>
               <label title="In one place they say at most one line in Location chat in this many seconds">A place: one line in <input type="number" min="10" bind:value={pace.chat_gap_place} style="width:5.5rem" /> s</label>
               <label title="One hero waits this long between two lines of its own">One hero: one line in <input type="number" min="10" bind:value={pace.chat_gap_hero} style="width:5.5rem" /> s</label>
