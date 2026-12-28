@@ -105,7 +105,10 @@ rewrite that must not change anything (no difference may be left) and before a r
 [tests/golden/README.md](../tests/golden/README.md) says more.
 
 **In a browser.** `npm run test:e2e` plays the first minutes of the game (guest login, a new hero, a fight, the tabs) on a
-desktop and a phone screen, against the local backend of `npm run db:local`; it refuses any other. Playwright is not a
+desktop and a phone screen, then three things that go through many hands: a sword is made in the workshop and worn, two heroes
+trade it for gold, two heroes fight one monster together. It runs against the local backend of `npm run db:local` and refuses any
+other. `E2E_URL` names a site that is served already and `E2E_DB` its database (a journey gives its hero what a new one does not
+have yet). The chat test needs the Realtime server; where none answers it is skipped and says so. Playwright is not a
 dependency of the project: `npm i -g playwright && npx playwright install chromium` once. It is not part of the checks of a pull request.
 
 **On GitHub** `.github/workflows/ci.yml` runs types, unit tests, the build and the server tests for every pull request and

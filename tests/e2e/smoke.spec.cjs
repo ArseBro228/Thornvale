@@ -1,6 +1,6 @@
 // The journeys that must never break, in a real browser against a local backend with every migration (see run.mjs).
 const { join } = require('node:path');
-const { test, expect } = require(join(process.env.PLAYWRIGHT, 'test'));
+const { test, expect, devices } = require(join(process.env.PLAYWRIGHT, 'test'));
 
 // Names of heroes are letters only.
 const uniq = () => 'E' + Array.from({ length: 9 }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
@@ -10,9 +10,49 @@ function guard(page) {
   const bad = [];
   page.on('pageerror', (e) => bad.push(`uncaught: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') bad.push(`console: ${m.text().slice(0, 300)}`); });
-  page.on('response', (r) => { if (r.status() >= 400) bad.push(`${r.status()} ${r.request().method()} ${r.url()}`); });
+  page.on('response', async (r) => {
+    if (r.status() < 400) return;
+    const at = bad.push(`${r.status()} ${r.request().method()} ${r.url()}`) - 1;
+    bad[at] += ` ${(await r.text().catch(() => '')).slice(0, 200)}`; // why it was refused
+  });
   return bad;
 }
+
+/** Something arranged by hand: SQL in the database behind the site (E2E_DB, one on this machine: see run.mjs). */
+async function arrange(text, args) {
+  const { once } = await import('../../scripts/lib/migrate.mjs');
+  return (await once(process.env.E2E_DB, text, args)).rows;
+}
+
+/**
+ * Does the site have a line on which the server tells news (Realtime)? Asked beside the game, so that a broken game is not taken for a
+ * missing line: a word sent to ourselves on a topic of our own has to come back.
+ */
+async function liveLine(page, sockets) {
+  await expect.poll(() => sockets.length, { timeout: 15_000 }).toBeGreaterThan(0);
+  return page.evaluate((url) => new Promise((done) => {
+    const topic = `realtime:probe-${Math.random()}`, ws = new WebSocket(url), say = (event, payload, ref) => ws.send(JSON.stringify(url.includes('vsn=2') ? ['1', ref, topic, event, payload] : { topic, event, payload, ref, join_ref: '1' }));
+    const end = (answer) => { done(answer); ws.close(); };
+    setTimeout(end, 5000, false);
+    ws.onerror = () => end(false);
+    ws.onopen = () => say('phx_join', { config: { broadcast: { self: true, ack: false }, presence: { key: '' }, postgres_changes: [], private: false } }, '1');
+    ws.onmessage = (m) => {
+      if (String(m.data).includes('back to me')) end(true);
+      else if (String(m.data).includes('phx_reply') && String(m.data).includes('"ok"')) say('broadcast', { type: 'broadcast', event: 'probe', payload: { text: 'back to me' } }, '2');
+    };
+  }), sockets[0]);
+}
+
+/** A player of their own beside the one of the test: another browser window, on a PC or a phone. */
+async function player(browser, options = { viewport: { width: 1366, height: 850 } }) {
+  const context = await browser.newContext({ serviceWorkers: 'block', locale: 'en-US', ...options });
+  const page = await context.newPage(), bad = guard(page), sockets = [];
+  page.on('websocket', (w) => sockets.push(w.url()));
+  return { page, bad, sockets, name: await newHero(page), close: () => context.close() };
+}
+
+// Without the live line news comes with the heartbeat, which beats every 30 seconds at the slowest.
+const NEWS = { timeout: 45_000 };
 
 /** Play as guest, name, race, and past the story. */
 async function newHero(page) {
@@ -124,19 +164,95 @@ test('the screens nobody opened yet come behind the game, and a slow one does no
 
 test('two players: one says a line, the other reads it at once', async ({ browser, isMobile }) => {
   test.skip(isMobile, 'the same code as on a PC');
-  const open = async () => {
-    const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1366, height: 850 } });
-    const page = await context.newPage();
-    await newHero(page);
-    return page;
-  };
-  const [a, b] = [await open(), await open()];
+  const [a, b] = [await player(browser), await player(browser)];
+  test.skip(!(await liveLine(b.page, b.sockets)), 'This backend has no Realtime server that tells news, so no line can arrive at once. `npm run db:local` starts one.');
   const line = `hello ${uniq()}`;
-  await a.locator('aside input[type=text], aside input:not([type])').last().fill(line);
-  await a.getByRole('button', { name: 'Send' }).click();
-  await expect(b.locator('aside').getByText(line)).toBeVisible({ timeout: 10_000 });
-  await a.context().close();
-  await b.context().close();
+  await a.page.locator('aside input[type=text], aside input:not([type])').last().fill(line);
+  await a.page.getByRole('button', { name: 'Send' }).click();
+  await expect(b.page.locator('aside').getByText(line)).toBeVisible({ timeout: 10_000 });
+  expect([...a.bad, ...b.bad]).toEqual([]);
+});
+
+/** Goes to the screen with this name: the menu at the side, or the bar at the bottom of a phone. */
+const goTo = (page, name) => page.locator('nav.rail button, nav.tabbar button').filter({ hasText: name, visible: true }).first().click();
+
+test('a hero makes a sword in the workshop and wears it', async ({ page, isMobile }) => {
+  const bad = guard(page), name = await newHero(page);
+  await arrange(`update public.characters set location = 'hearthmoor', gold = 500 where name = $1`, [name]);
+  await arrange(`update public.characters set city_spot = 'hm_workshop_melee' where name = $1`, [name]);
+  await arrange(`insert into public.character_resources (character_id, resource_id, qty) select id, r, 9 from public.characters, unnest(array['ingot_1', 'plank_1']) r where name = $1`, [name]);
+  await page.reload();
+  if (isMobile) await page.getByRole('button', { name: 'Weapons' }).click();
+  await expect(page.getByText('Copper Sword').first()).toBeVisible();
+  await page.getByRole('button', { name: /^(Craft|Attempt)(?! max)/ }).first().click();
+  const work = page.getByText('Making Copper Sword');
+  await expect(work.first()).toBeVisible();
+  await expect(work).toHaveCount(0, { timeout: 45_000 }); // it takes twenty seconds
+  if (isMobile) await page.keyboard.press('Escape'); // the workshop is a sheet over the city there
+  await goTo(page, 'Hero');
+  await page.locator('main button[aria-label$="Copper Sword"]').filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: 'Main hand', exact: true }).click();
+  await expect(page.locator('main button[aria-label^="Main hand"][aria-label$="Copper Sword"]').filter({ visible: true })).toBeVisible();
+  const [worn] = await arrange(`select i.equip_slot from public.inventory i join public.characters c on c.id = i.character_id where c.name = $1 and i.item_id = 'shop_slash1_1'`, [name]);
+  expect(worn.equip_slot).toBe('hand1');
+  expect(bad).toEqual([]);
+});
+
+test('two heroes trade a sword for gold, one on a PC and one on a phone', async ({ browser, isMobile }) => {
+  test.skip(isMobile, 'one of the two is on a phone anyway');
+  const [a, b] = [await player(browser), await player(browser, devices['Pixel 7'])];
+  await arrange(`insert into public.inventory (character_id, item_id) select id, 'shop_slash1_1' from public.characters where name = $1`, [a.name]);
+  await arrange(`update public.characters set gold = 300 where name = $1`, [b.name]);
+  await Promise.all([a.page.reload(), b.page.reload()]);
+  await a.page.getByRole('tab', { name: /Here now/ }).click();
+  await a.page.locator('.heroes li button.row', { hasText: b.name }).click();
+  await a.page.getByRole('button', { name: /Trade/ }).click();
+  await b.page.getByRole('button', { name: 'Open trade' }).click(NEWS);
+  const [pc, phone] = [a.page.getByRole('dialog', { name: 'Trade' }), b.page.getByRole('dialog', { name: 'Trade' })];
+  await expect(pc.getByRole('heading', { name: 'You give' })).toBeVisible(NEWS);
+
+  await pc.locator('button.cell[title*="Copper Sword"]').click();
+  await pc.getByRole('button', { name: 'Update offer' }).click();
+  await expect(phone.getByText('Copper Sword').first()).toBeVisible(NEWS);
+  await phone.getByLabel('Gold').fill('120');
+  await phone.getByRole('button', { name: 'Update offer' }).click();
+  await expect(pc.locator('.goldc')).toHaveText('120', NEWS);
+  await pc.getByRole('button', { name: /^Accept/ }).click();
+  await phone.getByRole('button', { name: 'Accept and trade' }).click(NEWS);
+
+  await expect(phone).toHaveCount(0);
+  await expect(pc).toHaveCount(0, NEWS);
+  const has = async (h) => (await arrange(`select gold::int, (select count(*)::int from public.inventory i where i.character_id = c.id and i.item_id = 'shop_slash1_1') swords from public.characters c where name = $1`, [h.name]))[0];
+  expect([await has(a), await has(b)]).toEqual([{ gold: 130, swords: 0 }, { gold: 180, swords: 1 }]); // a new hero has 10 gold
+  expect([...a.bad, ...b.bad]).toEqual([]);
+  await a.close();
+  await b.close();
+});
+
+test('two heroes fight a monster together, one on a PC and one on a phone', async ({ browser, isMobile }) => {
+  test.skip(isMobile, 'one of the two is on a phone anyway');
+  const [a, b] = [await player(browser), await player(browser, devices['Pixel 7'])];
+  await a.page.getByRole('tab', { name: /Here now/ }).click();
+  await a.page.locator('.heroes li button.row', { hasText: b.name }).click();
+  await a.page.getByRole('button', { name: /Invite to party/ }).click();
+  await b.page.getByRole('button', { name: 'Join', exact: true }).first().click(NEWS);
+  await a.page.getByRole('tab', { name: /Monsters/ }).click();
+  await a.page.locator('button.together').first().click(NEWS);
+  const windows = [a, b].map((p) => p.page.locator('.fight-window'));
+  for (const w of windows) await expect(w.getByText('Your party of 2 faces')).toBeVisible(NEWS);
+  // Both attack whenever it is their move, until the fight is over for both.
+  const over = async (w) => (await w.locator('.actions button.primary.big').count()) === 0;
+  await expect(async () => {
+    for (const w of windows) await w.locator('.actions button.primary.big').click({ timeout: 700 }).catch(() => {});
+    expect(await Promise.all(windows.map(over))).toEqual([true, true]);
+  }).toPass({ timeout: 80_000, intervals: [200] });
+  for (const w of windows) expect(await w.innerText()).not.toMatch(/undefined|NaN|\[object/);
+  const rows = await arrange(`select name, xp, action from public.characters where name = any($1)`, [[a.name, b.name]]);
+  for (const h of rows) expect(Number(h.xp), `${h.name} learned something`).toBeGreaterThan(0);
+  // This test strikes at every chance. A blow in the first two seconds of a turn, or while the other one ends the fight, is refused: as it should be.
+  expect([...a.bad, ...b.bad].filter((x) => !/e_turn_too_soon|e_are_not_in_fight|console: .*status of 400/.test(x))).toEqual([]);
+  await a.close();
+  await b.close();
 });
 
 test('a guest takes the data along and deletes the account; the pages about it open', async ({ page, isMobile }) => {
