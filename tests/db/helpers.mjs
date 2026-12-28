@@ -50,7 +50,9 @@ export function useDb(seed = 0.42) {
     // are off unless a test sets them.
     await db.query(`update public.combat_tune set val = 0 where key in ('quiet_from', 'quiet_to')`);
     // The King's Night follows the clock too (Saturday evening): off unless a test sets one (king_night.test.mjs).
+    // A database made on such an evening has one going on already: it is put away as well.
     await db.query(`update public.combat_tune set val = 0 where key = 'king_mins'`);
+    await db.query('delete from public.king_nights where true');
   });
   afterEach(() => db.query('rollback'));
 }

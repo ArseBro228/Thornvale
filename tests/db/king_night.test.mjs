@@ -45,7 +45,8 @@ const clean = () => sql('delete from public.boss_damage where true');
 const king = async () => (await sql('select * from public.world_boss where id = 1'))[0];
 const nights = () => sql('select falls, rung_at, begun_at, ends_at, paid_at from public.king_nights k order by k.day');
 const hits = async (p) => (await sql('select * from public.king_night_hits where character_id = $1', [p.heroId]))[0];
-const chat = async (like) => num('select count(*) from public.chat_messages where body like $1', [like]);
+/** What the chat was told since this test began: a database made on a Saturday evening has rung its bells already. */
+const chat = async (like) => num('select count(*) from public.chat_messages where created_at >= now() and body like $1', [like]);
 const lines = async (p, like) => (await sql(`select body from public.adventure_log where character_id = $1 and body like $2 order by id`, [p.heroId, like])).map((r) => r.body);
 const purse = async (p) => { const h = await p.hero(); return { gold: h.gold, xp: (await num(`select coalesce(sum(public.xp_to_next(l)), 0) from generate_series(1, $1::int - 1) l`, [h.level])) + h.xp }; };
 
