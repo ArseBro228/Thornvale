@@ -463,7 +463,7 @@ begin
   end if;
   big := not p_job and not p_wait and cardinality(ids) > public.ct('party_auto_self');   -- a big group fights only in the job of the minute
   free := r.known and not (p_job and quiet);   -- a look of the job begins with a real fight; whoever comes back or is called away does not wait for one
-  most := case when p_job and quiet then 0.5 when p_wait then 3 else 2.5 end;
+  most := case when p_job and quiet then 1 when p_wait then 3 else 2.5 end;   -- seconds
 
   loop
     i := i + 1;
@@ -522,7 +522,7 @@ begin
 end $function$;
 
 -- The next group the job of the minute has to see to. Groups whose heroes are all away come first when it is time for a look, but only as long as p_quiet: the
--- job gives them half a second a minute.
+-- job begins no further look when half a second is over.
 create or replace function public.party_auto_due(p_seen bigint[], p_quiet boolean default true) returns bigint
 language plpgsql stable security definer set search_path to 'public' as $function$
 begin
