@@ -22,7 +22,7 @@ world.__s = {
   store: { get: (k: string) => (k === 'tv-lang' ? 'ua' : null), json: (_: string, d: unknown) => d, setJson() {}, set() {}, del() {} },
   visit: { get: () => null, set() {}, del() {} },
   supabase: { rpc: async (fn: string) => ({ data: fn === 'tr_news' ? { rev: 1, at: '2026-12-28T00:00:00Z', ui: UI, content: CONTENT, code: {} } : [{ code: 'ua', rev: 1 }], error: null }) },
-  shelfWords: async () => null, setResponseHook() {}, keptAnywhere: async () => null, keepAnywhere: async () => {}, forget: async () => {},
+  shelfWords: async () => null, shelfPieces: async () => null, setResponseHook() {}, keptAnywhere: async () => null, keepAnywhere: async () => {}, forget: async () => {},
 };
 const stand: Plugin = { name: 'stand', setup(b) {
   b.onResolve({ filter: /^\./ }, (a) => {
