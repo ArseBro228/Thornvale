@@ -11,6 +11,7 @@
   import { adrift, holdFocus, topWindow } from '../lib/modal';
   import { screen } from '../lib/screen.svelte';
   import BattleStage from './BattleStage.svelte';
+  import { petArt } from '../lib/art';
   import { heroUrl } from '../lib/stage';
   import { outfit, wornOf } from '../lib/gearslots';
   import { figureOf, loadFigures } from '../lib/figures.svelte';
@@ -428,7 +429,7 @@
         {@const l = left[0]}{@const o = right[0]}
         <!-- v0.39.4: the two of them stand in the ring, in the gear they wear. -->
         <BattleStage scene={place} hero={{ key: `${l.i}`, name: l.name, url: figure(l), out: !!l.out }} heroHp={l.hp} foe={{ key: `${o.i}`, name: o.name, url: figure(o), out: !!o.out }} foeHp={o.hp} foeKey={`${f.id}`}
-          pets={l.pets.map((p) => ({ icon: p.part ? '⚙' : '🐾', name: p.name, down: false }))} {dist} reach={l.reach} foeReach={o.reach} guarding={!!l.guard} stunned={o.stun > 0}
+          pets={l.pets.map((p) => ({ icon: p.part ? '⚙' : '🐾', art: petArt(p), name: p.name, down: false }))} {dist} reach={l.reach} foeReach={o.reach} guarding={!!l.guard} stunned={o.stun > 0}
           caption={active ? __t('{0} apart · reach {1} and {2}', [plural(dist, 'step', 'steps'), l.reach, o.reach]) + (mine ? ' · ' + (inReach ? __t('you can strike') : __t('out of your reach')) : '') : ''} />
       {:else}<ArtSlot slot={place} />{/if}
       <div class="spread head">

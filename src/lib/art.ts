@@ -4,12 +4,9 @@
 // land-<land>, terrain-<terrain>, npc-<townsperson id>. The full list with prompts and sizes is the art list doc:
 // https://claude.ai/artifact/JdLWN8J9ZunBfcHq3xPuZo
 // Files are fingerprinted by Vite, fetched only when shown, and kept on the device by the service worker.
+import ART from 'virtual:pictures/art';
 import { englishOf } from './i18n/index.svelte';
 import { slugOf } from './i18n/english';
-
-const files = import.meta.glob('../assets/art/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const ART: Record<string, string> = {};
-for (const [path, url] of Object.entries(files)) ART[path.slice(path.lastIndexOf('/') + 1, -'.webp'.length)] = url;
 
 /** The picture of a slot, or null while it has no file. */
 export const artUrl = (slot: string): string | null => ART[slot] ?? null;
@@ -19,6 +16,15 @@ export const artSlug = (shown: string): string => slugOf(englishOf(shown));
 /** The paintings of a dungeon, best first: by its kind (crypt, forge, ice, mine, ruin, sunken, warren), else the one for all. */
 export const dungeonArt = (kind: string | undefined): string[] => [`scene-dungeon-${kind}`, 'scene-dungeon'];
 
-/** v0.29.5: the hero portrait hero-<race>-<class>-<look> (look m / f), else hero-any-<class>, one picture for every race and look (its gear hides the face); null while there is neither. */
-export const heroArt = (race: string | null | undefined, cls: string | null | undefined, look: string | null | undefined): string | null =>
-  race && cls ? (look ? artUrl(`hero-${race}-${cls}-${look}`) : null) ?? artUrl(`hero-any-${cls}`) : null;
+/**
+ * v0.29.5: the hero portrait hero-<race>-<class>-<look> (look m / f), else hero-any-<class>, the one with a hidden face for every race and look; null while there is neither.
+ * v0.43.0: `hidden` = the hero wears something over the face (faceHidden() in gearslots.ts), so the one with the hidden face goes first. The first ten classes have none.
+ */
+export const heroArt = (race: string | null | undefined, cls: string | null | undefined, look: string | null | undefined, hidden = false): string | null => {
+  if (!race || !cls) return null;
+  const own = look ? artUrl(`hero-${race}-${cls}-${look}`) : null, any = artUrl(`hero-any-${cls}`);
+  return hidden ? any ?? own : own ?? any;
+};
+
+/** v0.43.0: the picture of somebody who fights beside a hero: a hired companion, the wolf of a ranger, a thornling. '' for summons and machines: they keep their sign. */
+export const petArt = (p: { id?: string; merc?: string | null }): string => (p.merc ? `companion-${p.merc}` : p.id === 'wolf' || p.id === 'thornling' ? `mob-${p.id}` : '');

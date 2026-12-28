@@ -1,11 +1,12 @@
 <script lang="ts">
   // v0.29.5: the hero's painted portrait (race + class + look). With `pick`, only the two looks are offered so the player can choose or change; without a picture yet nothing is drawn.
-  import { act } from '../lib/game.svelte';
+  import { act, game } from '../lib/game.svelte';
   import { heroArt } from '../lib/art';
+  import { faceHidden } from '../lib/gearslots';
   import type { Character } from '../lib/types';
 
   let { c, size = 72, pick = false }: { c: Character; size?: number; pick?: boolean } = $props();
-  const url = $derived(heroArt(c.race, c.class, c.portrait));
+  const url = $derived(heroArt(c.race, c.class, c.portrait, faceHidden(game.me?.inventory ?? [])));
   // one picture for both looks (hero-any-<class>) leaves nothing to choose
   const looks = $derived((['m', 'f'] as const).map((l) => ({ l, url: heroArt(c.race, c.class, l) })).filter((x, i, all) => x.url && (i === 0 || x.url !== all[0].url)));
   let busy = $state(false);

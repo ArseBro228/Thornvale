@@ -1851,6 +1851,8 @@ export interface Pet {
   reach?: number;
   taunt?: boolean;
   eng?: boolean;
+  /** v0.43.0: which companion of the taverns it is (mercenaries.id); a fight begun before 0344 does not say it. */
+  merc?: string;
   /** v0.35.1 machines: how many parts it has; a keg counts for more when it goes up. */
   part?: number;
   fuse?: number;

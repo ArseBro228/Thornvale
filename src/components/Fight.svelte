@@ -8,6 +8,7 @@
   import BattleStage, { type Flank } from './BattleStage.svelte';
   import { flankStrikes } from '../lib/packacts';
   import SkillBar, { type Tile } from './SkillBar.svelte';
+  import { petArt } from '../lib/art';
   import { beast, heroUrl, sceneOf } from '../lib/stage';
   import { outfit, wornOf } from '../lib/gearslots';
   import { figureOf, loadFigures } from '../lib/figures.svelte';
@@ -619,7 +620,7 @@
   {/if}
 
   <BattleStage {scene} night={!!sky()?.night && !sky()?.underground} hero={{ key: 'me', name: me.character.name, url: myFigure, out: out || battle.hero_hp <= 0 || battle.status === 'lost' }} heroHp={battle.hero_hp}
-    {friends} {behind} pets={(battle.pets ?? []).map((p) => ({ icon: p.icon ?? '🐾', name: p.name, down: !!p.max_hp && (p.hp ?? 0) <= 0 }))}
+    {friends} {behind} pets={(battle.pets ?? []).map((p) => ({ icon: p.icon ?? '🐾', art: petArt(p), name: p.name, down: !!p.max_hp && (p.hp ?? 0) <= 0 }))}
     foe={{ key: 'foe', name: battle.monster_name, url: null }} beast={foeBeast} foeHp={monHp} foeKey={`${battle.id}|${battle.monster_name}|${monMax}`} crits={battle.crits} {flank}
     dist={ranged ? dist : null} reach={myReach} foeReach={mReach} intent={active ? __t(intent) : ''} danger={!!nextMove?.warned || heavyNext} guarding={active && guarded} stunned={foeStunned} status={follow && pf?.status === 'won' ? 'won' : battle.status} {caption} />
 

@@ -1,14 +1,11 @@
 // v0.39.4: the scene of a fight (BattleStage.svelte). The monsters stand in front of the painted land: their portraits
 // (assets/art/mob-*.webp) cut out of their background, saved as assets/stage/<family>.webp by scripts/art/cutouts.py.
+import CUT from 'virtual:pictures/stage';
 import { mobCut } from './areas';
 import { artSlug, artUrl, dungeonArt } from './art';
 import { figureArt, figureBox, type Figure, type Outfit } from './dollart';
 import { artHere } from './gearart.svelte';
 import type { Region, Zone } from './types';
-
-const files = import.meta.glob('../assets/stage/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const CUT: Record<string, string> = {};
-for (const [path, url] of Object.entries(files)) CUT[path.slice(path.lastIndexOf('/') + 1, -'.webp'.length)] = url;
 
 /** v0.39.5: the painted sea (scripts/art/seas.py): `day` or `night` with the sky over it, and `water`, a strip that can be repeated. */
 export const seaArt = (part: 'day' | 'night' | 'water'): string => CUT[`sea-${part}`] ?? '';
@@ -24,6 +21,7 @@ const TALL: Record<string, number> = {
   wurm: 1, snake: 0.6, eel: 0.78, wyvern: 1, turtle: 0.5, lizard: 0.56, ram: 0.74, seal: 0.6, mammoth: 1.08, mole: 0.5, kobold: 0.62, yeti: 1.02, owlbear: 0.7, bogle: 0.5,
   gryphon: 0.96, harpy: 0.84, hawk: 0.66, gull: 0.5, hound: 0.66, jackal: 0.62, centipede: 0.5, leech: 0.46, treant: 1.08, thornling: 0.56, thornknight: 0.92, ghoul: 0.72, king: 0.98,
   wisp: 0.42, djinn: 1, siren: 0.7, sphinx: 0.94, jotun: 1.12, kraken: 1, dwarf: 0.66, reaver: 0.92,
+  banshee: 0.9, corsair: 0.86, cultist: 0.86, draugr: 0.9, drowned: 0.86, legion: 0.9, mummy: 0.86, nomad: 0.86, 'the-sun-eaten-prince': 0.86,
   'plough-horror': 0.7, 'old-mother-bramble': 0.92, 'the-briarsworn-assassin': 0.82, 'the-root-coil': 0.84, 'quarry-colossus': 1, 'morwen-the-fen-hag': 0.84, 'the-toad-king': 0.78, 'nan-threepence': 0.74,
   'the-tide-mother': 0.96, 'the-thornwarden': 0.94, 'the-briar-stag': 0.96, 'the-molten-matriarch': 0.92, 'the-charred-khan': 0.92, 'the-white-silence': 0.96, 'the-thornfather': 1,
 };

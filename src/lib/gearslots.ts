@@ -1,7 +1,7 @@
 // v0.39.0: which piece goes where on the hero, what fits a place, and what the mannequin wears (also while you only try a piece on).
 import type { Outfit } from './dollart';
 import { game } from './game.svelte';
-import { dressed, isDrawn } from './gearlook';
+import { dressed, isDrawn, lookKey, OVER_FACE } from './gearlook';
 import { __t, trObj } from './i18n/index.svelte';
 import { allBetter, itemNums, linesWorth, sumNums } from './itemnums';
 import { equipPlaces, handGrip, missingReqs, TOOL_INFO, TOOL_KINDS, wearLevel, type EquipSlot, type InventoryEntry } from './types';
@@ -89,6 +89,9 @@ export function isBetter(w: Worn, e: InventoryEntry): boolean {
   if (!s.on || (HANDS.includes(s.at!) && both(e) !== both(s.on))) return false;   // another grip is another way to fight, not simply better
   return allBetter(itemNums(e), swapNums(s));
 }
+
+/** v0.43.0: is your face hidden by what you wear on your head? The portrait goes by it (heroArt). */
+export const faceHidden = (inv: InventoryEntry[]): boolean => inv.some((i) => i.equipped && i.item.slot === 'head' && OVER_FACE.includes(lookKey(i.item)));
 
 /** What the mannequin wears; with `tried`, as it would look with that piece on. */
 export function outfit(w: Worn, tried?: { e: InventoryEntry; at: EquipSlot } | null): Outfit {

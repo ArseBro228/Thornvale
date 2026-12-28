@@ -101,6 +101,9 @@ export function lookKey(t: Piece): string {
   return key;
 }
 
+/** v0.43.0: what hides the face of whoever wears it: closed helmets and deep hoods (the mannequin has no face under them, dollart.ts), masks, and the goggles, veils and blindfolds of the shops. */
+export const OVER_FACE = ['helm', 'plume', 'bascinet', 'greathelm', 'hornedhelm', 'wingedhelm', 'cowl', 'hornedhood', 'mask', 'band'];
+
 /** The drawing of any piece, made in a shape or found. */
 export const pictureFor = (t: Piece): Picture => drawing(lookKey(t));
 

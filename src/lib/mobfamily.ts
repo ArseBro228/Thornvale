@@ -134,16 +134,9 @@ export const NAMED: Record<string, string> = {
   'Fat Lucinda Oyl': 'corsair', 'Nightcap Ned': 'corsair', 'Madame Quarter': 'corsair', 'The Polite Correspondent': 'corsair', 'Nine-Hundred-Ships Hesper': 'corsair', 'The Water Seller': 'corsair',
 };
 
-/** What stands in for a family, or for the portrait of one boss, until that picture is in assets/art (mob-<key>.webp), best first. */
-export const STAND_IN: Record<string, string[]> = {
-  wurm: ['serpent'], snake: ['serpent'], eel: ['serpent'], wyvern: ['serpent'], lizard: ['serpent'], turtle: ['reptile'],
-  ram: ['stag'], seal: ['bear'], mammoth: ['boar'], yeti: ['bear'], owlbear: ['bear'], mole: ['rat'], kobold: ['demon'], bogle: ['demon'],
-  gryphon: ['bird'], harpy: ['bird'], hawk: ['bird'], gull: ['bird'], hound: ['wolf'], jackal: ['wolf'], centipede: ['beetle'], leech: ['ooze'],
-  treant: ['plant'], thornling: ['plant'], dryad: ['fae'], thornknight: ['soldier'], mummy: ['undead'], ghoul: ['undead'], drowned: ['undead'], draugr: ['undead'],
-  legion: ['undead'], king: ['undead'], wisp: ['ghost'], banshee: ['ghost'], feylady: ['fae'], siren: ['fae'], djinn: ['elemental'], jotun: ['giant'], kraken: ['horror'],
-  dwarf: ['soldier'], reaver: ['soldier'], nomad: ['bandit'], corsair: ['bandit'], cultist: ['bandit'], sphinx: ['cat'],
-  'old-mother-bramble': ['caster'], 'the-briarsworn-assassin': ['bandit'], 'nan-threepence': ['caster'], 'the-head-gardener': ['scarecrow'],
-};
+/** What stands in for a family, or for the portrait of one boss, until that picture is in assets/art (mob-<key>.webp), best first: `wurm: ['serpent']`.
+ *  v0.43.0: everything is painted. A line for a new kind of creature goes again when its picture comes (tests/unit/mobfamily.test.ts says so). */
+export const STAND_IN: Record<string, string[]> = {};
 
 const bareOf = (name: string): string => name.replace(DUNGEON, '');
 export const monsterFamily = (name: string): string | null => {

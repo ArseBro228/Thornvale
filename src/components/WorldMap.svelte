@@ -59,6 +59,7 @@
   import { eventsIn, loadNews, news } from '../lib/news.svelte';
   import { climeData, lampOf, loadSkyMap, sky, weatherIn, weatherOf } from '../lib/clime.svelte';
   const WorldNews = lazy('WorldNews');
+  import { faceHidden } from '../lib/gearslots';
   import { mountMul } from '../lib/types';
   import { onMount, untrack, type Snippet } from 'svelte';
 
@@ -69,7 +70,7 @@
   const me = $derived(game.me!);
   const c = $derived(me.character);
   // v0.29.6: your portrait marks where you stand (the 🧝 until you pick one).
-  const myPic = $derived(heroArt(c.race, c.class, c.portrait));
+  const myPic = $derived(heroArt(c.race, c.class, c.portrait, faceHidden(me.inventory)));
   const zoneRegion = (id: string | null | undefined) => (id ? zoneById.get(id)?.region ?? null : null);
   const hereRegion = $derived(zoneRegion(c.location));
   const byId = $derived(Object.fromEntries(game.regions.map((r) => [r.id, r])));
