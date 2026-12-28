@@ -37,7 +37,8 @@ test('a new state that says the same wakes nobody, whatever milliseconds the way
   assert.deepEqual([seen.gold, seen.place, m.game.me.character.gold], [2, 1, 11]);
 });
 
-test('the clock moves its readers once a minute, and when the server\'s clock turns out to be another', async () => {
+test('the clock moves its readers once a minute, and when the server\'s clock turns out to be another', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000_000_000 });   // a busy machine takes a moment between the answer and its reading
   const at = (ms: number) => state({ server_time: new Date(Date.now() + ms).toISOString() });
   const m = await store([]);
   m.game.clockSkewMs = 0;
