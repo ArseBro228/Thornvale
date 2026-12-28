@@ -278,6 +278,16 @@ test('two players: one says a line, the other reads it at once', async ({ browse
   await a.page.locator('aside input[type=text], aside input:not([type])').last().fill(line);
   await a.page.getByRole('button', { name: 'Send' }).click();
   await expect(b.page.locator('aside').getByText(line)).toBeVisible({ timeout: 10_000 });
+  // A piece goes the same way: its name at once, its card when somebody taps it.
+  await arrange(`insert into public.inventory (character_id, item_id) select id, 'shop_mask_1' from public.characters where name = $1`, [a.name]);
+  await a.page.reload();
+  await a.page.locator('nav.rail button', { hasText: 'Hero' }).first().click();
+  await a.page.locator('main button[aria-label$="Fox Mask"]').filter({ visible: true }).first().click();
+  await a.page.getByRole('button', { name: 'Show it in the chat' }).click();
+  await a.page.waitForTimeout(2000);   // the chat takes a line every two seconds
+  await a.page.getByRole('button', { name: 'Send' }).click();
+  await b.page.locator('aside li').filter({ hasText: a.name }).getByRole('button', { name: 'Fox Mask' }).click({ timeout: 10_000 });
+  await expect(b.page.getByRole('dialog', { name: `Shown by ${a.name}` }).getByText('Fox Mask').first()).toBeVisible();
   expect([...a.bad, ...b.bad]).toEqual([]);
 });
 
