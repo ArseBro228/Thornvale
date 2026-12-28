@@ -11,7 +11,10 @@
   let news = $state<Line[] | null>(null);
   const newest = $derived(game.me?.log[0]?.id ?? 0);
   async function load() {
-    const { data, error } = await supabase.from('adventure_log').select('id, kind, body, created_at').not('kind', 'in', '(win,loss,loot)').order('id', { ascending: false }).limit(50);
+    const hero = game.me?.character.id;
+    if (!hero) return;
+    // The hero by name: the rows are closed to others anyway, but without it the server looks through everybody's journal to find them.
+    const { data, error } = await supabase.from('adventure_log').select('id, kind, body, created_at').eq('character_id', hero).not('kind', 'in', '(win,loss,loot)').order('id', { ascending: false }).limit(50);
     if (!error) news = data as Line[];
   }
   $effect(() => { void newest; if (show === 'news') untrack(() => void load()); });

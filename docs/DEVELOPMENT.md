@@ -256,7 +256,17 @@ went into it for an experienced hero, nearly all of it for nothing. What to keep
 - **A function called per row must be cheap to start.** A `language sql` function that is not inlined (it has `security definer`
   or a `set`) plans its queries again at every call; plpgsql keeps the plan. Constants come from one call before the loop.
 - **No function call on the other side of an index**: `where id = f(x)` runs `f` for every row when `f` is volatile. Put it into a
-  variable, or `(select f(x))`.
+  variable, or `(select f(x))`. The same in a row policy: `user_id = (select auth.uid())`, or every hero is looked at. And a page that reads a table itself
+  names the hero (`.eq('character_id', ...)`): the policy hides the rows of others, it does not find your own.
+- **The Data API plans once for all heroes (v0.42.0, 0322).** Its login role has two settings: `plan_cache_mode = force_generic_plan` (a statement in a function
+  is planned at the first call of a connection and never again for the one hero) and `random_page_cost = 1.1` (the data lies in memory). `select rolconfig from pg_roles where rolname =
+  'authenticator'` shows them. Your own psql has neither: set both before you look at a plan or measure a function. A statement that is only good with the plan for one
+  value (a rare `status` with an index of its own, `p_x is null or ...` over a large table) needs that value written out, or a branch of its own.
+- **Every statement costs memory in every connection, for good.** A line `x := a + b;` in plpgsql keeps about 17 KB for each connection that ever ran it, so three thousand of them
+  are most of the 75 to 83 MB a connection holds (docs/RELEASES.md, "Memory"). Rather one `select ... into a, b, c` than ten assignments, and no
+  copy of a large function for one more case.
+- **What the worn pieces say stands in two places:** `gear_info()` for whoever wants only that, `gear_look()` (its key `g` is the same answer) for the stat sheet and the state, with
+  what they would ask next. Whoever changes one changes the other; `tests/db/quick_answers.test.mjs` compares them.
 - **One stat sheet per request.** `stats_keep(true)` remembers the sheet, `stats_forget()` drops it when the hero has changed.
 - **A heartbeat reads.** `pulse()` and `nearby()` come from everybody every few seconds: `seen_at` is written at most every 45 s
   (the shortest thing that looks at it waits 3 minutes), and the night watch looks into the dark once a minute.
@@ -268,8 +278,9 @@ went into it for an experienced hero, nearly all of it for nothing. What to keep
 Auto-Battle is saved by itself (a commit), so nobody waits for the whole minute. A new periodic job is a new line in `tick_parts()`.
 A function that goes over many things gives each of them a `begin ... exception when others then perform public.tick_fail(what,
 sqlerrm); end;`, so that one bad row does not stop the rest. `tick_log` keeps for each part the last run, how long it took, the last
-good run and the last failure; the admin panel shows it (`admin_health()`). `minute_tick()` does the same in one transaction, for
-tests and by hand. A table that grows with every fight, deal or letter needs a line in `retention_sweep()` (once an hour): first
+good run and the last failure; the admin panel shows it (`admin_health()`). Parts that went well are noted together (`tick_notes`), one that fails at once.
+`minute_tick()` does the same in one transaction, for tests and by hand. A part looks first whether there is anything to do: a row of `weather_now` says how long it
+holds (`until`), and lands are worked out every 30 minutes (every five while somebody of a guild that builds there is online), because whoever acts on a land brings it up to date first. A table that grows with every fight, deal or letter needs a line in `retention_sweep()` (once an hour): first
 look up what the client and the admin panel still read, and never delete anything that holds gold, items or a parcel.
 
 ## The test lab (v0.31.4)
@@ -295,29 +306,31 @@ the players' database, a time skip "with their guilds" can open a siege on a rea
 hours of warning, and gold or items a test hero hands to a player are real. `/watch` leaves test heroes out of its
 lists (`lab_hero_names()`).
 
-**Life on the server (v0.31.6, migration 0225).** Autopilot needs an admin's open tab; "🌙 Live on the server" does
-not. `lab_live_set(bots, mode)` marks heroes as living (`lab_bots.live`, null stops it) and the cron job
-`tv-lab-life` calls the procedure `lab_live_run()` every third minute (every minute before v0.41.5). First it asks
-`lab_live_wait()`: after a round of more than ten seconds, or one that never ended, the test heroes rest for ten minutes,
-and while the Data API has just opened three or more connections they skip the round. It refreshes `seen_at` of the living heroes (so
-they stay in "who is here" and in `online_now()`, the list of who is online) and then gives the
-heroes whose time has come a turn, five at a time with a commit after each batch (`lab_live_tick(5)`), at most
-`lab_switch.live_batch` (60) turns a round and 25 seconds of work. One turn (`lab_live_one`) is: the hero's own
-`sync()`, answers to invitations (`lab_step_core`), then one of: a blow in its fight (turns left alone are played
-on instinct by the game after 30 s, like any player's), nothing while it travels or Auto-Battles, or, when idle, a
-walk to a neighbouring place (`zone_paths`, no dungeons, `min_level` up to its level) or a fight with a normal
-monster of the place of its level (`start_auto` once `auto_unlock_kills` is reached, `start_fight` before). The
-next turn comes 40 to 70 s later in a fight, at the end of a road, 2.5 to 5 min later in Auto-Battle and 80 to
-240 s later otherwise. Every action is a player call made as the hero (`lab_try`), so the game's rules hold and
-one hero's error never stops the others. The job returns at once while the lab is switched off or nobody lives.
-About 50 ms of database time per turn locally. A round is a new connection each time and takes about 46 MB while it lasts.
+**Life on the server (v0.31.6; since v0.42.0 with the heartbeats, migration 0323).** Autopilot needs an admin's open tab; "🌙 Live on the server"
+does not. `lab_live_set(bots, mode)` marks heroes as living (`lab_bots.live`, null stops it). There is no job for them: every `pulse()` of a
+player calls `lab_beat(hero, place)`, which moves at most one of them, over the connection that is open anyway, and only one at a time on the whole server
+(an advisory lock). Nobody online = no turn and no cost. Who is next:
+
+1. whoever this player has asked for something (`lab_asked()`: party, friend, guild, trade, duel), three seconds later, as if it had to think;
+2. whoever stands beside the player, every 25 to 65 seconds;
+3. the others every 10 to 20 minutes, or when they arrive somewhere.
+
+A request that only asks (`play_look()` marks it with `lab.look`) takes a turn that is due; one that a player waits for takes it only when nobody has for another
+40 seconds. One turn (`lab_live_one`) is: the hero's own `sync()` where something is to be settled, answers to what waits for it (`lab_step_core`), then one of: a
+blow in its fight, a walk to a neighbouring place (rather one with a player in it, as long as fewer than two living heroes stand there), a fight with a normal monster of its level
+(only where a player can see it), or standing about. In a party led by a player it stays ready beside the leader and follows. In a group's fight it plays on instinct
+from the first round (`h_state.away`), so nobody waits for it. `lab_rest()` stops the clock of its own fight and of an Auto-Battle between two turns: ten minutes without a turn are never played
+out. Every action is a player call made as the hero (`lab_try`), so the game's rules hold. A turn that fails is rolled back and noted in `live_did`; it never spoils the
+heartbeat, waits 0.2 seconds at most for a row, and puts the player's own request back as it was (`lab_unwear`, `lock_timeout`). Its settings are called `lab.*`
+because `play_tidy()` wipes `tv.*` between two calls. A turn takes 15 to 25 ms of the processor. `tests/db/lab_heartbeat.test.mjs` and
+`lab_crowd.test.mjs` (eight heartbeats at once) play it.
 
 **Chat lines.** `lab_say()` takes a line from `lab_phrases` (lang, kind any/wild/city, scope both/place/global,
 `{place}` and `{monster}` filled in; among the fifteen lines that waited longest, so the list goes round before a
 line returns) and says it as the hero: in Location chat seven times in ten when a real player stands in the same
 place, otherwise in Global. Waiting times in `lab_switch`: `chat_gap_hero` (1500 s between two lines of one
 hero), `chat_gap_global` (300 s between any two lines of test heroes in Global), `chat_gap_place` (180 s per
-place). Living heroes roll 3% ("rare"), 8% or 20% per turn before that. Autopilot's `chat` uses the same list and
+place). Living heroes roll 3% ("rare"), 8% or 20% for every 195 seconds since their last turn before that. Autopilot's `chat` uses the same list and
 waiting times; `chat_free: true` skips them (the "Busy chat" scenario). A hero's language is drawn from the
 `langs` given when it starts living. Admins edit the lines on the lab screen (`lab_phrases_add/_del/_list`).
 
