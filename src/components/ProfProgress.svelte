@@ -11,7 +11,7 @@
 
 <div class="pp small" title="{PROF_LABEL[prof] ?? prof}: {xp.toLocaleString()} XP in all">
   <div class="spread">
-    <span><strong>{PROF_LABEL[prof] ?? prof} · level {lv}</strong>{#if gained > 0} <span class="good">+{gained.toLocaleString()} XP this run</span>{/if}</span>
+    <span><strong>{PROF_LABEL[prof] ?? prof} · level {lv}</strong>{#if gained > 0}{' '}<span class="good">+{gained.toLocaleString()} XP this run</span>{/if}</span>
     <span class="muted">{lv >= 100 ? 'mastered' : `${(xp - from).toLocaleString()} / ${(to - from).toLocaleString()} XP to level ${lv + 1}`}</span>
   </div>
   <div class="m"><i style:width="{lv >= 100 ? 100 : Math.min(100, ((xp - from) / Math.max(1, to - from)) * 100)}%"></i></div>

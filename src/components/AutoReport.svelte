@@ -68,7 +68,7 @@
   <div><b class="good">{s.won}</b><span>won ({winPct}%)</span></div>
   <div><b class:bad={s.lost > 0}>{s.lost}</b><span>lost</span></div>
   <div><b>{s.xp.toLocaleString()}</b><span>XP</span></div>
-  <div><b class="gold">+{s.gold.toLocaleString()}</b><span>gold{#if s.gold_lost} (−{s.gold_lost.toLocaleString()} lost){/if}</span></div>
+  <div><b class="gold">+{s.gold.toLocaleString()}</b><span>gold{#if s.gold_lost}{' '}(−{s.gold_lost.toLocaleString()} lost){/if}</span></div>
   {#if s.ambushes}<div><b>{s.ambushes}</b><span>ambushes</span></div>{/if}
 </div>
 {#if s.est}

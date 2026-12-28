@@ -341,7 +341,7 @@
       {#if myInitiations.length || (cs && readyCount > 0)}
         <p class="small muted">
           {#if readyCount > 0}{readyCount} quest{readyCount === 1 ? ' is' : 's are'} ready to hand in.{/if}
-          {#each myInitiations as q (q.id)} {q.title}: {q.progress}/{q.need}.{/each}
+          {#each myInitiations as q (q.id)}{' '}{q.title}: {q.progress}/{q.need}.{/each}
         </p>
       {/if}
       <div class="row"><button class="primary" onclick={() => (game.mapOpen = true)}>🗺 World map</button></div>
@@ -596,7 +596,7 @@
     {@const xp = game.me?.profs?.[pid] ?? 0}
     <div class="panel stack">
       <h3>{MASTER_NAME[pid] ?? spot.name}</h3>
-      <div class="small">Your {PROF_LABEL[pid] ?? pid}: <strong>level {lv}</strong>{#if lv < 100} <span class="muted">· {(xp - profXpFor(lv)).toLocaleString()} / {(profXpFor(lv + 1) - profXpFor(lv)).toLocaleString()} XP to level {lv + 1}</span>{/if}</div>
+      <div class="small">Your {PROF_LABEL[pid] ?? pid}: <strong>level {lv}</strong>{#if lv < 100}{' '}<span class="muted">· {(xp - profXpFor(lv)).toLocaleString()} / {(profXpFor(lv + 1) - profXpFor(lv)).toLocaleString()} XP to level {lv + 1}</span>{/if}</div>
       {#if lv < 100}<div class="bar thin"><div style="width:{Math.min(100, ((xp - profXpFor(lv)) / (profXpFor(lv + 1) - profXpFor(lv))) * 100)}%;background:var(--good)"></div></div>{/if}
       <Trainings master={pid} kind="prof" />
     </div>

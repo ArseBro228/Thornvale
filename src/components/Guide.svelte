@@ -213,7 +213,7 @@
         {#if searching}
           <div class="intro">
             <h2 class="ititle">🔍 “{gq.trim()}”</h2>
-            <p class="small muted">{plural(toc.length, 'section', 'sections')} found in all categories.{#if !toc.length} Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
+            <p class="small muted">{plural(toc.length, 'section', 'sections')} found in all categories.{#if !toc.length}{' '}Nothing in the guide matches. For an item or material, try the Item database.{/if}</p>
             {#if toc.length}<div class="found">{#each toc as t (t.id)}<button class="gchip link" onclick={() => jump(t.id)}>{t.label} <span class="muted">· {t.tab}</span></button>{/each}</div>{/if}
           </div>
         {:else}
@@ -494,7 +494,7 @@
         <li><strong>The first one.</strong> The first hero of Thornvale to find such a class is named to everybody. How it was done is not.</li>
       </ul>
       {#if board.data}
-        <p>There {board.data.n === 1 ? 'is one of them' : `are ${board.data.n} of them`} in Thornvale today.{#if !board.data.found.length} Nobody has found any yet.{/if}</p>
+        <p>There {board.data.n === 1 ? 'is one of them' : `are ${board.data.n} of them`} in Thornvale today.{#if !board.data.found.length}{' '}Nobody has found any yet.{/if}</p>
         {#if board.data.found.length}<div class="scroll"><table class="grid"><thead><tr><th>Class</th><th>First found by</th><th>When</th></tr></thead><tbody>
           {#each board.data.found as f (f.id)}<tr><th>{knows(f.id) ? className(f.id as ClassId) : f.class}</th><td>{f.name}</td><td>{new Date(f.at).toLocaleDateString()}</td></tr>{/each}
         </tbody></table></div>{/if}
@@ -2739,7 +2739,7 @@
           <thead><tr><th>Rune</th><th>Letter</th><th>Stat</th><th class="n">Rank I gives</th></tr></thead>
           <tbody>
             {#each guideData.runes as r (r.id)}
-              <tr><th>{r.glyph} {r.name}</th><td>{r.letter ?? ''}{#if r.means}<span class="muted"> · {r.means}</span>{/if}</td><td>{r.blurb}</td><td class="n">{Math.abs(Number(r.base)) < 1 ? `${Number(r.base) < 0 ? '−' : '+'}${(Math.abs(Number(r.base)) * 100).toFixed(2).replace(/\.?0+$/, '')}%` : `+${r.base}`}</td></tr>
+              <tr><th>{r.glyph} {r.name}</th><td>{r.letter ?? ''}{#if r.means}<span class="muted">{' '}· {r.means}</span>{/if}</td><td>{r.blurb}</td><td class="n">{Math.abs(Number(r.base)) < 1 ? `${Number(r.base) < 0 ? '−' : '+'}${(Math.abs(Number(r.base)) * 100).toFixed(2).replace(/\.?0+$/, '')}%` : `+${r.base}`}</td></tr>
             {/each}
           </tbody>
         </table>

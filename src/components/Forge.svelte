@@ -316,10 +316,10 @@
 
     <section class="picks">
       <div>
-        <h5>What do you make?{#if p.key} <button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
+        <h5>What do you make?{#if p.key}{' '}<button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
         {#if choosing || !p.key}
         {@render pieces()}
-        {:else}<p class="now"><ForgeArt picture={pictureOf(plain ?? K.t)} body={art.body} temper={plain && artColors(plain, r.tier).trim} wood={art.wood} size={34} anvil={false} /> {K.label}{#if cats.length > 1} <span class="muted small">{K.catLabel}</span>{/if}</p>{/if}
+        {:else}<p class="now"><ForgeArt picture={pictureOf(plain ?? K.t)} body={art.body} temper={plain && artColors(plain, r.tier).trim} wood={art.wood} size={34} anvil={false} /> {K.label}{#if cats.length > 1}{' '}<span class="muted small">{K.catLabel}</span>{/if}</p>{/if}
         {@render patterns()}
       </div>
 

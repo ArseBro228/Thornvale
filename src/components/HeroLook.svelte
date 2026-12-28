@@ -39,7 +39,7 @@
   <div class="panel modal" class:wide={!!open} role="dialog" aria-label={h.name} tabindex="-1" {@attach holdFocus} onclick={(e) => e.stopPropagation()} onkeydown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); if (open) place = null; else close(); } }}>
     <header>
       <div>
-        <h2>{#if h.guild}<span class="tag" style:border-color={h.guild.color ?? undefined} title={h.guild.name}>{h.guild.tag}</span> {/if}{h.name}</h2>
+        <h2>{#if h.guild}<span class="tag" style:border-color={h.guild.color ?? undefined} title={h.guild.name}>{h.guild.tag}</span>{' '}{/if}{h.name}</h2>
         <div class="small muted">{line}{#if side}{' · '}<span style:color={side.color}>{side.crest} {side.name}</span>{/if}</div>
       </div>
       <button class="x" onclick={close} aria-label="Close">✕</button>

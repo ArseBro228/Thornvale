@@ -187,7 +187,7 @@
 
     <section class="picks">
       <div>
-        <h5>What do you brew?{#if p.brew} <button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
+        <h5>What do you brew?{#if p.brew}{' '}<button class="link small" aria-expanded={choosing} onclick={() => (choosing = !choosing)}>{choosing ? 'Close ▴' : 'Something else ▾'}</button>{/if}</h5>
         {#if choosing || !p.brew}
           {@render brews(B)}
         {:else}<p class="now"><ForgeArt {...brewLook(B.c.id)!} size={34} anvil={false} /> {trData(B.c.name, 'Consumable')} <span class="muted small">{FAMILY_NAME(B.family)}</span></p>{/if}

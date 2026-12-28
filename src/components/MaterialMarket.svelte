@@ -128,7 +128,7 @@
     <span class="dicon" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>
     <div class="ttl">
       <span class="nm">{n.toLocaleString()} × {dishName(l)}{#if l.quality}<span class="q q{l.quality}">{QUALITY[l.quality]}</span>{/if}</span>
-      <span class="meta">{l.drink ? 'Drink' : 'Meal'}{#if l.method && METHOD_INFO[l.method as Method]} · {METHOD_INFO[l.method as Method].name}{/if} · <Metal t={l.tier} />{#if l.minutes} · {l.minutes} min{/if}</span>
+      <span class="meta">{l.drink ? 'Drink' : 'Meal'}{#if l.method && METHOD_INFO[l.method as Method]}{' '}· {METHOD_INFO[l.method as Method].name}{/if} · <Metal t={l.tier} />{#if l.minutes}{' '}· {l.minutes} min{/if}</span>
       {#if l.bonus}<span class="meta good">{bonusText(l.bonus)}</span>{/if}
     </div>
   </div>
@@ -297,7 +297,7 @@
           <button class="bagitem" class:on={d.id === sellDishId} onclick={() => pickDish(d)} title={dishName(d)}>
             <span class="dicon" aria-hidden="true">{d.drink ? '🍵' : '🍲'}</span>
             <span class="bn">{dishName(d)}</span>
-            <span class="small muted">{#if d.quality}<span class="q q{d.quality}">{QUALITY[d.quality]}</span> {/if}× {(d.qty ?? 0).toLocaleString()}</span>
+            <span class="small muted">{#if d.quality}<span class="q q{d.quality}">{QUALITY[d.quality]}</span>{' '}{/if}× {(d.qty ?? 0).toLocaleString()}</span>
           </button>
         {/each}
       </div>

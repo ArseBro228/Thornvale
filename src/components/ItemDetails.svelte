@@ -149,7 +149,7 @@
       <ItemCompare {e} compare={cmp && canCompare} />
       {#if canCompare}<button class="link small" onclick={() => (cmp = !cmp)}>{cmp ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>{/if}
     {/if}
-    {#if entry?.curse}<div class="small cursed" class:bargain={entry.curse.bargain}>{entry.curse.bargain ? '⚖' : '☠'} {entry.curse.name}: {curseList(entry).join(', ')}.{#if entry.curse_lift} Lift it at the Enhancement Center ({entry.curse_lift.toLocaleString()}g).{/if}</div>{/if}
+    {#if entry?.curse}<div class="small cursed" class:bargain={entry.curse.bargain}>{entry.curse.bargain ? '⚖' : '☠'} {entry.curse.name}: {curseList(entry).join(', ')}.{#if entry.curse_lift}{' '}Lift it at the Enhancement Center ({entry.curse_lift.toLocaleString()}g).{/if}</div>{/if}
     {#if entry?.max_durability && t.slot !== 'arrows'}
       <div class="small" class:bad={(entry.durability ?? 1) <= 0}>Durability {entry.durability}/{entry.max_durability}{(entry.durability ?? 1) <= 0 ? ' · broken, gives nothing until repaired' : ''}</div>
     {/if}

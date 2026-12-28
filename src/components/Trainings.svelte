@@ -55,7 +55,7 @@
             {/if}
             <div class="small">
               {#if r > 0}<span class="good">Now: {trainingText(t, r)}</span>{/if}
-              {#if r < t.max_rank}{#if r > 0} · {/if}<span>Next: {trainingText(t, r + 1)}</span>{/if}
+              {#if r < t.max_rank}{#if r > 0} ·{' '}{/if}<span>Next: {trainingText(t, r + 1)}</span>{/if}
             </div>
           </div>
           <div class="buy">

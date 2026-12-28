@@ -183,7 +183,7 @@
           <div class="small">Mostly {VIRTUE[preview.main]} ({preview.drink ? VIRTUE_DOES[preview.main]?.drink : VIRTUE_DOES[preview.main]?.meal}) · strength about {preview.strength_lo}–{preview.strength_hi}</div>
           <div class="small muted">Nobody has cooked this pot yet. Cook it to learn the rest, name it after yourself and learn five times as much from the first pot.</div>
           {:else}
-          <strong>{dishName(preview)}</strong>{#if preview.drink} <span class="muted small">(drink)</span>{/if}
+          <strong>{dishName(preview)}</strong>{#if preview.drink}{' '}<span class="muted small">(drink)</span>{/if}
           <div class="small">{bonusText(preview.bonus)} for {preview.minutes} min · strength {preview.strength}</div>
           <div class="small muted">Main: {VIRTUE[preview.main]}{preview.side ? `, then ${VIRTUE[preview.side]}` : ''} · tastes go together {preview.harmony >= 0.5 ? 'well' : preview.harmony >= 0 ? 'so-so' : 'badly'} ({preview.harmony})</div>
           {/if}

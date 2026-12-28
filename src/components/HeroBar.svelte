@@ -346,7 +346,7 @@
     </span>
     <span class="right">
       <span class="gold" title="{c.gold.toLocaleString()} gold">{goldText} gold</span>
-      <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl"> {__t('reputation')}</span></span>
+      <span class="rep" title={repTitle}><b aria-hidden="true">👑</b>{repText}<span class="lbl">{' '}{__t('reputation')}</span></span>
     </span>
   </div>
   {/if}
@@ -384,7 +384,7 @@
   <div class="lines" class:both={!!status && !!game.catchup}>
   {#if status}
     <button class="status small" class:timed={status.pct != null} style="--p:{status.pct ?? 0}%" onclick={openStatus} title={statusTitle} aria-haspopup={status.kind === 'fight' || status.kind === 'pvp' ? undefined : 'dialog'} aria-live="off">
-      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted"> · {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
+      <span>{status.icon}</span><span class="st"><strong>{status.text}</strong>{#if status.detail}<span class="muted">{' '}· {status.detail}</span>{/if}</span>{#if status.time}<span class="tm">{status.time}</span>{/if}{#if status.kind !== 'pvp'}<span class="open" aria-hidden="true">›</span>{/if}
     </button>
   {/if}
   {#if segs && status}
@@ -401,7 +401,7 @@
   {#if dark}
     <div class="darkrow">
       <button class="dark small" class:bite={bite > 0} onclick={() => (climeData.open = true)} title="The sky: clock, season, weather, hearths and the dark" aria-haspopup="dialog">
-        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted"> · {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
+        <span>{dark.icon}</span><span class="st"><strong>{dark.text}</strong><span class="muted">{' '}· {dark.detail}</span></span><span class="open" aria-hidden="true">›</span>
       </button>
       {#if bite > 0}<button class="tend small" onclick={() => (game.pouchOpen = true)} title="Use medicine, potions and healing skills outside a fight">🩹 Tend</button>{/if}
     </div>

@@ -160,7 +160,7 @@
 </script>
 
 <!-- v0.40.6: a land's name opens it on the map, where it is built up. -->
-{#snippet landList()}<span>Lands held:</span> {#each mine?.lands ?? [] as l, i (l.id)}{#if i}, {/if}<button class="link small" style="padding: 0" onclick={() => { game.mapLand = l.id; game.mapOpen = true; game.wantTab = 'adventure'; }}>{l.name}</button>{/each}.{/snippet}
+{#snippet landList()}<span>Lands held:</span> {#each mine?.lands ?? [] as l, i (l.id)}{#if i},{' '}{/if}<button class="link small" style="padding: 0" onclick={() => { game.mapLand = l.id; game.mapOpen = true; game.wantTab = 'adventure'; }}>{l.name}</button>{/each}.{/snippet}
 
 <div class="stack">
   {#if !embedded && !g}<ScreenHead title="Guild" art="scene-guild" />{/if}
@@ -292,7 +292,7 @@
               <button disabled={game.busy || rejoinLeft > 0}
                 title={rejoinLeft > 0 ? `Possible again in ${rejoinLeft} days` : 'Every member must belong to your kingdom'}
                 onclick={async () => { if (await confirm(`Swear ${g.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`)) void joinKingdom(); }}>
-                {sides.list.find((x) => x.id === c.side)?.crest ?? '⚑'} Swear to {sideName(c.side)} (5,000 gold){#if rejoinLeft > 0} · in {rejoinLeft} days{/if}</button>
+                {sides.list.find((x) => x.id === c.side)?.crest ?? '⚑'} Swear to {sideName(c.side)} (5,000 gold){#if rejoinLeft > 0}{' '}· in {rejoinLeft} days{/if}</button>
             {/if}
           </div>
         {/if}

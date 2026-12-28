@@ -32,7 +32,7 @@
           <div class="head small">
             <span class="nm">{p.name}</span>
             <span class="muted tag">
-              {#if p.kind === 'summon'}{#if p.taunt}🛡 {/if}{#if p.reach && !compact}↔{p.reach}{p.turns || p.part ? ' · ' : ''}{/if}{#if p.part}⚙ {p.part} {p.part === 1 ? 'part' : 'parts'}{p.turns ? ' · ' : ''}{/if}{#if p.turns}{p.turns} {p.turns === 1 ? 'turn' : 'turns'} left{/if}{:else if down(p)}down until next fight{:else if !compact}{Math.round(p.power * 100)}% atk{/if}
+              {#if p.kind === 'summon'}{#if p.taunt}🛡{' '}{/if}{#if p.reach && !compact}↔{p.reach}{p.turns || p.part ? ' · ' : ''}{/if}{#if p.part}⚙ {p.part} {p.part === 1 ? 'part' : 'parts'}{p.turns ? ' · ' : ''}{/if}{#if p.turns}{p.turns} {p.turns === 1 ? 'turn' : 'turns'} left{/if}{:else if down(p)}down until next fight{:else if !compact}{Math.round(p.power * 100)}% atk{/if}
             </span>
           </div>
           {#if p.kind === 'summon'}

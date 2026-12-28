@@ -257,7 +257,7 @@
         <div class="pick" style="--c:{typeColor(pickedSkill)}">
           <SkillIcon skill={pickedSkill} size={40} />
           <div class="grow">
-            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party} · 👥 whole party{/if}</span> <ComboTag skill={effSkill(pickedSkill)} /></div>
+            <div><strong>{__t(pickedSkill.name)}</strong> <span class="muted small">{kindLabel[pickedSkill.kind]} · lv {pickedSkill.min_level} · {tileLine(pickedSkill)}{#if pickedSkill.party}{' '}· 👥 whole party{/if}</span> <ComboTag skill={effSkill(pickedSkill)} /></div>
             <div class="small">{__t(pickedSkill.description)}</div>
             {@render tagRow(pickedSkill)}
             <SkillFacts skill={effSkill(pickedSkill)} compact />

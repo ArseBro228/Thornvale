@@ -152,7 +152,7 @@
               oninput={(ev) => setQty(r.key, Number((ev.currentTarget as HTMLInputElement).value), r.n)} /></li>
         {/each}
         {#each larder as d (d.id)}
-          <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} · {/if}{d.qty} · Larder</span></span>
+          <li><span>{dishName(d)} <span class="muted small">{#if d.quality}{QUALITY[d.quality]} ·{' '}{/if}{d.qty} · Larder</span></span>
             <input type="number" min="0" max={d.qty} value={goods['dish:' + d.id] ?? 0} aria-label="How many {dishName(d)}"
               oninput={(ev) => setQty('dish:' + d.id, Number((ev.currentTarget as HTMLInputElement).value), d.qty ?? 0)} /></li>
         {/each}

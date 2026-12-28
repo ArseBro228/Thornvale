@@ -239,7 +239,7 @@
         <li class="spread">
           <span>
             <button class="link" onclick={() => void openHero(s.character_id)}>{s.name}</button>
-            {s.kind === 'ban' ? '⛔ banned' : '🔇 muted'} {until(s.until)}{#if s.reason} · “{s.reason}”{/if}
+            {s.kind === 'ban' ? '⛔ banned' : '🔇 muted'} {until(s.until)}{#if s.reason}{' '}· “{s.reason}”{/if}
             <span class="muted">· {s.by}, {when(s.at)}</span>
           </span>
           <button class="small" onclick={() => void lift(s.id)}>Lift</button>

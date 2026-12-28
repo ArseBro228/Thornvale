@@ -128,7 +128,7 @@
       <div class="inks">
         <span class="small muted">{__t('Ink')}</span>
         <button class="chip small" class:on={!ink} aria-pressed={!ink} onclick={() => (ink = null)}>{__t('plain')}</button>
-        {#each inks as k (k.id)}{@const at = inkIn(k.id)}<button class="chip small" class:on={ink === k.id} class:used={!!at} aria-pressed={ink === k.id} title={__t(k.description) + (at ? ' ' + __t('It is in “{0}” now and would move here.', [at]) : '')} onclick={() => (ink = ink === k.id ? null : k.id)}>{__t(k.name)}{#if at} ↷{/if}</button>{/each}
+        {#each inks as k (k.id)}{@const at = inkIn(k.id)}<button class="chip small" class:on={ink === k.id} class:used={!!at} aria-pressed={ink === k.id} title={__t(k.description) + (at ? ' ' + __t('It is in “{0}” now and would move here.', [at]) : '')} onclick={() => (ink = ink === k.id ? null : k.id)}>{__t(k.name)}{#if at}{' '}↷{/if}</button>{/each}
         {#if !inks.length}<span class="small muted">{__t('You have no inks yet. Learn one below.')}</span>{/if}
         {#if ink}{@const k = inks.find((x) => x.id === ink)}{#if k}<p class="small whatink">{__t(k.description)}{#if inkIn(ink)}{' '}<span class="muted">{__t('It is in “{0}” now and would move here.', [inkIn(ink)!])}</span>{/if}</p>{/if}{/if}
       </div>

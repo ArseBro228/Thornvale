@@ -83,7 +83,7 @@
       <div class="ticks"></div>
       <div class="txt">
         {#if labels}<span class="name">{label || 'HP'}</span>{/if}
-        <span class="num">{fmt(hp)}<span class="of">/{fmt(maxHp)}</span>{#if shield > 0}<span class="sh"> +{fmt(shield)}</span>{/if}</span>
+        <span class="num">{fmt(hp)}<span class="of">/{fmt(maxHp)}</span>{#if shield > 0}<span class="sh">{' '}+{fmt(shield)}</span>{/if}</span>
       </div>
     </div>
     {#if hasMana}

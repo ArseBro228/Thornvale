@@ -134,7 +134,7 @@
                 {#if h.loaded}<span class="small cargo" title="Hauling trade goods">🐂 caravan{h.escort ? ' · 🛡 escort' : ''}</span>{/if}
                 {#if h.same_party}<span class="good small">your party</span>{:else if h.party}<span class="muted small">in a party</span>{/if}
               </span>
-              <span class="muted small">{b ?? ''}{#if h.pvp_wins || h.pvp_losses} · {h.pvp_wins}W {h.pvp_losses}L{/if}</span>
+              <span class="muted small">{b ?? ''}{#if h.pvp_wins || h.pvp_losses}{' '}· {h.pvp_wins}W {h.pvp_losses}L{/if}</span>
             </button>
             {#if picked === h.id}
               <div class="acts">

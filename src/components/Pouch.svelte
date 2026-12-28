@@ -98,7 +98,7 @@
       </p>
 
       {#if game.me}
-        <p class="small vitals"><span>❤ {hp.hp.toLocaleString()} / {hp.max.toLocaleString()} HP</span> <span>💧 {mana.toLocaleString()} / {(game.me.max_mana ?? 0).toLocaleString()} mana</span>{#if ward > 0} <span class="good">🛡 warded for {fmtDur(ward)}</span>{/if}</p>
+        <p class="small vitals"><span>❤ {hp.hp.toLocaleString()} / {hp.max.toLocaleString()} HP</span> <span>💧 {mana.toLocaleString()} / {(game.me.max_mana ?? 0).toLocaleString()} mana</span>{#if ward > 0}{' '}<span class="good">🛡 warded for {fmtDur(ward)}</span>{/if}</p>
       {/if}
       {#if skills.length && !inFight}
         <section class="stack fskills">

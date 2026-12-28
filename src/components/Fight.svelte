@@ -602,7 +602,7 @@
         {#each pack as p, i (i)}
           {#if p.in}
           <div class="pm" class:in={p.in} class:main={p.main}>
-            <span class="pn">{#if p.main}<span title="The monster you attacked">★ </span>{/if}{p.name} <span class="muted">lv {p.level}</span></span>
+            <span class="pn">{#if p.main}<span title="The monster you attacked">★{' '}</span>{/if}{p.name} <span class="muted">lv {p.level}</span></span>
             {#if p.in}<span class="pbar"><Meter value={p.hp} max={p.mx ?? p.hp} kind="enemy" size="xs" floaters={false} /></span>{/if}
             <span class="muted ps">{p.in ? `at your flank · ${Math.round((packLed ? PACK.flankLed : PACK.flank) * 100)}% hits` : `on its way · turn ${p.arrive ?? '?'}`}{p.st?.stunned ? ' · stunned' : ''}{p.st?.dt ? ' · burning' : ''}</span>
             {#if p.in}
@@ -687,12 +687,12 @@
     {#if !myTurnDone}
       <div class="small turnline">
         <span title={__t('Attacks this turn: {0} of {1} left. Attack speed {2}', [battle.swings_left, battle.swings_total, Number(battle.hero.speed).toFixed(2)])}>
-          <span class="aw">{__t('Attacks')} </span>{#each { length: battle.swings_total } as _, i}<span class="pip" class:spent={i < used}></span>{/each}
+          <span class="aw">{__t('Attacks')}{' '}</span>{#each { length: battle.swings_total } as _, i}<span class="pip" class:spent={i < used}></span>{/each}
         </span>
         {#if hasForOne && allies.length}
           <!-- v0.40.8: whom your support skills help. A tap on a hero or a companion aims them, a tap here takes them back. -->
           <button class="aim" class:on={!!helpAim} class:long={!!helpAim && nameStep(helpAim.name) > 0} disabled={!helpAim} onclick={() => (helpAim = null)} aria-label={helpAim ? __t('Your help goes to {0}. Tap to help yourself again.', [helpAim.name]) : __t('Your help goes to yourself')}
-            title={__t('Heals, shields, mana and blessings for one go to the hero you tap. Companions and summons only take healing. Party skills always reach everyone.')}><span aria-hidden="true">💚→</span> <span class="to">{helpAim ? helpAim.name : __t('You')}</span>{#if helpAim}<span aria-hidden="true"> ✕</span>{/if}</button>
+            title={__t('Heals, shields, mana and blessings for one go to the hero you tap. Companions and summons only take healing. Party skills always reach everyone.')}><span aria-hidden="true">💚→</span> <span class="to">{helpAim ? helpAim.name : __t('You')}</span>{#if helpAim}<span aria-hidden="true">{' '}✕</span>{/if}</button>
         {/if}
         {#if arrowsLeft !== null}<span class="muted">🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))}</span>{/if}
         {#if turnStart !== null}<div class="tc"><TurnClock start={turnStart} {now} /></div>{/if}
@@ -807,7 +807,7 @@
         {#if wakes && hs.lie && othersFight}{' '}{__t('You lie where you fell until the fight is over, then you wake in {0}.', [wakes])}
         {:else if wakes && me.character.location === hs.wake}{' '}{__t('You wake in {0}.', [wakes])}{/if}
       {:else}
-        {#if othersFight}<strong>You got away.</strong>{:else}<strong>The fight ends</strong> without a winner.{/if}{#if battle.turn > turnMax} The {turnMax} turns ran out and {battle.monster_name} slunk away. Hit harder or bring a faster build next time.{/if}
+        {#if othersFight}<strong>You got away.</strong>{:else}<strong>The fight ends</strong> without a winner.{/if}{#if battle.turn > turnMax}{' '}The {turnMax} turns ran out and {battle.monster_name} slunk away. Hit harder or bring a faster build next time.{/if}
       {/if}
       <div class="muted small">
         Dealt {num(battle.dmg_dealt)} · Taken {num(battle.dmg_taken)} · Best hit {num(battle.best_hit)} · Crits {battle.crits}

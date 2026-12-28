@@ -59,7 +59,7 @@
     {#if text}
       <div class="txt">
         {#if label}<span class="name">{label}</span>{/if}
-        <span class="num">{fmt(value)}<span class="of">{' / '}{fmt(max)}</span>{#if shield > 0}<span class="sh"> +{fmt(shield)}</span>{/if}</span>
+        <span class="num">{fmt(value)}<span class="of">{' / '}{fmt(max)}</span>{#if shield > 0}<span class="sh">{' '}+{fmt(shield)}</span>{/if}</span>
       </div>
     {/if}
   </div>
