@@ -5,6 +5,8 @@
 //
 //   node scripts/seconddoor.mjs
 import { writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { buildCatalog } from './i18n-catalog.mjs';
 
 // Health, attack: in the middle of what the ordinary monsters of that level have.
 const STRONG = { 11: [1150, 82], 13: [1700, 99], 15: [2400, 120], 17: [3300, 142], 19: [4250, 172], 21: [5900, 190], 22: [6500, 211], 23: [8300, 211], 24: [8500, 231],
@@ -114,6 +116,12 @@ const PLACES = [
     keep: [['The Sweep\'s Black Hat', 'Чорний капелюх сажотруса', 'head', 'light', { dex: 1, agi: 1, vit: 1 }], ['Candle Stub of the First Sweep', 'Недогарок першого сажотруса', 'artifact', '', { vit: 2, resolve: 1, spirit: 1 }]] },
 ];
 
+/** The line of the guide that names them. */
+const GUIDE = [[
+  "<strong>Close to home.</strong> Two hunting places lie behind the gate of every capital: a field for levels 6 to 10, and behind it a harder one. At Aurelis it is the Sunken Baths (levels 11 to 17), at Lirethal the Singing Rows (19 to 29), at Saltgrave the Flooded Warehouses (21 to 32), at Skarnhold the Ice Cellars (22 to 32), at Crownwatch the King's Menagerie (23 to 37), at Ashcross the Paid Graves (29 to 36) and at Emberdeep the Old Flues (32 to 41).",
+  '<strong>Близько до дому.</strong> За брамою кожної столиці є два місця для полювання: поле для рівнів 6 до 10, а за ним важче місце. Біля Авреліса це Засипані лазні (рівні 11 до 17), біля Ліретала Співучі ряди (19 до 29), біля Солоної Могили Затоплені склади (21 до 32), біля Скарнгольда Льодові льохи (22 до 32), біля Коронної Варти Королівський звіринець (23 до 37), біля Попелохрестя Оплачені могили (29 до 36), а біля Жарової Глибіні Старі димоходи (32 до 41).',
+]];
+
 const q = (s) => (s === null ? 'null' : `'${String(s).replace(/'/g, "''")}'`);
 const uk = new Map(), problems = [];
 const say = (en, ua) => {
@@ -139,6 +147,8 @@ for (const p of PLACES) {
   });
   paid.push(`(${[`hunt_${p.id}`, p.id, say(`Bounty: ${en}`, `Винагорода: ${ua}`), say(`${p.paid[0]} Fifteen wins at ${en}.`, `${p.paid[1]} Пʼятнадцять перемог, місце «${ua}».`)].map(q).join(', ')}, ${lvl})`);
 }
+const keys = new Set(buildCatalog(fileURLToPath(new URL('../', import.meta.url))).ui.map((k) => k[0]));
+for (const [en] of GUIDE) if (!keys.has(en)) problems.push(`not in the interface: "${en.slice(0, 60)}"`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 
 /** Printed by scripts/placegen.ts, see docs/DEVELOPMENT.md (Places inside lands). */
@@ -241,15 +251,15 @@ ${paid.join(',\n')}
   ) b(id, target, title, intro, lvl) join public.zones z on z.id = b.target
 on conflict (id) do update set title = excluded.title, intro = excluded.intro;
 
--- ---------------------------------------------------------------- Ukrainian (${uk.size}; content is keyed by the English text)
-with t(k, uk) as (values
-${[...uk].map(([a, b]) => `(${q(a)}, ${q(b)})`).join(',\n')}
+-- ---------------------------------------------------------------- Ukrainian (${uk.size + GUIDE.length}; keyed by the English text)
+with t(sec, k, uk) as (values
+${[...[...uk].map((x) => ['content', ...x]), ...GUIDE.map((x) => ['ui', ...x])].map((x) => `(${x.map(q).join(', ')})`).join(',\n')}
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'content', t.k, t.uk, t.k, 'v0.42.0 migration' from t cross join langs l
+  select l.code, t.sec, t.k, t.uk, t.k, 'v0.42.0 migration' from t cross join langs l
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
     where translations.updated_by like '%migration' and translations.text is distinct from excluded.text   -- an admin's own wording stays
