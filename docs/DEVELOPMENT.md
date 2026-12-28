@@ -706,6 +706,9 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - What an ember, the hearth chest and the night's chest are worth is counted in fights of the hero's level: `fights_worth(level, fights)`, with the numbers in `combat_tune` (`ember_*`, `king_*`).
 - **The night** is `king_night(t)`: weekday, hour (20.5 is half past eight) and minutes from `combat_tune`, in Kyiv's time; `king_mins` 0 = no nights. A night that has begun keeps its hours
   (`king_nights`). `king_night_tick()` in `tick_parts()` rings the bells, begins, tires the king, closes and pays; the first strike begins the night, too, when it comes before the minute.
+- **His health in the night** is `king_strikes` strikes of everybody who struck him in the last ten minutes. `king_strike_each()` says what one strike of a hero does: all strikes of this
+  night count, those of the three days before weigh like five more. On other days it is `boss_health()` as before, which leaves the strikes of a night out (`boss_damage.night`).
+- The device knows the hour from `king` in `get_city_state()` and the clock of the game (`serverNow()`, once a minute): there is no timer. Nobody asks for the king when the night begins.
 - **Who hears of the king:** only the topic `tv:boss`, joined by `watchKing()` while the Boss page is open; `boss_tell()` sends at most one message in two seconds, and one at once when he
   falls. `boss_now()` is the whole page in one question, and `attack_boss()` answers with it.
 - To see a night on a local copy: `update combat_tune set val = <hour now> where key = 'king_from'` (and `king_dow`), then `call minute_run()`. In tests `king_mins` is 0 unless a test sets it.
