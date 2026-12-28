@@ -100,6 +100,8 @@
   let refitAt = $state<string | null>(null);
   const PART_NAME = $derived<Record<Part, string>>({ plank: __t('Planks'), ingot: __t('Fittings'), leather: __t('Sails'), cutgem: __t('Figurehead'), herb: __t('Paint') });
   const partStep = (h: { [k in Part]: number }, ps: Parts, p: Part): BenchStep => ({ id: p, label: PART_NAME[p], value: nameOf(ps[p]), right: `${num(have(ps[p]))} / ${h[p]}`, tone: have(ps[p]) >= h[p] ? 'good' : 'bad' });
+  /** How many of the five materials are there already: each of them stands in the line of its part. */
+  const ready = $derived(hull ? PARTS.filter((p) => have(parts[p]) >= hull[p]).length : 0);
   const newSteps = $derived<BenchStep[]>(!hull ? [] : [
     { id: 'hull', label: __t('Hull'), value: hull.name, sub: hull.skill ? `${__t('Sailing')} ${hull.skill}` : __t('for beginners') },
     { id: 'build', label: __t('Shape'), value: cat?.builds.find((b) => b.id === buildId)?.name ?? '' },
@@ -186,20 +188,21 @@
             <span><span class:bad={gold < s.repair.gold}>{s.repair.gold.toLocaleString()} gold</span>{#each Object.entries(s.repair.mats) as [k, n] (k)}{#if n > 0}, <span class:bad={have(k) < n}>{n} × {nameOf(k)}</span> <span class="muted">({have(k).toLocaleString()})</span>{/if}{/each}</span>
           {:else}<span class="good">The hull is whole.</span>{/if}
         </div>
-        <Fold id="ship-guns" plain title="Guns" note={gunsNote(s)}><ShipGuns ship={s} hull={hullOf(s)} {have} {gold} /></Fold>
+        <Fold id="ship-guns" plain title="Guns" note={gunsNote(s)}><ShipGuns ship={s} hull={hullOf(s)} {have} {gold} main={job === 'new'} /></Fold>
         <Fold id="ship-refit" plain title="Change a part">
           {@const pick = r ?? { ship: s.id, part: 'plank' as Part, res: s.parts.plank }}
           {@const h = hullOf(s)}
-          {@const cost = Math.ceil(h.gold * (cat.tune.ship_refit ?? 0.1))}
+          {@const price_ = Math.ceil(h.gold * (cat.tune.ship_refit ?? 0.1))}
           {@const now_ = { ...s.parts, [pick.part]: pick.res }}
           {@const next = specOf(s.hull, s.build, now_)}
-          {@const why = refitWhy(s, pick.part, pick.res, cost)}
+          {@const why = refitWhy(s, pick.part, pick.res, price_)}
           <div class="desk">
           <BenchDesk steps={PARTS.map((p) => (p === pick.part && pick.res !== s.parts[p] ? { ...partStep(h, now_, p), sub: __t('instead of {0}', [nameOf(s.parts[p])]) } : { id: p, label: PART_NAME[p], value: nameOf(s.parts[p]) }))} bind:open={refitAt}>
-            {#snippet art()}<ShipArt hull={s.hull} build={s.build} parts={now_} width={232} />{/snippet}
-            {#snippet about()}<h4>{s.name}</h4><span class="small muted">A new part costs {num(cost)} gold and its material. Half of the old one comes back.</span>{/snippet}
+            {#snippet art()}<ShipArt hull={s.hull} build={s.build} parts={now_} width={132} />{/snippet}
+            {#snippet about()}<h4>{s.name}</h4><span class="small muted">Half of the old part comes back.</span>{/snippet}
+            {#snippet cost()}<div class="cost small"><span class:bad={gold < price_} class:good={gold >= price_}>{num(price_)} gold</span>{#if pick.res !== s.parts[pick.part]}<span class:bad={have(pick.res) < h[pick.part]} class:good={have(pick.res) >= h[pick.part]}>{h[pick.part]} × {nameOf(pick.res)} <span class="muted">({num(have(pick.res))})</span></span>{/if}</div>{/snippet}
             {#snippet odds()}{#if next}<ShipStats spec={next} was={pick.res === s.parts[pick.part] ? null : s.spec} />{/if}{/snippet}
-            {#snippet make()}<Why text={why}>{#snippet children(by)}<button class:primary={!why} disabled={game.busy || !!why} aria-describedby={by} onclick={() => void doRefit(s)}>Change it</button>{/snippet}</Why>{/snippet}
+            {#snippet make()}<Why text={why}>{#snippet children(by)}<button class:primary={!why && job === 'new'} disabled={game.busy || !!why} aria-describedby={by} onclick={() => void doRefit(s)}>Change it</button>{/snippet}</Why>{/snippet}
             {#snippet body(id: string)}<ShipPart hull={h} parts={id === pick.part ? now_ : s.parts} part={id as Part} {have} onpick={(res) => (refit = { ship: s.id, part: id as Part, res })} />{/snippet}
           </BenchDesk>
           </div>
@@ -223,13 +226,13 @@
   <Fold id="ship-new" title="Build a new ship" note={__t('{0} of {1}', [owned, max])} start={!owned}>
     <div class="desk">
       <BenchDesk steps={newSteps} bind:open={at}>
-        {#snippet art()}<div class="scene"><ShipArt hull={hullId} build={buildId} {parts} width={232} /></div>{/snippet}
+        {#snippet art()}<div class="scene"><ShipArt hull={hullId} build={buildId} {parts} width={160} /></div>{/snippet}
         {#snippet about()}<h4>{name.trim() || '…'}</h4><span class="small muted">{cat.builds.find((b) => b.id === buildId)?.name} · {hull.name}</span>{/snippet}
         {#snippet cost()}
           <div class="cost small">
             <span class:bad={purse < hull.gold} class:good={purse >= hull.gold}>{num(hull.gold)} gold{#if forGuild}{' '}<span class="muted">{__t('from the treasury of the guild')}</span>{/if}</span>
-            {#each PARTS as p (p)}<span class:good={have(parts[p]) >= hull[p]}>{hull[p]} × {nameOf(parts[p])} <span class="muted">({num(have(parts[p]))})</span></span>{/each}
             <span class="muted">{fmtDur(hull.secs)} of work</span>
+            <span class:good={ready === PARTS.length} class:muted={ready < PARTS.length}>Materials with you: {ready} of {PARTS.length}</span>
             <Info>The gold is paid now. The materials can follow in as many trips as you like, also from your house in this city, and friends can bring some too. The work begins when the last piece is here.</Info>
           </div>
         {/snippet}
@@ -275,14 +278,15 @@
   .picks .dim { border-style: dashed; }
   .picks .dim strong { color: var(--muted); }
   .bring { align-items: flex-start; }
-  .bring > :global(.small) { align-self: center; }
+  .bring > span { align-self: center; }
   .bad { color: var(--bad-text); }
   /* A ship is wider than a sword: on this desk the drawing has a line of its own above the name. */
   .desk :global(.piece) { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
   .desk :global(.pic) { width: 100%; background: none; }
-  .desk :global(.pic svg) { width: 100%; max-width: 232px; height: auto; margin: 0 auto; }
+  .desk :global(.pic svg) { width: auto; max-width: 160px; height: auto; margin: 0 auto; }
   .desk :global(.about) { justify-items: center; }
-  .desk :global(.make button) { min-height: var(--h-3); }
+  .desk :global(.make .why button) { min-height: var(--h-3); }
+  .desk :global(.lb) { width: 6rem; }
   .naming button { min-height: var(--h-3); }
   .yard p, .yard :global(.tale) { margin: 0; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.8rem; align-items: center; }

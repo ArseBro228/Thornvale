@@ -24,7 +24,7 @@
   const owned = (m: Mount) => me.inventory.filter((e) => e.item.id === m.id).length;
   /** 4 = "+400%" = five times as fast: a player reads the second one. */
   const times = (v: number) => (Math.round((1 + Number(v)) * 100) / 100).toLocaleString();
-  const fast = (v: number) => __t('{0} times as fast as on foot, {1} times on long roads', [times(v), times(v * MOUNT_ROAD_MULT)]);
+  const fast = (v: number) => __t('{0}× as fast, {1}× on long roads', [times(v), times(v * MOUNT_ROAD_MULT)]);
 
   async function buy(m: Mount) {
     const where = riding ? 'It goes into your bag; equip it in your Mount slot on the Hero tab.' : 'You saddle it straight away.';
@@ -69,7 +69,7 @@
       {#snippet name()}{m.name}{/snippet}
       {#snippet sub()}<Metal t={levelTier(m.min_level)} /> · <span class="lv" class:bad={locked}>{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>{/snippet}
       <div>{fast(m.speed)}</div>
-      <div>+{m.bag} bag slots, room for {num(m.bag * 100)} more materials</div>
+      <div>+{m.bag} bag slots, +{num(m.bag * 100)} materials</div>
       {#if m.flavor}<div class="muted tale"><em>{m.flavor}</em></div>{/if}
       {#if riding && riding.id !== m.id && m.speed <= riding.speed}<div class="muted">Not faster than the horse you ride.</div>{/if}
       {#if riding?.id === m.id}<div class="good">You ride this one.</div>

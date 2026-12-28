@@ -54,7 +54,7 @@
       <h4>Looking for work</h4>
       <span class="small muted">New faces at {nextAt} · <button class="link small" disabled={game.busy || c.gold < st.reroll_cost} onclick={doReroll}>Call others now ({num(st.reroll_cost)}g)</button></span>
     </div>
-    {#if full}<p class="small muted">All {st.roster_max} places are taken. Part ways with someone to hire another.</p>{/if}
+    {#if full}<p class="small bad" id="tav-full">All {st.roster_max} places are taken. Part ways with someone to hire another.</p>{/if}
     <div class="mercs">
       {#each st.board as r (r.slot)}
         {@const f = recruitFactor(r.level)}
@@ -71,7 +71,7 @@
           {#if f < 1 && !r.taken}<p class="small bad">Joins {plural(c.level - r.level, 'level', 'levels')} below you, so at {Math.round(f * 100)}% strength{r.cap < c.level ? ` until it ascends past level ${r.cap}` : ''}.</p>{/if}
           <div class="spread hire">
             <span class="small muted">{r.taken ? 'Hired' : `Joins at level ${r.level}`}</span>
-            {#if !r.taken}<span class="buy"><Price n={r.cost} short={c.gold < r.cost} /><Why end text={full ? __t('All places are taken.') : goldShort(r.cost)}>{#snippet children(by)}<button disabled={game.busy || full || c.gold < r.cost} aria-describedby={by} onclick={() => doHire(r)}>Hire</button>{/snippet}</Why></span>{/if}
+            {#if !r.taken}<span class="buy"><Price n={r.cost} short={c.gold < r.cost} /><Why end text={full ? null : goldShort(r.cost)}>{#snippet children(by)}<button disabled={game.busy || full || c.gold < r.cost} aria-describedby={full ? 'tav-full' : by} onclick={() => doHire(r)}>Hire</button>{/snippet}</Why></span>{/if}
           </div>
         </div>
       {/each}
@@ -95,6 +95,7 @@
   .two > section > :global(p) { margin: 0; }
   .full .own { order: -1; }
   @container (min-width: 700px) { .two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .full .own { order: 0; } }
+  .bad { color: var(--bad-text); }
   .hire { align-items: flex-start; }
   .buy { display: inline-flex; align-items: flex-start; gap: var(--s-3); }
   .buy > :global(.price) { line-height: var(--h-2); }
