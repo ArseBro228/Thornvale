@@ -16,6 +16,7 @@
   import { __t, dateLocale, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { atTarget, goTo, placeName } from '../lib/nextstep.svelte';
   import { num } from '../lib/num';
+  import { screen } from '../lib/screen.svelte';
   import { MAX_LEVEL } from '../lib/types';
 
   const me = $derived(game.me!), c = $derived(me.character), e = $derived(me.embers!);
@@ -62,7 +63,7 @@
 {#if !open}
   <OneLine tone={v.waits ? 'good' : v.lit ? 'line' : 'accent'}>
     {@render flames(18)} <strong>The Day's Embers</strong>
-    <span class="muted">{#if v.waits}The hearth chest is full.{:else if v.lit}Ember lit. Tomorrow brings a new one.{:else if fresh && !v.n}Three deeds: {pay}.{:else if ways.length}{__t('Next: {0}', [ways[0].deed.name])}{#if where(ways[0])}{' '}· {where(ways[0])}{/if}{/if}</span>
+    <span class="muted">{#if v.waits}The hearth chest is full.{:else if v.lit}Ember lit. Tomorrow brings a new one.{:else if fresh && !v.n}{#if screen.phone}{pay}{:else}Three deeds: {pay}.{/if}{:else if ways.length}{__t('Next: {0}', [ways[0].deed.name])}{#if where(ways[0])}{' '}· {where(ways[0])}{/if}{/if}</span>
     {#snippet act()}
       {#if v.waits}<button class="primary" disabled={game.busy} onclick={() => void unlock()}>Open the hearth chest</button>
       {:else if ways.length && (ways[0].open || ways[0].target)}<button disabled={!ways[0].open && !here(ways[0]) && stuck} onclick={() => go(ways[0])} aria-label={__t('Go: {0}', [ways[0].deed.name])}>Go</button>{/if}

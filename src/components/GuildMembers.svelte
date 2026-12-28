@@ -32,8 +32,8 @@
     {#each members as m (m.id)}
       {@const here = online.has(m.name) || m.id === me}
       <li class:here>
-        <span class="who"><button class="hname" title="See the hero" onclick={() => lookAt(m.name)}>{m.name}</button>{#if m.id === me}<span class="muted small">(you)</span>{/if}{#if m.side && m.side !== g.side}<span class="small" title={sideName(m.side)}>{sideOf(m.side)?.crest ?? ''}</span>{/if}</span>
-        <span class="lv">{m.level}</span><span class="cl">{className(m.class as ClassId | null)}</span><span class="rk">{RANK_NAMES[m.rank]}</span>
+        <span class="who"><button class="hname" title={m.name} onclick={() => lookAt(m.name)}>{m.name}</button>{#if m.id === me}<span class="muted small">(you)</span>{/if}{#if m.side && m.side !== g.side}<span class="small" title={sideName(m.side)}>{sideOf(m.side)?.crest ?? ''}</span>{/if}</span>
+        <span class="lv">{m.level}</span><span class="cl" title={className(m.class as ClassId | null)}>{className(m.class as ClassId | null)}</span><span class="rk">{RANK_NAMES[m.rank]}</span>
         <span class="two small muted">level {m.level} {className(m.class as ClassId | null)} · {RANK_NAMES[m.rank]}</span>
         <span class="ls" class:good={here}>{last(m)}</span>
         {#if may(m)}<button class="dots" aria-expanded={manage === m.id} aria-label={__t('Manage: {0}', [m.name])} title="Manage" onclick={() => (manage = manage === m.id ? null : m.id)}>⋯</button>{/if}

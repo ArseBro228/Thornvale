@@ -146,7 +146,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (133)
+-- Interface, patch notes and journal lines (134)
 with t(k, uk, src) as (values
   ('Three deeds: {0}.', 'Три справи: {0}.', 'Three deeds: {0}.'),
   ('Show all of the Day''s Embers', 'Показати всі Жарини дня', 'Show all of the Day''s Embers'),
@@ -207,8 +207,9 @@ with t(k, uk, src) as (values
   ('Show all {0} who ask', 'Показати всіх, хто проситься: {0}', 'Show all {0} who ask'),
   ('Independence, leaving, disbanding', 'Незалежність, вихід, розпуск', 'Independence, leaving, disbanding'),
   ('Leave the guild', 'Вийти з гільдії', 'Leave the guild'),
+  ('Leave {0}? What you gave stays with the guild. You can ask any guild again at once.', 'Вийти з гільдії {0}? Твої внески лишаються їй. Проситися до будь-якої гільдії знову можна одразу.', 'Leave {0}? What you gave stays with the guild. You can ask any guild again at once.'),
   ('Possible again in {0}', 'Знову можна через {0}', 'Possible again in {0}'),
-  ('Last here', 'Був тут', 'Last here'),
+  ('Last here', 'Востаннє', 'Last here'),
   ('Manage', 'Керувати', 'Manage'),
   ('Manage: {0}', 'Керувати: {0}', 'Manage: {0}'),
   ('today', 'сьогодні', 'today'),
@@ -239,7 +240,7 @@ with t(k, uk, src) as (values
   ('week|weeks', 'тиждень|тижні|тижнів|тижня', 'week|weeks'),
   ('month|months', 'місяць|місяці|місяців|місяця', 'month|months'),
   ('{0} invites you', '{0} запрошує тебе', '{0} invites you'),
-  ('from {0}', 'запросив герой {0}', 'from {0}'),
+  ('from {0}', 'від героя: {0}', 'from {0}'),
   ('You asked {0}', 'Ти просишся до гільдії: {0}', 'You asked {0}'),
   ('waiting for an officer, until {0}', 'відповісти має офіцер, запит діє до {0}', 'waiting for an officer, until {0}'),
   ('waiting for an officer', 'відповісти має офіцер', 'waiting for an officer'),

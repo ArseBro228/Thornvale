@@ -99,7 +99,7 @@
   }
   async function swear() { if (await confirm(`Swear ${g!.name} to ${sideName(c.side)} for 5,000 gold? Every member must belong to it.`, { yes: 'Swear' })) void joinKingdom(); }
   async function leave() {
-    if (await confirm(alone ? `You are the last member. Leaving disbands ${g!.name}: its treasury and everything in the storehouse are gone. Leave?` : `Leave ${g!.name}?`, { yes: 'Leave', danger: true })) void leaveGuild();
+    if (await confirm(alone ? `You are the last member. Leaving disbands ${g!.name}: its treasury and everything in the storehouse are gone. Leave?` : `Leave ${g!.name}? What you gave stays with the guild. You can ask any guild again at once.`, { yes: 'Leave', danger: true })) void leaveGuild();
   }
   async function disband() {
     if (await confirm(`Disband ${g!.name} for good? Every member is let go. The treasury, everything in the storehouse and the founding fee are gone; gold set aside for open orders goes back to those who posted them.`, { yes: 'Disband', danger: true })) void disbandGuild();
