@@ -153,7 +153,7 @@ begin
   return b;
 end $$;
 
--- In the middle of a fight neither its state nor its end is named, so what happens at the end (seventeen triggers) is not asked at every blow.
+-- In the middle of a fight neither its state nor its end is named, so what belongs to the end (sixteen triggers) is not asked at every blow.
 create or replace function public.battle_save(b public.battles) returns void
  language plpgsql security definer set search_path to 'public' as $$
 #variable_conflict use_column
@@ -194,6 +194,9 @@ begin
     m_dmg_type = b.m_dmg_type, m_res = b.m_res, monster_heavy = b.monster_heavy
   where x.id = b.id;
 end $$;
+
+-- Its work is done by fight_step() now.
+drop function if exists public.fight_action_v0177(text);
 -- ------------------------------------------------------------------------------------------------
 -- 3. Asked only when it counts, and small things that were planned anew at every call
 -- ------------------------------------------------------------------------------------------------
@@ -201,22 +204,22 @@ end $$;
 -- One skill as this hero has it now: what battle_skills() says of it, without the others.
 create or replace function public.battle_skill(b public.battles, p_id text) returns public.skills
  language plpgsql stable security definer set search_path to 'public' as $$
-#variable_conflict use_column
-declare r public.skills; lv int := (b.hero ->> 'level')::int;
+declare r public.skills; lv int := (b.hero ->> 'level')::int; sg text[]; hl int; may boolean; rules text[];
 begin
   if current_setting('tv.cs_on', true) = '1' then   -- a replay has the list already
     select s.* into r from public.battle_skills(b) s where s.id = p_id; return r;
   end if;
-  select u.* into r from (select x.sigils from public.character_skills x where x.character_id = b.character_id and x.skill_id = p_id and x.equipped
-            union all select '{}' from public.skills k where k.id = p_id and k.scope = 'kit' and k.class = b.hero ->> 'class') cs
-    join public.skills s on s.id = p_id
-    join public.characters c on c.id = b.character_id
-    cross join lateral public.skill_sigiled(public.skill_written(b.character_id, s, coalesce(lv, c.level)), cs.sigils,
-                                            case when cardinality(cs.sigils) > 0 then public.sigils_owned(b.character_id) end, coalesce(lv, c.level)) k
-    cross join lateral public.skill_ruled(k, public.hero_rules(b.character_id)) x
-    cross join lateral public.skill_tune(x, b.hero -> 'web' -> 'w') u
-   where public.skill_open(c, s) and s.min_level <= coalesce(lv, 1) limit 1;
-  return r;
+  select s.* into r from public.skills s where s.id = p_id;
+  select x.sigils into sg from public.character_skills x where x.character_id = b.character_id and x.skill_id = p_id and x.equipped;
+  if not found and r.scope = 'kit' and r.class = b.hero ->> 'class' then sg := '{}'; elsif not found then return null; end if;
+  select c.level, public.skill_open(c, r) into hl, may from public.characters c where c.id = b.character_id;
+  if may is not true or r.min_level > coalesce(lv, 1) then return null; end if;
+  -- step by step, as in battle_skills(): one statement with all steps side by side took a quarter of a megabyte in every connection
+  hl := coalesce(lv, hl); rules := public.hero_rules(b.character_id);
+  r := public.skill_written(b.character_id, r, hl);
+  r := public.skill_sigiled(r, sg, case when cardinality(sg) > 0 then public.sigils_owned(b.character_id) end, hl);
+  r := public.skill_ruled(r, rules);
+  return public.skill_tune(r, b.hero -> 'web' -> 'w');
 end $$;
 revoke all on function public.battle_skill(public.battles, text) from public, anon, authenticated;
 
@@ -231,7 +234,6 @@ $$;
 create or replace function public.m_stepped(ms jsonb, p_turn int) returns boolean language sql immutable as $$
   select public.m_breath(ms, p_turn) and coalesce((ms ->> 'fresh_in')::boolean, false)
 $$;
-alter function public.m_stepped(jsonb, int) reset all;
 
 -- The part of a blow that reaches the hero. It reads combat_tune, so as a function in sql it was planned at every blow.
 create or replace function public.cm_taken(cm jsonb) returns numeric language plpgsql stable as $$
@@ -385,3 +387,107 @@ select pg_temp.patch('public.battle_aid(public.battles)', $a$  if public.rnd() >
                  * (case when$a$, $b$  r := public.rnd(); ch := public.ct('aid_chance') * power(0.5, coalesce((ms ->> 'aid')::int, 0));
   if r >= ch * greatest(1, public.ct('night_aid')) then return b; end if;   /* v0346 */
   if r >= ch * (case when$b$);
+-- ------------------------------------------------------------------------------------------------
+-- 5. An exchange in a duel: five functions were planned anew at every call, one of them the list of all skills
+-- ------------------------------------------------------------------------------------------------
+
+create or replace function public.pvp_skills(cid uuid) returns setof public.skills
+ language plpgsql stable security definer set search_path to 'public' as $$
+#variable_conflict use_column
+declare v_own text[] := public.sigils_owned(cid); v_rules text[] := public.hero_rules(cid); w jsonb := public.when_map(cid); l public.skills[];   -- once, not for every skill
+begin
+  l := array(select public.skill_tune(public.skill_ruled(public.skill_sigiled(public.skill_written(c.id, s, c.level) /* v0359 */, cs.sigils, v_own, c.level), v_rules), w)
+    from (select x.skill_id, x.sigils from public.character_skills x where x.character_id = cid and x.equipped
+          union all select k.id, '{}' from public.characters h join public.skills k on k.class = h.class and k.scope = 'kit' where h.id = cid) cs   /* v0351 */
+    join public.skills s on s.id = cs.skill_id
+    join public.characters c on c.id = cid
+   where public.skill_open(c, s) and s.min_level <= c.level
+   order by s.scope = 'universal', s.min_level, s.sort);
+  return query select * from unnest(l);
+end $$;
+
+create or replace function public.pvp_save(p public.pvp_fights) returns void
+ language plpgsql security definer set search_path to 'public' as $$
+begin
+  update public.pvp_fights x set status = p.status, winner = p.winner, rounds = p.rounds, state = p.state, result = p.result,
+         log = case when jsonb_array_length(p.log) > 400 then (select jsonb_agg(e order by o) from jsonb_array_elements(p.log) with ordinality y(e, o) where o > jsonb_array_length(p.log) - 400) else p.log end,
+         turn_ends_at = p.turn_ends_at, ended_at = p.ended_at, seq = x.seq + 1
+   where x.id = p.id;
+end $$;
+
+-- How many of a side still stand: an expression that is built into whoever asks.
+create or replace function public.pvp_standing(p public.pvp_fights, p_side text) returns int language sql immutable as $$
+  select jsonb_array_length(jsonb_path_query_array(p.state -> 'f', '$[*] ? (@.side == $s && (!exists (@.out) || @.out == null))', jsonb_build_object('s', p_side)))
+$$;
+
+-- Whom a blow meets: the one who is wanted, or the first of the others who still stands.
+create or replace function public.pvp_target(p public.pvp_fights, ai int, want int) returns int
+ language plpgsql immutable as $$
+declare f jsonb := p.state -> 'f'; s text := f -> ai ->> 'side';
+begin
+  if want >= 0 and f -> want ->> 'side' <> s and f -> want ->> 'out' is null then return want; end if;
+  for i in 0 .. jsonb_array_length(f) - 1 loop
+    if f -> i ->> 'side' <> s and f -> i ->> 'out' is null then return i; end if;
+  end loop;
+  return null;
+end $$;
+
+create or replace function public.pvp_stakers(p public.pvp_fights) returns uuid[]
+ language plpgsql immutable set search_path to 'public' as $$
+begin
+  if p.state -> 'stakers' is null then return p.side_a || p.side_b; end if;
+  return (select array_agg(x::uuid) from jsonb_array_elements_text(p.state -> 'stakers') x);
+end $$;
+-- ------------------------------------------------------------------------------------------------
+-- 6. Small functions of the start, the blow and the end that were planned anew at every call
+-- ------------------------------------------------------------------------------------------------
+
+create or replace function public.rested_work_x(cid uuid, t timestamptz) returns numeric language plpgsql stable security definer set search_path to 'public' as $$
+begin
+  return 1 + coalesce((select c.rested_pct + coalesce(c.rested_work, 0) from public.characters c where c.id = cid and c.rested_since <= t and c.rested_until > t), 0);
+end $$;
+create or replace function public.rested_fight_x(cid uuid, t timestamptz) returns numeric language plpgsql stable security definer set search_path to 'public' as $$
+begin
+  return 1 + coalesce((select c.rested_pct + coalesce(c.rested_fight, 0) from public.characters c where c.id = cid and c.rested_since <= t and c.rested_until > t), 0);
+end $$;
+create or replace function public.tier_xp(p_tier int) returns int language sql immutable as $$ select round(public.tier_pow(p_tier))::int $$;   -- built into whoever asks
+
+-- One roll of the dice for each of n, as ever.
+create or replace function public.binom(n int, p numeric) returns int language plpgsql as $$
+begin
+  return case when n <= 0 or p <= 0 then 0 when p >= 1 then n
+              else (select count(*)::int from generate_series(1, n) g where public.rnd() < p) end;
+end $$;
+create or replace function public.spoil_chance(cid uuid, p_base numeric, p_prof text) returns numeric language plpgsql stable security definer set search_path to 'public' as $$
+begin
+  return least(1, p_base + case when p_prof is null then 0 else
+    0.003 * public.prof_level(cid, p_prof) + 0.02 * public.tier_pow(public.tool_tier(cid, public.prof_tool(p_prof)))
+    + case when p_prof = 'skinning' then public.train_bonus(cid, 'gather_extra', 'skinning') else 0 end end);
+end $$;
+create or replace function public.cm_new(cls text, p_role text) returns jsonb language plpgsql immutable as $$
+begin
+  return jsonb_strip_nulls(jsonb_build_object('k', public.cm_kind(cls, p_role), 'c', cls, 'n', case cls when 'marshal' then 2 when 'hourkeeper' then 1 else 0 end /* v0354, v0355 */, 'uw', case when cls = 'unwritten' then 1 end /* v0359 */, 'wa', case when cls = 'tidecaller' then 'l' end /* v0358 */, 'wk', case when cls = 'deathless' then public.ct('ghost_candles')::int end, 'wm', case when cls = 'deathless' then public.ct('ghost_candles')::int end /* v0357 */, 'v', case when p_role = 'flaskmaster' then '{"e":2,"h":2,"b":2,"q":2}'::jsonb end /* v0351 */));
+end $$;
+
+-- These two are built into whoever asks: jsonb_build_object() and concat_ws() are not "immutable" to Postgres, so the functions that said they were could not be.
+create or replace function public.m_intent_mark(ms jsonb, hp int) returns jsonb language sql immutable as $$
+  select case when ms ->> 'next' = 'rally' then ms || ('{"rally_hp": ' || coalesce(hp::text, 'null') || '}')::jsonb else ms end
+$$;
+create or replace function public.battle_front_sig(b public.battles) returns text language sql immutable as $$
+  select coalesce(b.m_state -> 'cur' ->> 'id' || '|', '') || coalesce(b.monster_name || '|', '') || jsonb_array_length(coalesce(b.m_state -> 'pack', '[]'::jsonb))::text || '|' || coalesce(b.m_state ->> 'phase', '1')
+$$;
+create or replace function public.m_warning(mv text, nm text) returns text language plpgsql immutable as $$
+begin
+  return case mv
+    when 'heavy' then format('%s gathers itself for a crushing blow. Defend!', nm)
+    when 'counter' then format('%s drops into a counter stance: every blow you land this turn will be answered. Defend, wait or use your belt.', nm)
+    when 'daze' then format('%s winds up a stunning blow. Defend, or lose your next attack!', nm)
+    when 'silence' then format('%s draws breath for a sealing shriek. Defend to keep your skills!', nm)
+    when 'mana_burn' then format('%s reaches for your mana. Defend to hold on to it!', nm)
+    when 'pierce' then format('%s lines up a piercing blow that armor will not stop. Defend!', nm)
+    when 'guard' then format('%s raises its guard: your hits do 40%% this turn. Time for buffs, heals and lingering damage.', nm)
+    when 'windup' then format('%s winds up a devastating blow. It lands next turn: stun it then, or Defend.', nm)
+    when 'unleash' then format('%s unleashes its blow. Defend!', nm)
+    when 'rally' then format('%s rallies. Deal 15%% of its health this turn, or it heals.', nm)
+    else null end;
+end $$;
