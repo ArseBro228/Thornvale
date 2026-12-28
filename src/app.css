@@ -12,7 +12,7 @@
   --uncommon: #6fbf73;
   --rare: #5b9bd5;
   --epic: #b07cd8;
-  --trash: #8f897e;
+  --trash: #9a9488;
   --legendary: #e8973a;
   --mythical: #ef5a5a;
   color-scheme: dark;
@@ -40,6 +40,8 @@
   --h-1: 30px; --h-2: 36px; --h-3: 40px; --h-4: 44px;   /* what you press: inside a row; chips, buttons of a row; the usual; the foot of a window, a finger */
   /* What lies over what: the dock of a fight, a card over the page, a window of a place, a fight, a window, a report over it, a call, what must be answered, a short word. */
   --z-dock: 8; --z-card: 20; --z-place: 23; --z-fight: 24; --z-win: 25; --z-over: 60; --z-call: 70; --z-gate: 90; --z-toast: 200;
+  /* v0.42.0: a phone on its side: what the notch takes of the left and the right edge. Whatever reaches the edge of the screen keeps clear of it. */
+  --notch-l: env(safe-area-inset-left, 0px); --notch-r: env(safe-area-inset-right, 0px);
   font-family: var(--font-body);
   font-size: calc(100% * var(--fs-scale));   /* v0.40.3: of the size set in the browser (16px unless somebody changed it) */
   line-height: 1.45;
@@ -102,6 +104,8 @@ button.chip.on { border-color: var(--accent); color: var(--accent); background: 
 button.link { background: none; border: none; color: var(--accent); padding: 0; min-height: 0; }
 /* v0.40.3: a finger needs more than a line of text. Links inside a sentence stay in it. */
 @media (pointer: coarse) { button.link:not(p button, li button, button.inline) { min-height: var(--h-2); padding-inline: 0.4rem; } }
+/* v0.42.0: a small button of a row looks small and is still easy to hit: 6 px above and below belong to it. */
+@media (pointer: coarse) { button.tiny { position: relative; } button.tiny::before { content: ''; position: absolute; inset: -6px 0; } }
 button.hname { background: none; border: 0; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; } button.hname:hover { color: var(--accent); }
 input, select, textarea {
   font: inherit;

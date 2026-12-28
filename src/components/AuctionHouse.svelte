@@ -252,7 +252,7 @@
   {:else if tab === 'buy'}
     <div class="panel stack">
       <form class="row" onsubmit={(e) => { e.preventDefault(); doBrowse(0); }}>
-        <input type="search" bind:value={search} placeholder="Search by name" style="flex:1;min-width:10rem" />
+        <input type="search" bind:value={search} placeholder="Search by name" aria-label="Search by name" style="flex:1;min-width:10rem" />
         <button type="submit">Search</button>
         <select bind:value={sort} aria-label="Sort" onchange={() => doBrowse(0)}>
           <option value="new">Newest</option>
@@ -262,7 +262,7 @@
           <option value="rarity">Best rarity</option>
         </select>
         <button type="button" class="small fbtn" class:on={fCount > 0} onclick={() => (showF = !showF)}>Filters{fCount ? ` (${fCount})` : ''} {showF ? '▴' : '▾'}</button>
-        <button type="button" class="icon" title="Refresh" disabled={city.browsing} onclick={() => doBrowse(page)}>↻</button>
+        <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={city.browsing} onclick={() => doBrowse(page)}>↻</button>
       </form>
       <div class="slotchips" role="radiogroup" aria-label="Slot">
         {#each CHIPS as s (s)}

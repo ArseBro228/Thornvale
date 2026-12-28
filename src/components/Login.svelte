@@ -1,5 +1,6 @@
 <script lang="ts">
   import { DISCORD, legal } from '../lib/contact';
+  import { tabKeys } from '../lib/tabkeys';
   import { i18n } from '../lib/i18n/index.svelte';
   import { store } from '../lib/store';
   import { game, logIn, playAsGuest, resendConfirmation, sendPasswordReset, signUp } from '../lib/game.svelte';
@@ -33,13 +34,12 @@
       <h1>Thornvale</h1>
       <LangPicker />
     </div>
-    <p>
-      The Empire of Vael is forty years dead, and the thorns that killed it are growing again. Six crowns and a free
-      city fight over its ruins. You wash up alone on Hearthmoor Isle, and every hero who answers the call fights in
-      the same world.
-    </p>
-
     {#if mode === 'start'}
+      <p>
+        The Empire of Vael is forty years dead, and the thorns that killed it are growing again. Six crowns and a free
+        city fight over its ruins. You wash up alone on Hearthmoor Isle, and every hero who answers the call fights in
+        the same world.
+      </p>
       <button class="primary big" disabled={game.busy} onclick={playAsGuest}>▶ Play now</button>
       <p class="muted small">Free, and no account needed. Save your hero with an email and password at any time, in Settings: without that, a hero cannot be reached again after logging out or from another device.</p>
       <hr />
@@ -48,7 +48,7 @@
         <button onclick={() => go('signup')}>Create account</button>
       </div>
     {:else}
-    <div class="tabs" role="tablist">
+    <div class="tabs" role="tablist" aria-label="Log in or create an account" use:tabKeys>
       <button role="tab" aria-selected={mode === 'login'} class:active={mode === 'login'} onclick={() => go('login')}>Log in</button>
       <button role="tab" aria-selected={mode === 'signup'} class:active={mode === 'signup'} onclick={() => go('signup')}>Create account</button>
     </div>
@@ -123,7 +123,7 @@
         }}
       >
         <p class="small">Enter your account's email and we'll send you a link to set a new password.</p>
-        <input class="wide" type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
+        <input class="wide" type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" aria-label="Email" />
         {@render wrong()}
         <button class="primary" type="submit" disabled={game.busy}>Send reset link</button>
         <p class="muted small">No email arriving? Ask an admin in chat or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>: they can set a new password for your hero.</p>

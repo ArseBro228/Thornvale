@@ -13,6 +13,7 @@
   // v0.39.4: the skills of a fight as one row of pictures, a tap away. What each one does is under "Skills ▾".
   import { __t } from '../lib/i18n/index.svelte';
   import SkillIcon from './SkillIcon.svelte';
+  import { prefs } from '../lib/prefs.svelte';
   /** v0.40.8: a word is never broken: what is too long for the tile is set smaller. 1 = as it is; about 9 letters fit. */
   const fit = (name: string) => Math.min(1, 8.7 / Math.max(1, ...name.split(/[\s-]+/).map((w) => w.length)));
   let { tiles, busy, keys = true, onuse }: { tiles: Tile[]; busy: boolean; /** 1 to 0 on the keyboard use them */ keys?: boolean; onuse: (s: Skill) => void } = $props();
@@ -28,7 +29,7 @@
         {#if t.wait > 0}<b class="wait" class:clock={!!t.clock}>{t.clock ?? t.wait}</b>{/if}
         {#if t.skill.mana}<i class="mana">{t.skill.mana}</i>{/if}
         {#if t.sign && !t.why}<i class="sign">{t.sign}</i>{/if}
-        {#if keys && i < 10}<i class="key">{(i + 1) % 10}</i>{/if}
+        {#if keys && prefs.keys && i < 10}<i class="key">{(i + 1) % 10}</i>{/if}
       </span>
       <span class="name" class:one={!!t.to} style:--fit={t.to ? Math.min(1, 10 / name.length) : fit(name)}>{name}</span>
       {#if t.to}<span class="to">→ {t.to}</span>{/if}

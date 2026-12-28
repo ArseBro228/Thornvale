@@ -12,6 +12,7 @@
   import { __t, plural } from '../lib/i18n/index.svelte';
   import type { Skill } from '../lib/types';
   import Info from './Info.svelte';
+  import { shortcut } from '../lib/shortcuts';
 
   let { cm, turn, level, banner = null, mine = false, pets = null, allies = [], focus = null, omen = null, ring = false, kit, cd, busy = false, live = true, onact }: {
     cm: ClassMech; /** the turn (the round in the ring) */ turn: number; level: number;
@@ -80,8 +81,7 @@
   });
 
   function onKey(e: KeyboardEvent) {
-    const t = e.target as HTMLElement | null;
-    if (!live || busy || e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) return;
+    if (!live || busy || !shortcut(e)) return;
     const k = e.key.toUpperCase(), o = orders.find((x) => x.key === k);
     if (o) { if (!no(o.o)) { e.preventDefault(); give(o.o); } return; }
     if (k === 'V') { const s = voids ?? (mine ? charge : plant); if (s && !refuse(s)) { e.preventDefault(); onact(`skill:${s.id}`); } }

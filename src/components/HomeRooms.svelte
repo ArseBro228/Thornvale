@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.37.0: the rooms of a house: which ones there are, what they do, the beds of the Garden, the wall of the Trophy hall, and the next level of each.
   import { store } from '../lib/store';
+  import { tabKeys } from '../lib/tabkeys';
   import RunBar from './RunBar.svelte';
   import Fold from './Fold.svelte';
   import Story from './Story.svelte';
@@ -93,7 +94,7 @@
 
 <div class="rooms stack">
   <div class="spread small"><span>Rooms <strong>{more.rooms.length}/{space}</strong><Info><p>A bigger house has space for more rooms: {st.sizes.map((z) => Math.min(z.rooms, st.rooms.length)).join(', ')} from the cottage to the great house.</p><p>The builders do one thing at a time: the house or one of its rooms. A room can be used while it is improved.</p><p>If you take a room out, half of the gold you put into it comes back.</p></Info></span></div>
-  <div class="kinds" role="tablist" aria-label="Rooms">
+  <div class="kinds" role="tablist" aria-label="Rooms" use:tabKeys>
     {#each st.rooms as k (k.kind)}
       {@const r = roomOf(k.kind)}
       {@const l = secsTo(r?.ready_at, now)}

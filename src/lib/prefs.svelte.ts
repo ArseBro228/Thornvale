@@ -14,10 +14,12 @@ interface Prefs {
   confirmDismantle: boolean;
   /** v0.9.1: the chat panel is folded away on wide screens. */
   chatHidden: boolean;
+  /** v0.42.0: single letters and digits do something (shortcuts.ts). */
+  keys: boolean;
   /** v0.22.17: text size for the whole game (the root font size is scaled, app.css). */
   textSize: 'normal' | 'large' | 'xlarge';
 }
-const DEFAULTS: Prefs = { bagLook: 'grid', flavor: true, confirmSell: false, confirmGood: true, confirmDismantle: true, chatHidden: false, textSize: 'normal' };
+const DEFAULTS: Prefs = { bagLook: 'grid', flavor: true, confirmSell: false, confirmGood: true, confirmDismantle: true, chatHidden: false, keys: true, textSize: 'normal' };
 
 const load = (): Prefs => ({ ...DEFAULTS, ...store.json<Partial<Prefs>>(KEY, {}) });
 

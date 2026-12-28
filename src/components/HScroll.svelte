@@ -2,6 +2,7 @@
   // v0.22.20: a row that slides sideways when it does not fit, and says so: the edge that hides more
   // fades out under an arrow you can tap. The chosen tab (aria-selected) is always brought into view.
   import type { Snippet } from 'svelte';
+  import { tabKeys } from '../lib/tabkeys';
   import NavIcon from './NavIcon.svelte';
   let { children, role, label }: { children: Snippet; role?: 'tablist' | 'group' | 'toolbar'; label?: string } = $props();
   let el = $state<HTMLDivElement>();
@@ -34,7 +35,7 @@
 </script>
 
 <div class="hs" class:more-l={left} class:more-r={right}>
-  <div class="hs-in" bind:this={el} onscroll={measure} {role} aria-label={label}>{@render children()}</div>
+  <div class="hs-in" bind:this={el} onscroll={measure} {role} aria-label={label} use:tabKeys={role === 'tablist'}>{@render children()}</div>
   {#if left}<button class="hs-b hs-l" aria-label="Show what is to the left" onclick={() => nudge(-1)}><NavIcon name="left" size={18} /></button>{/if}
   {#if right}<button class="hs-b hs-r" aria-label="Show what is to the right" onclick={() => nudge(1)}><NavIcon name="right" size={18} /></button>{/if}
 </div>

@@ -12,6 +12,7 @@
   import { __t, plural } from '../lib/i18n/index.svelte';
   import type { Skill } from '../lib/types';
   import Info from './Info.svelte';
+  import { shortcut } from '../lib/shortcuts';
 
   let { cm, turn, level, hp, max, healPow = 0, omen = null, ring = false, kit, cd, busy = false, live = true, onact }: {
     cm: ClassMech; /** the turn (the round in the ring) */ turn: number; level: number; hp: number; max: number; healPow?: number;
@@ -59,8 +60,7 @@
   const noStop = $derived(stop ? stopRefuse(cm, cd(stop.id)) : null), noLend = $derived(borrowRefuse(cm, turn)), noPay = $derived(payRefuse(cm));
 
   function onKey(e: KeyboardEvent) {
-    const t = e.target as HTMLElement | null;
-    if (!live || busy || e.ctrlKey || e.metaKey || e.altKey || (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'))) return;
+    if (!live || busy || !shortcut(e)) return;
     const k = e.key.toUpperCase(), i = KEYS.indexOf(k) + 1;
     if (i > 0) { if (past.some((p) => p.k === i && !p.no)) { e.preventDefault(); onact(`back:${i}`); } return; }
     if (k === 'V') { const s = stop && !noStop ? stop : lend && !noLend ? lend : null; if (s) { e.preventDefault(); onact(`skill:${s.id}`); } }

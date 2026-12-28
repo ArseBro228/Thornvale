@@ -1,5 +1,6 @@
 <script lang="ts">
   import { num } from '../lib/num';
+  import { tabKeys } from '../lib/tabkeys';
   import { lazy } from '../lib/lazy';
   import LoadLine from './LoadLine.svelte';
   import { store } from '../lib/store';
@@ -364,7 +365,7 @@
       {:else}
         <p class="small">You stand at <strong>{spot ? __t(spot.name) : 'the gate'}</strong>. Walk to a place to use it.</p>
       {/if}
-      <div class="districts" role="tablist">
+      <div class="districts" role="tablist" aria-label="Districts" use:tabKeys>
         {#each DISTRICTS.filter((d) => spots.some((s) => districtOf(s) === d.id)) as d (d.id)}
           {@const here_ = spot && !walking && districtOf(spot) === d.id}
           {@const sells = (['items', 'goods', 'heroes'] as const).find((w) => spots.some((s) => districtOf(s) === d.id && sellsAt(s) === w))}

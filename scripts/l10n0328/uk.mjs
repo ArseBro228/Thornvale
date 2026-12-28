@@ -164,6 +164,20 @@ export const UI = [
   ['and you must then wait 7 days before changing again. You leave a kingdom guild of another side.', 'а потім треба чекати 7 днів до наступної зміни. Ти залишиш королівську гільдію іншої сторони.'],
   ['Sail for {0}? You cannot come back to Hearthmoor Isle.', 'Відплисти ({0})? На острів Гартмур уже не повернутися.'],
   ['Your finished quests are paid as you leave: {0}.', 'За виконані завдання тобі заплатять, щойно ти відпливеш: {0}.'],
+
+  // keys, and names for what a screen reader says
+  ['Single keys as shortcuts (P opens the pouch, A attacks). Switch them off if you talk to your device.', 'Окремі клавіші як швидкі команди (P відкриває торбинку, A атакує). Вимкни їх, якщо керуєш пристроєм голосом.'],
+  ['<strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the pouch, K the Cooking & camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits. Settings can switch the single letters and numbers off.', '<strong>Клавіші:</strong> у бою A — атакувати або наблизитися, R — відступити, S — уміння (далі 1-9 і 0), I — предмети, D — захищатися, B — ліки з пояса, M — зілля мани з пояса, W — пропустити хід. Будь-де: P відкриває торбинку, K — вікно «Кухня й табір», Esc закриває вікно. У дереві умінь: + і − змінюють масштаб, стрілки рухають, 0 вміщує все. Окремі літери й цифри можна вимкнути в Налаштуваннях.'],
+  ['Districts', 'Квартали'],
+  ['Chapters', 'Розділи'],
+  ['Log in or create an account', 'Вхід або новий акаунт'],
+  ['Kind of settings', 'Вид налаштувань'],
+  ['Search for a guild', 'Пошук гільдії'],
+  ['Gold to give', 'Скільки золота віддати'],
+  ['Another amount', 'Інша кількість'],
+  ['One soldier less', 'На одного солдата менше'],
+  ['One soldier more', 'На одного солдата більше'],
+  ['{0}: not found yet', '{0}: ще не знайдено'],
 ];
 
 export const NOTES = [];

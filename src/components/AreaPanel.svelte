@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { tabKeys } from '../lib/tabkeys';
   import { lazy } from '../lib/lazy';
   import Metal from './Metal.svelte';
   import Fold from './Fold.svelte';
@@ -494,7 +495,7 @@
         {/if}
       {:else}
         {#if dungeon}
-          <div class="floors" role="tablist" aria-label="Floors">
+          <div class="floors" role="tablist" aria-label="Floors" use:tabKeys>
             {#each floors as f, i (f.id)}
               {@const open = floorOpen(i + 1)}
               {@const g = guardianOf(f.id)}

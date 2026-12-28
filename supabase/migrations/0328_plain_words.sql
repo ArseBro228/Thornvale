@@ -196,7 +196,7 @@ begin
   return t;
 end $$;
 
--- Interface, patch notes and journal lines (144)
+-- Interface, patch notes and journal lines (156)
 with t(k, uk, src) as (values
   ('more', 'далі', 'more'),
   ('less', 'згорнути', 'less'),
@@ -341,7 +341,19 @@ with t(k, uk, src) as (values
   ('Your kingdom has fallen, so this change is', 'Твоє королівство впало, тож ця зміна', 'Your kingdom has fallen, so this change is'),
   ('and you must then wait 7 days before changing again. You leave a kingdom guild of another side.', 'а потім треба чекати 7 днів до наступної зміни. Ти залишиш королівську гільдію іншої сторони.', 'and you must then wait 7 days before changing again. You leave a kingdom guild of another side.'),
   ('Sail for {0}? You cannot come back to Hearthmoor Isle.', 'Відплисти ({0})? На острів Гартмур уже не повернутися.', 'Sail for {0}? You cannot come back to Hearthmoor Isle.'),
-  ('Your finished quests are paid as you leave: {0}.', 'За виконані завдання тобі заплатять, щойно ти відпливеш: {0}.', 'Your finished quests are paid as you leave: {0}.')
+  ('Your finished quests are paid as you leave: {0}.', 'За виконані завдання тобі заплатять, щойно ти відпливеш: {0}.', 'Your finished quests are paid as you leave: {0}.'),
+  ('Single keys as shortcuts (P opens the pouch, A attacks). Switch them off if you talk to your device.', 'Окремі клавіші як швидкі команди (P відкриває торбинку, A атакує). Вимкни їх, якщо керуєш пристроєм голосом.', 'Single keys as shortcuts (P opens the pouch, A attacks). Switch them off if you talk to your device.'),
+  ('<strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the pouch, K the Cooking & camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits. Settings can switch the single letters and numbers off.', '<strong>Клавіші:</strong> у бою A — атакувати або наблизитися, R — відступити, S — уміння (далі 1-9 і 0), I — предмети, D — захищатися, B — ліки з пояса, M — зілля мани з пояса, W — пропустити хід. Будь-де: P відкриває торбинку, K — вікно «Кухня й табір», Esc закриває вікно. У дереві умінь: + і − змінюють масштаб, стрілки рухають, 0 вміщує все. Окремі літери й цифри можна вимкнути в Налаштуваннях.', '<strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the pouch, K the Cooking & camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits. Settings can switch the single letters and numbers off.'),
+  ('Districts', 'Квартали', 'Districts'),
+  ('Chapters', 'Розділи', 'Chapters'),
+  ('Log in or create an account', 'Вхід або новий акаунт', 'Log in or create an account'),
+  ('Kind of settings', 'Вид налаштувань', 'Kind of settings'),
+  ('Search for a guild', 'Пошук гільдії', 'Search for a guild'),
+  ('Gold to give', 'Скільки золота віддати', 'Gold to give'),
+  ('Another amount', 'Інша кількість', 'Another amount'),
+  ('One soldier less', 'На одного солдата менше', 'One soldier less'),
+  ('One soldier more', 'На одного солдата більше', 'One soldier more'),
+  ('{0}: not found yet', '{0}: ще не знайдено', '{0}: not found yet')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'

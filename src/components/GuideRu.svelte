@@ -5,6 +5,7 @@
   // supabase/migrations (char_stats, battle_act, attack_boss):
   // keep them in sync when balance changes.
   import { holdFocus } from '../lib/modal';
+  import { tabKeys } from '../lib/tabkeys';
   import { store } from '../lib/store';
   import { AUTO_COMBAT_KILLS } from '../lib/types';
   let { onclose }: { onclose: () => void } = $props();
@@ -44,7 +45,7 @@
       <h1>Как играть</h1>
       <button onclick={onclose} aria-label="Закрыть руководство">✕</button>
     </div>
-    <div class="tabs" role="tablist" aria-label="Разделы руководства">
+    <div class="tabs" role="tablist" aria-label="Разделы руководства" use:tabKeys>
       {#each TABS as t (t.id)}
         <button class="chip" role="tab" aria-selected={tab === t.id} class:on={tab === t.id} onclick={() => pick(t.id)}>
           <span aria-hidden="true">{t.icon}</span> {t.label}

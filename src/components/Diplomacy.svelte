@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.32.8: the Diplomacy part of the Guild page: our alliance, pacts, offers, and every other guild with our relation.
   import { num } from '../lib/num';
+  import { guildColors } from '../lib/ink';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -156,7 +157,7 @@
             <thead><tr><th>#</th><th>Guild</th><th>Glory</th><th title="Wars won and lost">Wars</th><th title="Sieges won and held">Sieges</th><th title="Pacts kept and broken">Pacts</th><th>Standing</th></tr></thead>
             <tbody>
               {#each ladder.guilds as x, i (x.id)}
-                <tr class:mine={x.id === ladder.me} style="--gc:{x.color}">
+                <tr class:mine={x.id === ladder.me} style={guildColors(x.color)}>
                   <td>{i + 1}</td>
                   <td><span class="tag" class:charter={x.charter}>{x.tag}</span> {#if x.banner}<span title="War banner">⚑</span>{' '}{/if}{x.name} <span class="stars">{starText(x.stars)}</span></td>
                   <td>{x.glory}</td>
@@ -176,7 +177,7 @@
       <div class="stack">
         <h4>Offers to us</h4>
         {#each d.offers_in as o (o.id)}
-          <div class="item" style="--gc:{o.color}">
+          <div class="item" style={guildColors(o.color)}>
             <div class="grow small">
               <span class="tag">{o.tag}</span> <strong>{o.name}</strong>
               offers {o.kind === 'alliance' ? `an alliance for ${o.days} days` : `a pact for ${o.days} days`}
@@ -198,7 +199,7 @@
           <span class="small muted">ends in {left(al.ends_at)} · {al.members.length}/{d.alliance_max} guilds</span>
         </div>
         {#each al.members as m (m.id)}
-          <div class="small" style="--gc:{m.color}">
+          <div class="small" style={guildColors(m.color)}>
             <span class="tag">{m.tag}</span> {m.name}
             <span class="muted">· {#if m.independent}⚖ independent{:else if m.side}{sideOf(m.side)?.crest ?? ''} {sideName(m.side)}{/if} · Standing {m.standing}</span>
             {#if m.leaving_at}<span class="warn"> · leaves in {left(m.leaving_at)}</span>{/if}
@@ -230,7 +231,7 @@
       <div class="stack">
         <h4>Pacts</h4>
         {#each d.pacts as p (p.guild)}
-          <div class="small" style="--gc:{p.color}"><span class="tag">{p.tag}</span> {p.name} <span class="muted">· ends in {left(p.ends_at)}</span></div>
+          <div class="small" style={guildColors(p.color)}><span class="tag">{p.tag}</span> {p.name} <span class="muted">· ends in {left(p.ends_at)}</span></div>
         {/each}
       </div>
     {/if}
@@ -239,7 +240,7 @@
       <div class="stack">
         <h4>Our offers</h4>
         {#each d.offers_out as o (o.id)}
-          <div class="item" style="--gc:{o.color}">
+          <div class="item" style={guildColors(o.color)}>
             <div class="grow small">
               {o.kind === 'alliance' ? `Alliance for ${o.days} days` : `Pact for ${o.days} days`} to <span class="tag">{o.tag}</span> {o.name}
               <span class="muted">· waiting, {left(o.expires_at)} left</span>
@@ -253,7 +254,7 @@
     <div class="stack">
       <div class="spread">
         <h4>Other guilds</h4>
-        <input bind:value={search} placeholder="Search" style="max-width:10rem" />
+        <input bind:value={search} placeholder="Search" aria-label="Search for a guild" style="max-width:10rem" />
       </div>
       {#if leader}
         <div class="row small">
@@ -263,7 +264,7 @@
       {/if}
       {#if !list.length}<p class="small muted">{search ? 'No guild by that name.' : 'No other guilds yet.'}</p>{/if}
       {#each shown as x (x.id)}
-        <div class="item" style="--gc:{x.color}">
+        <div class="item" style={guildColors(x.color)}>
           <div class="grow">
             <div><span class="tag">{x.tag}</span> <strong>{x.name}</strong>{#if x.stars}{' '}<span class="stars" title="Guild stars">{starText(x.stars)}</span>{/if} <span class="rel {x.relation}">{REL[x.relation] ?? x.relation}</span></div>
             <div class="muted small">
@@ -330,7 +331,7 @@
   .grow { flex: 1; min-width: 10rem; }
   .tag {
     display: inline-block; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; letter-spacing: 0.05em; padding: 0.05rem 0.35rem;
-    border-radius: 4px; background: var(--gc, var(--accent)); color: #14110a; vertical-align: middle;
+    border-radius: 4px; background: var(--gc, var(--accent)); color: var(--gi, #14110a); vertical-align: middle;
   }
   h4 { margin: 0; }
   .ally { border-left: 4px solid var(--ac, var(--accent)); padding-left: 0.6rem; }

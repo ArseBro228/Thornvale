@@ -436,7 +436,7 @@
   .shead { display: flex; gap: 0.2rem; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .shead .chev { flex: none; color: var(--muted); padding: 0 0.3rem; }
   .shead:hover .chev, .shead[aria-expanded='true'] .chev { color: var(--accent); }
-  .skill.dim { opacity: 0.55; }
+  .skill.dim > .grow { color: var(--muted); }   /* v0.42.0: the picture is pale, the words stay readable */
   .full { color: var(--accent); }
   .pts { font-weight: 600; }
   .party { color: #8fd1a0; }

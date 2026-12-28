@@ -2,6 +2,7 @@
   // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
   // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
   import Window from './Window.svelte';
+  import { tabKeys } from '../lib/tabkeys';
   import { store } from '../lib/store';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
@@ -123,7 +124,7 @@
         </section>
       {/if}
 
-      <div class="chips" role="tablist" aria-label="Consumable groups">
+      <div class="chips" role="tablist" aria-label="Consumable groups" use:tabKeys>
         <button class="chip small" role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
         {#each CONSUMABLE_CATS.filter((x) => countIn(x.id) > 0 || cat === x.id) as g (g.id)}
           <button class="chip small" role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{g.name} <span class="n">{countIn(g.id)}</span></button>

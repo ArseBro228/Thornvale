@@ -299,7 +299,7 @@
   .sea-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 39; border-color: var(--accent); color: var(--accent); background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }
   @media (max-width: 860px) {
     .sea-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
-    .seawin { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; gap: 0.4rem; padding: calc(0.45rem + env(safe-area-inset-top)) 0.7rem calc(0.4rem + env(safe-area-inset-bottom)); align-content: start; }
+    .seawin { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; gap: 0.4rem; padding: calc(0.45rem + env(safe-area-inset-top)) calc(0.7rem + var(--notch-r)) calc(0.4rem + env(safe-area-inset-bottom)) calc(0.7rem + var(--notch-l)); align-content: start; }
     .scene { height: clamp(96px, 17dvh, 170px); }
     .vs { gap: 0.3rem 0.8rem; }
     .ttl { display: block; }

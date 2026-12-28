@@ -31,6 +31,7 @@
     void prefs.confirmGood;
     void prefs.confirmDismantle;
     void prefs.chatHidden;
+    void prefs.keys;
     void prefs.textSize;
     savePrefs();
   });
@@ -68,6 +69,7 @@
       <label class="opt"><input type="checkbox" bind:checked={prefs.confirmDismantle} /> <span>Ask before dismantling a single item</span></label>
       <label class="opt"><input type="checkbox" checked={friends.notices} onchange={(e) => setFriendNotices(e.currentTarget.checked)} /> <span>Tell me when a friend comes online</span></label>
       <label class="opt"><input type="checkbox" bind:checked={prefs.chatHidden} /> <span>Hide the chat panel on wide screens (the game uses the whole width; the 💬 button brings it back)</span></label>
+      <label class="opt"><input type="checkbox" bind:checked={prefs.keys} /> <span>Single keys as shortcuts (P opens the pouch, A attacks). Switch them off if you talk to your device.</span></label>
     </section>
 
     {:else if view === 'account'}

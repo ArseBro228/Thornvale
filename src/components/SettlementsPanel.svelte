@@ -1,5 +1,6 @@
 <script lang="ts">
   import Info from './Info.svelte';
+  import { inkOn } from '../lib/ink';
   import { confirm } from '../lib/ask.svelte';
   import { U, __t, trData } from '../lib/i18n/index.svelte';
   // Settlements and strategic points of one land (v0.4.6): on the World map for the selected land,
@@ -155,7 +156,7 @@
       {@const t = typeOf(s.type)}
       {@const ours = s.guild_id === myGuild}
       {@const rest = resting(s)}
-      <div class="item" class:here={atPlace(s)} style="--g:{s.color}">
+      <div class="item" class:here={atPlace(s)} style="--g:{s.color};--gi:{inkOn(s.color)}">
         <span class="icon" title={t?.name}>{t?.icon}</span>
         <div class="grow">
           <div><strong>{s.name}</strong> <span class="tag">{s.guild_tag}</span> <span class="muted small">{t?.name} · level {s.level ?? 1}{t?.kind === 'strategic' ? ' · strategic point' : ''}</span>{#if atPlace(s)}<span class="small good">&nbsp;· you are here</span>{/if}</div>
@@ -222,12 +223,12 @@
           {#if ours && officer && !compact}
             <div class="row small garrison">
               <span class="muted">Soldiers</span>
-              <button class="tiny" disabled={game.busy || s.soldiers <= 0} onclick={() => soldiers(s, s.soldiers - 1)}>−</button>
+              <button class="tiny" disabled={game.busy || s.soldiers <= 0} onclick={() => soldiers(s, s.soldiers - 1)} aria-label="One soldier less">−</button>
               <!-- v0.30.0: type how many soldiers the garrison should have, or fill it up at once. -->
               <input class="num" type="number" min="0" max={maxSoldiers(s)} value={s.soldiers} disabled={game.busy}
                 aria-label="Soldiers in the garrison" title="Type how many soldiers you want, then press Enter"
                 onchange={async (e) => { const el = e.currentTarget; await soldiers(s, Math.floor(Number(el.value) || 0)); el.value = String(s.soldiers); }} />
-              <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 1)}>+</button>
+              <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 1)} aria-label="One soldier more">+</button>
               <button class="tiny" disabled={game.busy || s.soldiers >= maxSoldiers(s)} onclick={() => soldiers(s, s.soldiers + 5)}>+5</button>
               <button class="tiny" disabled={game.busy || fillTo(s) <= s.soldiers} title="As many as the garrison holds and the treasury can pay for" onclick={() => soldiers(s, fillTo(s))}>Fill ({fillTo(s)})</button>
               <span class="muted">{(d.upkeep).toLocaleString()} gold/day each · guards ×{guardMult(s).toFixed(2)}</span>
@@ -326,7 +327,7 @@
           background: #f3e6c4; border: 2px solid var(--g); flex: none; }
   .grow { flex: 1; min-width: 12rem; }
   .acts { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-  .tag { display: inline-block; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; padding: 0 0.3rem; border-radius: 4px; background: var(--g); color: #14110a; }
+  .tag { display: inline-block; font-size: max(0.7rem, var(--fs-min)); font-weight: 700; padding: 0 0.3rem; border-radius: 4px; background: var(--g); color: var(--gi); }
   button.tiny { min-height: 30px; padding: 0.2rem 0.6rem; font-size: 0.85rem; }
   button.ghost { opacity: 0.8; }
   button.raid { border-color: var(--bad); color: var(--bad-text); }
