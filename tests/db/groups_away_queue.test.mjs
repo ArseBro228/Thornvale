@@ -94,6 +94,18 @@ async function together(first, second, ms = 200) {
 }
 const sync = (g, i) => [g.hs[i], 'select public.sync() as r'];
 const job = (g) => [null, 'select public.party_auto_run($1, false, true)', [g.id]];
+/** As two players at two computers: the second one begins `ms` after the first, and each is saved when it is done. */
+async function race(first, second, ms) {
+  const go = async (x, after) => {
+    const c = await conn();
+    await wait(after);
+    const r = await run(c, ...x);
+    await c.query(r.ok ? 'commit' : 'rollback');
+    await c.end();
+    return r;
+  };
+  for (const [i, r] of (await Promise.all([go(first, 0), go(second, ms)])).entries()) assert.ok(r.ok, `the ${['first', 'second'][i]}, ${ms} ms apart: ${r.error}`);
+}
 
 test('two heroes come back at the same moment: the fights are written down once', { timeout: 60_000 }, async () => {
   const g = await group('Gqa', 30);
@@ -112,6 +124,63 @@ test('the job of the minute and a hero who comes back, in either order', { timeo
     const now = await books(g);
     assert.ok(now.fresh && now.fights - was.fights > 10 && now.fights - was.fights < 60, `${now.fights - was.fights} fights in twelve minutes`);
   }
+});
+
+test('requests that begin a moment apart: all of them are answered, and every fight is written down once', { timeout: 120_000 }, async () => {
+  for (const [what, pair] of [['two heroes come back', (g) => [sync(g, 0), sync(g, 1)]], ['the job and a hero who comes back', (g) => [job(g), sync(g, 0)]]]) {
+    for (const ms of [0, 25, 50, 100, 200]) {
+      const g = await group('Gqf', 30);
+      const was = await books(g);
+      await race(...pair(g), ms);
+      if (!(await state(g)).fresh) await race(sync(g, 1), sync(g, 0), 1000);       // the one who found it busy asks again
+      const now = await books(g);
+      assert.ok(now.fresh && now.fights - was.fights > 30 && now.fights - was.fights < 150, `${what}: ${now.fights - was.fights} fights in half an hour`);
+    }
+  }
+});
+
+test('whoever only refers to the heroes of a group does not hold up their fights', { timeout: 120_000 }, async () => {
+  const refer = (g) => [null, 'select 1 from public.characters where id = any($1) for key share', [g.ids]];
+  const look = async (g) => {
+    const { early } = await together(refer(g), job(g), 4000);
+    assert.equal(early, true, 'it does not wait');
+  };
+  const g = await group('Gqg', 12);
+  const was = await books(g);
+  await q(`update public.characters set xp = public.xp_to_next(level) - 1 where id = $1`, [g.ids[0]]);     // the first real fight brings a level
+  await look(g);
+  assert.ok((await books(g)).fights > was.fights);
+  assert.equal(await one('select level from public.characters where id = $1', [g.ids[0]]), 31);
+  await q(`update public.characters set level = 1, str = 1, agi = 1, vit = 1, intellect = 1, hp = 5 where id = any($1)`, [g.ids]);
+  await q(`update public.party_autos set monster_id = 'ash_fiend_glassfurnace' where id = $1`, [g.id]);
+  await due(g, 1);
+  await look(g);
+  assert.equal((await state(g)).end_reason, 'defeat');
+});
+
+test('everybody takes the party first, then its run, then the heroes', { timeout: 120_000 }, async () => {
+  const free = async (table, id, how) => (await q(`select 1 from public.${table} where id = $1 for ${how} skip locked`, [id])).length === 1;
+  // Whoever stops or leaves waits for the run and holds no hero meanwhile, also when no fight is left to write down.
+  for (const [text, i] of [['select public.party_auto_stop()', 0], ['select public.party_auto_stop()', 1], ['select public.party_leave()', 1]]) {
+    const g = await group('Gqh', 0, 3), X = await conn(), P = await conn();
+    await run(X, null, 'select 1 from public.party_autos where id = $1 for update', [g.id]);
+    let done = false;
+    const p = run(P, g.hs[i], text).then((r) => { done = true; return r; });
+    await wait(700);
+    assert.equal(done, false, `${text} waits for the run`);
+    for (const id of g.ids) assert.equal(await free('characters', id, 'no key update'), true, `${text} waits and holds a hero`);
+    await X.query('commit');
+    assert.equal((await p).ok, true);
+    await P.query('commit');
+    await X.end(); await P.end();
+  }
+  // Whoever finds the party taken goes on without the run.
+  const g = await group('Gqi', 12), X = await conn(), S = await conn();
+  await run(X, null, 'select 1 from public.parties where id = $1 for update', [g.party]);
+  assert.equal((await run(S, g.hs[1], 'select public.sync()')).ok, true);
+  assert.equal(await free('party_autos', g.id, 'update'), true);
+  await X.query('commit'); await S.query('commit');
+  await X.end(); await S.end();
 });
 
 test('two minutes at the same time: the second one goes past', { timeout: 60_000 }, async () => {

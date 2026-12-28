@@ -425,10 +425,14 @@ begin
                       and not exists (select 1 from public.lab_bots b where b.character_id = c.id and b.live is not null)), r.started_at);
 end $function$;
 
+-- The heroes of a group are held in one strength from the first moment to the last. Whoever only refers to one of them (his visit is noted, somebody writes to
+-- him) does not wait for the fights, and the fights do not wait for him.
+select pg_temp.patch('public.give_xp_v0206(uuid, integer)', $a$from public.characters where id = cid for update;$a$, $b$from public.characters where id = cid for no key update;$b$);
+
 -- The fights of a group that are due, one after another, in one transaction with the run and its heroes locked: whoever comes second finds the clock (next_at)
 -- moved on. While a player of the group is at the game every fight is fought. When all have been away for five minutes, or a fight is overdue by more than three
 -- (the server stood still, or a big group cannot keep up), nobody has seen it: then the fights after a real one are worked out (party_auto_ff), up to now.
---   p_wait = somebody is about to stop or leave: waits for its turn; p_job = the job of the minute
+--   p_wait = somebody is about to stop or leave and holds the party and the run; p_job = the job of the minute
 drop function if exists public.party_auto_run(bigint, boolean);
 create or replace function public.party_auto_run(rid bigint, p_wait boolean default false, p_job boolean default false) returns void
  language plpgsql
@@ -437,19 +441,13 @@ create or replace function public.party_auto_run(rid bigint, p_wait boolean defa
 as $function$
 declare
   r public.party_autos; t timestamptz; res text; way text; t0 timestamptz := clock_timestamp(); i int := 0; n int; ids uuid[];
-  seen timestamptz; quiet boolean; unseen boolean; free boolean; again int := 0; big boolean; most numeric; stop_at timestamptz; mana jsonb;
+  seen timestamptz; quiet boolean; unseen boolean; free boolean; again int := 0; big boolean; most numeric; stop_at timestamptz; mana jsonb; pid bigint;
 begin
-  -- Locks in one order: the party, its run, its heroes. Whoever leaves the party holds it and waits for the run; a run that finds the party held comes back later.
-  if p_wait then
-    perform 1 from public.parties p where p.id = (select a.party_id from public.party_autos a where a.id = rid) for key share;
-    select * into r from public.party_autos where id = rid for update;
-  else
-    select * into r from public.party_autos where id = rid for update skip locked;
-    if r.id is not null and exists (select 1 from public.parties where id = r.party_id) then
-      perform 1 from public.parties where id = r.party_id for key share skip locked;
-      if not found then return; end if;
-    end if;
-  end if;
+  -- Locks in one order: the party, its run, its heroes. Whoever stops or leaves waits for the first two (party_auto_settle); everybody else comes back later.
+  select party_id into pid from public.party_autos where id = rid;
+  perform 1 from public.parties where id = pid for key share skip locked;
+  if not found and exists (select 1 from public.parties where id = pid) then return; end if;
+  select * into r from public.party_autos where id = rid for update skip locked;
   if r.id is null or r.status <> 'active' then return; end if;
 
   select array_agg(c.id order by c.id) into ids from public.characters c where c.group_auto = rid;
@@ -575,17 +573,20 @@ begin
   exception when others then perform public.tick_fail('group ' || rid, sqlerrm); end;
 end $function$;
 
--- Before somebody stops, leaves or is called away: the fights that nobody has seen yet, up to now.
+-- Before somebody stops, leaves or is called away: the fights that nobody has seen yet, up to now. The party and the run are his from here on, also when there
+-- is nothing to do: whatever happens to the heroes comes after that.
 create or replace function public.party_auto_settle(rid bigint) returns void
 language plpgsql security definer set search_path to 'public' as $function$
 declare r public.party_autos;
 begin
-  select * into r from public.party_autos where id = rid;
+  perform 1 from public.parties p where p.id = (select a.party_id from public.party_autos a where a.id = rid) for key share;
+  select * into r from public.party_autos where id = rid for update;
   if r.status = 'active' and r.next_at < now() - interval '1 minute'
      and (r.next_at < now() - interval '3 minutes' or public.party_auto_seen(r) <= now() - public.nearby_window()) then
-    perform public.party_auto_run(rid, true);
+    begin
+      perform public.party_auto_run(rid, true);
+    exception when others then perform public.tick_fail('group ' || rid, sqlerrm); end;
   end if;
-exception when others then perform public.tick_fail('group ' || rid, sqlerrm);
 end $function$;
 select pg_temp.patch('public.party_auto_stop()', $a$  select * into r from public.party_autos where id = c.group_auto for update;
 $a$, $b$  perform public.party_auto_settle(c.group_auto);   /* v0324 */
