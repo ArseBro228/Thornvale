@@ -179,7 +179,7 @@ test('what the heroes have is what their sessions say', async () => {
     assert.deepEqual(s[i].res, found);
     assert.ok(Object.keys(found).length >= 2 && s[i].items.length > 10, JSON.stringify([found, s[i].items.length]));   // (a third kind is a matter of luck)
   }
-  assert.equal(new Set(s.map((x) => x.gold)).size, 3, 'each hero finds something else');
+  assert.equal(new Set(s.map((x) => JSON.stringify([x.gold, x.items, x.res]))).size, 3, 'each hero finds something else');   // (two with the same sum of gold: that is luck)
 });
 
 test('worked-out fights pay what real ones pay: XP, practice, kills and the share of a group', async () => {
