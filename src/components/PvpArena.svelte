@@ -526,11 +526,11 @@
   .clock.low .fill { background: var(--bad); }
   .ready { margin: 0; }
   .clock .secs { font-variant-numeric: tabular-nums; min-width: 2.2rem; text-align: right; }
-  .clock.low .secs { color: var(--bad); }
+  .clock.low .secs { color: var(--bad-text); }
   .outcome { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; padding: 0.5rem 0.7rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
   .outcome strong { font-size: 1.25rem; }
   .outcome.win { background: rgba(201, 161, 74, 0.16); } .outcome.win strong { color: var(--accent); }
-  .outcome.loss { background: rgba(208, 100, 79, 0.12); } .outcome.loss strong { color: var(--bad); }
+  .outcome.loss { background: rgba(208, 100, 79, 0.12); } .outcome.loss strong { color: var(--bad-text); }
   .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
   .sides.big { max-height: 42vh; overflow-y: auto; }
   .sidename { font-weight: 600; }
@@ -579,7 +579,7 @@
   .waiting { margin: 0; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(91, 155, 213, 0.1); }
   .foot { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
   .foot .muted { margin-right: auto; }
-  .danger { border-color: var(--bad); color: var(--bad); }
+  .danger { border-color: var(--bad); color: var(--bad-text); }
   @media (max-width: 860px) {
     .ring-backdrop { padding: 0; align-items: stretch; }
     /* v0.27.6: one column that scrolls as a whole. The old fixed grid rows squeezed the fighter list to a sliver

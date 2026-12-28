@@ -25,7 +25,7 @@
 <style>
   .log { list-style: none; padding: 0; margin: 0; font-size: 0.85rem; }
   .log li { padding: 0.2rem 0; border-bottom: 1px solid #2e2922; }
-  .log li.loss, .log li.debt { color: var(--bad); }
+  .log li.loss, .log li.debt { color: var(--bad-text); }
   .log li.loot, .log li.trade { color: var(--rare); }
   .log li.level, .log li.boss { color: var(--accent); }
 </style>

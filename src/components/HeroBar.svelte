@@ -448,7 +448,7 @@
   .status:hover { border-color: var(--accent); }
   button.warn { min-height: 0; background: transparent; font: inherit; cursor: pointer; }
   button.warn:hover { background: color-mix(in srgb, var(--bad) 15%, transparent); }
-  .warn { color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 55%, var(--line)); border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; }
+  .warn { color: var(--bad-text); border: 1px solid color-mix(in srgb, var(--bad) 55%, var(--line)); border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; }
   @media (max-width: 480px) { .who { gap: 0.1rem 0.4rem; } }
   .right { display: flex; align-items: center; gap: 0.6rem; }
   .lbl { margin-left: 0.3em; }
@@ -528,7 +528,7 @@
   .psky.night { background: color-mix(in srgb, #7f93e6 18%, transparent); }
   .pwarn { background: color-mix(in srgb, var(--bad) 18%, transparent); }
   .pwarn.off { display: inline-grid; place-items: center; }
-  .offl { color: var(--bad); white-space: nowrap; }
+  .offl { color: var(--bad-text); white-space: nowrap; }
   .pwarn i { position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad); }
   /* the hero card */
   .dname { all: unset; cursor: pointer; border-bottom: 1px dotted color-mix(in srgb, var(--accent) 60%, transparent); }

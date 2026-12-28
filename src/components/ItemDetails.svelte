@@ -209,7 +209,7 @@
   .tags, .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .tag { padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--line); text-transform: capitalize; white-space: nowrap; }
   .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
-  .st.neg { color: var(--bad); }
+  .st.neg { color: var(--bad-text); }
   .st.bonus { color: var(--accent); }
   .st.grand { color: #f0c45c; border-color: color-mix(in srgb, #f0c45c 55%, var(--line)); }
   .cursed { color: #e58a77; }

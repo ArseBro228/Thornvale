@@ -929,13 +929,13 @@
   .pip.spent { background: var(--line); }
   .banner { margin: 0; padding: 0.4rem 0.6rem; border-radius: 8px; background: rgba(208, 100, 79, 0.12); }
   .turns.soon { color: var(--accent); font-weight: 600; }
-  .turns.last { color: var(--bad); }
-  .banner.warn.hurry { color: var(--bad); background: rgba(208, 100, 79, 0.14); }
+  .turns.last { color: var(--bad-text); }
+  .banner.warn.hurry { color: var(--bad-text); background: rgba(208, 100, 79, 0.14); }
   .banner.warn { color: var(--accent); background: rgba(201, 161, 74, 0.12); }
   .banner.wait { color: var(--text); background: rgba(91, 155, 213, 0.12); display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
   .result { background: var(--panel-2); border-radius: 8px; padding: 0.6rem 0.8rem; }
   .result.won strong { color: var(--good); }
-  .result.lost strong { color: var(--bad); }
+  .result.lost strong { color: var(--bad-text); }
   /* v0.40.8: PC. Your bar and the buttons stay at the edge of the window whatever stands above them. */
   @media (min-width: 861px) {
     .dock { position: sticky; bottom: 0; z-index: 8; margin: 0.75rem -1rem 0; padding: 0.6rem 1rem 0.75rem; background: var(--panel); border-top: 1px solid var(--line); }

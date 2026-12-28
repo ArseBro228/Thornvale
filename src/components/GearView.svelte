@@ -306,7 +306,7 @@
   .wrap { flex-wrap: wrap; }
   .bag.over { border-color: var(--good); }
   .bag .on { border-color: var(--accent); color: var(--accent); }
-  .bad { color: var(--bad); } .full { margin: 0.35rem 0 0; }
+  .bad { color: var(--bad-text); } .full { margin: 0.35rem 0 0; }
   .bag > .spread { margin-bottom: 0.5rem; }
   .bag :global(.tools) { margin: 0.5rem 0 0.6rem; }
   /* first the search, the filters and how the bag looks; then sorting */

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { lazy } from '../lib/lazy';
   import LoadLine from './LoadLine.svelte';
+  import Story from './Story.svelte';
   // v0.36.5: Craftsmen's Row: six building plots. A finished workshop is the same bench as the city's, without a fee and with the bonuses of its grade.
   // v0.37.3: it can be open to others for a part of the city's fee, and the hero can work in theirs.
   import { store } from '../lib/store';
@@ -117,7 +118,7 @@
   {:else}
   <div class="panel stack">
     <h3>Your own workshops<Info><p>Bring planks and materials and the builders put a workshop up. It costs no gold, it stays yours, and nobody asks a fee for the work in it, however much you make. The city's own workshops stay as they are.</p><p>You can bring the materials in many trips. They wait on the building site, and you can take them back until the builders start.</p><p>Materials are taken from your Resource Bag first, then from the chest of your house in this city.</p></Info></h3>
-    <p class="story">“Bring me boards and I give you walls. The plot costs nothing, the city has plenty.”</p>
+    <Story>“Bring me boards and I give you walls. The plot costs nothing, the city has plenty.”</Story>
     {#if till > 0}<div class="row till small"><span>In the till: <strong class="good">{till.toLocaleString()} gold</strong></span><button class="small primary" disabled={game.busy} onclick={() => void emptyTill()}>Take it</button></div>{/if}
     <div class="shops" role="tablist" aria-label="Your own workshops">
       {#each SHOP_ORDER as s (s)}

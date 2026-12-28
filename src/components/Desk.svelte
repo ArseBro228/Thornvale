@@ -192,7 +192,7 @@
   .look { display: flex; gap: 0.7rem; align-items: flex-start; padding: 0.6rem 0.7rem; border-radius: 8px; border: 1px solid color-mix(in srgb, #e9dfc6 35%, var(--line)); background: color-mix(in srgb, #e9dfc6 7%, var(--panel-2)); }
   .look > div { min-width: 0; }
   .said { font-family: Georgia, 'Times New Roman', serif; font-style: italic; }
-  .danger { border-color: var(--bad); color: var(--bad); }
+  .danger { border-color: var(--bad); color: var(--bad-text); }
   @media (max-width: 760px) {
     .pages { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .book { grid-template-columns: minmax(0, 1fr); }

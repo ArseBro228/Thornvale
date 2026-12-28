@@ -2,6 +2,7 @@
   // v0.37.0: the rooms of a house: which ones there are, what they do, the beds of the Garden, the wall of the Trophy hall, and the next level of each.
   import { store } from '../lib/store';
   import Fold from './Fold.svelte';
+  import Story from './Story.svelte';
   import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import PlaceIcon from './PlaceIcon.svelte';
@@ -108,7 +109,7 @@
       <strong class="big">{cur.name}</strong>
       <span class="pips" title="Level {level} of {cur.levels.length}" aria-label="Level {level} of {cur.levels.length}">{#each cur.levels as x (x.level)}<i class:f={x.level <= level}></i>{/each}</span>
     </div>
-    <p class="small story note">{cur.blurb}</p>
+    <Story small>{cur.blurb}</Story>
     {#if has}<div class="facts small">{#each does(cur.kind, has.fx) as t}<span>{t}</span>{/each}</div>{/if}
 
     {#if has && cur.kind === 'kitchen'}
@@ -205,7 +206,7 @@
   .kt { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
   .deal { --gap: 0.55rem; padding: 0.7rem 0.9rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); border-radius: 12px; background: var(--panel-2); }
   .big { font-size: 1.1rem; }
-  .note { margin: 0; }
+  .note, .deal > :global(.st) { margin: 0; }
   .pips { display: inline-flex; gap: 0.25rem; }
   .pips i { width: 0.7rem; height: 0.7rem; border-radius: 50%; border: 1px solid var(--accent); }
   .pips i.f { background: var(--accent); }

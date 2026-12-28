@@ -338,7 +338,7 @@
   .rel.allied { border-color: var(--good); color: var(--good); }
   .rel.pact { border-color: var(--accent); color: var(--accent); }
   .rel.neutral { color: var(--muted, inherit); }
-  .rel.war { border-color: var(--bad); color: var(--bad); }
+  .rel.war { border-color: var(--bad); color: var(--bad-text); }
   .rel.truce { color: var(--accent); }
   .stars { color: var(--accent); letter-spacing: 0.05em; }
   .ladder { width: 100%; border-collapse: collapse; }
@@ -347,10 +347,10 @@
   .tag.charter { outline: 2px solid #e8c25a; outline-offset: 1px; }
   .ladder { display: block; overflow-x: auto; }
   .declare { padding: 0.5rem 0.6rem; border: 1px dashed var(--bad); border-radius: 6px; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
   .warn { color: var(--accent); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
-  button.danger { border-color: var(--bad); color: var(--bad); }
+  button.danger { border-color: var(--bad); color: var(--bad-text); }
   label { display: flex; gap: 0.4rem; align-items: center; }
   input { min-width: 0; }
 </style>

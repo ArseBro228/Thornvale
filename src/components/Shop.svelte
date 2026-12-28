@@ -95,5 +95,5 @@
   .filters select { max-width: 13rem; }
   .near { margin-left: auto; }
   .cat { color: #cdbf9c; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
 </style>

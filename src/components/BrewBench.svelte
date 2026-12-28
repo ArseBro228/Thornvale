@@ -247,10 +247,10 @@
   button.dim:not(.on) :global(svg), button.dim:not(.on) .n { opacity: 0.55; }
   .n { font-weight: 600; font-size: 0.92em; overflow-wrap: anywhere; }
   .s { grid-column: 1 / -1; padding-left: 0.15rem; font-size: 0.8em; overflow-wrap: anywhere; }
-  .s.good { color: var(--good); } .bad { color: var(--bad); }
+  .s.good { color: var(--good); } .bad { color: var(--bad-text); }
   .now { display: flex; align-items: center; gap: 0.5rem; margin: 0; flex-wrap: wrap; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; }
-  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad); }
+  .cost > span { color: var(--good); } .cost > span.short { color: var(--bad-text); }
   .cost i { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; margin-right: 0.35em; }
   .make { display: grid; gap: 0.35rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
   .make h5, .make p { margin: 0; }

@@ -286,13 +286,13 @@
   .time .track { flex: 1; }
   .time .track > span { transform-origin: left; transition: transform 0.6s ease-out; will-change: transform; }
   .time.low .track > span { background: var(--bad); }
-  .time.low .n { color: var(--bad); }
+  .time.low .n { color: var(--bad-text); }
   .log { list-style: none; margin: 0; padding: 0.4rem 0.6rem; max-height: 11rem; overflow: auto; background: var(--bg); border-radius: 8px; }
   .log .t { color: var(--muted); font-size: max(0.72rem, var(--fs-min)); margin-top: 0.3rem; }
-  .log .foe { color: #e0a090; } .log .loss { color: var(--bad); } .log .win { color: var(--accent); } .log .heal { color: var(--good); } .log .info { color: var(--muted); }
+  .log .foe { color: #e0a090; } .log .loss { color: var(--bad-text); } .log .win { color: var(--accent); } .log .heal { color: var(--good); } .log .info { color: var(--muted); }
   .end { display: grid; gap: 0.4rem; padding: 0.7rem 0.9rem; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
   .end.win { background: rgba(201, 161, 74, 0.16); } .end.win h3 { color: var(--accent); }
-  .end.loss { background: rgba(208, 100, 79, 0.12); } .end.loss h3 { color: var(--bad); }
+  .end.loss { background: rgba(208, 100, 79, 0.12); } .end.loss h3 { color: var(--bad-text); }
   .loot { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem; }
   .loot li { padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); }
   .sea-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 39; border-color: var(--accent); color: var(--accent); background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }

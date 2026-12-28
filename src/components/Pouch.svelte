@@ -185,7 +185,7 @@
   .nowrap { flex-wrap: nowrap; gap: 0.5rem; }
   .qty { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .act { display: grid; gap: 0.25rem; justify-items: end; flex: none; }
-  .qty.bad { color: var(--bad); }
+  .qty.bad { color: var(--bad-text); }
   .good { color: var(--good, #8cc06a); }
   .vitals { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin: 0; font-variant-numeric: tabular-nums; }
   .fskills { gap: 0.4rem; }

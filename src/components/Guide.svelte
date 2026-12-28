@@ -2848,7 +2848,7 @@
   .gchip.sub { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   td .good { color: var(--good, #7fbf7f); }
   td .bad { color: var(--bad, #d98a7a); }
-  .gchip.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+  .gchip.bad { color: var(--bad-text); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
   .gchip.ring { color: var(--muted); }
   button.gchip { min-height: 0; cursor: pointer; }
   .sub { margin-top: 0.8rem; padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }

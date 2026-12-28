@@ -2,6 +2,7 @@
   import { num } from '../lib/num';
   import { store } from '../lib/store';
   import MatMark from './MatMark.svelte';
+  import Price from './Price.svelte';
   import Metal from './Metal.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { screen } from '../lib/screen.svelte';
@@ -225,11 +226,11 @@
           <footer>
             <div class="price">
               {#if o.bid != null}
-                <strong class="gold">◉ {o.bid.toLocaleString()}</strong>
+                <strong class="gold"><Price n={o.bid} /></strong>
                 <span class="small" class:lead={o.mine}>{o.mine ? 'You lead' : `${o.top ?? 'Someone'} leads`} · {plural(o.bids, 'bid', 'bids')}</span>
                 <span class="small muted">{out ? 'sold' : `sold in ${mmss(endsIn(o) ?? 0)} unless outbid`}</span>
               {:else}
-                <strong class="gold">◉ {o.price.toLocaleString()}</strong>
+                <strong class="gold"><Price n={o.price} /></strong>
                 <span class="small muted">starting bid · no bids yet</span>
               {/if}
             </div>
@@ -366,7 +367,7 @@
   .meta { font-size: max(0.78rem, var(--fs-min)); color: var(--muted); text-transform: capitalize; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
-  .st.neg { color: var(--bad); }
+  .st.neg { color: var(--bad-text); }
   .flavor { margin: 0; font-style: italic; color: #cdbf9c; }
   footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; padding-top: 0.4rem; border-top: 1px dashed var(--line); }
   .price { display: flex; flex-direction: column; }

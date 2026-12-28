@@ -107,7 +107,7 @@
   .wick.last .flame { animation-duration: 0.7s; }
   @keyframes burn { 0%, 100% { transform: none; } 35% { transform: scale(0.92, 1.080) skewX(3deg); } 70% { transform: scale(1.050, 0.93) skewX(-3deg); } }
   .left { margin-left: 0.3rem; align-self: center; font-weight: 600; white-space: nowrap; }
-  .late { color: var(--bad); }
+  .late { color: var(--bad-text); }
   .bar { position: relative; height: 1.05rem; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--muted) 22%, transparent); }
   .bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #d99a86, #b1503f 45%, #74302a); transition: width 0.3s; }
   .out .bar i { filter: saturate(0.6) brightness(0.8); }

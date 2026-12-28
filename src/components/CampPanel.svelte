@@ -184,7 +184,7 @@
   .nowrap { flex-wrap: nowrap; gap: 0.45rem; align-items: center; }
   .how { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; }
   .mats { display: inline-flex; flex-wrap: wrap; gap: 0.5rem; }
-  .bad { color: var(--bad); }
+  .bad { color: var(--bad-text); }
   .warn { color: var(--accent); }
   .good { color: var(--good, #8cc06a); }
 </style>

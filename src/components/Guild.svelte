@@ -160,7 +160,7 @@
 </script>
 
 <!-- v0.40.6: a land's name opens it on the map, where it is built up. -->
-{#snippet landList()}<span>Lands held:</span> {#each mine?.lands ?? [] as l, i (l.id)}{#if i},{' '}{/if}<button class="link small" style="padding: 0" onclick={() => { game.mapLand = l.id; game.mapOpen = true; game.wantTab = 'adventure'; }}>{l.name}</button>{/each}.{/snippet}
+{#snippet landList()}<span>Lands held:</span> {#each mine?.lands ?? [] as l, i (l.id)}{#if i}&#8288;,{' '}{/if}<button class="link small" style="padding: 0" onclick={() => { game.mapLand = l.id; game.mapOpen = true; game.wantTab = 'adventure'; }}>{l.name}</button>{/each}&#8288;.{/snippet}
 
 <div class="stack">
   {#if !embedded && !g}<ScreenHead title="Guild" art="scene-guild" />{/if}
@@ -499,7 +499,7 @@
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
   .warn { color: var(--accent); }
   .gold { color: var(--accent); }
-  button.danger { border-color: var(--bad); color: var(--bad); }
+  button.danger { border-color: var(--bad); color: var(--bad-text); }
   label { display: flex; gap: 0.4rem; align-items: center; }
   .store { display: grid; gap: 0.25rem; }
   .sres { display: flex; gap: 0.4rem; align-items: center; }

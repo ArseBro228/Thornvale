@@ -274,6 +274,7 @@
   let moreOpen = $state(false);
   let navH = $state(56);
   let headH = $state(0);
+  $effect(() => document.documentElement.style.setProperty('--head', `${headH}px`));   // v0.41.7: for what hangs under the hero bar (Invitation)
   const tabDot = (id: Tab) =>
     (id === 'quests' && questsReady) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
     (id === 'admin' && support.waiting > 0) || (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);

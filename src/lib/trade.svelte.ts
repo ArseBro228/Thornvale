@@ -2,6 +2,8 @@
 import { supabase } from './supabase';
 import { errText } from './logtext.svelte';
 import { errorCode } from './textcodes';
+import { ownLine } from './chat.svelte';
+import { __t } from './i18n/index.svelte';
 import { game, refresh, toast } from './game.svelte';
 import type { InventoryEntry } from './types';
 
@@ -37,6 +39,8 @@ export interface TradeOffer { id: number; from: string; level: number; created_a
 export const trade = $state({
   current: null as Trade | null,
   offers: [] as TradeOffer[],
+  /** v0.41.7: offers whose card went by without an answer. They stand on the server for a while longer: see passTrade. */
+  passed: [] as number[],
   open: false,
   /** v0.18.0: the last refusal (e.g. a full bag), shown inside the trade window where it can't be missed. */
   error: null as string | null,
@@ -106,6 +110,11 @@ export async function tradeWith(charId: string, name: string) {
     trade.open = true;
     if (!t.joined) toast(`Trade request sent to ${name}. The window opens for both of you once they accept.`);
   }
+}
+/** Nobody answered the card of an offer: it goes, and a line in the chat says how to answer it still (trade_open joins their trade). */
+export function passTrade(o: TradeOffer) {
+  trade.passed = [...trade.passed, o.id];
+  ownLine(__t('{0} asked you to trade. To answer, find them under Here now and choose Trade.', [o.from]));
 }
 export async function answerTrade(id: number, yes: boolean) {
   const t = await call('trade_answer', { p_trade: id, p_yes: yes });

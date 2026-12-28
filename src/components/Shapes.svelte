@@ -43,5 +43,5 @@
     .n { grid-column: 2; font-size: 1rem; }
     .s { grid-column: 2; padding: 0; font-size: 0.87rem; }
   }
-  .good { color: var(--good); } .bad { color: var(--bad); }
+  .good { color: var(--good); } .bad { color: var(--bad-text); }
 </style>
