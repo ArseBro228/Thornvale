@@ -89,6 +89,9 @@ export async function startBox({ name, port, saved = null, folder = null, box = 
   await once(boxUrl(port), CLOSED_BY_DEFAULT);
 }
 
+/** Lets everybody into the migrated database again: a run that was cut off while it made a copy (copyDb) has left the door shut. */
+export const openDoor = (port) => once(boxUrl(port, 'template1', 'supabase_admin'), 'alter database postgres allow_connections true');
+
 /** `to` becomes a copy of the database `from`, made by the superuser's connection `admin` (to `template1`). */
 export async function copyDb(admin, from, to) {
   await admin.query(`drop database if exists ${to} with (force)`);

@@ -26,7 +26,7 @@ import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } 
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { Clock } from './lib/clock.mjs';
-import { boxRuns, boxUrl, copyDb, findSaved, IMAGE, removeBox, saveBox, secs, startBox } from './lib/dbbox.mjs';
+import { boxRuns, boxUrl, copyDb, findSaved, IMAGE, openDoor, removeBox, saveBox, secs, startBox } from './lib/dbbox.mjs';
 import { applyMigrations, connect, migrationFiles, root } from './lib/migrate.mjs';
 
 const NAME = process.env.TEST_DB_NAME || 'thornvale-test-db';
@@ -52,8 +52,21 @@ async function start() {
 
 // ---------------------------------------------------------------- one copy of the database for each worker
 
-// The migrated database is `postgres` (pg_cron can only live there).
+// On a busy machine the server may fall over when its background workers are sent out for the copy. It gets up by itself: then once more.
 async function copies(n) {
+  for (let left = 2; ; left--) {
+    try {
+      return await copyAll(n);
+    } catch (e) {
+      if (!left) throw e;
+      console.log(`The copies did not come about (${e.message}). Once more.`);
+      await openDoor(PORT);
+    }
+  }
+}
+
+// The migrated database is `postgres` (pg_cron can only live there).
+async function copyAll(n) {
   const admin = await connect(boxUrl(PORT, 'template1', 'supabase_admin'), 5);
   try {
     await copyDb(admin, 'postgres', 'tv_template');
@@ -170,7 +183,7 @@ try {
   if (own && (at || !boxRuns(NAME))) {
     await start();
     fresh = true;
-  }
+  } else if (own) await openDoor(PORT);
   const m = await applyMigrations(url, {
     onlyHere: own,
     fresh: own ? `Take a fresh database: docker rm -f -v ${NAME}, then run this again.` : undefined,
