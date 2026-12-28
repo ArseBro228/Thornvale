@@ -267,7 +267,7 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; z-index: 62; background: rgba(0, 0, 0, 0.55); display: flex; justify-content: flex-end; }
+  .backdrop { position: fixed; inset: 0; z-index: 62; padding-inline: var(--notch-l) var(--notch-r); background: rgba(0, 0, 0, 0.55); display: flex; justify-content: flex-end; }
   .sheet { width: min(580px, 100vw); height: 100%; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5); }
   header { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); }
   header h2 { margin: 0; flex: 1; font-size: 1.15rem; }

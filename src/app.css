@@ -120,6 +120,7 @@ textarea { resize: vertical; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-3); padding: var(--s-4); }
 .stack > * + * { margin-top: var(--s-3); }
 .row { display: flex; gap: var(--s-2); align-items: center; flex-wrap: wrap; }
+.row > select { max-width: 100%; }   /* v0.42.0: a list with a long name in it was wider than a phone */
 .spread { display: flex; justify-content: space-between; align-items: center; gap: var(--s-2); }
 .bar { height: 10px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .bar > div { height: 100%; transition: width 0.4s ease; }

@@ -648,7 +648,7 @@
     .cnt { position: absolute; top: -0.2rem; right: 0.25rem; min-width: 1.1rem; padding: 0 0.25rem; border-radius: 999px; background: var(--accent); color: #1a1408;
       font-size: 0.68rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
     .more-back { position: fixed; left: 0; right: 0; top: 0; z-index: 21; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; animation: more-fade 0.15s ease-out; }
-    .more { width: 100%; background: var(--panel); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 0.9rem 0.7rem 0.5rem; box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
+    .more { width: 100%; background: var(--panel); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 0.9rem calc(0.7rem + var(--notch-r)) 0.5rem calc(0.7rem + var(--notch-l)); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
       max-height: 80%; overflow-y: auto; animation: more-up 0.18s ease-out; }
     .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
     .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.3rem; min-width: 0; min-height: 4.6rem; padding: 0.6rem 0.15rem 0.45rem;
