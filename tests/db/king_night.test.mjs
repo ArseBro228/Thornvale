@@ -334,7 +334,7 @@ test('strikes are told to those who look at him, once in two seconds at most, an
   let said = await sql('select topic, event, d from public.said_test order by n');
   assert.deepEqual(said.map((s) => [s.topic, s.event]), [['tv:boss', 'boss']], 'three strikes, one message');
   const w = await king();
-  assert.deepEqual(said[0].d, { hp: 10000000 - ra.damage, max_hp: 10000000, generation: w.generation, falls: null, rows: [{ character_id: a.heroId, name: 'Kntella', damage: ra.damage, hits: 1 }] });
+  assert.deepEqual(said[0].d, { hp: 10000000 - ra.damage, max_hp: 10000000, generation: w.generation, falls: null, all: ra.damage, rows: [{ character_id: a.heroId, name: 'Kntella', damage: ra.damage, hits: 1 }] });
   // Two seconds later the next strike brings what was not told.
   await sql(`update public.world_boss set told_at = clock_timestamp() - interval '2 seconds' where id = 1`);
   await strike(b);
@@ -365,6 +365,8 @@ test('the page says what his fall would pay a hero now, and it pays that', async
   const now = await a.call('boss_now');
   assert.deepEqual(now.board.map((r) => [r.character_id, r.damage, r.hits]), [[a.heroId, 9000, 4], [b.heroId, 1500, 6]]);
   assert.deepEqual([now.all, now.mine.damage, now.mine.hits, now.name], [10500, 9000, 4, 'Briar King']);
+  // For one strike, and for all of it.
+  assert.deepEqual([now.least, now.most], [[92, 726], [920, 7260]]);
   const r = await strike(b);
   assert.deepEqual(await lines(a, 'The Briar King has fallen%'), [`The Briar King has fallen! Your share: ${now.mine.xp} XP, ${now.mine.gold} gold.`]);
   assert.deepEqual([r.now.generation, r.now.board, r.now.mine], [now.generation + 1, [], null], 'the answer to a strike shows him as he is after it');

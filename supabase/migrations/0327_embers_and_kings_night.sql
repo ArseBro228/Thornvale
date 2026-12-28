@@ -385,6 +385,7 @@ begin
   update public.world_boss set told_at = t where id = 1;
   perform public.rt_send('tv:boss', 'boss', jsonb_build_object(
     'hp', w.hp, 'max_hp', w.max_hp, 'generation', w.generation, 'falls', (select n.falls from public.king_tonight() n),
+    'all', (select coalesce(sum(d.damage), 0) from public.boss_damage d where d.generation = w.generation),
     -- ten seconds more than needed: a strike is dated when it was asked for, and may have waited
     'rows', (select coalesce(jsonb_agg(r), '[]'::jsonb) from (select d.character_id, d.name, d.damage, d.hits from public.boss_damage d
               where d.generation = w.generation and d.last_at > w.told_at - interval '10 seconds' order by d.last_at desc limit 30) r)));
@@ -443,7 +444,7 @@ end $function$;
 -- (this one or the next) with the chest as it is now, and how the last one went.
 create or replace function public.boss_now() returns jsonb
 language plpgsql stable security definer set search_path to 'public' as $function$
-declare c public.characters := public.my_character(); w public.world_boss; m public.boss_damage; p record; n jsonb := public.king_when();
+declare c public.characters := public.my_character(); w public.world_boss; m public.boss_damage; p record; lo record; hi record; n jsonb := public.king_when();
         k public.king_nights; h public.king_night_hits; x record; everybody numeric; share numeric; night jsonb; past jsonb;
 begin
   select * into w from public.world_boss where id = 1;
@@ -452,6 +453,8 @@ begin
   select coalesce(sum(damage), 0) into everybody from public.boss_damage where generation = w.generation;
   share := least(1, coalesce(m.damage, 0) / greatest(1, w.max_hp, everybody));      -- as attack_boss() pays it
   select * into p from public.boss_pay(c.level, share);
+  select * into lo from public.boss_pay(c.level, 0);
+  select * into hi from public.boss_pay(c.level, 1);
   if n is not null then
     select * into k from public.king_nights where starts_at = (n ->> 'starts_at')::timestamptz;
     select * into h from public.king_night_hits where day = k.day and character_id = c.id;
@@ -465,7 +468,7 @@ begin
   return jsonb_build_object('name', w.name, 'level', w.level, 'hp', w.hp, 'max_hp', w.max_hp, 'generation', w.generation, 'spawned_at', w.spawned_at,
     'board', (select coalesce(jsonb_agg(r), '[]'::jsonb) from (select d.character_id, d.name, d.damage, d.hits from public.boss_damage d
                where d.generation = w.generation order by d.damage desc, d.character_id limit 20) r),
-    'all', everybody, 'mine', case when m.hits > 0 then jsonb_build_object('damage', m.damage, 'hits', m.hits, 'xp', p.xp, 'gold', p.gold) end,
+    'all', everybody, 'least', jsonb_build_array(lo.gold, lo.xp), 'most', jsonb_build_array(hi.gold, hi.xp), 'mine', case when m.hits > 0 then jsonb_build_object('damage', m.damage, 'hits', m.hits, 'xp', p.xp, 'gold', p.gold) end,
     'night', night, 'past', past);
 end $function$;
 
