@@ -441,7 +441,7 @@
            instead of rebuilding the whole map (it took 1-2 s). -->
       {#if advSeen}<div class="advhost" class:off={tab !== 'adventure' && tab !== 'chat'}><Adventure /></div>{/if}
       <!-- v0.34.2: the next step of a new hero's story, on the tabs it may send you to. -->
-      {#if tab === 'quests' || tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} brief={tab !== 'quests'} />{/if}
+      {#if tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} brief />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}

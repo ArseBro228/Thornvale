@@ -1,10 +1,13 @@
 <script lang="ts">
-  // The Day's Embers: the first panel of the Quests tab. How far the day is, the quickest deeds that are left, and the chest of the week.
+  // The Day's Embers: the first thing on the Quests tab. How far the day is, the quickest deeds that are left, and the chest of the week.
   // It stays calm: three deeds and no more until somebody asks for all of them, none when the ember burns, and nothing is gold but the button
-  // of a full chest.
+  // of a full chest. v0.43.0: one line (the flames, the nearest deed, its button), so that the quests begin right under it. A tap opens the panel, and
+  // it stays as it was left; until somebody opened it for the first time, the line says what the embers are.
   import { untrack } from 'svelte';
   import Flame from './Flame.svelte';
   import Info from './Info.svelte';
+  import OneLine from './OneLine.svelte';
+  import { store } from '../lib/store';
   import { city } from '../lib/city.svelte';
   import { DEEDS, laterOn } from '../lib/deeds';
   import { emberView } from '../lib/embers';
@@ -22,6 +25,10 @@
   // The ways are worked out again when the hero stands somewhere else or has done something, not with every answer of the server.
   const key = $derived(v.lit ? '' : [v.done, c.location, c.city_spot, c.action, c.level, me.perk_points > 0, city.spots.length, city.state?.quests.length].join('|'));
   const ways = $derived.by(() => (key ? untrack(() => waysOpen(v.done)) : []));
+  const KEY = 'tv-embers';
+  let open = $state(store.get(KEY) === '1');
+  const fresh = store.get(KEY) === null;
+  function fold(v: boolean) { open = v; store.set(KEY, v ? '1' : '0'); }
   let all = $state(false);
   const did = $derived(DEEDS.filter((d) => v.done & d.bit));
   const stuck = $derived(game.busy || !!c.action || !!c.auto_monster || !!me.battle);
@@ -36,7 +43,7 @@
   const go = (w: Way) => { if (w.open) w.open(); else if (here(w)) game.wantTab = 'adventure'; else if (w.target) goTo(w.target); };
 
   let found = $state.raw<ChestFind | null>(null);
-  async function open() { found = (await openChest()) ?? found; }
+  async function unlock() { found = (await openChest()) ?? found; if (found) open = true; }
 
   const inside = (x: ChestFind) => [__t('{0} gold', [num(x.gold)]), __t('{0} XP', [num(x.xp)]), x.item, x.cipher > 0 && __t('a Guild Cipher')].filter(Boolean).join(', ');
   const pay = $derived(__t('{0} gold and {1} XP', [num(e.pay[0]), num(e.pay[1])]));
@@ -50,10 +57,23 @@
     : x.what === 'king' ? __t("the King's Night, {0}", [hour(x.at, x.at - now > 72_000_000)]) : __t('the Leviathan, {0}', [hour(x.at)])));
 </script>
 
+{#snippet flames(size: number)}<span class="three" role="img" aria-label={__t('{0} of {1} deeds', [v.n, v.need])}>{#each { length: v.need }, i (i)}<Flame lit={i < v.n} {size} />{/each}</span>{/snippet}
+
+{#if !open}
+  <OneLine tone={v.waits ? 'good' : v.lit ? 'line' : 'accent'}>
+    {@render flames(18)} <strong>The Day's Embers</strong>
+    <span class="muted">{#if v.waits}The hearth chest is full.{:else if v.lit}Ember lit. Tomorrow brings a new one.{:else if fresh && !v.n}Three deeds light an ember: {pay}.{:else if ways.length}{__t('Next: {0}', [ways[0].deed.name])}{#if where(ways[0])}{' '}· {where(ways[0])}{/if}{/if}</span>
+    {#snippet act()}
+      {#if v.waits}<button class="primary" disabled={game.busy} onclick={() => void unlock()}>Open the hearth chest</button>
+      {:else if ways.length && (ways[0].open || ways[0].target)}<button disabled={!ways[0].open && !here(ways[0]) && stuck} onclick={() => go(ways[0])} aria-label={__t('Go: {0}', [ways[0].deed.name])}>Go</button>{/if}
+      <button class="more" onclick={() => fold(true)} aria-expanded="false" aria-label="Show all of the Day's Embers" title="Show all of the Day's Embers">▾</button>
+    {/snippet}
+  </OneLine>
+{:else}
 <section class="panel em">
   <div class="hd">
     <h4>The Day's Embers<Info>There are ten kinds of deeds, and each counts once a day. Any three light the ember of the day: {pay}. Five embers in a week open the hearth chest: {chest}. A day you miss costs you nothing. A new day begins at {hour(Date.parse(e.day_ends))} on your clock, and every Monday a new week.</Info></h4>
-    <div class="three" role="img" aria-label={__t('{0} of {1} deeds', [v.n, v.need])}>{#each { length: v.need }, i (i)}<Flame lit={i < v.n} size={24} />{/each}</div>
+    <span class="end">{@render flames(24)}<button class="link chev" onclick={() => fold(false)} aria-expanded="true" aria-label="Fold the Day's Embers" title="Fold">▴</button></span>
   </div>
 
   {#if v.lit}
@@ -70,7 +90,7 @@
   {#if v.waits}
     <div class="chest">
       <p><strong>The hearth chest is full.</strong> <span class="muted">{chest}.</span></p>
-      <button class="primary" disabled={game.busy} onclick={() => void open()}>Open the hearth chest</button>
+      <button class="primary" disabled={game.busy} onclick={() => void unlock()}>Open the hearth chest</button>
     </div>
   {:else if found}
     <p class="good">In the chest: {inside(found)}.</p>
@@ -101,13 +121,16 @@
   </div>
   {#if later.length}<p class="small muted">Later: {later.join(' · ')}</p>{/if}
 </section>
+{/if}
 
 <style>
   .em { display: grid; gap: var(--s-2); grid-template-columns: minmax(0, 1fr); padding: var(--s-3) var(--s-4); }
   p, h4 { margin: 0; }
   h4 { font-size: var(--fs-5); }
   .hd { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
-  .three { flex: none; display: flex; gap: var(--s-1); }
+  .three { flex: none; display: inline-flex; gap: var(--s-1); vertical-align: middle; }
+  .end { flex: none; display: flex; align-items: center; gap: var(--s-2); }
+  .chev { width: var(--h-3); min-height: var(--h-3); padding: 0; color: var(--muted); }
   .chest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); padding: var(--s-2) var(--s-3); border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: var(--r-2); background: var(--chosen); }
   .chest p { flex: 1 1 16rem; }
   .ways, .did { list-style: none; margin: 0; padding: 0; }
