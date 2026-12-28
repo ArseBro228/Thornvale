@@ -60,6 +60,6 @@
   .eng { border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.55rem; background: rgba(0, 0, 0, 0.15); }
   .eng > * + * { margin-top: 0.25rem; }
   .eng input { width: 4.5rem; }
-  .bad { color: var(--bad, #e66); }
+  .bad { color: var(--bad-text); }
   button.small { min-height: 32px; padding: 0.3rem 0.6rem; font-size: 0.85rem; }
 </style>

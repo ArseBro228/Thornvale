@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.40.0: what one Auto-Battle run brought in (the inside of AutoSummary.svelte, which also shows the news of the time away).
-  import { fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { openSalvage } from '../lib/autosalv.svelte';
   import { rarityName, type Slot } from '../lib/types';
@@ -15,7 +15,7 @@
   const fateOf = (it: { fate?: Fate; salvaged: boolean }): Fate => it.fate ?? (it.salvaged ? 'dismantled' : 'kept');
   const WHY: Record<string, string> = {
     'auto-dismantle is off': 'auto-dismantle is off', 'no rules': 'you have no dismantle rules', 'no rule matched': 'no rule matched',
-    rarity: 'kept by rarity', enchanted: 'Thornblessed or enchanted', tempered: 'tempered', hearted: 'has a heart', better: 'may be better than worn', 'empty slot': 'fills an empty slot',
+    rarity: 'kept by rarity', enchanted: 'Thornblessed or enchanted', tempered: __t('tempered'), hearted: 'has a heart', better: 'may be better than worn', 'empty slot': 'fills an empty slot',
     'bonus lines': 'kept by bonus count', 'bonus kind': 'has a bonus you keep', spikes: 'has Spikes', 'cannot be dismantled': "can't be dismantled",
   };
   /** Same item + rarity + fate grouped, best first; kept things first, then left behind, then dismantled. */

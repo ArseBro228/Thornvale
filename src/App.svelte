@@ -91,6 +91,7 @@
   import { loadSettlements, stopSettlements, watchSettlements } from './lib/settlement.svelte';
   import { city, dialogue, loadCity, myQuests, refreshQuests, story, PROLOGUE } from './lib/city.svelte';
   import { cityKey, followHero } from './lib/citykey';
+  import { shortcut } from './lib/shortcuts';
 
   type Tab = 'adventure' | 'quests' | 'hero' | 'perks' | 'guild' | 'friends' | 'boss' | 'chat' | 'admin';
   let tab = $state<Tab>('adventure');
@@ -284,6 +285,8 @@
     (id === 'quests' && (questsReady || !!game.me?.embers?.waits)) || (id === 'boss' && kingWaits()) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
     (id === 'admin' && support.waiting > 0) || (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
   function openTab(id: Tab) { tab = id; moreOpen = false; }
+  /** v0.42.0: the menu on the left is as wide as its longest word; the chat that floats over the map stands beside it. */
+  let railW = $state(0);
   $effect(() => { if (!narrow) moreOpen = false; });
   $effect(kingsHour);
 
@@ -319,7 +322,7 @@
       else if (game.cookOpen) game.cookOpen = false;
       return;
     }
-    if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement || t.isContentEditable)) return;
+    if (!shortcut(e)) return;
     if (e.key.toLowerCase() === 'p') { e.preventDefault(); game.pouchOpen = !game.pouchOpen; }
     if (e.key.toLowerCase() === 'k') { e.preventDefault(); game.cookOpen = !game.cookOpen; }  // v0.33.9 Cooking & camp
   }
@@ -387,7 +390,7 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
-  <div class="layout" class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
+  <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView}>
     <header bind:offsetHeight={headH}>
       <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)} /></Safe>
     </header>
@@ -408,7 +411,7 @@
     {:else}
     <!-- v0.34.0: the menu is a column on the left with the same names and icons as on phones. Screens on top; the
          windows that open over any screen (Pouch, Cooking, Guide, Settings) below the line. It never moves. -->
-    <nav class="rail">
+    <nav class="rail" bind:offsetWidth={railW}>
       <div class="rg">
         {#each tabs as t (t.id)}
           {#if !t.mobileOnly}
@@ -574,15 +577,16 @@
     grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas: 'header header header' 'nav main aside';
     height: 100dvh;
+    padding-inline: var(--notch-l) var(--notch-r);
   }
   .layout.wide, .layout.mapmode { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'header header' 'nav main'; }
   aside.folded { display: none; }
   .chat-open { position: fixed; right: 1rem; bottom: 1rem; z-index: 20; border-radius: 999px; padding: 0.5rem 1rem;
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
   .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
-  .chat-open.left { right: auto; left: 6.4rem; bottom: 1.6rem; }
+  .chat-open.left { right: auto; left: calc(var(--rail, 5.4rem) + 1rem); bottom: 1.6rem; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
-  .layout.mapmode aside:not(.folded) { position: fixed; left: 6rem; bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
+  .layout.mapmode aside:not(.folded) { position: fixed; left: calc(var(--rail, 5.4rem) + 0.6rem); bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }
   main.mapmain > :global(*) { flex: 1; min-height: 0; }
   main > .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -593,7 +597,7 @@
   main.treemain > :global(.tree-root) { flex: 1 0 auto; min-height: 0; }
   header { grid-area: header; }
   nav { grid-area: nav; }
-  nav.rail { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; width: 5.4rem; padding: 0.5rem 0.35rem; overflow-y: auto; scrollbar-width: none;
+  nav.rail { display: flex; flex-direction: column; justify-content: space-between; gap: 0.5rem; width: max-content; min-width: 5.4rem; max-width: 7.4rem; padding: 0.5rem 0.35rem; overflow-y: auto; scrollbar-width: none;
     background: var(--panel); border-right: 1px solid var(--line); }
   .rg { display: flex; flex-direction: column; gap: 0.15rem; }
   .rg.low { padding-top: 0.5rem; border-top: 1px solid var(--line); }
@@ -640,7 +644,7 @@
     .cnt { position: absolute; top: -0.2rem; right: 0.25rem; min-width: 1.1rem; padding: 0 0.25rem; border-radius: 999px; background: var(--accent); color: #1a1408;
       font-size: 0.68rem; font-weight: 700; line-height: 1.1rem; text-align: center; }
     .more-back { position: fixed; left: 0; right: 0; top: 0; z-index: 21; background: rgba(0, 0, 0, 0.55); display: flex; align-items: flex-end; animation: more-fade 0.15s ease-out; }
-    .more { width: 100%; background: var(--panel); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 0.9rem 0.7rem 0.5rem; box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
+    .more { width: 100%; background: var(--panel); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 0.9rem calc(0.7rem + var(--notch-r)) 0.5rem calc(0.7rem + var(--notch-l)); box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.6);
       max-height: 80%; overflow-y: auto; animation: more-up 0.18s ease-out; }
     .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
     .tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.3rem; min-width: 0; min-height: 4.6rem; padding: 0.6rem 0.15rem 0.45rem;

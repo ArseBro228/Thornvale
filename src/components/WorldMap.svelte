@@ -1654,8 +1654,8 @@
       <div class="ov tools">
         <button class="zoomb" onclick={() => cam.zoomBy(1.5)} aria-label="Zoom in" title="Zoom in">＋</button>
         <button class="zoomb" onclick={() => cam.zoomBy(1 / 1.5)} aria-label="Zoom out" title="Zoom out">－</button>
-        <button onclick={fitAll} title="Show the whole map">⛶</button>
-        <button onclick={() => (seaOn ? (focus = null, panel = 'area', toShip()) : focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I">⌂</button>
+        <button onclick={fitAll} title="Show the whole map" aria-label="Show the whole map">⛶</button>
+        <button onclick={() => (seaOn ? (focus = null, panel = 'area', toShip()) : focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I" aria-label="Where am I">⌂</button>
         <button onclick={() => (news.open = true)} title="World news" aria-label="World news">📰</button>
       </div>
       {#if news.open}<WorldNews modal />{/if}

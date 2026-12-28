@@ -1,5 +1,6 @@
 <script lang="ts">
   import { holdFocus } from '../lib/modal';
+  import { tabKeys } from '../lib/tabkeys';
   import { store } from '../lib/store';
   import { confirm } from '../lib/ask.svelte';
   // v0.18.1: the auto-dismantle settings, redesigned (direction B of the UX review): Simple mode is a
@@ -134,7 +135,7 @@
           <p class="intro">{c.rules.length ? 'Auto-dismantle is off: every drop goes to your bag (or is left behind when the bag is full). Switch it on above.' : 'Pick what to dismantle and it is taken apart the moment it drops, even with a full bag, and the materials go to your Resource Bag. Locked, worn and enchanted gear is never touched.'}</p>
         {/if}
 
-        <div class="tabs" role="tablist">
+        <div class="tabs" role="tablist" aria-label="Kind of settings" use:tabKeys>
           <button role="tab" aria-selected={mode === 'simple'} class:sel={mode === 'simple'} onclick={() => (mode = 'simple')}>Simple</button>
           <button role="tab" aria-selected={mode === 'rules'} class:sel={mode === 'rules'} onclick={() => (mode = 'rules')}>Rules{c.rules.length && !simple ? ` (${c.rules.length})` : ''}</button>
         </div>
@@ -266,12 +267,12 @@
 </div>
 
 <style>
-  .backdrop { position: fixed; inset: 0; z-index: 62; background: rgba(0, 0, 0, 0.55); display: flex; justify-content: flex-end; }
+  .backdrop { position: fixed; inset: 0; z-index: 62; padding-inline: var(--notch-l) var(--notch-r); background: rgba(0, 0, 0, 0.55); display: flex; justify-content: flex-end; }
   .sheet { width: min(580px, 100vw); height: 100%; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5); }
   header { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); }
   header h2 { margin: 0; flex: 1; font-size: 1.15rem; }
   .x { min-width: 44px; min-height: 44px; }
-  .body { flex: 1; overflow-y: auto; padding: 0.8rem 1rem 1rem; display: flex; flex-direction: column; gap: 1rem; }
+  .body { flex: 1; overflow: hidden auto; padding: 0.8rem 1rem 1rem; display: flex; flex-direction: column; gap: 1rem; }
   footer { border-top: 1px solid var(--line); padding: 0.6rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; background: var(--panel); }
   header, footer, .body > * { flex-shrink: 0; }
   section { display: flex; flex-direction: column; gap: 0.5rem; }

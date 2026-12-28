@@ -24,7 +24,7 @@
   const relicName = (id: string) => trData(game.resources[id]?.name ?? id);
   const have = (id: string) => s?.relics[id] ?? 0;
   const g = (n: number) => n.toLocaleString();
-  const mats = (kind: string, tier: number, n: number) => __t('{0} × {1}, {2} or better', [n, __t(MAT_LABEL[kind] ?? kind), tierName(tier)]);
+  const mats = (kind: string, tier: number, n: number) => __t('{0} × {1}, {2} or better', [n, MAT_LABEL[kind] ?? kind, tierName(tier)]);
 
   const BRANCHES: CharterBranch[] = ['mastery', 'guild', 'workshop'];
   const byBranch = (c: Charter, b: CharterBranch) => c.nodes.filter((n) => n.branch === b).sort((a, z) => a.slot - z.slot);
@@ -173,7 +173,7 @@
   .head { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.3rem 0.8rem; text-align: left; background: none; border: 0; padding: 0.55rem 0.65rem; min-height: 44px; color: inherit; cursor: pointer; }
   .body { padding: 0 0.65rem 0.6rem; display: grid; gap: 0.4rem; }
   .req { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
-  .req li { color: var(--bad, #e07a6a); }
+  .req li { color: var(--bad-text); }
   .req li.ok { color: var(--good, #7ccf7c); }
   .relics { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .relics span { padding: 0.1rem 0.45rem; border-radius: 6px; background: rgba(255, 255, 255, 0.05); }
@@ -186,7 +186,7 @@
   .node.later { opacity: 0.6; }
   .node p { overflow-wrap: anywhere; }
   .rank { font-variant-numeric: tabular-nums; }
-  .cost .bad { color: var(--bad, #e07a6a); }
+  .cost .bad { color: var(--bad-text); }
   .caps { display: grid; gap: 0.4rem; }
   .caprow { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 0.5rem; }
 </style>

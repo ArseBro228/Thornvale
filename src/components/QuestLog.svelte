@@ -273,7 +273,8 @@
   .step.done .si { background: var(--good); color: #10200a; }
   .step.open .si { background: var(--accent); color: #1a1408; }
   .step.ready .si { background: var(--good); color: #10200a; }
-  .step.later { opacity: 0.5; }
+  .step.later, .step.later.main { color: var(--muted); border-color: var(--line); }
+  .step.later .si { opacity: 0.6; }
   .legend { margin: 0; }
   .quest p, .quest > :global(.tale) { margin: 0; }
   .track { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }

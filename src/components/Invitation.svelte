@@ -43,7 +43,7 @@
 </div>
 
 <style>
-  :global(.invites) { position: fixed; top: calc(var(--head, 4rem) + 0.6rem); right: var(--s-4); z-index: var(--z-call); display: grid; gap: var(--s-2); width: min(21rem, calc(100vw - 2rem)); }
+  :global(.invites) { position: fixed; top: calc(var(--head, 4rem) + 0.6rem); right: max(var(--s-4), var(--notch-r)); z-index: var(--z-call); display: grid; gap: var(--s-2); width: min(21rem, calc(100vw - 2rem)); }
   .inv { position: relative; overflow: hidden; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-2) var(--s-3); align-items: center; padding: var(--s-3); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: 0 6px 24px rgb(0 0 0 / 0.5); }
   .ic, img { width: 44px; height: 44px; border-radius: var(--r-2); }
   .ic { display: grid; place-items: center; background: var(--panel-2); color: var(--accent); }

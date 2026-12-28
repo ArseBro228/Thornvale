@@ -111,7 +111,7 @@
     <div class="row small">
       <button disabled={game.busy || !goodsShown.some((x) => x.bag) || goodsUsed >= space.goods} onclick={() => void put(goodsShown)}>Put all shown in</button>
       <button disabled={game.busy || !goodsShown.some((x) => x.box) || resUsed >= (me.res_cap ?? 0)} onclick={() => void get(goodsShown)}>Take all shown</button>
-      <span class="muted">{vault ? __t('Vault') : __t('Chest')} {goodsUsed.toLocaleString()}/{space.goods.toLocaleString()}</span>
+      <span class="muted">{vault ? __t('Vault') : __t('The chest')} {goodsUsed.toLocaleString()}/{space.goods.toLocaleString()}</span>
       <span class="muted">Resource Bag {resUsed.toLocaleString()}/{(me.res_cap ?? 0).toLocaleString()}</span>
     </div>
     <div class="list">

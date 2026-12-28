@@ -6,6 +6,7 @@
   import { isBusy } from '../lib/busy.svelte';
   import LangPicker from './LangPicker.svelte';
   import ArtSlot from './ArtSlot.svelte';
+  import { tabKeys } from '../lib/tabkeys';
 
   // v0.34.2: somebody new gets one big button; a device that has played before opens on the log-in form.
   let mode = $state<'start' | 'login' | 'signup' | 'forgot'>(store.get('tv-known') ? 'login' : 'start');
@@ -35,11 +36,11 @@
       <h1>Thornvale</h1>
       <LangPicker />
     </div>
-    <p>
+    {#if mode === 'start'}<p>
       The Empire of Vael is forty years dead, and the thorns that killed it are growing again. Six crowns and a free
       city fight over its ruins. You wash up alone on Hearthmoor Isle, and every hero who answers the call fights in
       the same world.
-    </p>
+    </p>{/if}
 
     {#if mode === 'start'}
       <button class="primary big" disabled={busy} onclick={playAsGuest}>▶ Play now</button>
@@ -50,7 +51,7 @@
         <button onclick={() => go('signup')}>Create account</button>
       </div>
     {:else}
-    <div class="tabs" role="tablist">
+    <div class="tabs" role="tablist" aria-label="Log in or create an account" use:tabKeys>
       <button role="tab" aria-selected={mode === 'login'} class:active={mode === 'login'} onclick={() => go('login')}>Log in</button>
       <button role="tab" aria-selected={mode === 'signup'} class:active={mode === 'signup'} onclick={() => go('signup')}>Create account</button>
     </div>
@@ -125,7 +126,7 @@
         }}
       >
         <p class="small">Enter your account's email and we'll send you a link to set a new password.</p>
-        <input class="wide" type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" />
+        <input class="wide" type="email" autocomplete="email" bind:value={email} required placeholder="you@example.com" aria-label="Email" />
         {@render wrong()}
         <button class="primary" type="submit" disabled={busy}>Send reset link</button>
         <p class="muted small">No email arriving? Ask an admin in chat or on <a href={DISCORD} target="_blank" rel="noopener noreferrer">Discord</a>: they can set a new password for your hero.</p>

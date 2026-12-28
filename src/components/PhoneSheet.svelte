@@ -42,7 +42,7 @@
 
 <style>
   .back { position: fixed; inset: 0; z-index: 23; display: flex; align-items: flex-end; background: rgb(0 0 0 / 0.6); animation: fade 0.15s ease-out; }
-  .sheet { display: flex; flex-direction: column; width: 100%; max-height: 88dvh; background: var(--panel); border-top: 2px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 16px 16px 0 0; outline: none; animation: up 0.18s ease-out; }
+  .sheet { display: flex; flex-direction: column; width: 100%; padding-inline: var(--notch-l) var(--notch-r); max-height: 88dvh; background: var(--panel); border-top: 2px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: 16px 16px 0 0; outline: none; animation: up 0.18s ease-out; }
   .full .sheet { height: 100%; max-height: none; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); }
   header { position: relative; flex: none; display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.4rem 0.3rem 0.9rem; touch-action: none; }
   .full header { padding-top: 0.3rem; border-bottom: 1px solid var(--line); }

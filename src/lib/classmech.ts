@@ -1,6 +1,8 @@
 // v0.17.1: every subclass has a signature mechanic in a fight. The server keeps its state in
 // battles.h_state.cm (and in each PvP fighter's cm); this file names it and describes it for the
 // fight screen, the subclass chooser and the guide.
+import { __t } from './i18n/index.svelte';
+import { elWord } from './types';
 
 export interface ClassMech {
   /** grit, momentum, attune, hex, aim, opening, grace, zeal, chi, harmony, hunger, likeness, steam, flask, vow, breaker, souls, kindred, riven, orders, banner, plan, hours, past, future, cards, doom, luck, ghost, breath, coins, tide, beach, moon, page, verse, proof (+ bone, plague, wild, grove, skald, trick) */
@@ -291,7 +293,7 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
     const night = cm.a === 'n', riven = cm.k === 'riven', top = riven ? 6 : 5, long = (role && ROLE_MECH[role] ? ROLE_MECH[role] : CLASS_MECH.twinsoul).long;
     if ((cm.sd ?? 0) > 0) out.push({ icon: '🌗', text: `Side by Side · ${cm.sd}`, title: 'Both souls are out: every skill is open, the damage is shared and the other one strikes too' });
     else out.push(night ? { icon: '🌙', text: 'the Night is out', title: long } : { icon: '☀', text: 'the Day is out', title: long });
-    if ((cm.al ?? 0) > 0) out.push({ icon: '🕯', text: 'alone', title: 'The other soul has fallen: this one hits harder, but it is the last' });
+    if ((cm.al ?? 0) > 0) out.push({ icon: '🕯', text: __t('alone'), title: 'The other soul has fallen: this one hits harder, but it is the last' });
     else {
       out.push({ icon: night ? '☀' : '🌙', text: `inside: ${Math.round((100 * (cm.oh ?? 0)) / Math.max(1, cm.om ?? 1))}% HP`, title: 'Health of the soul inside. When the one who is out falls, this one stands up' });
       out.push(riven ? { icon: '💢', text: `Grudge ${cm.n ?? 0}/${top}`, title: long } : { icon: '💤', text: `Rest ${cm.n ?? 0}/${top}`, title: long });
@@ -335,7 +337,7 @@ export function mechChips(cm: ClassMech | null | undefined, role: string | null 
     const max = info.max + (cm.x?.[`${cm.k}:cap`] ?? 0) - (cm.x?.[`${cm.k}:need`] ?? 0);
     out.push({ icon: info.icon, text: `${info.name} ${cm.n ?? 0}/${max}`, title: info.long });
   } else if (info && cm.k === 'attune') {
-    out.push({ icon: info.icon, text: cm.el ? `Reactions · last: ${cm.el}` : 'Reactions', title: info.long });
+    out.push({ icon: info.icon, text: cm.el ? `Reactions · last: ${elWord(cm.el)}` : 'Reactions', title: info.long });
   } else if (info && cm.k === 'harmony') {
     out.push({ icon: info.icon, text: cm.h === 'sup' ? `Harmony: attack next (+${harmony(cm)}%)` : cm.h === 'atk' ? `Harmony: support next (+${harmony(cm)}%)` : 'Harmony', title: info.long });
   } else if (info) {

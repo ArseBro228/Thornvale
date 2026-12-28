@@ -62,6 +62,7 @@
   import { answerChip, answerWhen } from '../lib/answers';
   import { nameStep } from '../lib/mates';
   import { harderBlows, moreTurns, partyShare, strikesNow } from '../lib/bigparty';
+  import { shortcut } from '../lib/shortcuts';
 
   let { battle, onaway }: { battle: Battle; /** Escape or Back, with nothing of the fight unfolded */ onaway?: () => void } = $props();
 
@@ -448,7 +449,7 @@
       if (active && (skillsOpen || itemsOpen)) { skillsOpen = false; itemsOpen = false; } else onaway?.();
       return;
     }
-    if (!active || game.busy || myTurnDone || settling || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    if (!active || game.busy || myTurnDone || settling || !shortcut(e)) return;
     const k = e.key.toLowerCase();
     if (/^[0-9]$/.test(k)) {
       const sk = skills[k === '0' ? 9 : Number(k) - 1];

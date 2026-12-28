@@ -15,7 +15,7 @@
   import HeroPortrait from './HeroPortrait.svelte';
   import { raceName, loadRaces } from '../lib/races.svelte';
   import { dishName } from '../lib/cooking.svelte';
-  import { sideName } from '../lib/sides.svelte';
+  import { sideName, sides } from '../lib/sides.svelte';
   import { wars } from '../lib/guildwar.svelte';
   import { guildView } from '../lib/guild.svelte';
   import { myShip, waterName } from '../lib/ships.svelte';
@@ -303,6 +303,7 @@
   const repN = $derived(c.side ? (me.reps?.[c.side] ?? 0) : 0);
   const repText = $derived(repN < 100_000 ? repN.toLocaleString() : `${Math.floor(repN / 1000)}k`);
   const repTitle = $derived.by(() => {
+    if (!sides.loaded) return undefined;   // the kingdoms have no names yet
     const all = Object.entries(me.reps ?? {}).filter(([, n]) => n > 0);
     const head = c.side ? __t('Royal Reputation with {0}: {1}', [sideName(c.side), repN.toLocaleString()]) : __t('Royal Reputation: earned at the Royal Court in a kingdom capital');
     const rest = all.filter(([s]) => s !== c.side).map(([s, n]) => `${sideName(s)}: ${n.toLocaleString()}`);

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { lazy } from '../lib/lazy';
+  import { tabKeys } from '../lib/tabkeys';
   import RunBar from './RunBar.svelte';
   import LoadLine from './LoadLine.svelte';
   import Story from './Story.svelte';
@@ -121,7 +122,7 @@
     <h3>Your own workshops<Info><p>Bring planks and materials and the builders put a workshop up. It costs no gold, it stays yours, and nobody asks a fee for the work in it, however much you make. The city's own workshops stay as they are.</p><p>You can bring the materials in many trips. They wait on the building site, and you can take them back until the builders start.</p><p>Materials are taken from your Resource Bag first, then from the chest of your house in this city.</p></Info></h3>
     <Story>“Bring me boards and I give you walls. The plot costs nothing, the city has plenty.”</Story>
     {#if till > 0}<div class="row till small"><span>In the till: <strong class="good">{till.toLocaleString()} gold</strong></span><button class="small primary" disabled={game.busy} onclick={() => void emptyTill()}>Take it</button></div>{/if}
-    <div class="shops" role="tablist" aria-label="Your own workshops">
+    <div class="shops" role="tablist" aria-label="Your own workshops" use:tabKeys>
       {#each SHOP_ORDER as s (s)}
         {@const x = shopOf(s)}
         {@const l = secsTo(x?.ready_at, now)}

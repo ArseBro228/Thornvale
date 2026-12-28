@@ -1,6 +1,7 @@
 <!-- i18n:rich -->
 <script lang="ts">
   import Window from './Window.svelte';
+  import { tabKeys } from '../lib/tabkeys';
   import { DISCORD } from '../lib/contact';
   // "How to play" guide. Numbers here mirror the server rules in supabase/migrations (char_stats_calc,
   // battle_act, attack_boss...): keep them in sync when balance changes. Class, subclass and
@@ -203,7 +204,7 @@
     {/if}
     <div class="body">
       <nav class="side" aria-label="Guide categories">
-        <div class="cats" role="tablist">
+        <div class="cats" role="tablist" aria-label="Chapters" use:tabKeys>
           {#each TABS as t (t.id)}
             <button role="tab" aria-selected={tab === t.id && !searching} class:on={tab === t.id && !searching} onclick={() => pick(t.id)}>
               <span class="ci" aria-hidden="true">{t.icon}</span><span class="cl">{t.label}</span>
@@ -466,7 +467,7 @@
         <li><strong>⚙ Settings</strong> (in the menu; under More on a phone) has three pages. <strong>Display</strong>: language, text size, flavor text, a question before selling or dismantling a single item, and hiding the chat on wide screens. <strong>Account</strong>: save a guest hero with an email and password, change the password, log out. <strong>App</strong>: install the game on your phone or computer.</li>
         <li><strong>New version</strong>: when an update is released while the game is open, a bar at the bottom of the screen offers <strong>Reload</strong>. Your hero is saved on the server at every step, so reloading loses nothing.</li>
         <li><strong>Phones:</strong> everything works on a phone. Area panels are sheets you drag up and down, the skill tree has a bar under it for the node you picked, and the fight window fills the screen. A workbench fills it too: one line for every choice, and the button to make the piece stays at the bottom.</li>
-        <li><strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the pouch, K the Cooking &amp; camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits.</li>
+        <li><strong>Keys:</strong> in a fight A attack or advance, R fall back, S skills (then 1-9 and 0), I items, D defend, B belt medicine, M belt mana potion, W skip the turn. Anywhere: P opens the pouch, K the Cooking &amp; camp window, Esc closes a window. In the skill tree: + and − zoom, arrows move, 0 fits. Settings can switch the single letters and numbers off.</li>
       </ul>
     </section>
 
@@ -2880,7 +2881,7 @@
   .chips .gchip, .found .gchip { display: inline-block; height: auto; width: auto; line-height: 1.4; padding: 0.05rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); background: var(--panel-2); font-size: max(0.76rem, var(--fs-min)); white-space: nowrap; }
   .gchip.sub { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
   td .good { color: var(--good, #7fbf7f); }
-  td .bad { color: var(--bad, #d98a7a); }
+  td .bad { color: var(--bad-text); }
   .gchip.bad { color: var(--bad-text); border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
   .gchip.ring { color: var(--muted); }
   button.gchip { min-height: 0; cursor: pointer; }

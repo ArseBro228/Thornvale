@@ -49,6 +49,7 @@
   import { closes, isBroken, openStates, stateLook } from '../lib/combos';
   import { answerChip, answerWhen } from '../lib/answers';
   import { STATE_TEXT } from '../lib/combotext';
+  import { shortcut } from '../lib/shortcuts';
 
   const f = $derived(pvp.fight);
   const meI = $derived(f?.me?.i ?? null);
@@ -214,10 +215,7 @@
   };
 
   function onKey(e: KeyboardEvent) {
-    if (!f || !myTurn || pvp.acting || settling) return;
-    const t = e.target as HTMLElement | null;
-    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!f || !myTurn || pvp.acting || settling || !shortcut(e)) return;
     const k = e.key.toLowerCase();
     if (k === 'a') act('attack');
     else if (k === 'c' && souls) { if (!soulRefuse(mine?.cm, f.round)) act('swap'); }
@@ -585,7 +583,7 @@
     /* v0.27.6: one column that scrolls as a whole. The old fixed grid rows squeezed the fighter list to a sliver
        when a hero had many skills, so on your turn you could not see who you were fighting.
        v0.40.3: laid out as every other fight on a phone (Fight.svelte): the log takes the room that is left, the dock is always in sight. */
-    .ring { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border: none; padding: calc(0.6rem + env(safe-area-inset-top)) 0.75rem calc(0.6rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 0.5rem; }
+    .ring { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; border: none; padding: calc(0.6rem + env(safe-area-inset-top)) calc(0.75rem + var(--notch-r)) calc(0.6rem + env(safe-area-inset-bottom)) calc(0.75rem + var(--notch-l)); display: flex; flex-direction: column; gap: 0.5rem; }
     .ring > :global(*) { flex-shrink: 0; }
     .head h2 { font-size: 1.1rem; }
     .sides { gap: 0.35rem; }

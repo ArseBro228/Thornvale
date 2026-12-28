@@ -204,7 +204,7 @@
   @media (max-width: 860px) {
     .fight-pill { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }   /* above the tab bar, as the one of the sea battle */
     .fight-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
-    .fight-window { width: 100%; height: 100dvh; max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+    .fight-window { width: 100%; height: 100dvh; max-height: none; display: flex; flex-direction: column; overflow: hidden; padding-inline: var(--notch-l) var(--notch-r); }
     .fight-bar { margin: 0; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: calc(2.9rem / var(--fs-scale)); }
     .fight-bar button { min-height: calc(2.2rem / var(--fs-scale)); padding-block: 0.3rem; font-size: calc(1rem / var(--fs-scale)); }
     .fight-window :global(.fight) { flex: 1; min-height: 0; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; padding: 0.7rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom)); }

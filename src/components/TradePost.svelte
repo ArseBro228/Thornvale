@@ -169,12 +169,12 @@
       <h5 class="sub">Best offers you have seen for what you carry</h5>
       {#each carried as g (g.id)}
         {@const b = best(g.id)}
-        <div class="small">{g.name} × {g.have}: {#if b}<strong class="good">{num(b.bid)}g</strong> at {b.name} ({ago(b.seen)}){:else}<span class="muted">no other post seen</span>{/if}</div>
+        <div class="small">{g.name} × {g.have}: {#if b}<strong class="good">{num(b.bid)}g</strong> at {trData(b.name)} ({ago(b.seen)}){:else}<span class="muted">no other post seen</span>{/if}</div>
       {/each}
     {/if}
     <h5 class="sub">Posts you have visited ({ledger.length})<Info>Prices you saw at each trade post, with when you saw them. Prices move, so old notes may be wrong.</Info></h5>
     {#each ledger as l (l.zone)}
-      <div class="small">{l.name} <span class="muted">· {landName(l.region)} · {ago(l.seen_at)} · {Object.keys(l.prices).length} goods</span></div>
+      <div class="small">{trData(l.name)} <span class="muted">· {landName(l.region)} · {ago(l.seen_at)} · {Object.keys(l.prices).length} goods</span></div>
     {:else}
       <p class="small muted">No trade posts visited yet.</p>
     {/each}

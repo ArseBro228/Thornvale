@@ -35,7 +35,7 @@
 </div>
 
 <style>
-  .wback { position: fixed; inset: 0; display: grid; justify-items: center; align-items: start; padding: 7vh var(--s-4) 0; background: rgb(0 0 0 / 0.66); }
+  .wback { position: fixed; inset: 0; display: grid; justify-items: center; align-items: start; padding: 7vh max(var(--s-4), var(--notch-r)) 0 max(var(--s-4), var(--notch-l)); background: rgb(0 0 0 / 0.66); }
   .win { display: flex; flex-direction: column; width: 100%; max-width: var(--w); max-height: 88vh; max-height: 88dvh; overflow: hidden; background: var(--panel); border-radius: var(--r-3);
     border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); box-shadow: 0 18px 60px rgb(0 0 0 / 0.55); }
   header { flex: none; display: flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem 0.35rem 1rem; border-bottom: 1px solid var(--line);
@@ -52,7 +52,7 @@
   .book .win { height: min(88vh, 980px); max-height: none; }
   .book .mid { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
   @media (max-width: 860px) {
-    .wback { padding: calc(4vh + env(safe-area-inset-top)) 0.6rem 0; }
+    .wback { padding: calc(4vh + env(safe-area-inset-top)) max(0.6rem, var(--notch-r)) 0 max(0.6rem, var(--notch-l)); }
     .win { max-height: calc(94vh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); max-height: calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
     .steady .win { min-height: 70vh; min-height: 70dvh; }
   }

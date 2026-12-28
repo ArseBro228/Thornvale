@@ -2,6 +2,7 @@
   // v0.8.4: the consumables pouch, a window of its own (top bar 🧪, the bag, or key P).
   // Shows everything you carry by group, how full each stack is, and the belt's two quick slots.
   import Window from './Window.svelte';
+  import { tabKeys } from '../lib/tabkeys';
   import { store } from '../lib/store';
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
@@ -123,7 +124,7 @@
         </section>
       {/if}
 
-      <div class="chips" role="tablist" aria-label="Consumable groups">
+      <div class="chips" role="tablist" aria-label="Consumable groups" use:tabKeys>
         <button class="chip small" role="tab" class:on={cat === 'all'} aria-selected={cat === 'all'} onclick={() => (cat = 'all')}>All <span class="n">{carried.length}</span></button>
         {#each CONSUMABLE_CATS.filter((x) => countIn(x.id) > 0 || cat === x.id) as g (g.id)}
           <button class="chip small" role="tab" class:on={cat === g.id} aria-selected={cat === g.id} onclick={() => (cat = g.id)}>{g.name} <span class="n">{countIn(g.id)}</span></button>
@@ -183,7 +184,7 @@
   .slot .row { gap: 0.45rem; align-items: center; flex-wrap: nowrap; min-width: 0; }
   .slot strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .chips .n { opacity: 0.7; font-size: max(0.78rem, var(--fs-min)); }
+  .chips .n { color: var(--muted); font-size: max(0.78rem, var(--fs-min)); }
   .list { list-style: none; margin: 0.6rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
   .list li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem; border: 1px solid var(--line); border-radius: 10px; }
   .list li.belted { border-color: color-mix(in srgb, var(--good, #8cc06a) 55%, var(--line)); }

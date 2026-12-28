@@ -1,11 +1,12 @@
 <script lang="ts">
   // v0.36.4: all natures in the guide, read from the same table the workshops use. The numbers are those of the biggest piece of the last tier.
+  import { __t } from '../lib/i18n/index.svelte';
   import { matColor, matName, natureName, TEMPERS, temperText, type TemperFamily } from '../lib/temper';
   import { describeBonus, TIER_POW } from '../lib/types';
   const FAM: { id: TemperFamily; title: string; weapon: string | null; armor: string | null; tool?: string; bag?: string }[] = [
-    { id: 'ingot', title: 'Metals', weapon: 'Weapon', armor: 'Armor and shield' }, { id: 'plank', title: 'Woods', weapon: 'Weapon', armor: null, tool: 'Handle of a tool' },
-    { id: 'leather', title: 'Leathers', weapon: 'Grimoire', armor: 'Armor', bag: 'Belt or backpack' },
-    { id: 'cloth', title: 'Cloths', weapon: null, armor: 'Robes' }, { id: 'cutgem', title: 'Second stones', weapon: null, armor: 'Necklace or artifact' },
+    { id: 'ingot', title: 'Metals', weapon: __t('Weapon'), armor: 'Armor and shield' }, { id: 'plank', title: 'Woods', weapon: __t('Weapon'), armor: null, tool: 'Handle of a tool' },
+    { id: 'leather', title: 'Leathers', weapon: __t('Grimoire'), armor: __t('Armor'), bag: 'Belt or backpack' },
+    { id: 'cloth', title: 'Cloths', weapon: null, armor: __t('Robes') }, { id: 'cutgem', title: 'Second stones', weapon: null, armor: 'Necklace or artifact' },
   ];
   /** The numbers of a nature reach from the first tier to Heartstone; the last tier lies a third further. */
   const LAST = (TIER_POW[17] - 1) / 9;

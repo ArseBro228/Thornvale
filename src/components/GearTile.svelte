@@ -14,7 +14,7 @@
   let { e, kind = 'other', label, active = false, faded = false, cant = false, better = false, fresh = false, fits = false, picked = null, level = false, small = false, onpick, onquick, ondrag, ondropin }: Props = $props();
   const rarity = $derived(e?.rarity ?? e?.item.rarity ?? 'empty');
   const broken = $derived(!!e && e.durability !== null && e.durability !== undefined && e.durability <= 0);
-  const up = $derived(e ? e.upgrade ?? Number(/\+(\d+)$/.exec(e.name ?? '')?.[1] ?? 0) : 0);
+  const up = $derived(e ? e.upgrade ?? Number(/\+(\d+)(?= ·|$)/.exec(e.name ?? '')?.[1] ?? 0) : 0);
   const src = $derived(e && isDrawn(e.item) ? gearUrl(dressed(e), small) : '');
   let over = $state(false);
 </script>
@@ -52,7 +52,7 @@
   .picked { box-shadow: 0 0 0 2px var(--good); border-color: var(--good); }
   .m { position: absolute; font-size: 0.7rem; line-height: 1; font-family: var(--font-body); font-variant-numeric: tabular-nums; color: #e9dcc0; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 2px #000; pointer-events: none; }
   .tl { top: 4px; left: 4px; } .tr { top: 4px; right: 4px; } .bl { bottom: 4px; left: 5px; } .br { bottom: 4px; right: 4px; color: var(--accent); }
-  .lv { opacity: 0.85; } .lv.no { color: #ff9a85; opacity: 1; }
+  .lv { opacity: 0.85; } .lv.no { color: #ffab99; opacity: 1; }
   .up { color: #8fe07a; font-size: 0.78rem; } .en { color: #f0c45c; }
   .new { width: 8px; height: 8px; border-radius: 50%; background: #ffd569; box-shadow: 0 0 5px #ffd569; }
   .tick { width: 1.05rem; height: 1.05rem; display: grid; place-items: center; border-radius: 5px; background: #14100ccc; border: 1px solid var(--muted); text-shadow: none; }

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { num } from '../lib/num';
+  import { tabKeys } from '../lib/tabkeys';
   import { lazy } from '../lib/lazy';
   import LoadLine from './LoadLine.svelte';
   import { store } from '../lib/store';
@@ -92,7 +93,7 @@
   import Tabs from './Tabs.svelte';
   import { artSlug, artUrl } from '../lib/art';
   import { isSecret, knows } from '../lib/secrets.svelte';
-  import { CLASSES, itemTier, rarityName, SLOTS, className, mountMul, type InventoryEntry } from '../lib/types';
+  import { CLASSES, itemTier, rarityName, SLOT_LABEL, SLOTS, className, mountMul, type InventoryEntry } from '../lib/types';
 
   // v0.12.7: on the unified map each district is an area; its panel shows City with `area` set.
   let { area }: { area?: District } = $props();
@@ -178,7 +179,7 @@
     : s.kind === 'shop' && s.npc && s.npc in SHOPKEEPERS ? SHOPKEEPERS[s.npc as ShopNpc].name
     : s.kind === 'trainer' && s.npc ? TRAINERS[s.npc as TrainerNpc].name
     : s.kind === 'quests' && s.npc && NPCS[s.npc as QuestNpc].name !== s.name ? NPCS[s.npc as QuestNpc].name : null;
-  const aClass = (id: TrainerNpc) => `${/^(a|o|hour)/.test(id) ? 'an' : 'a'} ${CLASSES[id].name}`;
+  const aClass = (id: TrainerNpc) => __t(/^(a|o|hour)/.test(id) ? 'an {0}' : 'a {0}', [CLASSES[id].name]);
   // v0.35.7: what the gravedigger tells people who only came to look. He says nothing about a class, because nobody has asked him the right thing yet.
   // v0.35.8: and what the woman under the upturned boat says.
   const BOAT = [
@@ -272,7 +273,7 @@
 {#snippet itemInfo(e: InventoryEntry)}
   <div class="grow">
     <span class={e.rarity ?? e.item.rarity} class:ench={e.enchanted}>{e.enchanted ? '✦ ' : ''}{e.name ?? e.item.name}</span>
-    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} {e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} />{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
+    <span class="muted small">{rarityName(e.rarity ?? e.item.rarity)} · {SLOT_LABEL[e.item.slot] ?? e.item.slot} · <Metal t={itemTier(e.item)} of={e.item} />{e.item.min_level > 1 ? ` · lv ${e.item.min_level}` : ''}</span>
     <div class="muted small">{baseStats(e)}</div>
     {#if e.temper || e.heart}<div class="small"><TemperMark {e} /></div>{/if}
     {#each bonusList(e) as b}<div class="small bonus" class:grand={grandLine(b)}>{b}</div>{/each}
@@ -364,7 +365,7 @@
       {:else}
         <p class="small">You stand at <strong>{spot ? __t(spot.name) : 'the gate'}</strong>. Walk to a place to use it.</p>
       {/if}
-      <div class="districts" role="tablist">
+      <div class="districts" role="tablist" aria-label="Districts" use:tabKeys>
         {#each DISTRICTS.filter((d) => spots.some((s) => districtOf(s) === d.id)) as d (d.id)}
           {@const here_ = spot && !walking && districtOf(spot) === d.id}
           {@const sells = (['items', 'goods', 'heroes'] as const).find((w) => spots.some((s) => districtOf(s) === d.id && sellsAt(s) === w))}
@@ -625,7 +626,7 @@
         {@const on = isMana(k) ? cs.belt_mana === k.id : cs.belt === k.id}
         <div class="item">
           <BrewIcon k={k} size={28} />
-          <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{__t(isOther(k) ? 'from the Items panel' : isMana(k) ? 'mana' : 'medicine')}</span></span>
+          <span class="grow">{k.name} × {cs.pouch[k.id]} <span class="muted small">{isOther(k) ? 'from the Items panel' : isMana(k) ? 'mana' : 'medicine'}</span></span>
           {#if isOther(k)}<span class="muted small">in fights</span>
           {:else if on}<span class="good small">on belt</span>
             <button class="small" disabled={game.busy} onclick={() => equipBelt(null, isMana(k) ? 'mana' : 'heal')}>Take off</button>
@@ -671,7 +672,7 @@
       {#each g.items as e (e.id)}
         {@const u = up(e)}
         <div class="item">
-          <ItemIcon e={e} size={32} title={__t(e.equipped ? 'worn' : 'in your bag')} />
+          <ItemIcon e={e} size={32} title={e.equipped ? 'worn' : 'in your bag'} />
           {@render itemInfo(e)}
           <div class="row does">
             {#if e.repair_cost > 0}<button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)}>Repair {num(e.repair_cost)}g</button>{/if}
@@ -697,7 +698,7 @@
 </div>
 
 <style>
-  .cursed { color: #d0644f; }
+  .cursed { color: var(--bad-text); }
   .cursed.bargain { color: #d99a4e; }
   .liftc { border-color: #d0644f; color: #e58a77; }
   .subnav { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.5rem; }

@@ -168,7 +168,7 @@
         <option value="amount">Biggest stack</option>
       </select>
       <button type="submit">Search</button>
-      <button type="button" class="icon" title="Refresh" disabled={matMarket.browsing} onclick={() => doBrowse(page)}>↻</button>
+      <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={matMarket.browsing} onclick={() => doBrowse(page)}>↻</button>
     </form>
     <p class="small muted">Prices are for one unit, and you can buy any part of a stack. Your Resource Bag has room for {room.toLocaleString()} more. Dishes and drinks go to your Larder.</p>
     {#if matMarket.listings.length === 0}

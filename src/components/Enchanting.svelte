@@ -247,7 +247,7 @@
   .stats { display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center; margin-bottom: 0.35rem; }
   .glabel { flex-basis: 100%; text-transform: uppercase; letter-spacing: 0.06em; }
   .cost { display: flex; flex-wrap: wrap; gap: 0.2rem 0.9rem; }
-  .bad { color: var(--bad, #e06c5a); }
+  .bad { color: var(--bad-text); }
   .dis { color: var(--muted); }
   p { margin: 0; }
   /* v0.39.3: phones */

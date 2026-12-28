@@ -1,13 +1,14 @@
 <script lang="ts" generics="T">
   // v0.9.9: toolbar for any item list: category chips, type picker, search and sort.
   import { game } from '../lib/game.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
   import { CATEGORIES, RARITY_ORDER, SORT_MODES, itemCat, type SortMode } from '../lib/itemsort';
   import { FILTER_FLAGS, FILTER_STATS, type ItemView } from '../lib/itemview.svelte';
-  import { missingReqs, rarityName, SLOT_LABEL } from '../lib/types';
+  import { missingReqs, QUALITY_LABEL, rarityName, SLOT_LABEL } from '../lib/types';
   import type { Snippet } from 'svelte';
   import SlotIcon from './SlotIcon.svelte';
 
-  let { view, items, placeholder = 'Search', modes, extra }: { view: ItemView<T>; items: T[]; placeholder?: string; modes?: SortMode[]; /** more switches at the end of the row */ extra?: Snippet } = $props();
+  let { view, items, placeholder = __t('Search'), modes, extra }: { view: ItemView<T>; items: T[]; placeholder?: string; modes?: SortMode[]; /** more switches at the end of the row */ extra?: Snippet } = $props();
 
   const counts = $derived.by(() => {
     const n: Record<string, number> = {};
@@ -113,7 +114,7 @@
       </div>
       {#if qualities.length > 1}
       <div class="fg"><span class="fl">Quality</span>
-        {#each qualities as q (q)}<button class="chip small" class:on={view.adv.quality?.includes(q)} onclick={() => view.toggle('quality', q)}>{q[0].toUpperCase() + q.slice(1)}</button>{/each}
+        {#each qualities as q (q)}<button class="chip small" class:on={view.adv.quality?.includes(q)} onclick={() => view.toggle('quality', q)}>{QUALITY_LABEL[q] ?? q}</button>{/each}
       </div>
       {/if}
       {#if hasValue}

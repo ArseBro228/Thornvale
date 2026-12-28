@@ -2,6 +2,7 @@
   // v0.16.6: a guild building seen from inside: the same drawing as on the map, large and with its
   // parts named, and what it is doing for its land right now.
   import { game } from '../lib/game.svelte';
+  import { inkOn } from '../lib/ink';
   import { plotOutline, type PlotInfo } from '../lib/plots';
   import { maxSoldiers, resting, settle, typeOf } from '../lib/settlement.svelte';
   import { trData } from '../lib/i18n/index.svelte';
@@ -43,7 +44,7 @@
 </script>
 
 {#if s && t && info}
-  <div class="inside" style="--g:{s.color}">
+  <div class="inside" style="--g:{s.color};--gi:{inkOn(s.color)}">
     <div class="spread head">
       <span><span class="ticon">{t.icon}</span> <strong>{t.name}</strong> <span class="muted small">level {s.level ?? 1}</span></span>
       <span class="tag">{s.guild_tag}</span>
@@ -72,7 +73,7 @@
   .inside { border: 1px solid var(--border, #3a3226); border-left: 3px solid var(--g); border-radius: 8px; padding: 0.5rem 0.6rem; background: rgba(0, 0, 0, 0.18); }
   .head { margin-bottom: 0.35rem; }
   .ticon { font-size: 1.15rem; }
-  .tag { background: var(--g); color: #fff; border-radius: 4px; padding: 0 0.35rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
+  .tag { background: var(--g); color: var(--gi); border-radius: 4px; padding: 0 0.35rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
   svg { width: 100%; height: auto; display: block; border-radius: 6px; }
   .land { fill: #d9c99a; }
   .blurb { margin: 0.4rem 0 0.2rem; }
