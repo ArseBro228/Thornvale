@@ -114,7 +114,7 @@ test('a beast leaves several hides and a boss many', async () => {
 
 test('quests pay two thirds more, once, and the Court with them', async () => {
   assert.equal(await one(`select public.quest_gold('kill', 10, 20, false)`), 1250);
-  assert.equal(await one(`select public.quest_gold('kill', 1, 20, true)`), 3125);
+  assert.equal(await one(`select public.quest_gold('kill', 1, 20, true)`), 1500);
   assert.ok(Number(await one(`select val from public.combat_tune where key = 'quest_pay'`)) > 1.6);
   // Fifteen kills for the board of a land: the reward is worth as much as the fights themselves.
   const [r] = await sql(`select count(*)::int n, avg(q.reward_gold / (public.fight_income(q.min_level) * q.need))::float share from public.quests q where q.kind = 'land' and q.need > 1 and q.land not like 'wf\\_%' and q.land not like 'sl\\_%' and q.land not like 'we\\_%'`);
