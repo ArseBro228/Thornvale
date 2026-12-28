@@ -16,6 +16,9 @@ export const artUrl = (slot: string): string | null => ART[slot] ?? null;
 /** "Hearthmoor Isle" -> "hearthmoor-isle", for slots named after places and people. v0.40.3: in every language of the game (cities had no picture in the others). */
 export const artSlug = (shown: string): string => slugOf(englishOf(shown));
 
-/** v0.29.5: the hero portrait hero-<race>-<class>-<look> (look m / f), or null while it has no picture. */
+/** The paintings of a dungeon, best first: by its kind (crypt, forge, ice, mine, ruin, sunken, warren), else the one for all. */
+export const dungeonArt = (kind: string | undefined): string[] => [`scene-dungeon-${kind}`, 'scene-dungeon'];
+
+/** v0.29.5: the hero portrait hero-<race>-<class>-<look> (look m / f), else hero-any-<class>, one picture for every race and look (its gear hides the face); null while there is neither. */
 export const heroArt = (race: string | null | undefined, cls: string | null | undefined, look: string | null | undefined): string | null =>
-  race && cls && look ? artUrl(`hero-${race}-${cls}-${look}`) : null;
+  race && cls ? (look ? artUrl(`hero-${race}-${cls}-${look}`) : null) ?? artUrl(`hero-any-${cls}`) : null;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtIcon from './ArtIcon.svelte';
   import LoadLine from './LoadLine.svelte';
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
@@ -55,7 +56,7 @@
         {@const f = recruitFactor(r.level)}
         <div class="merc {r.rarity}" class:taken={r.taken}>
           <div class="spread">
-            <strong><span aria-hidden="true">{r.icon}</span> {r.name}</strong>
+            <strong class="who"><ArtIcon art={`companion-${r.merc_id}`} size={44} round><span aria-hidden="true">{r.icon}</span></ArtIcon> {r.name}</strong>
             <span class="small"><span class="rar">{rarityName(r.rarity)}</span></span>
           </div>
           <span class="muted small">{clsName(r.cls)} · {ROLE_NAMES[r.role]}{r.dmg_type !== 'physical' ? ` · ${elWord(r.dmg_type)}` : ''} · up to level {r.cap}</span>
@@ -76,6 +77,7 @@
 </div>
 
 <style>
+  .who { display: flex; align-items: center; gap: 0.4rem; }
   .mercs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 0.5rem; }
   .merc { border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.7rem; display: grid; gap: 0.3rem; }
   .merc p { margin: 0; }

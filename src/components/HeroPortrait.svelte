@@ -6,7 +6,8 @@
 
   let { c, size = 72, pick = false }: { c: Character; size?: number; pick?: boolean } = $props();
   const url = $derived(heroArt(c.race, c.class, c.portrait));
-  const looks = $derived((['m', 'f'] as const).map((l) => ({ l, url: heroArt(c.race, c.class, l) })).filter((x) => x.url));
+  // one picture for both looks (hero-any-<class>) leaves nothing to choose
+  const looks = $derived((['m', 'f'] as const).map((l) => ({ l, url: heroArt(c.race, c.class, l) })).filter((x, i, all) => x.url && (i === 0 || x.url !== all[0].url)));
   let busy = $state(false);
   async function choose(l: 'm' | 'f') {
     if (busy || l === c.portrait) return;
@@ -17,7 +18,7 @@
 
 {#if url && !pick}
   <img class="pf" src={url} alt="" width={size} height={size} style="--s:{size}px" />
-{:else if pick && looks.length}
+{:else if pick && looks.length > 1}
   <div class="pick">
     <div class="opts" role="group" aria-label={url ? 'Change portrait' : 'Choose your portrait'}>
       <span class="small muted">{url ? 'Portrait' : 'Choose your portrait'}</span>

@@ -2,6 +2,7 @@
   import LoadLine from './LoadLine.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
+  import ArtIcon from './ArtIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import TradeRow from './TradeRow.svelte';
   import { num } from '../lib/num';
@@ -62,7 +63,7 @@
     {@const have = owned(m)}
     {@const noRoom = !!riding && bagFull}
     <TradeRow mine={riding?.id === m.id} price={m.price} why={noRoom ? __t('bag full') : !locked && gold < m.price ? __t('{0}g short', [num(m.price - gold)]) : ''}>
-      {#snippet pic()}<ItemIcon kind="mount" tint={METAL_COLOR[levelTier(m.min_level) - 1]} size={40} />{/snippet}
+      {#snippet pic()}<ArtIcon art={`mount-${m.id}`}><ItemIcon kind="mount" tint={METAL_COLOR[levelTier(m.min_level) - 1]} size={40} /></ArtIcon>{/snippet}
       {#snippet name()}{m.name}{/snippet}
       {#snippet sub()}<Metal t={levelTier(m.min_level)} /> · <span class="lv" class:bad={locked}>{locked ? `needs lv ${m.min_level}` : `lv ${m.min_level}+`}</span>{/snippet}
       <div>{pct(m.speed)} travel speed ({pct(m.speed * MOUNT_ROAD_MULT)} on long roads) · +{m.bag} bag slots · +{(m.bag * 100).toLocaleString()} resource capacity</div>

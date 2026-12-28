@@ -13,7 +13,7 @@
   import Info from './Info.svelte';
   import Journal from './Journal.svelte';
   import Tabs from './Tabs.svelte';
-  import { artSlug, artUrl } from '../lib/art';
+  import { artSlug, artUrl, dungeonArt } from '../lib/art';
   import { isGiant } from '../lib/giants';
   import { beatOpen } from '../lib/beat';
   import { game, gather, gatherStop, heroHp, liveHp, loadBattles, partyFight, planWalk, serverNow, startFight, stopWalk } from '../lib/game.svelte';
@@ -124,7 +124,7 @@
   const landArt = $derived.by(() => {
     const sid = area.type === 'settlement' ? area.settlement : works?.id;
     const st = sid != null ? settle.data?.settlements.find((x) => x.id === sid)?.type : undefined;
-    return [st ? `settlement-${st}` : '', `place-${artSlug(z.name)}`, floors.length ? 'scene-dungeon' : '', land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`;
+    return [st ? `settlement-${st}` : '', `place-${artSlug(z.name)}`, ...(floors.length ? dungeonArt(dungeon?.kind) : []), land ? `land-${artSlug(land.name)}` : ''].find((k) => k && artUrl(k)) ?? `terrain-${land?.terrain ?? 'meadow'}`;
   });
   // v0.34.0: inside a city the head names the building you stand in.
   const building = $derived(inDistrict && mySpot && mySpot.kind !== 'gate' && c.action !== 'walk' ? mySpot : null);
@@ -577,6 +577,8 @@
   .mon.boss { border-color: #6b4a20; }
   .mon.quest { box-shadow: inset 3px 0 0 var(--accent); }
   .av.pic { overflow: hidden; }
+  /* the thorn frame of the painting takes a quarter of a square this small */
+  .av.pic img { transform: scale(1.3); filter: brightness(1.18); }
   .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .av { width: 36px; height: 36px; border-radius: 9px; background: #141210; border: 1px solid var(--line); display: grid; place-items: center; font-size: 19px; flex: none; }
   .grow { flex: 1; min-width: 0; }

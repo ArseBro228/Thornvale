@@ -274,7 +274,7 @@
   const hasKit = $derived(traits.length > 0 || moves.length > 0 || phases > 1);
   // --- v0.39.4: the scene (BattleStage) and the row of skills (SkillBar) --------------------------
   const zone = $derived(game.zones.find((x) => x.id === me.character.location));
-  const scene = $derived(sceneOf(zone, game.regions.find((x) => x.id === zone?.region)));
+  const scene = $derived(sceneOf(zone, game.regions.find((x) => x.id === zone?.region), game.dungeons.find((d) => d.id === zone?.dungeon)?.kind));
   const myFigure = $derived(heroUrl({ race: me.character.race, look: me.character.portrait }, outfit(wornOf(me.inventory))));
   const mates = $derived((pf?.heroes ?? []).filter((h) => h.character_id !== me.character.id));
   $effect(() => { if (active) void loadFigures(mates.slice(0, 3).map((h) => h.name)); });

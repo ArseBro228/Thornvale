@@ -11,6 +11,7 @@
   import { fmtDur, trData, __t } from '../lib/i18n/index.svelte';
   import { myQuests, TRAINERS, type Quest } from '../lib/city.svelte';
   import SaveCard from './SaveCard.svelte';
+  import ArtIcon from './ArtIcon.svelte';
   import ArtSlot from './ArtSlot.svelte';
 
   let { mode = 'first', onclose }: { mode?: 'first' | 'change'; onclose?: () => void } = $props();
@@ -74,7 +75,7 @@
           {@const k = crownOf(s)}
           <button class="side" class:on={pick === s.id} class:mine={me?.side === s.id} disabled={(mode === 'change' && me?.side === s.id) || full(s)}
             onclick={() => (pick = s.id)} aria-pressed={pick === s.id} style="--c:{s.color}">
-            <span class="head"><span class="crest">{s.crest}</span><strong>{trData(s.name)}</strong>
+            <span class="head"><ArtIcon art={`crest-${s.id}`} size={56} round><span class="crest">{s.crest}</span></ArtIcon><strong>{trData(s.name)}</strong>
               {#if s.kind === 'neutral'}<span class="tag">neutral</span>{/if}
               {#if s.kind === 'crown'}<span class="tag">player kingdom</span>{/if}
               {#if s.home_race && s.home_race === me?.race}<span class="tag kin" title="Home of your race">your people</span>{/if}</span>

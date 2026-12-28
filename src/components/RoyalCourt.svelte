@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ArtIcon from './ArtIcon.svelte';
   import LoadLine from './LoadLine.svelte';
   // v0.25.2: the Royal Court (in Ashcross the Free Council): tasks for the crown, Royal Reputation, charter relics.
   import Info from './Info.svelte';
@@ -43,7 +44,7 @@
   {:else}
     <div class="head">
       <div class="rep">
-        <span class="crown" aria-hidden="true">👑</span>
+        <ArtIcon art={`crest-${s.side}`} size={48} round><span class="crown" aria-hidden="true">👑</span></ArtIcon>
         <span><strong>{s.rep.toLocaleString()}</strong> Royal Reputation<Info>The Herald keeps the ledger of who has served the realm. Take a task here, do it anywhere, and hand it in here. Kills count in your kingdom's lands against monsters no more than 5 levels below you. Royal Reputation is earned with the side you serve, and will open the profession Specialist Charters.</Info></span>
         <span class="muted small">with {side?.crest ?? ''} {trData(side?.name ?? s.side)}</span>
       </div>
@@ -94,7 +95,7 @@
 <style>
   .court { gap: 0.6rem; }
   .head { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; padding: 0.55rem 0.7rem; border-radius: 10px; background: rgba(240, 201, 106, 0.08); border: 1px solid rgba(240, 201, 106, 0.3); }
-  .rep { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; }
+  .rep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
   .crown { font-size: 1.3rem; }
   .relics { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .relic { padding: 0.1rem 0.45rem; border-radius: 6px; background: rgba(255, 255, 255, 0.05); }

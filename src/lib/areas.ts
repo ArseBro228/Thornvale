@@ -2,11 +2,9 @@
 // the land already has: each hunting place, a lair for its bosses, each gathering place and the city.
 // An area is a place on the server (a zone); a lair is the boss corner of its hunting place, so walking
 // between a hunting place and its lair is free.
-import { artSlug, artUrl } from './art';
+import { artUrl } from './art';
 import { englishOf } from './i18n/index.svelte';
-import { END_ART } from './endart';
-import { SUN_ART } from './sunart';
-import { WHALE_ART } from './whaleart';
+import { mobKeys } from './mobfamily.ts';
 import { cells, rng, seedOf, wobblyPath, type Pt } from './mapgeo';
 import type { Monster, Zone, ZonePath } from './types';
 import { DISTRICTS, districtOf, type CitySpot, type District } from './city.svelte';
@@ -407,77 +405,7 @@ function segHit(p: Pt, q: Pt, a: Pt, b: Pt): Pt | null {
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])] : null;
 }
 
-// v0.29.1: painted monster portraits (src/assets/art/mob-*.webp). A monster shows its own picture
-// (mob-<name slug>) if one exists, else its family's (mob-<family>), else the emoji above.
-const FAMILIES: [string, RegExp][] = [
-  ['scarecrow', /scarecrow/i],
-  ['wolf', /wolf|hound|jackal|howler/i], ['spider', /spider|weaver|\bweb|widow|threads/i],
-  ['ghost', /ghost|shade|wisp|wraith|spirit|ghast|phantom|mourner|banshee/i],
-  ['undead', /skeleton|bone|dead|ghoul|ghul|zombie|drowned|corpse|knight|wight|mummy|revenant|husk|barrow|draugr/i],
-  ['bandit', /bandit|brigand|captain|highway|smuggler|cutthroat|raider|bruiser|wrecker|footpad|reaver|thief|robber/i],
-  ['soldier', /guard|sentry|huskarl|warden|keeper|miner|delver|master|\bboss\b|soldier|marauder|templar|nomad|champion/i],
-  ['boar', /boar/i], ['beetle', /beetle|crawler|creeper|\btick|scarab|grub/i], ['bear', /\bbear|owlbear|yeti/i],
-  ['stag', /stag\b|\belk\b|deer/i], ['cat', /lynx|\bcat\b|panther|sphinx/i],
-  ['beast', /mammoth|walrus|\bseal\b|\bbull\b|\bmole\b|burrower|\bbeast|\bape\b|brute|\bram\b/i],
-  ['serpent', /serpent|wyrm|wurm|snake|\beel\b|drake|dragon|viper|wyvern|leviathan|\basp\b/i],
-  ['reptile', /toad|turtle|tortoise|snapper|crocodile|skink|salamander|lizard|\bfrog/i],
-  ['giant', /troll|ogre|giant|colossus|titan/i],
-  ['construct', /golem|construct|sentinel|gargoyle|guardian|automaton|walking stone/i],
-  ['elemental', /elemental|djinn|devil|whirlwind|spawn/i],
-  ['bat', /\bbat\b/i], ['rat', /rat\b|rats/i], ['crab', /crab|shell|barnacle/i], ['demon', /\bimp\b|demon|fiend/i],
-  ['fae', /sprite|pixie|\bfae|bogle|siren|selkie/i],
-  ['caster', /\bhag\b|witch|acolyte|cultist|priest|monk|mage|shaman|caller|granny|abbot|cantor|choir/i],
-  ['bird', /\bcrow\b|raven|harpy|gull|bird|hawk|gryphon|\broc\b|\bowl\b|petrel|magpie|harrier/i],
-  ['fungus', /mushroom|fung|spore|mycel|myconid|\bcap\b|puffball|puffcap|shambler/i],
-  ['swarm', /leech|swarm|\bfly\b|wasp|hive|drone|gnat/i], ['moth', /\bmoth\b/i],
-  ['ooze', /ooze|slime|slug|bloat|spitter/i], ['horror', /horror|lurker|stalker|hunter|\bmaw\b/i],
-  ['plant', /thorn|briar|bramble|vine|\broot|reed|treant|dryad|bloom|bark/i],
-  ['fire', /ember|flame|fire|\bash\b|cinder|magma|lava|scorched|charred|molten|burnt/i],
-  ['ice', /\bice\b|frost|frozen|snow|rime|white silence/i],
-  ['crystal', /crystal|glass|shard|prism|quartz|\bgem|geode|mirror|reflection|refractor/i],
-  ['storm', /storm|thunder|lightning|spark|gale/i], ['scorpion', /scorpion|venomtail/i], ['fish', /\bfish|shark|\bpike\b|kelp|reef/i],
-];
-// v0.34.4: the outer lands. Asked only when nothing above fits, so no monster that already had a picture changes it.
-const OUTER: [string, RegExp][] = [
-  ['soldier', /garrison|legion|squire|crossbow|archer|shield|berserker|harpoon|rider|mercenary|sellsword|tribune|legate|proctor|oathless|unbowed|standard|bloodaxe|stonebelly|last charge|winter jarl|sea-king|quaestor|oath unbroken/i],
-  ['bandit', /corsair|poacher|deserter|scavenger|outcast|assassin|hookhand|blackflag|blackmane|greenhood|admiral|huntsman|coiner|redcap|pretender|hoarder|gallows pick/i],
-  ['cat', /lion|clawmother/i], ['wolf', /hyena|mastiff|alpha|pack(mother|lord)|litter/i], ['stag', /\bhart\b/i], ['bird', /griffon|vulture|crowmother|cloudclaw|old wing/i],
-  ['beast', /behemoth|\bhulk\b|mauler|greyhide|ore-eater|gnaw/i], ['rat', /kobold|burrow/i],
-  ['giant', /jotun|goldscale|stone-stacker|mountain|earthshaker|ravager|stonejaw/i],
-  ['construct', /saint\b|thrall|vault|brass|watcher|colonnade|crucible|hoist|unquenched|slagfather|bellows/i],
-  ['crystal', /heartstone|facets|resonance|seam|lode|red vein|heart shard/i],
-  ['plant', /seedling|seedbearer|oakfather|thistle|nettle|undying|glade/i], ['fungus', /rot-mother|plague/i],
-  ['spider', /brood|venom-mother|hatch|crawling|moults/i], ['reptile', /marsh-king|mire-mother/i],
-  ['horror', /deep one|the deep\b|lure|lanternjaw|thing in|pearl eater|sleeper|pool dweller|lowtide|lightless|unseen|larder|tide/i],
-  ['crab', /scuttler|saltmaw/i], ['fae', /trickster|mist-(walker|queen)|fog-?(mother|walker)|\bveil\b/i],
-  ['caster', /warlock|whisperer|archivist|heresiarch|embalmer|satrap|clerk|starborn|flagellant|pilgrim|sun-eyed|magistrate|sheikh/i],
-  ['fire', /khan of ashes|ever-burning|candle|tallow/i], ['serpent', /skyrender|sand-king|\bsinks\b/i],
-  ['ghost', /weeping|lost soul|\bsoul\b|shadow|vigil|lamplighter|sunken bell|^pale /i],
-  ['undead', /unburied|buried|grave|court|mound|sexton|pallbearer|\bking\b|\blord\b|\bqueen\b|last (mayor|shift)|bell ringer|long sleep|tomb/i],
-  ['soldier', /dwarf|foreman|knocker|goldtail|goldblind|exile|unchained|mother|marta|idwal|octavian|shift/i],
-];
-// v0.29.3: named bosses and odd ones out that no word above catches, picked from their lore.
-const NAMED: Record<string, string> = {
-  // v0.34.4: under and inside Ashcross
-  'Cellar Bravo': 'bandit', 'Cellar Hexer': 'caster', 'Under-Gardener': 'plant', 'Returned Miner': 'undead',
-  'Nan Threepence': 'bandit', 'The Head Gardener': 'plant', 'The Last Lamplighter': 'ghost',
-  'Ashen Vulture': 'bird', 'Fenrik the White': 'wolf', 'Iceworm': 'serpent', 'The Great Iceworm': 'serpent',
-  'Old Blackjaw': 'fish', 'Old Hob Hollin': 'scarecrow', 'One-Eyed Morrow': 'bandit',
-  'Skyrender': 'serpent', 'The Bellringer': 'undead', 'The Brood Queen': 'serpent', 'The Brood Tyrant': 'scorpion',
-  'The Crag Tyrant': 'giant', 'The False Sun': 'fire', 'The Grey Mayor': 'undead', 'The Grotto Mother': 'swarm',
-  'The Hanging Judge': 'undead', 'The Hangman': 'undead', 'The Mine Lord': 'soldier', 'The Mirage Queen': 'fire',
-  'The Moss Mother': 'plant', 'The Pale Bride': 'ghost', 'The Plague Mother': 'fungus', 'The Rot Sovereign': 'horror',
-  'The Rotfather': 'plant', 'The Salt King': 'crystal', 'The Steppe Burner': 'fire', 'The Sun-Eaten Prince': 'undead',
-  'The Tide Mother': 'serpent', 'The Unlit': 'horror', 'The Withered Matron': 'plant',
-};
-/** Dungeon kin carry their home in front of the name; the picture goes by the creature itself. */
-const HOME = /^(Brass-Bound|Burrow|Vault|Lode-Mad|Heart-Brood|Brood|Larder|Tunnel) /;
-export const monsterFamily = (name: string): string | null => {
-  const bare = name.replace(HOME, '');
-  return NAMED[name] ?? WHALE_ART[name] ?? SUN_ART[name] ?? END_ART[name] ?? FAMILIES.find(([, re]) => re.test(name))?.[0] ?? OUTER.find(([, re]) => re.test(bare))?.[0] ?? null;
-};
-export const mobArt = (shown: string): string | null => {
-  const name = englishOf(shown);
-  const f = monsterFamily(name);
-  return [`mob-${artSlug(name)}`, f ? `mob-${f}` : ''].find((k) => k && artUrl(k)) ?? null;
-};
+/** The portrait of a monster (its name as shown on the screen): its own, its family's, or a stand-in for a family that is not painted yet. */
+export const mobArt = (shown: string): string | null => mobKeys(englishOf(shown)).map((k) => `mob-${k}`).find((k) => artUrl(k)) ?? null;
+/** The key of its figure for a fight: the best picture that is cut out, so a portrait without a cut-out never makes a monster invisible. */
+export const mobCut = (shown: string, has: (key: string) => boolean): string | null => mobKeys(englishOf(shown)).find(has) ?? null;
