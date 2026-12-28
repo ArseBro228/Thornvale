@@ -785,6 +785,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
   | Guide, party, banner, camp fire | Посібник, загін, стяг, табірне вогнище |
   | bounty, Bounty board, a price on a hero's head | винагорода, Дошка винагород, нагорода за голову |
   | steward, governor, surveyor | управитель, намісник, землемірка |
+  | feat, its seals, title, saved set | звитяга, її ступені, титул, набір |
 
   English endings have no place in a Ukrainian sentence: put a number or a name behind a colon («Солдатів: {0}», «Не для твого класу: {0}»), so that no word has to bend.
 - `<!-- i18n:rich -->` on a component's first line (the guide) keeps `<strong>`/`<em>`/`<br>` inside one sentence
@@ -1147,6 +1148,19 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - The mannequin is `figureArt()` in `src/lib/dollart.ts`: where each kind of drawing sits on the body, in which order. A new drawing that sits badly gets a line there.
 - What goes where, what is better and what a tried-on piece takes off: `src/lib/gearslots.ts`. Whatever compares two pieces asks `swapOf(worn, e)`: a free ring finger is a gain, a two-handed weapon stands against both hands together, everything else against the weaker one of its kind. The view is `GearView.svelte` with `GearTile` and `GearCard`.
 - `hero_look(name)` is all that others may see of a hero: name, race, class, level, side, guild and the worn gear without tools.
+
+## Saved sets, feats and titles (migration 0342)
+
+- A **set** (`hero_sets`) is a snapshot by id: pieces by their place, the skills with their Sigils, the belt. Three of them, five from level 40 (`gearset_max`). `gearset_wear(no)` puts it on and never fails for one piece: what cannot go on
+  is answered in `missing` with a reason (`w`, words in `src/lib/gearsets.svelte.ts`), the rest goes on. The places of gear and hands become exactly those of the set; tools, backpack and mount stay when the set has none. What was worn until then is
+  kept as **number 0** ("Before"), so a tap loses nothing. Pieces go on through `equip_item`, the same way as by hand, in up to four rounds, because one piece may lend the Strength for the next.
+- `gearset_free(c)` says when nobody changes their set: in a fight, in a battle at sea, in an open trade, while the own challenge waits for an answer. A set that would not fit into the bag stops before the first change. A new place where a hero
+  must not change gear gets its line there.
+- **Feats** (`deed_defs`, 24 rows in six groups; in the code and the database they are deeds, to players "deeds" are the tasks of the Day's Embers): `deed_counts(hero)` works every number out of what is counted anyway, only when the page is
+  opened. Nothing is written while somebody plays. A step that is reached waits until the player takes its seal (`deeds_seal`); what is sealed (`hero_titles`) stays, also when the number falls later. A new feat = a row in `deed_defs`, a line in
+  `deed_counts`, its texts in the l10n file. If its number comes from a table that is swept, look at `retention_sweep()` first (King's Nights are kept 800 days for this).
+- A **title** is the text `characters.title`, a key into `deed_defs(title)`: it travels in the state by itself, and in `hero_look`, `nearby` and the party beside the name. Titles give no power, and there is no gold for feats.
+- On a phone "Gear" and "Bag" are two views of the Hero tab (`GearView part="gear" | "bag"`); on a PC they stand side by side in one. Whoever sends the player there with `game.heroView = 'gear'` means the bag.
 
 ## Workbenches on phones (v0.39.3)
 

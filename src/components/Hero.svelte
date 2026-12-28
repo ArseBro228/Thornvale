@@ -314,7 +314,7 @@
   .gb.neg { color: var(--bad-text); }
   .legend { margin: 0.2rem 0 0; }
   .bad { color: var(--bad-text); }
-  .res { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 0.35rem; margin-top: 0.5rem; }
+  .res { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.4rem), 1fr)); gap: 0.35rem; margin-top: 0.5rem; }
   .res .r { display: flex; align-items: center; gap: 0.35rem; padding: 0.25rem 0.5rem; border-radius: 8px; background: var(--panel-2); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); }
   .res .ic { color: var(--c); }
   .res strong { margin-left: auto; font-variant-numeric: tabular-nums; }

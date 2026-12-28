@@ -175,6 +175,8 @@
 
 {#snippet about()}<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info>{/snippet}
 
+{#snippet usableBox()}<label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>{/snippet}
+
 <div class="room"><div class="gear">
   {#if part !== 'bag'}
   <section class="panel hero">
@@ -214,7 +216,7 @@
     {#if part !== 'bag' || bag.length || selecting}<div class="spread wrap">
       <h3 class={{ bad: bagFull, sr: part === 'bag' }}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''}){#if part !== 'bag'}{@render about()}{/if}</h3>
       <div class="row">
-        {#if tools}<label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>{/if}
+        {#if tools && part !== 'bag'}{@render usableBox()}{/if}
         {#if part !== 'bag'}<button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables"><NavIcon name="pouch" size={16} /></button>{/if}
         {#if bag.length}
           <button class="small" class:on={selecting} onclick={() => { selecting = !selecting; picked = new Set(); close(); }} title="Tick several items, then sell or dismantle them together">{selecting ? 'Cancel' : canSell ? 'Sell / dismantle many' : 'Dismantle many'}</button>
@@ -260,6 +262,7 @@
             <button class:on={prefs.bagLook === 'grid'} aria-pressed={prefs.bagLook === 'grid'} title="Tiles" aria-label="Tiles" onclick={() => pickedLook('grid')}><NavIcon name="grid" size={16} /></button>
             <button class:on={prefs.bagLook === 'list'} aria-pressed={prefs.bagLook === 'list'} title="List" aria-label="List" onclick={() => pickedLook('list')}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
           </div>
+          {#if part === 'bag'}{@render usableBox()}{/if}
         {/snippet}
       </ItemTools>{/if}
       {#if shownCount === 0}<p class="muted small">Nothing here matches.</p>{/if}
@@ -328,6 +331,9 @@
   .bag :global(.tools) { margin: 0.5rem 0 0.6rem; }
   /* first the search, the filters and how the bag looks; then sorting */
   .bag :global(.tools .line .q) { order: 1; } .bag :global(.tools .line .fbtn) { order: 2; } .bag .seg { order: 3; } .bag :global(.tools .line select) { order: 4; max-width: 11rem; }
+  .bag .usable { order: 5; }
+  /* all four on one line beside an open chat, in Ukrainian too */
+  .bag :global(.tools .line .q) { flex: 1 1 6rem; min-width: 6rem; } .bag :global(.tools .line select) { flex: 0 1 9rem; min-width: 7rem; }
   /* One slim line for auto-dismantle: the bag itself is what this side is for. */
   .bag :global(.strip) { min-height: 40px; padding: 0.25rem 0.7rem; }
   .bag :global(.strip .tx) { flex-flow: row nowrap; align-items: baseline; gap: 0 0.6rem; } .bag :global(.strip .tx > :first-child) { flex: none; } .bag :global(.strip .tx > .muted) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bag :global(.strip .chev) { line-height: 1; }
@@ -360,6 +366,7 @@
   }
   @media (max-width: 860px) {
     .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+    .bag :global(.tools .line select) { flex: 1 1 7rem; }
     /* 44 px for a finger, and all seven rows over the bar at the bottom */
     .hero { padding: 0.5rem 0.7rem; }
     .stage { grid-template-columns: 44px minmax(0, 1fr) 44px; padding: 0.35rem; }

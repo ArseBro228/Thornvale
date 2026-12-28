@@ -99,13 +99,14 @@
   .seal:not(.has) path { fill: var(--panel); stroke-dasharray: 3 2.4; }
   .seal:not(.has) circle { stroke: none; }
   .seal text { fill: var(--ink); font: 700 13px var(--font-body); }
-  .s1.has { --wax: #b5653a; --rim: #6e3517; --ink: #1c0a02; }
+  .s1.has { --wax: #b5653a; --rim: #6e3517; --ink: #140600; }
   .s2.has { --wax: #b9bfca; --rim: #6b7280; --ink: #15181d; }
   .s3.has { --wax: #e9bf55; --rim: #8a651a; --ink: #241700; }
   .seal.ready { --rim: var(--accent); --ink: var(--accent); }
   .seal.ready path { stroke-dasharray: none; }
   .worn { border-color: var(--good); color: var(--good); }
   .end { margin: 0; }
+  @media (max-width: 860px) { .feat button { min-height: var(--h-3); } }
   @media (prefers-reduced-motion: no-preference) {
     .pop { animation: press 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
     .pop:nth-child(2) { animation-delay: 0.12s; } .pop:nth-child(3) { animation-delay: 0.24s; }

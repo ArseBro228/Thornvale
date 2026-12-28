@@ -287,17 +287,17 @@ create index if not exists characters_title on public.characters (title) where t
 -- How far a hero is with every deed. Read from what is counted anyway, by the key of the hero.
 create or replace function public.deed_counts(cid uuid) returns table (deed text, n bigint) language plpgsql stable security definer set search_path to 'public' as $$
 #variable_conflict use_column
-declare c public.characters; d jsonb; sea public.sea_log; beaten text[];
+declare c public.characters; d jsonb; sea public.sea_log; kinds bigint; rulers bigint;
 begin
   select * into c from public.characters x where x.id = cid;
   if c.id is null then return; end if;
   d := coalesce((select h.d from public.hero_deeds h where h.character_id = cid), '{}'::jsonb);
   select * into sea from public.sea_log l where l.character_id = cid;
-  beaten := array(select r.monster_id from public.monster_records r where r.character_id = cid and r.kills > 0);
+  select count(*), count(*) filter (where m.kind = 'boss') into kinds, rulers
+    from public.monster_records r left join public.monsters m on m.id = r.monster_id where r.character_id = cid and r.kills > 0;
   return query values
-    ('kinds', cardinality(beaten)::bigint),
-    ('rulers', (select count(*) from public.monsters m where m.id = any (beaten) and m.kind = 'boss')),
-    ('bottoms', (select count(*) from public.dungeons g where 'dg_' || g.id || '_' || g.floors || '_g' = any (beaten))),
+    ('kinds', kinds), ('rulers', rulers),
+    ('bottoms', (select count(*) from public.dungeons g where exists (select 1 from public.monster_records r where r.character_id = cid and r.monster_id = 'dg_' || g.id || '_' || g.floors || '_g' and r.kills > 0))),
     ('wins', c.kills::bigint),
     ('close', coalesce((d ->> 'close')::bigint, 0)), ('clean', coalesce((d ->> 'clean')::bigint, 0)), ('long', coalesce((d ->> 'long')::bigint, 0)),
     ('grand', (select count(*) from public.hero_combos h join public.grand_combos g on g.id = h.combo_id where h.character_id = cid)),

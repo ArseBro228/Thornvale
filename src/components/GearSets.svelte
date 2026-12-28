@@ -118,4 +118,5 @@
   h4 { margin: 0; overflow-wrap: anywhere; }
   .acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); margin-top: var(--s-2); }
   .acts .link { min-height: var(--h-2); }
+  @media (max-width: 860px) { .acts button { min-height: var(--h-3); } }
 </style>
