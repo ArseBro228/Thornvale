@@ -8,6 +8,7 @@
   import { city, loadMounts } from '../lib/city.svelte';
   import { screen } from '../lib/screen.svelte';
   import { sky } from '../lib/clime.svelte';
+  import { heldBy } from '../lib/held';
   import { atTarget, bleeding, goTo, hearthTarget, leaveTrail, loadMet, nextStep, noteResult, placeName, roadNote, secondsTo, stepAfterFight, trail, unspent } from '../lib/nextstep.svelte';
   import { fmtDur, plural } from '../lib/i18n/index.svelte';
   import { POST_LEVEL } from '../lib/types';
@@ -26,6 +27,8 @@
   const secs = $derived(s?.target && !there ? secondsTo(s.target) : null);
   const moving = $derived(c.action === 'travel' || c.action === 'walk');
   const stuck = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
+  /** v0.43.0: why the button is off (on the move and Auto-Battle have their own words here). */
+  const why = $derived(moving || c.auto_monster ? null : heldBy());
 
   // A hurt hero is told to rest first: most early defeats were a second fight begun half dead.
   let now = $state(serverNow());
@@ -128,9 +131,10 @@
         <span class="small muted">{placeName(s.target)}: no road leads there from here.</span>
       {:else if !there && s.target}
         <button class="primary" disabled={stuck} onclick={() => goTo(s.target!)}>🚶 Take me there{secs ? ` · ${fmtDur(secs)}` : ''}</button>
-        {#if moving}<span class="small muted">You are on the move.</span>{:else if strip || after || !s.target.talk}<span class="small muted">{placeName(s.target)}</span>{/if}
+        {#if moving}<span class="small muted">You are on the move.</span>{:else if why}<span class="small muted">{why}</span>{:else if strip || after || !s.target.talk}<span class="small muted">{placeName(s.target)}</span>{/if}
       {:else if s.act && !onTab}
         <button class="primary" disabled={s.act.disabled || hp.hp < 1} onclick={s.act.run}>{s.act.label}</button>
+        {#if why && s.act.disabled}<span class="small muted">{why}</span>{/if}
       {/if}
       {#if !strip && !after && !trail.to && !care}
         {#each s.alts ?? [] as a, i (i)}<button class="small" disabled={a.disabled} onclick={a.run}>{a.label}</button>{/each}

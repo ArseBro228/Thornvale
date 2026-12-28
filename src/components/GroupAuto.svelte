@@ -60,7 +60,7 @@
   <div class="ga stack" class:brief>
     {#if run && over && !gone && !showOver}
       <OneLine tone={run.end_reason === 'defeat' ? 'bad' : 'good'} role="status" onclose={putAway}>
-        <strong>Group run over</strong>{' '}<span class="muted">· {run.monster_name} · {__t('{0} of {1} won', [run.won, run.fights])}{#if mine}{' '}· +{num(mine.xp)} XP · +{num(mine.gold)} gold{/if}</span>
+        <strong>Group run over</strong>{' '}<span class="muted">· {__t('{0} of {1} won', [run.won, run.fights])}{#if mine}{' '}· +{num(mine.xp)} XP · +{num(mine.gold)} gold{/if} · {run.monster_name}</span>
         {#snippet act()}<button onclick={() => (showOver = true)}>Details</button>{/snippet}
       </OneLine>
     {:else if run && !gone}

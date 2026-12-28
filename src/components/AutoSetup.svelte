@@ -1,6 +1,8 @@
 <script lang="ts">
   import Window from './Window.svelte';
   import Info from './Info.svelte';
+  import Why from './Why.svelte';
+  import { heldBy } from '../lib/held';
   import { __t } from '../lib/i18n/index.svelte';
   import { game, setAutoStyle, startAuto, equippedSkills } from '../lib/game.svelte';
   import { autoKills, DEFAULT_AUTO_STYLE, OFFLINE_HOURS, type AutoStyle, type Monster } from '../lib/types';
@@ -58,9 +60,9 @@
     </label>
 
   {#snippet foot()}
-      <button class="primary" disabled={game.busy || !unlocked || !!me.character.action} onclick={() => save(true)}>
+      <Why text={unlocked ? heldBy() : __t('{0} more wins and it can start.', [needKills - kills])}>{#snippet children(by)}<button class="primary" disabled={game.busy || !unlocked || !!me.character.action} aria-describedby={by} onclick={() => save(true)}>
         Save and start
-      </button>
+      </button>{/snippet}</Why>
       <button disabled={game.busy} onclick={() => save(false)}>Save</button>
   {/snippet}
 </Window>

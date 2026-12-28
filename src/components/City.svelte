@@ -779,6 +779,7 @@
   .sb .d { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .sall { flex: none; min-height: 2.3rem; padding: 0.2rem 0.7rem; border-radius: 999px; color: var(--accent); }
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+  @media (min-width: 1100px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } }   /* v0.43.0: the wide panel */
   .tiles .spot { border-radius: 10px; padding: 0.5rem 0.6rem; min-height: 3.6rem; }
   .tiles .spot.at { box-shadow: inset 0 0 0 1px var(--good); background: rgba(40, 60, 30, 0.55); }
   .away { margin: 0.2rem 0.2rem 0; }

@@ -307,6 +307,7 @@
 
 {#snippet monsterList(list: Monster[])}
 {#if held && list.length}<p class="small muted held" id={heldId}>{held}</p>
+{:else if pty && !leadsParty && list.some(isGiant)}<p class="small muted held" id={heldId}>Only the leader of your party starts a fight with a giant.</p>
 {:else if list.length && leadsParty && !alliesHere}<p class="small muted held">Nobody in your party is here and free, so you fight alone.</p>{/if}
 {#each list as m (m.id)}
   {@const r = me.records[m.id]}
@@ -331,7 +332,7 @@
       {#if m.kind !== 'aggressive'}
         {#if isGiant(m)}
         <!-- v0.38.2: a giant is always fought the party way, also by a hero who came alone. -->
-        <button class:primary={gold === m.id} disabled={!here || busy || wait > 0 || liveHp() < 1 || (!!pty && !leadsParty)} onclick={() => fight(m)} aria-describedby={held ? heldId : undefined}
+        <button class:primary={gold === m.id} disabled={!here || busy || wait > 0 || liveHp() < 1 || (!!pty && !leadsParty)} onclick={() => fight(m)} aria-describedby={held || (pty && !leadsParty) ? heldId : undefined}
           title={pty && !leadsParty ? __t('Only the leader of your party starts the fight') : alliesHere ? `You and ${alliesHere} more` : __t('It fights as if three heroes had come. You are alone.')}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}{alliesHere && leadsParty ? ` 👥${alliesHere + 1}` : ''}</button>
         {:else}
         <button class:primary={gold === m.id} disabled={!here || busy || wait > 0 || liveHp() < 1} onclick={() => fight(m)} aria-describedby={held ? heldId : undefined}>⚔ {m.kind === 'boss' ? 'Challenge' : 'Fight'}</button>
@@ -527,7 +528,7 @@
             {#each floors as f, i (f.id)}
               {@const open = floorOpen(i + 1)}
               {@const g = guardianOf(f.id)}
-              <button class:on={floorNo === i + 1} class:locked={!open} class:me={myFloor === i + 1} onclick={() => (floorPick = i + 1)}
+              <button role="tab" aria-selected={floorNo === i + 1} class:on={floorNo === i + 1} class:locked={!open} class:me={myFloor === i + 1} onclick={() => (floorPick = i + 1)}
                 title="{trData(dungeon.floor_names[i] ?? '')} · Lv {f.min_level}+{open ? '' : ' · barred'}">
                 {#if myFloor === i + 1}🧝{:else if !open}🔒{:else if g && (me.records[g.id]?.kills ?? 0) > 0}✓{/if} {i + 1}
               </button>
@@ -554,8 +555,8 @@
                 <div class="hpbar" title="{h.hp} / {h.max_hp} HP"><span style="width:{Math.max(2, Math.round((100 * h.hp) / Math.max(1, h.max_hp)))}%"></span></div>
               </div>
               {#if !h.mine}
-                <button class="primary small" disabled={busy || !!me.battle || h.heroes.length >= PARTY_MAX || liveHp() < 1} onclick={() => joinFight(h.id)}
-                  title="Join the fight. The monster grows (+75% HP per hero); everyone gets full XP and 75% gold, a little less with more than four heroes.">⚔ Join fight</button>
+                <Why end text={h.heroes.length >= PARTY_MAX ? __t('No room for another hero.') : held}>{#snippet children(by)}<button class="primary small" disabled={busy || !!me.battle || h.heroes.length >= PARTY_MAX || liveHp() < 1} aria-describedby={by} onclick={() => joinFight(h.id)}
+                  title="Join the fight. The monster grows (+75% HP per hero); everyone gets full XP and 75% gold, a little less with more than four heroes.">⚔ Join fight</button>{/snippet}</Why>
               {/if}
             </div>
           {/each}
