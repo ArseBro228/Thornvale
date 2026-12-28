@@ -99,12 +99,12 @@ test('a player of the group is at the game: every fight is fought when it is due
   const g = await away('Watched', 2);
   const [n, est] = [await real(g), (await sessions(g)).map((s) => s.est)];
   let r = await agree(g);
-  for (let i = 0; i < 5; i++) {
-    await pass(g, 1, [g.ids[1]]);
+  for (const min of [1, 1, 1, 2.8]) {   // the last time the job comes late: several fights are due at once
+    await pass(g, min, [g.ids[1]]);
     await minute();
   }
   const r1 = await agree(g);
-  assert.ok(r1.fights - r.fights >= 5, `${r1.fights - r.fights} fights in five minutes`);
+  assert.ok(r1.fights - r.fights >= 5, `${r1.fights - r.fights} fights in six minutes`);
   assert.equal(await real(g), n + r1.fights - r.fights);
   assert.deepEqual((await sessions(g)).map((s) => s.est), est);
 });
@@ -392,15 +392,17 @@ test('mana goes on from fight to fight: whoever spends more than comes back drin
 
 test('the block ends with the fight in which something breaks, and a real fight has to show how it goes without', async () => {
   const g = await away('Threadbare', 2);
-  await sql(`update public.inventory set durability = 1 where character_id = $1 and equipped`, [g.ids[0]]);
-  const worn = Number(await one(`select count(*) from public.inventory where character_id = $1 and equipped`, [g.ids[0]]));
+  const worn = Number(await one(`select count(*) from public.inventory where character_id = $1 and equipped and durability is not null`, [g.ids[0]]));
   assert.ok(worn > 0);
+  await sql(`update public.inventory set durability = case when character_id = $2 then 3 else 50 end where character_id = any ($1) and equipped and durability is not null`, [g.ids, g.ids[0]]);
+  const r0 = await run(g);
   await pass(g, 60);
+  await sql(`create or replace function public.rnd() returns double precision language sql volatile as 'select 0.05::double precision'`);   // everything worn loses a point in every fight
   assert.equal(await block(g), 'stop');
-  const broken = Number(await one(`select count(*) from public.inventory where character_id = $1 and equipped and durability = 0`, [g.ids[0]]));
-  assert.ok(broken >= 1 && broken <= worn);
-  assert.equal((await lines(g.ps[0], 'Your % broke!%')).length, broken);
-  assert.equal(Number(await one(`select count(*) from public.inventory where character_id = $1 and durability < 0`, [g.ids[0]])), 0);
+  assert.equal((await run(g)).fights - r0.fights, 3);
+  assert.equal(Number(await one(`select count(*) from public.inventory where character_id = $1 and equipped and durability = 0`, [g.ids[0]])), worn);
+  assert.equal(Number(await one(`select min(durability) from public.inventory where character_id = $1 and equipped`, [g.ids[1]])), 47);
+  assert.equal((await lines(g.ps[0], 'Your % broke!%')).length, worn);
 });
 
 test('night, weather and a meal: no block goes on past the edge, and a real fight comes after it', async () => {
