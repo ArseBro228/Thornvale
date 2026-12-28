@@ -2,7 +2,7 @@
 --
 --   1. Some texts got a shorter key: a space at the edge of a sentence is no longer a part of it (scripts/i18n-preprocess.js), so "{0}at {1}" is
 --      now "at {0}". Their translations come along, in every language and also where an admin wrote them. The old rows stay for pages that are still open.
---   2. One Ukrainian name for the skill tree.
+--   2. One Ukrainian name for each thing: the skill tree, the resource bag, the guide, the bounty board, the steward, HP and more.
 --   3. New and corrected Ukrainian texts (scripts/l10n0328/gen.mjs). What an admin wrote stays as it is.
 --
 -- It runs in one transaction and may be run again.
@@ -57,18 +57,128 @@ with moved(old, new, gone) as (values
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
 
 -- ------------------------------------------------------------------------------------------------
--- 2. One name for the skill tree
+-- 2. One thing, one name (Ukrainian)
 -- ------------------------------------------------------------------------------------------------
 
--- The tab says "Дерево умінь", its points and some sentences said "дерево навичок" or "дерево вмінь". What an admin wrote stays as it is.
-with said as (
-  update public.translations
-     set text = regexp_replace(text, '([Дд]ерев(?:о|а|у|і|ом|ах|ами|ам)) (?:навичок|вмінь)', '\1 умінь', 'g'), updated_by = 'v0.42.0 migration', updated_at = now()
-   where lang in (select code from public.languages where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%')
-     and updated_by like '%migration' and text ~ '[Дд]ерев(о|а|у|і|ом|ах|ами|ам) (навичок|вмінь)'
-  returning lang
-)
-update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from said);
+-- Many things of the game had two or three names: the points of the "Дерево умінь" were said to belong to a "дерево навичок", the resource bag was a
+-- "Сумка" on its page and a "Торба" in a sentence, the steward was also called by the governor's title. Each keeps the name of its button or page now.
+-- The first list says where to look: the sections, words the English text has, words it has not, a piece of the old name. The second one has the words.
+do $$
+declare
+  g record; w record; ukrainian text[]; n int;
+  a constant text := '(?<![а-яіїєґА-ЯІЇЄҐ''’ʼ])(?:'; z constant text := ')(?![а-яіїєґ''’ʼ])';   -- whole words only
+  small constant text := 'абвгґдеєжзиіїйклмнопрстуфхцчшщюя'; big constant text := 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЮЯ';
+  t_old text; t_new text;
+begin
+  select array_agg(code) into ukrainian from public.languages
+   where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%';
+  if ukrainian is null then return; end if;
+  create temp table one_name as
+    select t.lang, t.section, t.key, coalesce(case when t.section = 'code' then t.source else t.key end, '') as en, t.text, t.text as was, '' as grp
+      from public.translations t where t.lang = any(ukrainian) and t.updated_by like '%migration'   -- what an admin wrote stays as it is
+       and t.text ~ 'HP|[Дд]ерев|[Тт]орб|[Дд]овідник|[Кк]арт|вітов|[Рр]юкзак|[Нн]авич|[Гг]руп|[Гг]урт|таємної шкоди|тінню|мороз|чар|[Хх]арактеристик|сховищ|комор|[Пп]рапор|[Нн]амісник|[Нн]агород|[Сс]пеціалізац';
+  for g in select * from (values
+      ('tree',     'ui code content', '',                       '',                    '[Дд]ерев'),
+      ('hp',       'ui code content', '',                       '',                    'HP'),
+      ('res',      'ui code content', '',                       '',                    '[Тт]орб'),
+      ('bag',      'ui code',         '\m(bags?|pack|goods)\M', '',                    '[Тт]орб'),
+      ('guide',    'ui code content', '\mguide',                '',                    '[Дд]овідник'),
+      ('map',      'ui code content', '\mmaps?\M',              '\m(card|deck|chart)', '[Кк]арт|вітов'),
+      ('pack',     'ui',              '',                       '',                    '[Рр]юкзак'),
+      ('skill',    'ui code',         '\mskills?\M',            '',                    '[Нн]авич'),
+      ('party',    'ui code',         '\mparty\M',              '',                    '[Гг]руп|[Гг]урт'),
+      ('element',  'ui code content', '\m(frost|shadow|arcane) damage|shadow and arcane',        '',                    'таємної шкоди|тінню|мороз|чар'),
+      ('attr',     'ui code content', '\mattributes?\M',        '',                    '[Хх]арактеристик'),
+      ('store',    'ui code content', '\mstorehouse',           '',                    'сховищ|комор'),
+      ('banner',   'ui code content', '\mbanners?\M',           '\mflag',              '[Пп]рапор'),
+      ('steward',  'ui code content', '\msteward',              '\mgovernor',          '[Нн]амісник'),
+      ('bounty',   'ui code content', '\mbount(y|ies)\M',       '',                    '[Нн]агород'),
+      ('subclass', 'ui code content', '\msubclass',             '',                    '[Сс]пеціалізац')
+    ) as v(id, sections, has, hasnt, stem)
+  loop
+    update one_name o set grp = g.id where o.section = any(string_to_array(g.sections, ' ')) and o.text ~ g.stem and o.en ~* g.has and (g.hasnt = '' or o.en !~* g.hasnt);
+    for w in select * from (values
+      ('tree', 1, 'дерев(о|а|у|і|ом|ах|ами|ам) (?:навичок|вмінь)', 'дерев\1 умінь'),
+
+      ('hp', 1, 'вашого (?:макс\.|максимального) HP', 'ваших макс. ОЗ'), ('hp', 2, 'твого (?:макс\.|максимального) HP', 'твоїх макс. ОЗ'), ('hp', 3, 'максимального HP', 'максимальних ОЗ'),
+      ('hp', 4, 'вашого HP', 'ваших ОЗ'), ('hp', 5, 'твого HP', 'твоїх ОЗ'), ('hp', 6, 'HP спадає', 'ОЗ спадають'), ('hp', 7, 'HP', 'ОЗ'),
+
+      ('res', 1, 'торба ресурсів', 'сумка ресурсів'), ('res', 2, 'торби ресурсів', 'сумки ресурсів'), ('res', 3, 'торбі ресурсів', 'сумці ресурсів'),
+      ('res', 4, 'торбу ресурсів', 'сумку ресурсів'), ('res', 5, 'торбою ресурсів', 'сумкою ресурсів'),
+
+      -- "Мотузяна торба", "Торба з пряжками" and "Польові торби" are names of pieces and stay
+      ('bag', 1, 'пояс, торба й', 'пояс, наплічник і'), ('bag', 2, '(?<!отузяна )торба(?! з пряжками)', 'сумка'), ('bag', 3, '(?<!(?:отузяної|ольові) )торби', 'сумки'),
+      ('bag', 4, 'торбі', 'сумці'), ('bag', 5, 'торбу', 'сумку'), ('bag', 6, 'торбою', 'сумкою'),
+
+      ('guide', 1, '(?<!повний )довідник', 'посібник'), ('guide', 2, 'довідника', 'посібника'), ('guide', 3, 'довіднику', 'посібнику'), ('guide', 4, 'довідником', 'посібником'), ('guide', 5, 'Довідник', 'Посібник'),
+
+      ('map', 1, 'карта', 'мапа'), ('map', 2, 'карти', 'мапи'), ('map', 3, 'карті', 'мапі'), ('map', 4, 'карту', 'мапу'), ('map', 5, 'картою', 'мапою'),
+      ('map', 6, 'світова мапа', 'мапа світу'), ('map', 7, 'світової мапи', 'мапи світу'), ('map', 8, 'світовій мапі', 'мапі світу'), ('map', 9, 'світову мапу', 'мапу світу'),
+
+      ('pack', 1, 'рюкзак', 'наплічник'), ('pack', 2, 'рюкзака', 'наплічника'), ('pack', 3, 'рюкзаки', 'наплічники'), ('pack', 4, 'рюкзаків', 'наплічників'),
+
+      -- "навичка" is what a trade has; what a hero does in a fight is an "уміння"
+      ('skill', 1, 'використовувати навички', 'використовувати уміння'), ('skill', 2, 'ваші навички заблоковано', 'ваші уміння заблоковано'),
+      ('skill', 3, 'забороняє навичку', 'забороняє уміння'), ('skill', 4, 'вашу останню навичку', 'ваше останнє уміння'), ('skill', 5, 'спорядження й навички', 'спорядження й уміння'),
+      ('skill', 6, 'дає власні навички', 'дає власні уміння'), ('skill', 7, 'його першу навичку', 'його перше уміння'), ('skill', 8, 'навички мають мальовані', 'уміння мають мальовані'),
+      ('skill', 9, 'позначає навички', 'позначає уміння'), ('skill', 10, 'сторінки навичок', 'сторінки умінь'), ('skill', 11, 'усі навички, які', 'усі уміння, які'),
+      ('skill', 12, 'першу навичку класу', 'перше уміння класу'),
+
+      ('party', 1, 'ваша група', 'ваш загін'), ('party', 2, 'вашої групи', 'вашого загону'), ('party', 3, 'уся група загинула', 'увесь загін загинув'),
+      ('party', 4, 'свій гурт', 'свій загін'), ('party', 5, 'ваш гурт', 'ваш загін'), ('party', 6, 'вашому гурті', 'вашому загоні'), ('party', 7, 'бою гурту', 'бою загону'),
+      ('party', 8, 'група та PvP', 'загін і PvP'), ('party', 9, 'знайдіть групу біля', 'знайдіть загін біля'),
+
+      ('element', 1, 'таємної шкоди', 'шкоди таємною магією'), ('element', 2, 'шкоди тінню', 'шкоди темрявою'), ('element', 3, 'шкод(а|и) морозом', 'шкод\1 холодом'),
+      ('element', 4, 'шкоди чарами', 'шкоди таємною магією'), ('element', 5, 'вогню, морозу, блискавки, темряви й чарів', 'вогню, холоду, блискавки, темряви й таємної магії'),
+
+      -- "Атрибути" are strength, agility and the rest; "Характеристики" is the page with all numbers
+      ('attr', 1, '(оч[а-я]+) характеристик', '\1 атрибутів'), ('attr', 2, 'на \{0\}% більше характеристик', 'атрибути вищі на {0}%'),
+      ('attr', 3, 'на \{0\}% менше характеристик', 'атрибути нижчі на {0}%'), ('attr', 4, '(вищі|нижчі) на \{0\}% і броні', '\1 на {0}%, броня теж'),
+      ('attr', 5, 'частину характеристик', 'частину атрибутів'), ('attr', 6, 'герой з характеристикою', 'герой з атрибутом'), ('attr', 7, 'певної характеристики', 'певного атрибута'),
+      ('attr', 8, 'характеристики стоять', 'атрибути стоять'), ('attr', 9, 'позначає характеристику, якою', 'позначає атрибут, яким'), ('attr', 10, 'біля характеристики', 'біля атрибута'),
+      ('attr', 11, 'нижчі характеристики', 'нижчі атрибути'), ('attr', 12, 'до характеристики', 'до атрибута'), ('attr', 13, 'рівень і характеристики', 'рівень і атрибути'),
+      ('attr', 14, 'характеристики й броня', 'атрибути й броня'), ('attr', 15, 'потрібні характеристики', 'потрібні атрибути'), ('attr', 16, 'описи характеристик', 'описи атрибутів'),
+      ('attr', 17, '\(характеристики, бойов', '(атрибути, бойов'), ('attr', 18, 'автобій, характеристики', 'автобій, атрибути'),
+      ('attr', 19, 'кожну характеристику', 'кожен атрибут'), ('attr', 20, 'якою характеристикою', 'яким атрибутом'), ('attr', 21, 'звичну головну характеристику', 'звичний головний атрибут'),
+
+      ('store', 1, 'у сховищі та вашій', 'на складі та у вашій'), ('store', 2, 'для сховища', 'для складу'), ('store', 3, 'для комори', 'для складу'), ('store', 4, 'сховище гільдії', 'склад гільдії'),
+      ('store', 5, 'зі сховища', 'зі складу'), ('store', 6, 'скарбниці та комори', 'скарбниці та складу'), ('store', 7, 'скарбниці й комори', 'скарбниці й складу'),
+
+      ('banner', 1, 'із прапором', 'зі стягом'), ('banner', 2, 'прапор', 'стяг'), ('banner', 3, 'прапора', 'стяга'), ('banner', 4, 'прапору', 'стягу'), ('banner', 5, 'прапором', 'стягом'),
+      ('banner', 6, 'прапорі', 'стязі'), ('banner', 7, 'прапори', 'стяги'), ('banner', 8, 'прапорів', 'стягів'), ('banner', 9, 'прапорами', 'стягами'),
+
+      -- the governor of a city is the "намісник"
+      ('steward', 1, 'намісник', 'управитель'), ('steward', 2, 'намісника', 'управителя'), ('steward', 3, 'наміснику', 'управителю'), ('steward', 4, 'намісникові', 'управителеві'),
+      ('steward', 5, 'намісником', 'управителем'), ('steward', 6, 'намісники', 'управителі'), ('steward', 7, 'намісників', 'управителів'), ('steward', 8, 'намісникам', 'управителям'),
+
+      -- the quests of the board are called "Винагорода: …"; a price on a hero's head is a "нагорода за голову"
+      ('bounty', 1, 'дошк(а|и|у|ою) нагород(?: за голову)?', 'дошк\1 винагород'), ('bounty', 2, 'дошці нагород(?: за голову)?', 'дошці винагород'),
+      ('bounty', 3, 'нагорода за голову:', 'винагорода:'), ('bounty', 4, 'нова нагорода за голову через', 'нова винагорода через'), ('bounty', 5, 'завдання, нагороди за голову', 'завдання, винагороди'),
+      ('bounty', 6, 'немає нагород за голову', 'немає винагород'), ('bounty', 7, 'нагороди за голову (в кожній|вивішують)', 'винагороди \1'), ('bounty', 8, 'нові нагороди за голову', 'нові винагороди'),
+      ('bounty', 9, 'завдання й нагороди за голов(?:у|и)', 'завдання й винагороди'), ('bounty', 10, 'нагороду за голову провалено', 'винагороду втрачено'),
+      ('bounty', 11, 'взяв нагороду за голову', 'узяв завдання з дошки'), ('bounty', 12, 'ця нагорода за голову', 'ця винагорода'), ('bounty', 13, '1 нагороду за голову', '1 винагороду'),
+      ('bounty', 14, 'дошки оголошень', 'дошки винагород'), ('bounty', 15, 'здай нагороду з дошки', 'здай винагороду з дошки'),
+
+      ('subclass', 1, 'гілки спеціалізації', 'гілки підкласу'), ('subclass', 2, 'гілці твоєї спеціалізації', 'гілці твого підкласу'), ('subclass', 3, 'кожна спеціалізація має', 'кожен підклас має'),
+      ('subclass', 4, 'одну з трьох спеціалізацій', 'один із трьох підкласів'), ('subclass', 5, 'механіки спеціалізацій', 'механіки підкласів'),
+      ('subclass', 6, 'вибір спеціалізації показує механіку кожної', 'вибір підкласу показує механіку кожного'), ('subclass', 7, 'їхні спеціалізації, зброю', 'їхні підкласи, зброю'),
+      ('subclass', 8, 'посвята, спеціалізація, скидання', 'посвята, підклас і спеціалізація, скидання'), ('subclass', 9, 'разом зі спеціалізацією', 'разом із підкласом'),
+      ('subclass', 10, 'вузької спеціалізації', 'спеціалізації'), ('subclass', 11, 'вузькі спеціалізації', 'спеціалізації'), ('subclass', 12, 'спеціалізація — це роль: вона', 'підклас — це роль: він'),
+      ('subclass', 13, 'уроку для кожної спеціалізації', 'уроку для кожного підкласу'), ('subclass', 14, 'характеристик спеціалізацій', 'характеристик підкласів'),
+      ('subclass', 15, 'нові крихкі спеціалізації', 'нові крихкі підкласи'), ('subclass', 16, 'дуелей 10 спеціалізацій', 'дуелей 10 підкласів')
+    ) as v(id, n, old, new) where v.id = g.id order by v.n
+    loop
+      t_old := translate(left(w.old, 1), small, big) || substr(w.old, 2); t_new := translate(left(w.new, 1), small, big) || substr(w.new, 2);
+      update one_name o set text = regexp_replace(regexp_replace(o.text, a || w.old || z, w.new, 'g'), a || t_old || z, t_new, 'g')
+       where o.grp = g.id;
+    end loop;
+  end loop;
+  update public.translations t set text = o.text, updated_by = 'v0.42.0 migration', updated_at = now()
+    from one_name o where o.text <> o.was and t.lang = o.lang and t.section = o.section and t.key = o.key;
+  get diagnostics n = row_count;
+  if n > 0 then update public.languages set rev = rev + 1, updated_at = now() where code = any(ukrainian); end if;
+  drop table one_name;
+end $$;
 
 -- ------------------------------------------------------------------------------------------------
 -- 3. Ukrainian texts
@@ -220,9 +330,9 @@ with t(k, uk, src) as (values
   ('You give: {0}', 'Ти віддаєш: {0}', 'You give: {0}'),
   ('you get: {0}', 'ти отримуєш: {0}', 'you get: {0}'),
   ('You would get {0} units of materials but have room for {1}.', 'Ти отримаєш матеріалів: {0}, а місця маєш на {1}.', 'You would get {0} units of materials but have room for {1}.'),
-  ('Your Resource Bag and Larder are empty.', 'Твоя Торба ресурсів і Комора страв порожні.', 'Your Resource Bag and Larder are empty.'),
+  ('Your Resource Bag and Larder are empty.', 'Твоя Сумка ресурсів і Комора страв порожні.', 'Your Resource Bag and Larder are empty.'),
   ('· to your Larder', '· до твоєї Комори', '· to your Larder'),
-  ('Your Resource Bag is too full for this trade.', 'Твоя Торба ресурсів надто повна для цього обміну.', 'Your Resource Bag is too full for this trade.'),
+  ('Your Resource Bag is too full for this trade.', 'Твоя Сумка ресурсів надто повна для цього обміну.', 'Your Resource Bag is too full for this trade.'),
   ('Put in items, materials, dishes and gold, then press', 'Поклади речі, матеріали, страви й золото, а тоді натисни', 'Put in items, materials, dishes and gold, then press'),
   ('Waiting for {0} to accept your request… (they see it under Heroes here and as a card on their screen)', 'Чекаємо, поки {0} прийме твій запит… (він з''являється карткою на екрані того героя)', 'Waiting for {0} to accept your request… (they see it under Heroes here and as a card on their screen)'),
   ('Your bag is full.', 'Твоя сумка повна.', 'Your bag is full.'),

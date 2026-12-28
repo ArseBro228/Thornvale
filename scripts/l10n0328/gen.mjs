@@ -39,7 +39,9 @@ const db = new pg.Client({ connectionString: url });
 await db.connect();
 const content = new Set((await db.query('select txt from public.tr_content_rows()')).rows.map((r) => r.txt));
 await db.end();
-for (const [en] of CONTENT) if (!content.has(en)) problems.push(`not content: "${en.slice(0, 60)}"`);
+// The gate of a guild's city is content as soon as a guild has built one (migration 0215); a fresh database has none.
+const LATER = new Set(["Where the land's roads meet the walls. Everything else here is built by its guild."]);
+for (const [en] of CONTENT) if (!content.has(en) && !LATER.has(en)) problems.push(`not content: "${en.slice(0, 60)}"`);
 if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 for (const [, uk] of [...UI, ...CONTENT]) for (const m of uk.matchAll(/\{\{([^}]+)\}\}/g)) if (!content.has(m[1])) console.warn(`no such name: ${m[1]}`);
 
