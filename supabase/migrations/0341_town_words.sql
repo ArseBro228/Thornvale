@@ -17,7 +17,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (235)
+-- Interface, patch notes and journal lines (237)
 with t(k, uk, src) as (values
   ('Counts for you: from level {0} on.', 'Тобі зараховується: від рівня {0}.', 'Counts for you: from level {0} on.'),
   ('Counts for you: monsters from level {0} on, in the lands of {1} and in lands without a crown.', 'Тобі зараховуються монстри від рівня {0} у землях корони ({1}) і в землях без корони.', 'Counts for you: monsters from level {0} on, in the lands of {1} and in lands without a crown.'),
@@ -74,6 +74,7 @@ with t(k, uk, src) as (values
   ('Somebody attacks it right now.', 'Саме зараз тут уже хтось нападає.', 'Somebody attacks it right now.'),
   ('It is still recovering from the last raid.', 'Поселення ще відновлюється після останнього набігу.', 'It is still recovering from the last raid.'),
   ('You have no health left.', 'У тебе не лишилося здоров''я.', 'You have no health left.'),
+  ('Nothing to mend: the walls are whole.', 'Лагодити нічого: стіни цілі.', 'Nothing to mend: the walls are whole.'),
   ('{0}, recovering for {1}. It gives its land nothing for now.', '{0}, відновлення ще {1}. Поки що нічого не дає своїй землі.', '{0}, recovering for {1}. It gives its land nothing for now.'),
   ('{0} The building grows on the map as its level rises.', '{0} Що вищий рівень, то більша будівля на мапі.', '{0} The building grows on the map as its level rises.'),
   ('About the building', 'Про будівлю', 'About the building'),
@@ -210,6 +211,7 @@ with t(k, uk, src) as (values
   ('The crew will eat about {0} rations and you have {1}. When the food runs out the ship gets half as slow again. Set sail all the same?', 'Команда з’їсть приблизно {0} пайків, а в тебе {1}. Коли їжа закінчиться, кожен перехід триватиме в півтора раза довше. Усе одно відплисти?', 'The crew will eat about {0} rations and you have {1}. When the food runs out the ship gets half as slow again. Set sail all the same?'),
   ('No ship has ever killed the Leviathan alone: it takes several, and a good part of an hour. Its wounds stay, also when your ship has to leave. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack it?', 'Жоден корабель іще не вбив Левіафана сам: для цього треба кілька кораблів і добру частину години. Його рани лишаються, навіть коли твій корабель мусить піти. Якщо тебе переможуть, корабель відбуксирують у порт, а частина вантажу пропаде. Напасти на нього?', 'No ship has ever killed the Leviathan alone: it takes several, and a good part of an hour. Its wounds stay, also when your ship has to leave. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack it?'),
   ('{0} is much stronger than your ship. If you are beaten, the ship is towed to a port and a part of the cargo is gone.', '{0} набагато сильніший за твій корабель. Якщо ти програєш, корабель відбуксирують до порту, а частина вантажу зникне.', '{0} is much stronger than your ship. If you are beaten, the ship is towed to a port and a part of the cargo is gone.'),
+  ('{0} is much stronger than your ship. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack all the same?', '{0} набагато сильніший за твій корабель. Якщо ти програєш, корабель відбуксирують до порту, а частина вантажу зникне. Усе одно напасти?', '{0} is much stronger than your ship. If you are beaten, the ship is towed to a port and a part of the cargo is gone. Attack all the same?'),
   ('Type how many soldiers you want, then press Enter', 'Введи, скільки солдатів потрібно, і натисни Enter', 'Type how many soldiers you want, then press Enter'),
   ('Cast new guns for {0}? The old ones are melted down, and you get {1} × {2} back.', 'Відлити нові гармати для корабля «{0}»? Старі переплавлять, і ти отримаєш назад {1} × {2}.', 'Cast new guns for {0}? The old ones are melted down, and you get {1} × {2} back.'),
   ('What you load belongs to the guild. You cannot take it back.', 'Те, що ти завантажиш, належатиме гільдії. Забрати його назад не можна.', 'What you load belongs to the guild. You cannot take it back.'),

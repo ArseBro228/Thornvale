@@ -140,6 +140,7 @@
   h3 { margin: var(--s-1) 0 0; }
   .tasks { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
   .task { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-2) var(--s-3); border-radius: var(--r-2); border: 1px solid var(--line); background: var(--panel-2); min-width: 0; overflow-wrap: anywhere; }
+  .task:only-child { grid-column: 1 / -1; }
   .task.hard { border-color: rgba(240, 201, 106, 0.35); }
   .task.ready { border-color: var(--good); }
   .task.done { border-style: dashed; background: none; }

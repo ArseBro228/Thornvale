@@ -199,9 +199,8 @@
           <div class="desk">
           <BenchDesk steps={PARTS.map((p) => (p === pick.part && pick.res !== s.parts[p] ? { ...partStep(h, now_, p), sub: __t('instead of {0}', [nameOf(s.parts[p])]) } : { id: p, label: PART_NAME[p], value: nameOf(s.parts[p]) }))} bind:open={refitAt}>
             {#snippet art()}<ShipArt hull={s.hull} build={s.build} parts={now_} width={132} />{/snippet}
-            {#snippet about()}<h4>{s.name}</h4><span class="small muted">Half of the old part comes back.</span>{/snippet}
+            {#snippet about()}<h4>{s.name}</h4><span class="small muted">Half of the old part comes back.</span>{#if next}<div class="numbers"><ShipStats spec={next} was={pick.res === s.parts[pick.part] ? null : s.spec} /></div>{/if}{/snippet}
             {#snippet cost()}<div class="cost small"><span class:bad={gold < price_} class:good={gold >= price_}>{num(price_)} gold</span>{#if pick.res !== s.parts[pick.part]}<span class:bad={have(pick.res) < h[pick.part]} class:good={have(pick.res) >= h[pick.part]}>{h[pick.part]} × {nameOf(pick.res)} <span class="muted">({num(have(pick.res))})</span></span>{/if}</div>{/snippet}
-            {#snippet odds()}{#if next}<ShipStats spec={next} was={pick.res === s.parts[pick.part] ? null : s.spec} />{/if}{/snippet}
             {#snippet make()}<Why text={why}>{#snippet children(by)}<button class:primary={!why && job === 'new'} disabled={game.busy || !!why} aria-describedby={by} onclick={() => void doRefit(s)}>Change it</button>{/snippet}</Why>{/snippet}
             {#snippet body(id: string)}<ShipPart hull={h} parts={id === pick.part ? now_ : s.parts} part={id as Part} {have} onpick={(res) => (refit = { ship: s.id, part: id as Part, res })} />{/snippet}
           </BenchDesk>
@@ -227,7 +226,7 @@
     <div class="desk">
       <BenchDesk steps={newSteps} bind:open={at}>
         {#snippet art()}<div class="scene"><ShipArt hull={hullId} build={buildId} {parts} width={160} /></div>{/snippet}
-        {#snippet about()}<h4>{name.trim() || '…'}</h4><span class="small muted">{cat.builds.find((b) => b.id === buildId)?.name} · {hull.name}</span>{/snippet}
+        {#snippet about()}<h4>{name.trim() || '…'}</h4><span class="small muted">{cat.builds.find((b) => b.id === buildId)?.name} · {hull.name}</span><div class="numbers"><ShipStats {spec} guns={hull.guns ? __t('room for {0}', [hull.guns]) : null} hidden={hiddenOf(buildId)} /></div>{/snippet}
         {#snippet cost()}
           <div class="cost small">
             <span class:bad={purse < hull.gold} class:good={purse >= hull.gold}>{num(hull.gold)} gold{#if forGuild}{' '}<span class="muted">{__t('from the treasury of the guild')}</span>{/if}</span>
@@ -236,7 +235,6 @@
             <Info>The gold is paid now. The materials can follow in as many trips as you like, also from your house in this city, and friends can bring some too. The work begins when the last piece is here.</Info>
           </div>
         {/snippet}
-        {#snippet odds()}<ShipStats {spec} guns={hull.guns ? __t('room for {0}', [hull.guns]) : null} hidden={hiddenOf(buildId)} />{/snippet}
         {#snippet make()}<Why text={why ?? heldBy()}>{#snippet children(by)}<button class:primary={job === 'new' && !why} disabled={game.busy || !!why || !!heldBy()} aria-describedby={by} onclick={() => void begin()}>Lay the keel in {cityName}</button>{/snippet}</Why>{/snippet}
         {#snippet body(id: string)}
           {#if id === 'hull'}
@@ -284,7 +282,9 @@
   .desk :global(.piece) { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
   .desk :global(.pic) { width: 100%; background: none; }
   .desk :global(.pic svg) { width: auto; max-width: 160px; height: auto; margin: 0 auto; }
-  .desk :global(.about) { justify-items: center; }
+  .desk :global(.about) { justify-items: center; width: 100%; }
+  /* The numbers belong to the ship above, not to the button: in a low window the button covers their last lines and never the drawing. */
+  .numbers { width: 100%; text-align: left; padding: var(--s-1) var(--s-1) 0; }
   .desk :global(.make .why button) { min-height: var(--h-3); }
   .desk :global(.lb) { width: 6rem; }
   .desk :global(.sh .v) { white-space: normal; overflow-wrap: break-word; }
