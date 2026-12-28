@@ -27,7 +27,7 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { Clock } from './lib/clock.mjs';
 import { boxRuns, boxUrl, copyDb, findSaved, IMAGE, openDoor, removeBox, saveBox, secs, startBox } from './lib/dbbox.mjs';
-import { applyMigrations, connect, migrationFiles, root } from './lib/migrate.mjs';
+import { applyMigrations, connect, migrationFiles, once, root } from './lib/migrate.mjs';
 
 const NAME = process.env.TEST_DB_NAME || 'thornvale-test-db';
 const PORT = Number(process.env.TEST_DB_PORT || 54329);
@@ -42,6 +42,14 @@ const shift = at ? Date.parse(at) - Date.now() : 0;
 const clock = at ? new Clock() : null;
 const keep = (!!process.env.KEEP_DB || prepare) && !at;
 const url = process.env.TEST_DB_URL ?? boxUrl(PORT);
+
+// Postgres counts its tables by itself, but only after a minute, and until then it may read whole tables where an index would do (one file
+// took 236 s instead of 4). The empty ones are left alone: of a table counted as empty it expects no rows, and the tests fill those.
+const COUNT = `do $$ declare t regclass; filled boolean; begin
+  for t in select oid from pg_class where relkind = 'r' and relnamespace = 'public'::regnamespace loop
+    execute format('select exists (select 1 from %s)', t) into filled;
+    if filled then execute format('analyze %s', t); end if;
+  end loop; end $$`;
 
 async function start() {
   const files = migrationFiles(), saved = findSaved(files);
@@ -190,6 +198,7 @@ try {
     log: console.log,
   });
   console.log(`Migrations: ${m.applied} applied in ${m.secs.toFixed(0)} s, ${m.already} already there.`);
+  if (own && fresh) await once(boxUrl(PORT, 'postgres', 'supabase_admin'), COUNT);
   if (own && fresh && m.applied && (prepare || m.secs > 30)) await saveBox(NAME, PORT, migrationFiles());
   if (prepare) {
     console.log(`Ready: ${url} (container ${NAME})`);
@@ -205,7 +214,7 @@ try {
     }
   }
 } catch (e) {
-  console.error(e.message);
+  console.error(e.message || e);
 } finally {
   cleanUp();
 }
