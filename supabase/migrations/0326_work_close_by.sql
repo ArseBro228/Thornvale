@@ -30,10 +30,11 @@ select pg_temp.patch('public.battle_conclude(public.battles)'::regprocedure,
 $a$  perform public.kill_credit(c.id, kq, b.monster_id);$a$,
 $b$  perform public.kill_credit(c.id, kq, b.monster_id);
   if b.status = 'won' then perform public.court_kills(c.id, jsonb_build_object(b.monster_id, 1)); end if;   /* v0326 */$b$);
-select pg_temp.patch('public.auto_ff(uuid, timestamptz)'::regprocedure,
-$a$      perform public.oath_drop_many(cid, r.m, r.won);   /* v02226 */$a$,
-$b$      perform public.oath_drop_many(cid, r.m, r.won);   /* v02226 */
-      if r.won > 0 then perform public.court_kills(cid, jsonb_build_object(r.m, r.won)); end if;   /* v0326 */$b$);
+-- (auto_ff_book() of 0324 books what worked-out fights give, for a hero alone and for a hero of a group)
+select pg_temp.patch('public.auto_ff_book(uuid, bigint, jsonb, jsonb, timestamptz, integer[], numeric[], numeric[], bigint, integer, integer, integer, jsonb)'::regprocedure,
+$a$    perform public.oath_drop_many(cid, r.m, k);   /* v02226 */$a$,
+$b$    perform public.oath_drop_many(cid, r.m, k);   /* v02226 */
+    if r.won > 0 then perform public.court_kills(cid, jsonb_build_object(r.m, r.won)); end if;   /* v0326 */$b$);
 
 -- Every piece of a heap counts, and a single piece once.
 select pg_temp.patch('public.dismantle_items(bigint[])'::regprocedure,

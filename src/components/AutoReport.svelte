@@ -72,7 +72,8 @@
   {#if s.ambushes}<div><b>{s.ambushes}</b><span>ambushes</span></div>{/if}
 </div>
 {#if s.est}
-  <p class="small muted est">{s.est.toLocaleString()} of these fights happened while you were away and were worked out from your hero's latest real fights, with the same chances for loot and materials.</p>
+  {#if s.group_run}<p class="small muted est">Nobody of your group was there to see {s.est.toLocaleString()} of these fights, so they were worked out from the group's latest real fights, with the same chances for loot and materials.</p>
+  {:else}<p class="small muted est">{s.est.toLocaleString()} of these fights happened while you were away and were worked out from your hero's latest real fights, with the same chances for loot and materials.</p>{/if}
 {/if}
 
 <h3>Materials <span class="muted small">into the Resource Bag</span></h3>
