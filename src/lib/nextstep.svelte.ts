@@ -499,7 +499,7 @@ function doing(q: Quest): Step {
     case 'equip': {
       const worn = chestWorn();
       if (worn) return { ...base, text: __t('You wear it already: put it on once more, and the quest is done.'), act: { label: __t('🛠 Equip: {0}', [worn.name]), disabled: game.busy, run: () => { void wearAgain(); } } };
-      return { ...base, text: __t('On the Hero page, tap the empty Chest slot (or a piece in your bag, below) and press Equip.'), act: { tab: 'hero', label: __t('Open the Hero page'), run: () => { game.heroView = 'gear'; game.wantTab = 'hero'; } } };
+      return { ...base, text: __t('On the Hero page, tap the empty Chest slot (or a piece in your bag) and press Equip.'), act: { tab: 'hero', label: __t('Open the Hero page'), run: () => { game.heroView = 'gear'; game.wantTab = 'hero'; } } };
     }
     case 'talk': {
       const c = game.me!.character;

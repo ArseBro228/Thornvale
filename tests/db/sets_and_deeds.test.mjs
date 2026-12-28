@@ -49,7 +49,8 @@ test('a set is what is worn, the skills with their sigils and the belt, and it c
 
   // what was worn before is not lost: it is set 0, and goes back and forth
   assert.deepEqual((await p.call('gearset_state')).sets.map((s) => s.no), [0, 1]);
-  await p.call('gearset_wear', { p_no: 1 });
+  assert.deepEqual([r.before.no, r.before.gear.hand1.id], [0, maul]);
+  assert.equal((await p.call('gearset_wear', { p_no: 1 })).before, null);
   assert.equal((await p.call('gearset_state')).sets[0].gear.hand1.id, maul, 'the same set once more changes nothing');
   await p.call('gearset_wear', { p_no: 0 });
   assert.deepEqual(await worn(p), { hand1: maul, head: cap, necklace: chain, ring1: ringB, ring2: ringA, tool_axe: axe }, 'tools stay where a set has none');

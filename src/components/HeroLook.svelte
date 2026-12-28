@@ -13,6 +13,7 @@
   import Mannequin from './Mannequin.svelte';
 
   const h = $derived(seen.hero!);
+  const ROMAN = ['', 'I', 'II', 'III'];
   const mine = $derived(h.id === game.me?.character.id);
   const worn = $derived(wornBy(h));
   const look = $derived(outfit(worn));
@@ -40,7 +41,7 @@
     <header>
       <div>
         <h2>{#if h.guild}<span class="tag" style:border-color={h.guild.color ?? undefined} title={h.guild.name}>{h.guild.tag}</span>{' '}{/if}{h.name}</h2>
-        {#if h.title}<div class="ttl">{h.title}{#if (h.title_step ?? 0) > 1}{' '}<span title={__t('{0} of 3 seals', [h.title_step])}>{h.title_step === 3 ? 'III' : 'II'}</span>{/if}</div>{/if}
+        {#if h.title}<div class="ttl">{h.title}{#if (h.title_step ?? 0) > 1}{' '}<span title={__t('{0} of 3 seals', [h.title_step])}>{ROMAN[h.title_step!]}</span>{/if}</div>{/if}
         <div class="small muted">{line}{#if side}{' · '}<span style:color={side.color}>{side.crest} {side.name}</span>{/if}</div>
       </div>
       <button class="x" onclick={close} aria-label="Close">✕</button>

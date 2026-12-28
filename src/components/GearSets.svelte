@@ -27,7 +27,7 @@
   const why = $derived(fighting ? __t('Not in the middle of a fight') : null);
   const places = $derived(Array.from({ length: gearsets.max }, (_, i) => mine.find((s) => s.no === i + 1) ?? null));
   const next = $derived(places.findIndex((s) => !s) + 1);
-  const what = (s: GearSet) => [plural(Object.keys(s.gear).length, 'piece', 'pieces'), plural(s.skills.length, 'skill', 'skills')].join(' · ');
+  const what = (s: GearSet) => [plural(Object.keys(s.gear).length, 'piece of gear', 'pieces of gear'), plural(s.skills.length, 'skill', 'skills')].join(' · ');
   /** The figure as it looks in that set, with the pieces that are still there. */
   const look = (s: GearSet) => outfit(Object.fromEntries(Object.entries(s.gear).map(([p, g]) => [p, me.inventory.find((e) => e.id === g.id)]).filter(([, e]) => e)));
   async function over(s: GearSet) {
@@ -54,7 +54,7 @@
       </HScroll></div>
       <button class="chip more" onclick={() => (open = true)}>Sets</button>
     {:else}
-      <p class="small muted">Keep what you wear, with your skills and your belt, as a set.</p>
+      <p class="small muted">Keep what you wear as a set.</p>
       <button class="chip more" disabled={game.busy} onclick={() => (open = true)}>Saved sets</button>
     {/if}
   </div>

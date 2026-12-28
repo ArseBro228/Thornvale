@@ -33,7 +33,7 @@ export async function loadSets(): Promise<void> {
   await loadInto<Page>('gearset_state', (d) => { if (whose === me) take(d); });
 }
 
-const NAME: Record<number, string> = trObj({ 1: 'Hunt', 2: 'Gather', 3: 'Duel', 4: 'Fourth set', 5: 'Fifth set' });
+const NAME: Record<number, string> = trObj({ 1: 'Hunt', 2: 'Gathering', 3: 'Duel', 4: 'Fourth set', 5: 'Fifth set' });
 export const setName = (s: { no: number; tag?: string | null }): string => (s.no === 0 ? __t('Before') : s.tag || NAME[s.no]);
 /** From level 40 a hero has five. */
 export const MORE_SETS_AT = 40;
@@ -66,7 +66,7 @@ export async function wearSet(s: GearSet): Promise<void> {
   gearsets.left = null;
   const name = setName(s);
   const got = await act<SetWorn>('gearset_wear', { p_no: s.no }, true, {
-    ok: (r) => __t('{0}: {1} and {2} on', [name, plural(r.on, 'piece', 'pieces'), plural(r.skills, 'skill', 'skills')]),
+    ok: (r) => __t('{0}: {1} and {2} on', [name, plural(r.on, 'piece of gear', 'pieces of gear'), plural(r.skills, 'skill', 'skills')]),
   });
   if (!got) return;
   if (got.before) gearsets.sets = [got.before, ...gearsets.sets.filter((x) => x.no !== 0)];

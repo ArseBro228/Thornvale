@@ -23,6 +23,7 @@
   import Quiver from './Quiver.svelte';
   import ReqTag from './ReqTag.svelte';
 
+  let { part = 'both' }: { /** on a phone the figure and the bag are views of their own */ part?: 'both' | 'gear' | 'bag' } = $props();
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const nameOf = (e: InventoryEntry) => e.name ?? e.item.name;
@@ -169,6 +170,7 @@
 {/snippet}
 
 <div class="room"><div class="gear">
+  {#if part !== 'bag'}
   <section class="panel hero">
     <GearSets />
     <div class="stage" bind:this={stage}>
@@ -197,13 +199,16 @@
     </Fold>
     {#if (me.quiver?.length ?? 0) > 0 || me.gear?.grip === 'bow' || me.gear?.grip === 'bow_empty'}<Quiver />{/if}
   </section>
+  {/if}
 
+  {#if part !== 'gear'}
   <!-- A worn piece that is dropped on the bag comes off. -->
   <section class="panel bag" class:over={overBag && drag?.equipped} role="group" aria-label={__t('Bag')} ondragover={(ev) => { if (drag?.equipped) { ev.preventDefault(); overBag = true; } }} ondragleave={() => (overBag = false)}
     ondrop={(ev) => { overBag = false; if (drag?.equipped) { ev.preventDefault(); void unequip(drag.id); dragId = null; close(); } }}>
     <div class="spread wrap">
       <h3 class:bad={bagFull}>Bag ({bagInfo.used}{bagInfo.capacity ? `/${bagInfo.capacity}` : ''})<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info></h3>
       <div class="row">
+        {#if bag.length}<label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>{/if}
         <button class="small" onclick={() => (game.pouchOpen = true)} title="Consumables you carry (key P)" aria-label="Consumables">🧪</button>
         {#if bag.length}
           <button class="small" class:on={selecting} onclick={() => { selecting = !selecting; picked = new Set(); close(); }} title="Tick several items, then sell or dismantle them together">{selecting ? 'Cancel' : canSell ? 'Sell / dismantle many' : 'Dismantle many'}</button>
@@ -244,7 +249,6 @@
     {:else}
       <ItemTools view={bagView} items={bag} placeholder="Search">
         {#snippet extra()}
-          <label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>
           <div class="seg" role="group" aria-label="How the bag looks">
             <button class:on={prefs.bagLook === 'grid'} aria-pressed={prefs.bagLook === 'grid'} title="Tiles" aria-label="Tiles" onclick={() => pickedLook('grid')}><NavIcon name="grid" size={16} /></button>
             <button class:on={prefs.bagLook === 'list'} aria-pressed={prefs.bagLook === 'list'} title="List" aria-label="List" onclick={() => pickedLook('list')}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
@@ -282,6 +286,7 @@
       {/if}
     {/each}
   </section>
+  {/if}
 </div></div>
 
 {#if openItem || place}
@@ -312,10 +317,10 @@
   .bag > .spread { margin-bottom: 0.5rem; }
   .bag :global(.tools) { margin: 0.5rem 0 0.6rem; }
   /* first the search, the filters and how the bag looks; then sorting */
-  .bag :global(.tools .line .q) { order: 1; } .bag :global(.tools .line .fbtn) { order: 2; } .bag .seg { order: 3; } .bag :global(.tools .line select) { order: 4; max-width: 11rem; } .bag .usable { order: 5; }
+  .bag :global(.tools .line .q) { order: 1; } .bag :global(.tools .line .fbtn) { order: 2; } .bag .seg { order: 3; } .bag :global(.tools .line select) { order: 4; max-width: 11rem; }
   /* One slim line for auto-dismantle: the bag itself is what this side is for. */
   .bag :global(.strip) { min-height: 40px; padding: 0.25rem 0.7rem; }
-  .bag :global(.strip .tx) { flex-flow: row wrap; align-items: baseline; gap: 0 0.6rem; } .bag :global(.strip .tx > .muted) { flex: 1 1 11rem; } .bag :global(.strip .chev) { line-height: 1; }
+  .bag :global(.strip .tx) { flex-flow: row nowrap; align-items: baseline; gap: 0 0.6rem; } .bag :global(.strip .tx > :first-child) { flex: none; } .bag :global(.strip .tx > .muted) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .bag :global(.strip .chev) { line-height: 1; }
   /* The kinds are signs with a number; only the open one says its name. */
   .bag :global(.tools .chip:not(.on):not(:first-child) > span:not(.n)) { display: none; }
   .bag :global(.adv .chip > span) { display: inline !important; }
@@ -337,8 +342,16 @@
   /* Side by side only where both have the room: the chat may take a part of a small screen. */
   @container (max-width: 700px) {
     .gear { grid-template-columns: minmax(0, 1fr); }
-    .hero { position: static; max-height: none; }
-    .stage { max-width: 420px; margin: 0 auto; }
+    .hero { position: static; max-height: none; display: flex; flex-direction: column; }
+    .stage { width: 100%; max-width: 420px; margin: 0 auto; }
+    /* the numbers first, then the figure with every place on the first page of a small phone */
+    .hero > :not(:global(.sets), :global(.left), .nums) { order: 1; }
+    .nums { padding: 0 0 0.45rem; }
   }
-  @media (max-width: 860px) { .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); } }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+    .stage { grid-template-columns: 46px minmax(0, 1fr) 46px; padding: 0.4rem; }
+    .col { gap: 0.3rem; }
+    .fig { margin: 0 -44px; } .fig :global(.mq) { max-height: 354px; }
+  }
 </style>

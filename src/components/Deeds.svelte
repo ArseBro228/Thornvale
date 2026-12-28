@@ -2,7 +2,7 @@
   // v0342: the "Feats" view of the Hero tab: what a hero has done in all their days, in six groups with three seals each, and the titles that come of it.
   import { num } from '../lib/num';
   import { game } from '../lib/game.svelte';
-  import { feats, GROUP_LABEL, hasTitle, loadFeats, sealed, sealFeats, sealWords, waiting, wayTo, wearTitle, type Feat, type FeatGroup } from '../lib/feats.svelte';
+  import { feats, GROUP_LABEL, hasTitle, loadFeats, sealed, sealFeats, takeWords, waiting, wayTo, wearTitle, type Feat, type FeatGroup } from '../lib/feats.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import Info from './Info.svelte';
   import LoadLine from './LoadLine.svelte';
@@ -22,7 +22,7 @@
   <span class="seals" role="img" aria-label={__t('{0} of 3 seals', [d.sealed])}>
     {#each ROMAN as r, i (r)}
       <span class="seal s{i + 1}" class:has={d.sealed > i} class:ready={d.sealed <= i && d.got > i} class:pop={feats.fresh.includes(`${d.id}:${i + 1}`)} title={num(d.steps[i])}>
-        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d={WAX} /><circle cx="16" cy="16" r="9.6" /><text x="16" y="20.2" text-anchor="middle">{r}</text></svg>
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d={WAX} /><circle cx="16" cy="16" r="9.6" /><text x="16" y="20.7" text-anchor="middle">{r}</text></svg>
       </span>
     {/each}
   </span>
@@ -36,7 +36,7 @@
     </div>
     {#if feats.list.length}
       <div class="sum"><b>{sealed(feats.list)}</b><span class="muted small">of {feats.list.length * 3} seals</span></div>
-      {#if wait}<button class="primary" disabled={game.busy} onclick={sealFeats}>{sealWords(wait)}</button>{/if}
+      {#if wait}<button class="primary" disabled={game.busy} onclick={sealFeats}>{takeWords(wait)}</button>{/if}
     {/if}
   </section>
 
@@ -53,10 +53,10 @@
               <div class="mid">
                 <div class="nm">{d.name}</div>
                 <div class="way"><span class="track" aria-hidden="true"><i style:width="{wayTo(d) * 100}%" class:full={d.got >= 3}></i></span><span class="cnt small">{num(d.n)}{#if d.got < 3}<span class="muted">{' / '}{num(d.steps[d.got])}</span>{/if}</span></div>
-                <div class="t2 small"><span class:ttl={hasTitle(d)} class:muted={!hasTitle(d)}>{d.title}</span>{#if d.at > 1 && !hasTitle(d)}{' '}<span class="muted">(with the third seal)</span>{/if}</div>
+                <div class="t2 small"><span class="muted">Title:</span>{' '}<span class:ttl={hasTitle(d)} class:muted={!hasTitle(d)}>{d.title}</span>{#if d.at > 1 && !hasTitle(d)}{' '}<span class="muted">(with the third seal)</span>{/if}</div>
               </div>
-              {#if c.title === d.title}<button class="small worn" disabled={game.busy} title="Take the title off" onclick={() => wearTitle(null)}>Worn</button>
-              {:else if hasTitle(d)}<button class="small" disabled={game.busy} aria-label={__t('Wear the title {0}', [d.title])} onclick={() => wearTitle(d)}>Wear</button>{/if}
+              {#if c.title === d.title}<button class="small worn" disabled={game.busy} title="Take the title off" onclick={() => wearTitle(null)}>Your title</button>
+              {:else if hasTitle(d)}<button class="small" disabled={game.busy} aria-label={__t('Wear the title {0}', [d.title])} onclick={() => wearTitle(d)}>Wear it</button>{/if}
             </div>
           {/each}
         </section>
@@ -95,7 +95,7 @@
   .seal circle { fill: none; stroke: #00000040; stroke-width: 1; }
   .seal:not(.has) path { fill: var(--panel); stroke-dasharray: 3 2.4; }
   .seal:not(.has) circle { stroke: none; }
-  .seal text { fill: var(--ink); font: 700 11px var(--font-body); }
+  .seal text { fill: var(--ink); font: 700 13px var(--font-body); }
   .s1.has { --wax: #b5653a; --rim: #6e3517; --ink: #1c0a02; }
   .s2.has { --wax: #b9bfca; --rim: #6b7280; --ink: #15181d; }
   .s3.has { --wax: #e9bf55; --rim: #8a651a; --ink: #241700; }

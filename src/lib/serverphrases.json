@@ -1544,7 +1544,7 @@
   ],
   [
    "%You dodge.",
-   "battle_monster_strike_v0225"
+   "battle_monster_strike_v0345"
   ],
   [
    "^(You recover|A shield of)",
@@ -2776,7 +2776,7 @@
   ],
   [
    "Riposte: you answer the blow and hit",
-   "battle_monster_strike_v0225"
+   "battle_monster_strike_v0345"
   ],
   [
    "rise",

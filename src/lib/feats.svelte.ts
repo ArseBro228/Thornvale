@@ -48,4 +48,4 @@ export async function wearTitle(d: Feat | null): Promise<void> {
   const r = await act<Page>('title_wear', { p_deed: d?.id ?? null }, true, { ok: () => (d ? __t('The others now read under your name: {0}', [d.title]) : __t('You wear no title now.')) });
   if (r?.deeds) feats.list = r.deeds;
 }
-export const sealWords = (n: number): string => plural(n, 'new seal is ready', 'new seals are ready');
+export const takeWords = (n: number): string => __t('Take {0}', [plural(n, 'new seal', 'new seals')]);

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { num } from '../lib/num';
   import { lazy } from '../lib/lazy';
+  import { screen } from '../lib/screen.svelte';
   import { store } from '../lib/store';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
@@ -35,14 +36,17 @@
   const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
 
   // v0.22.20: five views on one row (Professions used to hide behind a second row under Stats).
-  type View = 'gear' | 'stats' | 'prof' | 'materials' | 'companions' | 'feats';
-  const VIEW_IDS: View[] = ['gear', 'stats', 'prof', 'materials', 'companions', 'feats'];
+  type View = 'gear' | 'bag' | 'stats' | 'prof' | 'materials' | 'companions' | 'feats';
+  const VIEW_IDS: View[] = ['gear', 'bag', 'stats', 'prof', 'materials', 'companions', 'feats'];
   function savedView(): View {
     const v = store.get('tv-hero-view') as View | null;
     if (v === 'stats' && store.get('tv-stat-tab') === 'prof') return 'prof';
     return v && VIEW_IDS.includes(v) ? v : 'gear';
   }
   let view = $state<View>(savedView());
+  // v0342: on a phone the figure and the bag are two views, so that what was found is on the first page; on a PC they stand side by side in one.
+  const shown = $derived<View>(view === 'bag' && !screen.phone ? 'gear' : view);
+  const room = $derived({ count: `${bagInfo.used}${bagInfo.capacity ? `/${bagInfo.capacity}` : ''}`, full: bagFull });
   $effect(() => {
     store.set('tv-hero-view', view);
     store.del('tv-stat-tab');
@@ -51,7 +55,7 @@
   $effect(() => {
     const v = game.heroView as View | null;
     if (!v) return;
-    view = v;
+    view = v === 'gear' && screen.phone ? 'bag' : v;   // whoever sends the player here means the bag
     game.heroView = null;
   });
   const statIds: StatId[] = ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'];
@@ -100,8 +104,8 @@
 
 <div class="stack hero-root">
   <div class="views">
-    <Tabs label="Hero" value={view} onpick={(v) => (view = v as typeof view)} tabs={[
-      { id: 'gear', label: 'Gear & bag', count: `${bagInfo.used}${bagInfo.capacity ? `/${bagInfo.capacity}` : ''}`, full: bagFull },
+    <Tabs label="Hero" value={shown} onpick={(v) => (view = v as typeof view)} tabs={[
+      ...(screen.phone ? [{ id: 'gear', label: __t('Gear') }, { id: 'bag', label: __t('Bag'), ...room }] : [{ id: 'gear', label: __t('Gear & bag'), ...room }]),
       { id: 'stats', label: 'Stats', points: c.stat_points || undefined, dot: (me.relics ?? []).some((r) => !r.used_at), title: c.stat_points ? 'Attribute points to spend' : undefined },
       { id: 'prof', label: 'Professions' }, { id: 'materials', label: 'Materials' }, { id: 'companions', label: 'Companions' },
       { id: 'feats', label: 'Feats' },
@@ -264,7 +268,7 @@
   <Proficiencies />
   {/if}
 
-  {#if view === 'gear'}<GearView />{/if}
+  {#if shown === 'gear' || shown === 'bag'}<GearView part={screen.phone ? shown : 'both'} />{/if}
   {#if view === 'materials'}<ResourceBag />{/if}
   {#if view === 'feats'}<Deeds />{/if}
   {#if view === 'companions'}
