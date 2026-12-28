@@ -42,7 +42,7 @@ async function as(c, u, text, args = []) {
 }
 const beat = (c, h, n) => as(c, h.u, 'select public.play($1::jsonb) as r', [JSON.stringify({ i: 'tab-1', n, t: Date.now(), c: [{ f: 'pulse' }, { f: 'nearby' }, { f: 'party_state' }] })]);
 
-test('eight heartbeats at once: every one is answered, and at most one test hero moves at a time', { timeout: 90_000 }, async () => {
+test('eight heartbeats at once: every one is answered, and the test heroes among them join and move', { timeout: 90_000 }, async () => {
   const players = [], bots = [];
   for (let i = 0; i < 8; i++) players.push(await hero(`Crowd${'abcdefgh'[i]}`));
   for (let i = 0; i < 3; i++) {
@@ -71,9 +71,28 @@ test('a test hero gives way when somebody holds what it needs', { timeout: 60_00
   const [p, b] = [users[0], await one(`select character_id from public.lab_bots where n = 900`)];
   await own.query(`update public.lab_bots set live_next = now(), live_at = now() - interval '5 minutes', live_did = null where true`);
   await own.query(`update public.lab_bots set live_next = now() + interval '1 hour', live_at = now() where character_id <> $1`, [b]);
+  await own.query(`update public.characters set seen_at = now() - interval '5 minutes' where id = $1`, [b]);   // so its first move is to be seen again
   await games[7].query('begin');
   await games[7].query('select 1 from public.characters where id = $1 for update', [b]);   // an admin works on this very hero
-  const a = await beat(games[0], { u: p }, 50);   // answered while the row is still held
+  try {
+    const a = await beat(games[0], { u: p }, 50);   // answered while the row is still held
+    assert.ok(a.r.every((x) => 'd' in x && !x.e), JSON.stringify(a.r.map((x) => ('d' in x ? 0 : x))));
+    // by itself, and not because the request had waited long enough: here nothing else ends the waiting
+    await own.query(`update public.lab_bots set live_next = now(), live_at = now() - interval '5 minutes' where character_id = $1`, [b]);
+    await games[1].query(`begin; set local lock_timeout = 0; set local statement_timeout = '20s'`);
+    await games[1].query('select public.lab_beat((select id from public.characters where user_id = $1), $2)', [p, PLACE]).finally(() => games[1].query('rollback'));
+  } finally { await games[7].query('rollback'); }
+});
+
+test('while one test hero moves no other one does', { timeout: 60_000 }, async () => {
+  await own.query(`update public.lab_bots set live_next = now(), live_at = now() - interval '5 minutes' where true`);
+  const moves = () => one('select json_agg(live_at order by n) from public.lab_bots where live is not null');
+  const then = await moves();
+  await games[7].query('begin');
+  await games[7].query('select pg_advisory_xact_lock(4321, 22)');   // as a heartbeat holds it that moves one
+  await beat(games[0], { u: users[0] }, 60);
   await games[7].query('rollback');
-  assert.ok(a.r.every((x) => 'd' in x && !x.e), JSON.stringify(a.r.map((x) => ('d' in x ? 0 : x))));
+  assert.deepEqual(await moves(), then);
+  await beat(games[0], { u: users[0] }, 61);
+  assert.notDeepEqual(await moves(), then, 'the next heartbeat moves one');
 });

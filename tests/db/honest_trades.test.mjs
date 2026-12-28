@@ -93,8 +93,10 @@ test('at the last yes everything is looked at again: the place, the gold, the pi
     const x = await item(t.a);
     await offer(t.a, t.id, [x], 0); await offer(t.b, t.id, [], 300); await accept(t.a, t.id);
     await sql(`update public.inventory set ${set} where id = $1`, [x]);
-    const r = await t.b.call('trade_accept', { p_trade: t.id, p_seen: (await t.b.call('trade_state')).trade.stamp }).catch((e) => ({ refused: e.message }));
-    assert.notEqual(r.status, 'done');
+    for (const p of [t.b, t.a, t.b]) {   // not even when both say yes again to what they see now
+      const r = await accept(p, t.id).catch((e) => ({ refused: e.message }));
+      assert.notEqual(r.status, 'done');
+    }
     assert.equal(await owner(x), t.a.heroId); assert.equal(await gold(t.b), 1000);
   }
 
