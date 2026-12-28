@@ -159,17 +159,17 @@
 <style>
   .vitals { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.9rem; font-variant-numeric: tabular-nums; font-size: var(--fs-3); }
   .cure { margin-left: auto; min-height: var(--h-3); }
-  .belt { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; }
+  .belt { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); gap: 0.4rem; }
   .slot { display: flex; align-items: center; gap: 0.45rem; min-height: 36px; min-width: 0; padding: 0.15rem 0.5rem 0.15rem 0.3rem; border: 1px solid var(--line); border-radius: var(--r-2); background: color-mix(in srgb, var(--accent) 5%, transparent); }
   .bn { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; font-size: var(--fs-2); }
   kbd { flex: none; min-width: 1.5rem; text-align: center; padding: 0.1rem 0.3rem; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; font-size: var(--fs-1); color: var(--accent); background: var(--bg); }
   .belted-by { margin: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
   .chips .n { color: var(--muted); font-size: max(0.78rem, var(--fs-min)); }
-  .list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
   .list li { display: flex; gap: 0.6rem; align-items: center; min-height: 50px; padding: 0.3rem 0; border-bottom: 1px solid var(--line); }
   .list li:last-child { border-bottom: 0; }
-  .grow { flex: 1; min-width: 0; line-height: 1.3; }
+  .grow { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
   .nm { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.4rem; }
   .qty { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .act { display: flex; gap: 0.3rem; justify-content: flex-end; align-items: center; flex: none; max-width: 48%; }
@@ -186,5 +186,5 @@
   .total { margin-left: auto; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   /* Two short words stand side by side, two long ones (Ukrainian) under each other, and the name keeps its room. */
-  @media (max-width: 860px) { .act { flex-wrap: wrap; max-width: 42%; } .act button, .cure { min-height: var(--h-3); } .act button { padding: 0 0.6rem; min-width: 3.4rem; } .cure { width: 100%; margin: 0; } }
+  @media (max-width: 860px) { .act { flex-wrap: wrap; max-width: max(42%, 7.6rem); } .act button, .cure { min-height: var(--h-3); } .act button { padding: 0 0.6rem; min-width: 3.4rem; } .cure { width: 100%; margin: 0; } }
 </style>

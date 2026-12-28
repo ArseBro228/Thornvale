@@ -365,7 +365,7 @@
   .tab td { height: 38px; padding: 0.15rem 0.4rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
   .tab tr:last-child td { border-bottom: 0; }
   .tab .c-t { width: 40px; padding: 0; } .tab .c-i { width: 34px; padding: 0 0.2rem; line-height: 0; } .tab .c-p { text-align: right; white-space: nowrap; } .tab th.c-p { padding-right: 0.4rem; }
-  .tab .c-k { white-space: nowrap; } .tab .c-q { white-space: nowrap; text-align: right; }
+  .tab .c-n { width: 100%; } .tab .c-k { white-space: nowrap; } .tab .c-q { white-space: nowrap; text-align: right; }
   .tab .c-q button { min-width: 4rem; margin-left: 0.3rem; }
   .tick { display: grid; place-items: center; min-height: 38px; cursor: pointer; } .tick input { width: 18px; height: 18px; margin: 0; }
   .tab tr.on td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
