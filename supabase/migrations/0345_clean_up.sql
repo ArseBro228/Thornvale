@@ -1,5 +1,7 @@
 -- 0345: what the big changes left behind.
 --   1. The Briar King of ordinary days has the health for what heroes really do: about forty strikes of a hero alone, whatever the level, and about as many of each when they are ten.
+--   2. The tools of the administrators refuse an empty field in the words of the game, and the cart of the Junk Dealer can be filled again as often as wanted.
+--   3. Ten functions of things that are gone are dropped.
 -- One transaction, may be run again, no row of a player is touched.
 drop function if exists pg_temp.patch(regprocedure, text, text);
 create or replace function pg_temp.patch(fn regprocedure, a text, b text) returns void language plpgsql as $$
@@ -91,3 +93,5 @@ drop function if exists public.siege_turn_secs();                   -- siege_tur
 drop function if exists public.economy_tick_all();                  -- lands_tick(), a few lands a minute
 drop function if exists public.log_tail(jsonb, int);                -- fight_parts() sends the new lines only
 delete from public.play_rules where fn in ('choose_second_spec', 'set_mastery', 'tavern_hire');
+
+notify pgrst, 'reload schema';
