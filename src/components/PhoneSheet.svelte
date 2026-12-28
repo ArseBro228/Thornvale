@@ -4,8 +4,8 @@
   import { holdFocus } from '../lib/modal';
   import type { Snippet } from 'svelte';
   import { asks } from '../lib/ask.svelte';
-  let { title, onclose, full = false, at = '', info, head, foot, children }:
-    { title: string; onclose: () => void; full?: boolean; /** what the window shows now: when it changes, it begins at the top */ at?: string; /** after the name */ info?: Snippet; /** stays above the part that scrolls */ head?: Snippet; /** stays below it */ foot?: Snippet; children: Snippet } = $props();
+  let { title, onclose, full = false, at = '', z, info, head, foot, children }:
+    { title: string; onclose: () => void; full?: boolean; /** what the window shows now: when it changes, it begins at the top */ at?: string; /** its layer, for a sheet that comes up over a fight */ z?: string; /** after the name */ info?: Snippet; /** stays above the part that scrolls */ head?: Snippet; /** stays below it */ foot?: Snippet; children: Snippet } = $props();
   let box = $state<HTMLElement>(), mid = $state<HTMLElement>();
   $effect(() => { void at; mid?.scrollTo(0, 0); });
 
@@ -27,7 +27,7 @@
 </script>
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div class="back" class:full {@attach hang} onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}>
+<div class="back" class:full style:z-index={z} {@attach hang} onclick={(e) => { if (e.target === e.currentTarget) onclose(); }}>
   <div class="sheet" role="dialog" aria-modal="true" aria-label={title} tabindex="-1" bind:this={box} onkeydown={key}>
     <header onpointerdown={down} onpointerup={up}>
       {#if !full}<i class="grab" aria-hidden="true"></i>{/if}

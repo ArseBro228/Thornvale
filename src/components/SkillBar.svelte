@@ -12,20 +12,23 @@
 <script lang="ts">
   // v0.39.4: the skills of a fight as one row of pictures, a tap away. What each one does is under "Skills ▾".
   import { __t } from '../lib/i18n/index.svelte';
+  import HScroll from './HScroll.svelte';
   import SkillIcon from './SkillIcon.svelte';
+  import { screen } from '../lib/screen.svelte';
   import { prefs } from '../lib/prefs.svelte';
   /** v0.40.8: a word is never broken: what is too long for the tile is set smaller. 1 = as it is; about 9 letters fit. */
   const fit = (name: string) => Math.min(1, 8.7 / Math.max(1, ...name.split(/[\s-]+/).map((w) => w.length)));
   let { tiles, busy, keys = true, onuse }: { tiles: Tile[]; busy: boolean; /** 1 to 0 on the keyboard use them */ keys?: boolean; onuse: (s: Skill) => void } = $props();
 </script>
 
+{#snippet row()}
 <div class="sbar" role="group" aria-label={__t('Your skills')}>
   {#each tiles as t, i (t.skill.id)}
     {@const name = __t(t.skill.name)}
-    <button class="tile" class:off={!!t.why} class:lit={!!t.glow && !t.why} style:--c={t.glow} aria-disabled={busy || !!t.why} onclick={() => { if (!busy && !t.why) onuse(t.skill); }}
+    <button class="tile" data-k={t.skill.id} class:off={!!t.why} class:lit={!!t.glow && !t.why} style:--c={t.glow} aria-disabled={busy || !!t.why} onclick={() => { if (!busy && !t.why) onuse(t.skill); }}
       title="{name}{t.why ? ` (${t.why})` : ''}. {__t(t.skill.description)}" aria-label={(t.why ? `${name}, ${t.why}` : name) + (t.to ? ` → ${t.to}` : '')}>
       <span class="pic">
-        <SkillIcon skill={t.skill} size={46} dim={!!t.why} />
+        <SkillIcon skill={t.skill} size={screen.phone ? 42 : 46} dim={!!t.why} />
         {#if t.wait > 0}<b class="wait" class:clock={!!t.clock}>{t.clock ?? t.wait}</b>{/if}
         {#if t.skill.mana}<i class="mana">{t.skill.mana}</i>{/if}
         {#if t.sign && !t.why}<i class="sign">{t.sign}</i>{/if}
@@ -36,6 +39,10 @@
     </button>
   {/each}
 </div>
+{/snippet}
+
+<!-- Phones: one row that slides; the edge that hides more of them fades. -->
+{#if screen.phone}<div class="slide"><HScroll>{@render row()}</HScroll></div>{:else}{@render row()}{/if}
 
 <style>
   .sbar { display: flex; flex-wrap: wrap; gap: 0.35rem; }
@@ -54,14 +61,15 @@
   .off .mana { background: #35414d; color: #a9b4be; }
   .sign { right: -8px; top: -7px; font-size: 1.05rem; }
   .key { left: -5px; top: -5px; padding: 0.14rem 0.28rem; border-radius: 5px; font-size: 0.7rem; color: var(--muted); background: var(--panel); border: 1px solid var(--line); }
-  /* Phones: one row that slides, so the buttons below keep their place. */
+  /* Phones: one row that slides, so the buttons below keep their place. A long name breaks at a syllable, over three lines at most. */
   @media (max-width: 860px) {
-    .sbar { flex-wrap: nowrap; overflow-x: auto; margin: 0 -0.75rem; padding: 0.35rem 0.75rem; scrollbar-width: none; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
-    .sbar::-webkit-scrollbar { display: none; }
-    .tile { flex: 0 0 4.75rem; max-width: none; scroll-snap-align: start; scroll-margin: 0.75rem; }
+    .slide { margin: 0 -0.75rem; }
+    .sbar { flex: none; flex-wrap: nowrap; padding: 0.35rem 0.75rem; }
+    .tile { flex: 0 0 4.75rem; max-width: none; padding-inline: 0.12rem; }
     .key { display: none; }
-    .name { font-size: calc(max(0.58rem, 0.8rem * var(--fit, 1)) / var(--fs-scale)); }
-    .to { font-size: calc(0.66rem / var(--fs-scale)); letter-spacing: -0.02em; }
+    .name { font-size: calc(0.78rem / var(--fs-scale)); line-height: 1.13; hyphens: auto; overflow-wrap: anywhere; -webkit-line-clamp: 3; line-clamp: 3; }
+    .one { -webkit-line-clamp: 1; line-clamp: 1; }
+    .to { font-size: calc(0.72rem / var(--fs-scale)); letter-spacing: -0.02em; }
   }
   @media (max-width: 860px) and (max-height: 760px) { .sbar { padding-block: 0.4rem 0.1rem; } .tile { padding-block: 0.3rem 0.2rem; } }
 </style>

@@ -4,7 +4,7 @@
   import { visit } from '../lib/store';
   import { lazy } from '../lib/lazy';
   import { screen } from '../lib/screen.svelte';
-  import { __t, fmtDur } from '../lib/i18n/index.svelte';
+  import { __t, fmtDur, i18n } from '../lib/i18n/index.svelte';
   import { cancelTravel, continueRoute, stopRoute, game, loadBattles, serverNow, stopAuto } from '../lib/game.svelte';
   import { PARTY_MAX, type Battle } from '../lib/types';
   import { callForHelp } from '../lib/social.svelte';
@@ -107,6 +107,7 @@
       (game.party?.fight?.heroes.length ?? 1) < PARTY_MAX &&
       !(me.battle as { settlement_id?: number | null }).settlement_id && !c.location.startsWith('sea_') && !(me.battle.ambush && !!(me.character as { road_from?: string | null }).road_from),
   );
+  const brief = $derived(screen.phone && i18n.lang !== 'en');   // a longer language takes shorter words on a phone
   async function askHelp() {
     const id = me.battle?.id ?? null;
     if (await callForHelp()) { helpAsked = id; visit.set('tv-help', String(id)); }
@@ -171,11 +172,14 @@
   </WorldMap>
 </div>
 
+<!-- The bar over the fight on a phone, beside the turn on a PC. -->
+{#snippet tools()}{#if canCall}<button class="small" disabled={game.busy} onclick={askHelp} title="Heroes standing in this area can join you. The monster grows with each hero; everyone gets full XP and 75% gold, a little less with more than four heroes.">{brief ? __t('📣 Get help') : __t('📣 Call for help')}</button>{:else if helpAsked === me.battle?.id}<span class="small muted">{screen.phone ? __t('📣 Help called') : __t('📣 Help called: heroes here can join')}</span>{/if}<button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">{brief ? __t('▁ Map') : __t('▁ Hide to map')}</button>{/snippet}
+
 {#if (me.battle || (game.lastBattle && game.lastBattle.mode === 'manual')) && !fightHidden}
   <div class="fight-backdrop" role="presentation">
     <div class="fight-window" role="dialog" aria-label="Fight" tabindex="-1" {@attach holdFocus}>
-      {#if me.battle}<div class="fight-bar">{#if canCall}<button class="small" disabled={game.busy} onclick={askHelp} title="Heroes standing in this area can join you. The monster grows with each hero; everyone gets full XP and 75% gold, a little less with more than four heroes.">📣 Call for help</button>{:else if helpAsked === me.battle.id}<span class="small muted">📣 Help called: heroes here can join</span>{/if}<button class="small" onclick={() => (fightHidden = true)} title="Look at the map; the fight waits for you">▁ Hide to map</button></div>{/if}
-      {#if me.battle}<Fight battle={me.battle} onaway={away} />{:else if game.lastBattle}<Fight battle={game.lastBattle} onaway={away} />{/if}
+      {#if me.battle && screen.phone}<div class="fight-bar">{@render tools()}</div>{/if}
+      {#if me.battle}<Fight battle={me.battle} onaway={away} tools={screen.phone ? undefined : tools} />{:else if game.lastBattle}<Fight battle={game.lastBattle} onaway={away} />{/if}
     </div>
   </div>
 {/if}
@@ -195,7 +199,6 @@
   .fight-backdrop { position: fixed; inset: 0; z-index: 24; background: rgba(8, 7, 5, 0.62); display: grid; place-items: center; padding: 1rem; }
   .fight-window { width: min(800px, 100%); max-height: calc(100dvh - 2rem); overflow-y: auto; position: relative; }
   .fight-window :global(.fight) { box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
-  .fight-bar { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
   @media (min-width: 1100px) { .fight-window { width: min(1280px, 94vw); } }   /* v0.40.8: the log stands beside the fight */
   .fight-pill { position: fixed; left: 50%; transform: translateX(-50%); bottom: 1rem; z-index: 22; border-color: var(--accent); color: var(--accent);
     background: var(--panel-2); border-radius: 999px; padding: 0.5rem 1rem; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55); }
@@ -205,7 +208,7 @@
     .fight-pill { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }   /* above the tab bar, as the one of the sea battle */
     .fight-backdrop { padding: 0; place-items: stretch; background: var(--bg); }
     .fight-window { width: 100%; height: 100dvh; max-height: none; display: flex; flex-direction: column; overflow: hidden; padding-inline: var(--notch-l) var(--notch-r); }
-    .fight-bar { margin: 0; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: calc(2.9rem / var(--fs-scale)); }
+    .fight-bar { display: flex; justify-content: flex-end; align-items: center; gap: 0.5rem; padding: calc(0.35rem + env(safe-area-inset-top)) 0.6rem 0.35rem; background: var(--panel); border-bottom: 1px solid var(--line); min-height: calc(2.9rem / var(--fs-scale)); }
     .fight-bar button { min-height: calc(2.2rem / var(--fs-scale)); padding-block: 0.3rem; font-size: calc(1rem / var(--fs-scale)); }
     .fight-window :global(.fight) { flex: 1; min-height: 0; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; padding: 0.7rem 0.75rem calc(0.7rem + env(safe-area-inset-bottom)); }
   }
