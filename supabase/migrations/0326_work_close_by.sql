@@ -8,6 +8,7 @@
 --   4. The crown's post: until level 15 a sworn hero without a horse travels the long roads at a horse's pace.
 --   5. Iron, oak and bloodmoss two minutes from every capital, and the places of the higher tiers that were missing.
 --   6. Who waits by the road looks at the hero's level.
+--   7. Two heroes of one party may try their strength against each other.
 --
 -- It runs in one transaction and may be run again.
 drop function if exists pg_temp.patch(regprocedure, text, text);
@@ -331,3 +332,27 @@ end $function$;
 revoke execute on function public.road_ambusher(text, text, int) from public, anon, authenticated;
 select pg_temp.patch('public.journey_leg_untolled(uuid, text, timestamptz)'::regprocedure,
 $a$mon := public.road_ambusher(cur, r.id); end if;$a$, $b$mon := public.road_ambusher(cur, r.id, c.level); end if;$b$);
+
+-- ------------------------------------------------------------------------------------------------
+-- 7. A bout between two of one party
+-- ------------------------------------------------------------------------------------------------
+
+-- Both keep their party: the two of them fight, the others look on.
+select pg_temp.patch('public.pvp_challenge(uuid, integer)'::regprocedure,
+$a$  if public.party_of(c.id) is not null and public.party_of(c.id) = public.party_of(t.id) then
+    raise exception '% is in your party', t.name using detail = public.err_ev('e_in_party', jsonb_build_array(t.name));
+  end if;
+$a$, $b$  -- v0326: two of one party fight alone, see where the sides are taken
+$b$);
+select pg_temp.patch('public.pvp_challenge(uuid, integer)'::regprocedure,
+$a$  a := public.pvp_side(c.id); b := public.pvp_side(t.id);
+$a$, $b$  a := public.pvp_side(c.id); b := public.pvp_side(t.id);
+  if public.party_of(c.id) = public.party_of(t.id) then a := array[c.id]; b := array[t.id]; end if;
+$b$);
+select pg_temp.patch('public.pvp_accept(bigint)'::regprocedure,
+$a$  -- v0407: a party may have changed since the challenge; every hero stands on one side
+$a$, $b$  if public.party_of(p.challenger) = public.party_of(c.id) then
+    a := array(select x from unnest(a) x where x = p.challenger); b := array(select x from unnest(b) x where x = c.id);
+  end if;
+  -- v0407: a party may have changed since the challenge; every hero stands on one side
+$b$);

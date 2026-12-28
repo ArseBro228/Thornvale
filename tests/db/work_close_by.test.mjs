@@ -218,3 +218,30 @@ test('every side finds ore, wood and herbs of tier 1 to 7 within an hour on foot
   assert.deepEqual(far, []);
   assert.equal(new Set(atTheGate).size, 21, 'iron, oak and bloodmoss are five minutes from the gate of each of the seven capitals at most');
 });
+
+// ---------------------------------------------------------------- a bout among friends
+test('two of one party fight a duel, the others look on, and the party stays', async () => {
+  const [a, b, c] = [await Player.create('Boutera'), await Player.create('Bouterb'), await Player.create('Bouterc')];
+  for (const x of [b, c]) {
+    await a.call('party_invite', { p_name: (await x.hero()).name });
+    await x.call('party_accept', { p_party: (await x.call('party_state')).invites[0].party_id });
+  }
+  const id = await a.call('pvp_challenge', { p_target: b.heroId, p_stake: 0 });
+  const row = async () => (await sql('select side_a, side_b, kind, status, live from public.pvp_fights where id = $1', [id]))[0];
+  assert.deepEqual(await row(), { side_a: [a.heroId], side_b: [b.heroId], kind: '1v1', status: 'pending', live: false });
+  await b.call('pvp_accept', { p_id: id });
+  assert.deepEqual(await row(), { side_a: [a.heroId], side_b: [b.heroId], kind: '1v1', status: 'active', live: true });
+  assert.equal((await c.hero()).action, null, 'the third one is free');
+  assert.equal((await a.call('party_state')).party.members.length, 3);
+});
+
+test('who joins the party of the challenger before answering fights alone too', async () => {
+  const [a, b, c] = [await Player.create('Latera'), await Player.create('Laterb'), await Player.create('Laterc')];
+  const join = async (x) => { await a.call('party_invite', { p_name: (await x.hero()).name }); await x.call('party_accept', { p_party: (await x.call('party_state')).invites[0].party_id }); };
+  await join(c);
+  const id = await a.call('pvp_challenge', { p_target: b.heroId, p_stake: 0 });
+  assert.equal((await sql('select kind from public.pvp_fights where id = $1', [id]))[0].kind, 'party_v_one');
+  await join(b);
+  await b.call('pvp_accept', { p_id: id });
+  assert.deepEqual((await sql('select side_a, side_b, kind from public.pvp_fights where id = $1', [id]))[0], { side_a: [a.heroId], side_b: [b.heroId], kind: '1v1' });
+});
