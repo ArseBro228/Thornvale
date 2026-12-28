@@ -42,7 +42,7 @@ export function openChannel(c: Channel) {
   store.set('tv-chat-channel', c);
 }
 
-const SEL = 'id, author, kind, body, created_at, character_id', SEL_SHOWN = `${SEL}, shown`;
+const SEL = 'id, author, kind, body, created_at, character_id', SEL_SHOWN = [SEL, 'shown'].join();
 
 /** Adds a broadcast line to a list unless it is there already (a reload can race the broadcast). */
 export function pushLine(list: ChatMessage[], m: ChatMessage, keep = 150): ChatMessage[] {

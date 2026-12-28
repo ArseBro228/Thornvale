@@ -241,17 +241,17 @@ test('words that come after the game has begun: the bar and the menu say themsel
   const bad = guard(page);
   await newHero(page);
   await page.evaluate(() => { localStorage.setItem('tv-lang', 'ua'); });
-  let open = () => {}, starts = 0;
+  let open = () => {};
   const until = new Promise((go) => { open = go; });
   await page.route(/\/rpc\/(tr_news|tr_dict)|\/shelf(\.json|\/)/, async (r) => { await until; await r.continue(); });
-  page.on('framenavigated', (f) => { if (f === page.mainFrame()) starts++; });
   await page.reload({ waitUntil: 'commit' });
   const menu = page.locator('#app nav.rail .rg').first();
   await expect(menu).toContainText('Quests', { timeout: 40_000 });     // ten seconds in which no word came: the game begins in English
+  await page.evaluate(() => { window.stillHere = true; });
   open();
   await expect(menu).toContainText('Завдання', { timeout: 40_000 });
   await expect(page.locator('#app header')).toContainText('Рів.');
-  expect(starts).toBe(1);
+  expect(await page.evaluate(() => window.stillHere)).toBe(true);
   expect(bad).toEqual([]);
 });
 
