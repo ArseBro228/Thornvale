@@ -158,8 +158,8 @@
   .fr .acts { grid-column: 1 / -1; padding-inline: 0.6rem; padding-bottom: 0.5rem; }
   /* With a mouse and room: seen in the row under it, in the one with the focus and in the chosen one. */
   @container (min-width: 620px) {
-    .friend { grid-template-columns: 9px auto minmax(0, 1fr); }
-    .where { grid-column: auto; text-align: right; }
+    .friend { grid-template-columns: 9px minmax(0, 1fr) minmax(0, 1fr); }
+    .where { grid-column: auto; }
     @media (hover: hover) { .quick { display: flex; opacity: 0; } }
     .fr:is(:hover, :focus-within, .on) .quick { opacity: 1; }
   }

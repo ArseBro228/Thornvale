@@ -179,17 +179,17 @@
   <div class="top">
     <h3>Chat</h3>
     <div class="right">
+      <button class="chan more" class:on={restShown} aria-expanded={restShown} title="News channels: System, your guild's news"
+        onclick={() => { if (restShown) { restOpen = false; if (!TALK.includes(ch)) openChannel('global'); } else restOpen = true; }}>
+        <span class="cl">News</span> <span aria-hidden="true">{restShown ? '▴' : '▾'}</span>{#if !restShown && restUnread > 0}<span class="unread">{restUnread > 99 ? '99+' : restUnread}</span>{/if}
+      </button>
       <button class="link small" onclick={() => (showOnline = !showOnline)}>{game.online.length} online</button>
       {#if onhide}<button class="hide" title="Hide the chat (the game gets the whole width)" aria-label="Hide chat" onclick={onhide}>⟩</button>{/if}
     </div>
   </div>
   <div class="channels">
-    <!-- v0.40.3: only the channels are tabs; "News" opens a second row of them. -->
+    <!-- v0.40.3: only the channels are tabs; "News" (v0.43.0: beside the title, so that they fit in one row) opens a second row of them. -->
     <div class="list" role="tablist" aria-label="Chat channels" use:tabKeys>{#each talk as c (c.id)}{@render chan(c)}{/each}</div>
-    <button class="chan more" class:on={restShown} aria-expanded={restShown} title="News channels: System, your guild's news"
-      onclick={() => { if (restShown) { restOpen = false; if (!TALK.includes(ch)) openChannel('global'); } else restOpen = true; }}>
-      <span class="cl">News</span> <span aria-hidden="true">{restShown ? '▴' : '▾'}</span>{#if !restShown && restUnread > 0}<span class="unread">{restUnread > 99 ? '99+' : restUnread}</span>{/if}
-    </button>
   </div>
   {#if restShown}
     <div class="channels" role="tablist" aria-label="News channels" use:tabKeys>{#each rest as c (c.id)}{@render chan(c)}{/each}</div>
@@ -293,7 +293,7 @@
     font-size: 0.8rem; border-radius: 999px; border-color: color-mix(in srgb, var(--c) 25%, var(--line)); }
   .chan.on { color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--panel-2)); border-color: var(--c); font-weight: 600; }
   .chan.off:not(.on) { opacity: 0.72; }
-  .chan.more { margin-left: auto; color: var(--muted); }
+  .chan.more { color: var(--muted); }
   .chan.more.on { background: none; color: var(--text); border-color: var(--line); font-weight: 400; }
   /* v0.43.0: under a finger a line is as high as a button (a tap opens its menu), and so are the channels. */
   @media (pointer: coarse) {

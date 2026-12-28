@@ -1122,6 +1122,19 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 | `store` | `localStorage` (`src/lib/store.ts` works in browsers that forbid it) |
 | `screens` | a big screen imported in the plain way: it has its line in `src/lib/screens.ts` and loads when it is opened ("What a player downloads") |
 
+## The frame of the game, its keys and a piece in the chat (v0.43.0, migration 0340)
+
+- **The kept frame.** `lib/frame.ts` keeps a picture of the bar and the menu whenever the page goes out of sight; the script in `index.html` shows it (`#hull`, paler, `inert`) from the first moment of the next
+  start, and `App.svelte` takes it away when the real one stands. Only for a login, and only in the same release, language and kind of screen. What tells a time is emptied: give it the class `tm`, `rp` or `lt`.
+- **Messages.** `game.toast = {…}` or `toast()`, whoever writes: one clock (`toastClock()`, an effect of `Toasts.svelte`) takes them away after 3.5 seconds, an error after 6. Nobody sets a clock of their own.
+- **Labels.** The build makes the texts of a table that stands in a module into getters (`liveLabels()` in `scripts/i18n-preprocess.js`): they are read when they are shown. A list made from such a table while the
+  file loads (`TABLE.map((x) => x.name)`) is still read once: make it in a function or a `$derived`. The start page changes its language in place (`i18n.turn`, `Gate.svelte`); in the game the page starts anew,
+  because the names of things came from the server in the language of that moment.
+- **Keys on a PC.** 1 to 7 are the screens in the order of `railTabs`, Enter goes to the chat, Esc out of it; not over a window (`topWindow()`) or a fight, and only while Settings allow single keys (`shortcut()`).
+- **A piece in the chat.** `showPiece(entry)` lays it beside the message box; the four ways to speak take it as `p_item`. The server keeps two things with the line: `shown` (name and rarity, which goes to everybody)
+  and `item` (the whole card of that moment, asked for by a tap through `chat_item()`). A line without a word says `[name]`, so a client that knows only words shows something.
+- **The skill tree** (`TreeCanvas.svelte`) puts a node on the sheet when the window comes near it. Whoever needs a node goes there first (`centreOn(id)`); looking for it in the page finds only what is drawn.
+
 ## The scene of a fight (v0.39.4)
 
 - `BattleStage.svelte` draws a fight: the painting of the place (`sceneOf()`), the heroes in their gear, the monster, what the last turn did. It has no rules and no state of the server: `Fight.svelte` and `PvpArena.svelte` give it numbers, and blows are the differences between two of them. A new `foeKey` means somebody else stands in front, so nothing flies up.

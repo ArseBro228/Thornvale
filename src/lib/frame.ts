@@ -7,7 +7,7 @@ const KEY = 'tv-frame';
 export interface Frame { css: string; lang: string; phone: boolean; /** the size of the text (Settings) */ text: string; html: string }
 
 /** What changes by itself while nobody looks (a time that is left), and what lies over the page. */
-const GONE = '[role="dialog"], .card-back, .dot, .badge', TIMES = '.tm, .rp, .lt';
+const GONE = '[role="dialog"], .card-back, .dot, .cnt', TIMES = '.tm, .rp, .lt';
 
 /** The bar and the menu of the page as text; the middle and the chat are there, but empty. */
 export function pictureOf(layout: Element): string {

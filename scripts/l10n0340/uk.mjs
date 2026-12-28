@@ -4,6 +4,7 @@ export const UI = [
   ['Skip to the place', 'Перейти до місця'],
   ['Skip to the screen', 'Перейти до екрана'],
   ['{0} (key {1})', '{0} (клавіша {1})'],
+  ['You play as a guest.', 'Ти граєш гостем.'],
   // a piece in the chat
   ['Show it in the chat', 'Показати в чаті'],
   ['You show', 'Ти показуєш'],

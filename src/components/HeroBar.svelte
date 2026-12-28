@@ -504,11 +504,11 @@
   .phone .darkrow .dark { flex: 1 1 0; min-width: 0; }
   /* v0.43.0: on a PC all of it stands between the name and the purse, in a line that is always there: when a road, a fight or the night begins, the page
      under it stays where it is. What gets narrow is cut with an ellipsis; its window says all of it. */
-  .bar-wrap:not(.phone) .lines { display: flex; flex: 1 1 0; justify-content: center; align-items: center; gap: var(--s-1); min-width: 0; height: 1.75rem; }
+  .bar-wrap:not(.phone) .lines { display: flex; flex: 1 1 0; justify-content: center; align-items: center; gap: var(--s-1); min-width: 0; height: 1.75rem; overflow: clip; overflow-clip-margin: 4px; }
   .bar-wrap:not(.phone) .lines > * { flex: 0 1 auto; width: auto; min-width: 5rem; height: 1.75rem; margin-top: 0; }
   .bar-wrap:not(.phone) .lines > .legs { flex: 0 1 18rem; }
   /* the offer to install the game, which is a card on a phone */
-  .bar-wrap:not(.phone) .lines > :global(.hint) { position: static; transform: none; flex-wrap: nowrap; max-width: 34rem; padding: 0 0.4rem 0 0.65rem; box-shadow: none; font-size: var(--fs-2); }
+  .bar-wrap:not(.phone) .lines > :global(.hint) { position: static; transform: none; flex: 0 9 auto; flex-wrap: nowrap; min-width: 0; max-width: 34rem; padding: 0 0.4rem 0 0.65rem; box-shadow: none; font-size: var(--fs-2); }
   .lines > :global(.hint .txt) { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lines > :global(.hint .btns button) { min-height: 0; padding: 0 0.6rem; line-height: 1.4rem; white-space: nowrap; }
   .bar-wrap:not(.phone) .leg .ln { display: none; }

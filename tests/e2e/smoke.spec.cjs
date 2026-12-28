@@ -82,7 +82,7 @@ test('a guest makes a hero and fights the first fight to its end; the hero is st
   await expect(fight.locator('button').last()).toBeVisible();
   expect(await fight.innerText()).not.toMatch(/undefined|NaN|\[object/);
   await page.reload();
-  await expect(page.getByText(name).first()).toBeVisible();
+  await expect(page.locator('#app').getByText(name).first()).toBeVisible();
   expect(bad).toEqual([]);
 });
 

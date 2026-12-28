@@ -27,6 +27,7 @@
     <span class="txt">
       <strong>{step === 'password' ? 'Set your password' : 'Save your hero'}</strong>
       <span class="why">{#if step === 'password'}Without a password you cannot log in on another device.
+      {:else if line}You play as a guest.
       {:else if app.iosHint}You play as a guest, and Safari forgets a guest who stays away for a week: {c.name} would be gone. An email and a password keep your hero.
       {:else}You play as a guest: if this browser is cleared or the device is lost, {c.name} is gone. An email and a password keep your hero.{/if}</span>
     </span>
@@ -49,8 +50,9 @@
     width: max-content; max-width: min(560px, calc(100vw - 1.2rem)); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
   }
   /* One line: the words are cut where the room ends, the buttons stay. */
-  .line { flex-wrap: nowrap; padding: 0 0.4rem 0 0.65rem; font-size: var(--fs-2); }
+  .line { flex: 0 9 auto; min-width: 0; height: 1.75rem; flex-wrap: nowrap; padding: 0 0.4rem 0 0.65rem; font-size: var(--fs-2); }
   .line .txt { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .line .btns { flex: none; }
   .line .btns button { min-height: 0; padding: 0 0.6rem; line-height: 1.4rem; white-space: nowrap; }
   .txt { flex: 1 1 16rem; min-width: 0; }
   .btns { display: flex; gap: 0.5rem; align-items: center; }
