@@ -3,9 +3,15 @@
 --   1. Some texts got a shorter key: a space at the edge of a sentence is no longer a part of it (scripts/i18n-preprocess.js), so "{0}at {1}" is
 --      now "at {0}". Their translations come along, in every language and also where an admin wrote them. The old rows stay for pages that are still open.
 --   2. One Ukrainian name for each thing: the skill tree, the resource bag, the guide, the bounty board, the steward, HP and more.
---   3. New and corrected Ukrainian texts (scripts/l10n0328/gen.mjs). What an admin wrote stays as it is.
+--   3. New and corrected Ukrainian texts (scripts/l10n0328/gen.mjs).
 --
--- It runs in one transaction and may be run again.
+-- What an admin typed by hand stays as it is. Texts that came by the hundred, in one go (a file loaded in the Localization tab), are put right like
+-- those of a migration. It runs in one transaction and may be run again.
+
+drop table if exists pg_temp.came_in_bulk;
+create temp table came_in_bulk as
+  select lang, updated_by as who, updated_at as at from public.translations where updated_by is null or updated_by not like '%migration'
+   group by 1, 2, 3 having count(*) >= 20;
 
 -- ------------------------------------------------------------------------------------------------
 -- 1. Shorter keys
@@ -75,7 +81,8 @@ begin
   if ukrainian is null then return; end if;
   create temp table one_name as
     select t.lang, t.section, t.key, coalesce(case when t.section = 'code' then t.source else t.key end, '') as en, t.text, t.text as was, '' as grp
-      from public.translations t where t.lang = any(ukrainian) and t.updated_by like '%migration'   -- what an admin wrote stays as it is
+      from public.translations t where t.lang = any(ukrainian)
+       and (t.updated_by like '%migration' or exists (select 1 from came_in_bulk b where b.lang = t.lang and b.at = t.updated_at and b.who is not distinct from t.updated_by))   -- what an admin typed stays as it is
        and t.text ~ 'HP|[Дд]ерев|[Тт]орб|[Дд]овідник|[Кк]арт|вітов|[Рр]юкзак|[Нн]авич|[Гг]руп|[Гг]урт|таємної шкоди|тінню|мороз|чар|[Хх]арактеристик|сховищ|комор|[Пп]рапор|[Нн]амісник|[Нн]агород|[Сс]пеціалізац';
   for g in select * from (values
       ('tree',     'ui code content', '',                       '',                    '[Дд]ерев'),
@@ -365,7 +372,9 @@ with t(k, uk, src) as (values
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
     where translations.source is distinct from excluded.source  -- a text whose English changed,
-       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+       or (translations.text is distinct from excluded.text  -- or whose wording was corrected here; what an admin typed stays (came_in_bulk: the head of this file)
+           and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
+                 where b.lang = translations.lang and b.at = translations.updated_at and b.who is not distinct from translations.updated_by)))
   returning lang
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
@@ -395,7 +404,9 @@ with t(k, uk, src) as (values
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
     where translations.source is distinct from excluded.source  -- a text whose English changed,
-       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+       or (translations.text is distinct from excluded.text  -- or whose wording was corrected here; what an admin typed stays (came_in_bulk: the head of this file)
+           and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
+                 where b.lang = translations.lang and b.at = translations.updated_at and b.who is not distinct from translations.updated_by)))
   returning lang
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
@@ -415,9 +426,12 @@ with t(k, uk, src) as (values
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
     where translations.source is distinct from excluded.source  -- a text whose English changed,
-       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+       or (translations.text is distinct from excluded.text  -- or whose wording was corrected here; what an admin typed stays (came_in_bulk: the head of this file)
+           and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
+                 where b.lang = translations.lang and b.at = translations.updated_at and b.who is not distinct from translations.updated_by)))
   returning lang
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
 
+drop table if exists pg_temp.came_in_bulk;
 notify pgrst, 'reload schema';

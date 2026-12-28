@@ -1,4 +1,4 @@
-// v0.42.0 (migration 0328): a shorter key takes its translation along, each thing has one Ukrainian name, and what an admin wrote stays as it is.
+// v0.42.0 (migration 0328): a shorter key takes its translation along, each thing has one Ukrainian name, and what an admin typed stays as it is.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,6 +23,8 @@ test('old names give way to the one name, whole words only and only where the En
     { s: 'ui', k: '{0}at {1}', t: '{0}біля {1}' },
   ], 'v0.41.0 migration');
   await put([{ s: 'ui', k: 'Bounty board', t: 'Дошка нагород' }, { s: 'ui', k: 'Rings', t: 'Каблучки' }, { s: 'ui', k: '{0}· you are here', t: '{0}· ось і ти' }], 'Admin One');
+  // a file loaded in the Localization tab: many texts in one moment
+  await put([{ s: 'ui', k: '✦ Open the skill tree', t: '✦ Відкрити дерево навичок' }, { s: 'ui', k: 'Crude', t: 'Грубий' }, ...Array.from({ length: 20 }, (_, i) => ({ s: 'ui', k: `Line ${i}`, t: `Рядок ${i}` }))], 'Admin Two');
   const before = await rev();
   await sql(file);
   const w = await words();
@@ -31,6 +33,8 @@ test('old names give way to the one name, whole words only and only where the En
   assert.deepEqual([w['The steward waits'], w['The governor waits'], w.e_x], ['Управитель чекає', 'Намісник чекає', 'Зі складу нічого не взяти']);
   // an admin's words, also under a key that got shorter
   assert.deepEqual([w['Bounty board'], w.Rings, w['· you are here']], ['Дошка нагород', 'Каблучки', '· ось і ти']);
+  // but what came with a file is put right like the texts of a migration
+  assert.deepEqual([w['✦ Open the skill tree'], w.Crude, w['Line 7']], ['✦ Відкрити дерево умінь', 'Груба', 'Рядок 7']);
   assert.equal(w['at {0}'], 'біля {0}');
   assert.equal(w.Belts, 'Пояси', 'a word nobody asked for before');
   assert.ok(await rev() > before, 'players load the new words');

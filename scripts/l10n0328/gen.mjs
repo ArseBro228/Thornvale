@@ -58,7 +58,9 @@ ${rows.map(([k, uk, src]) => `  (${q(k)}, ${q(uk)}, ${q(src)})`).join(',\n')}
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
     where translations.source is distinct from excluded.source  -- a text whose English changed,
-       or (translations.updated_by like '%migration' and translations.text is distinct from excluded.text)  -- or whose wording was corrected here; an admin's own wording stays
+       or (translations.text is distinct from excluded.text  -- or whose wording was corrected here; what an admin typed stays (came_in_bulk: the head of this file)
+           and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
+                 where b.lang = translations.lang and b.at = translations.updated_at and b.who is not distinct from translations.updated_by)))
   returning lang
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
@@ -78,7 +80,7 @@ const seed = [MARK, NAMES,
   `-- Interface, patch notes and journal lines (${UI.length})`, block('ui', UI.map(([en, uk]) => [en, uk, en])),
   ...(CODE.length ? [`-- Error codes (${CODE.length})`, block('code', CODE)] : []),
   ...(CONTENT.length ? [`-- Game content (${CONTENT.length})`, block('content', CONTENT.map(([en, uk]) => [en, uk, en]))] : []),
-  'notify pgrst, \'reload schema\';', ''].join('\n');
+  'drop table if exists pg_temp.came_in_bulk;', 'notify pgrst, \'reload schema\';', ''].join('\n');
 let sql = readFileSync(OUT, 'utf8');
 const at = sql.indexOf(MARK);
 sql = at >= 0 ? sql.slice(0, at) : sql.replace(/\nnotify pgrst, 'reload schema';\n$/, '\n');
