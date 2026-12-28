@@ -26,7 +26,7 @@ const TALL: Record<string, number> = {
   'the-tide-mother': 0.96, 'the-thornwarden': 0.94, 'the-briar-stag': 0.96, 'the-molten-matriarch': 0.92, 'the-charred-khan': 0.92, 'the-white-silence': 0.96, 'the-thornfather': 1,
 };
 const FLIES = new Set(['bat', 'moth', 'swarm', 'ghost', 'fish', 'fae', 'wisp', 'banshee', 'gull', 'hawk', 'harpy', 'djinn', 'the-millers-ghast', 'the-white-silence']);
-const TURN = new Set(['bandit', 'bird', 'cat', 'crystal', 'fish', 'ghost', 'giant', 'horror', 'rat', 'stag', 'swarm', 'wolf']);
+const TURN = new Set(['bandit', 'bird', 'cat', 'crystal', 'fish', 'ghost', 'giant', 'horror', 'rat', 'swarm']);
 const GROWN: Record<string, number> = { small: 0.82, large: 1.1, huge: 1.2 };
 
 export interface Beast { url: string; tall: number; flies: boolean; turn: boolean }
