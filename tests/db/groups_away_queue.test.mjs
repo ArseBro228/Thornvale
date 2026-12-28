@@ -26,6 +26,7 @@ after(async () => {
   await q('delete from public.parties where id = any($1)', [parties]);
   await q('delete from public.characters where user_id = any($1)', [users]);
   await q('delete from auth.users where id = any($1)', [users]);
+  await q('delete from public.farewells where user_id = any($1)', [users]);
   await q('delete from public.tick_log where true');
   await root.end();
 });
@@ -36,8 +37,9 @@ async function group(name, min, n = 2) {
   for (let i = 0; i < n; i++) {
     const uid = await one('insert into auth.users (id) values (gen_random_uuid()) returning id');
     users.push(uid);
-    hs.push({ uid, id: await one(`insert into public.characters (user_id, name, level, location, seen_at, str, agi, intellect, vit, hp, gold)
-      values ($1, $2, 30, 'mossy_hollow', now() - interval '1 hour', 60, 60, 20, 60, 500, 1000) returning id`, [uid, name + 'abcd'[i] + Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 6)]) });
+    const called = name + 'abcd'[i] + Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 6);
+    hs.push({ uid, name: called, id: await one(`insert into public.characters (user_id, name, level, location, seen_at, str, agi, intellect, vit, hp, gold)
+      values ($1, $2, 30, 'mossy_hollow', now() - interval '1 hour', 60, 60, 20, 60, 500, 1000) returning id`, [uid, called]) });
   }
   const ids = hs.map((h) => h.id), party = await one('insert into public.parties (leader_id) values ($1) returning id::int', [ids[0]]);
   parties.push(party);
@@ -94,6 +96,7 @@ async function together(first, second, ms = 200) {
 }
 const sync = (g, i) => [g.hs[i], 'select public.sync() as r'];
 const job = (g) => [null, 'select public.party_auto_run($1, false, true)', [g.id]];
+const bye = (g, i) => [g.hs[i], 'select public.delete_my_account($1) as r', [g.hs[i].name]];
 /** As two players at two computers: the second one begins `ms` after the first, and each is saved when it is done. */
 async function race(first, second, ms) {
   const go = async (x, after) => {
@@ -160,12 +163,12 @@ test('whoever only refers to the heroes of a group does not hold up their fights
 
 test('everybody takes the party first, then its run, then the heroes', { timeout: 120_000 }, async () => {
   const free = async (table, id, how) => (await q(`select 1 from public.${table} where id = $1 for ${how} skip locked`, [id])).length === 1;
-  // Whoever stops or leaves waits for the run and holds no hero meanwhile, also when no fight is left to write down.
-  for (const [text, i] of [['select public.party_auto_stop()', 0], ['select public.party_auto_stop()', 1], ['select public.party_leave()', 1]]) {
+  // Whoever stops, leaves or deletes the account waits for the run and holds no hero meanwhile, also when no fight is left to write down.
+  for (const [text, i] of [['select public.party_auto_stop()', 0], ['select public.party_auto_stop()', 1], ['select public.party_leave()', 1], ['select public.delete_my_account($1)', 0]]) {
     const g = await group('Gqh', 0, 3), X = await conn(), P = await conn();
     await run(X, null, 'select 1 from public.party_autos where id = $1 for update', [g.id]);
     let done = false;
-    const p = run(P, g.hs[i], text).then((r) => { done = true; return r; });
+    const p = run(P, g.hs[i], text, text.includes('$1') ? [g.hs[i].name] : []).then((r) => { done = true; return r; });
     await wait(700);
     assert.equal(done, false, `${text} waits for the run`);
     for (const id of g.ids) assert.equal(await free('characters', id, 'no key update'), true, `${text} waits and holds a hero`);
@@ -222,3 +225,17 @@ for (const [what, leave] of [
     }
   });
 }
+
+test('the leader deletes his account while the others are looked at: one after the other, every fight once, and the run is theirs', { timeout: 120_000 }, async () => {
+  for (const [other, order] of [[job, 0], [job, 1], [(g) => sync(g, 2), 0], [(g) => sync(g, 2), 1]]) {
+    const g = await group('Gqj', 12, 3);
+    const was = await books(g), pair = [bye(g, 0), other(g)];
+    await together(pair[order], pair[1 - order]);
+    await q('select public.party_auto_run($1, false, true)', [g.id]);
+    const now = await books(g);      // the two who are left: what they have is what the run says
+    assert.ok(now.fights - was.fights > 10 && now.fights - was.fights < 60, `${now.fights - was.fights} fights`);
+    assert.deepEqual([now.status, g.ids.slice(1).includes(await one('select leader_id from public.party_autos where id = $1', [g.id]))], ['active', true]);
+    assert.equal(await one('select count(*)::int from public.characters where id = $1', [g.ids[0]]), 0);
+    assert.equal(await one('select count(*)::int from public.characters where group_auto = $1', [g.id]), 2);
+  }
+});

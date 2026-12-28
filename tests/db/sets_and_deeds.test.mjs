@@ -80,6 +80,44 @@ test('never all or nothing: what is missing is named with the reason, and the re
   assert.deepEqual(why(r), { [names.head_t1]: 'gone', [names.borrowed_spade]: 'gone', [names.quilted_vest]: 'bank', [names.feet_t1]: 'need', [(await one(`select name from public.skills where id = 'rally'`))]: 'skill' });
 });
 
+test('a weapon of the set is gone: whoever had one in hand still has it', async () => {
+  const p = await hero('Setarmed'), names = Object.fromEntries((await sql(`select id, name from public.item_templates where id in ('chapel_mace', 'shop_shield_1')`)).map((r) => [r.id, r.name]));
+  const head = await give(p, 'head_t1', 'head'), mace = await give(p, 'chapel_mace', 'hand1'), shield = await give(p, 'shop_shield_1', 'hand2');
+  await p.call('gearset_save', { p_no: 1 });
+  await sql(`delete from public.inventory where id = $1`, [mace]);
+  const spade = await give(p, 'borrowed_spade'), knife = await give(p, 'shop_pierce1_1');   // one for both hands, one for either
+  const over = async (hands) => {
+    await strip(p);
+    for (const [place, id] of Object.entries(hands)) await sql(`update public.inventory set equip_slot = $2 where id = $1`, [id, place]);
+    const r = await p.call('gearset_wear', { p_no: 1 });
+    return [await worn(p), why(r), r.on];
+  };
+  assert.deepEqual(await over({ hand1: spade }), [{ hand1: spade, head }, { [names.chapel_mace]: 'gone', [names.shop_shield_1]: 'need' }, 1], 'the shield has no hand free');
+  assert.deepEqual(await over({ hand2: knife }), [{ hand2: knife, head }, { [names.chapel_mace]: 'gone', [names.shop_shield_1]: 'need' }, 1], 'nor here');
+  assert.deepEqual(await over({ hand1: knife }), [{ hand1: knife, hand2: shield, head }, { [names.chapel_mace]: 'gone' }, 2], 'next to a weapon for one hand it goes on');
+  assert.deepEqual(await over({}), [{ hand2: shield, head }, { [names.chapel_mace]: 'gone' }, 2], 'without a weapon before there is nothing to keep');
+  // what was worn before is set 0: nothing at all
+  assert.deepEqual((await p.call('gearset_state')).sets.find((s) => s.no === 0).gear, {});
+});
+
+test('a piece in one\'s own lot at the auction house is not lost: it is named so, and goes on again when it is back', async () => {
+  const p = await hero('Setseller');
+  await sql(`update public.characters set gold = 1000, location = 'hearthmoor', city_spot = (select id from public.city_spots where city = 'hearthmoor' and kind = 'auction' limit 1) where id = $1`, [p.heroId]);
+  const head = await give(p, 'head_t1', 'head'), ring = await give(p, 'craft_might_1', 'ring1'), name = await one(`select name from public.item_templates where id = 'head_t1'`);
+  await p.call('gearset_save', { p_no: 1 });
+  await strip(p);
+  await p.call('auction_list', { p_inventory_id: head, p_price: 100 });
+  assert.deepEqual(why(await p.call('gearset_wear', { p_no: 1 })), { [name]: 'auction' });
+  await p.call('auction_cancel', { p_listing: Number(await one(`select id from public.auction_listings where seller_id = $1`, [p.heroId])) });
+  assert.deepEqual((await p.call('gearset_wear', { p_no: 1 })).missing, []);
+  assert.deepEqual(await worn(p), { head, ring1: ring });
+  // sold is sold
+  await strip(p);
+  await p.call('auction_list', { p_inventory_id: head, p_price: 100 });
+  await sql(`update public.auction_listings set status = 'sold' where seller_id = $1 and status = 'open'`, [p.heroId]);
+  assert.deepEqual(why(await p.call('gearset_wear', { p_no: 1 })), { [name]: 'gone' });
+});
+
 test('a piece that gives the strength for another one is put on first, whatever the order of the places', async () => {
   const p = await hero('Setstrong', 20);
   await sql(`update public.characters set str = 10 where id = $1`, [p.heroId]);
@@ -190,6 +228,23 @@ test('every deed counts its own source', async () => {
   assert.deepEqual(n, { ...n, kinds: 3, rulers: 2, bottoms: 1, wins: 77, close: 3, clean: 4, long: 5, dark: 6, grand: 2, orders: 12, rep: 340, firsts: 1, embers: 21, nights: 1, miles: 120, seawins: 4, story: 2, craft: 30, duels: 6, past: 600000, places: 2 });
   await sql(`insert into public.story_ends (character_id) values ($1)`, [id]);
   assert.equal((await p.call('deeds_state')).deeds.find((d) => d.id === 'story').n, 15);
+});
+
+test('a dish counts once, in whatever quality it came out; the trophies of one home are enough for the last step', async () => {
+  const p = await hero('Deedcook'), n = async () => (await p.call('deeds_state')).deeds.find((d) => d.id === 'dishes').n;
+  const dish = (sig) => one(`insert into public.dishes (sig, name, name_parts, method, tier, strength, main, harmony, minutes, ingredients) values ($1, $1, '{}', 'boil', 1, 1, 'str', 1, 30, '{}') returning id`, [sig]);
+  const stew = await dish('deed stew'), pie = await dish('deed pie');
+  const made = (id, times) => sql(`insert into public.character_dishes (character_id, dish_id, qty, made) values ($1, $2, 1, $3)`, [p.heroId, id, times]);
+  await made(stew, 5);
+  assert.equal(await n(), 1);
+  for (const q of [1, 2, 3]) await made(await one(`select public.dish_at($1, $2)`, [stew, q]), 4);
+  assert.equal(await n(), 1);
+  await made(await one(`select public.dish_at($1, 2)`, [pie]), 1);   // never a plain one
+  assert.equal(await n(), 2);
+  await made(pie, 0);
+  assert.equal(await n(), 2, 'one that somebody gave the hero is not cooked');
+  const walls = (await sql(`select (fx ->> 'places')::int n from public.home_room_levels where kind = 'trophies' order by level`)).map((r) => r.n);
+  assert.deepEqual((await p.call('deeds_state')).deeds.find((d) => d.id === 'trophies').steps, walls);
 });
 
 test('a sealed step stays when the number falls, a title is worn only when it is earned, and the others see it', async () => {

@@ -1,6 +1,7 @@
 // v0338: the Hall of Names: four ladders of fifty (this week, level, duels, guilds), worked out at most every ten minutes.
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import pg from 'pg';
 import { useDb, Player, sql } from './helpers.mjs';
 
 // Heroes of other test files stay out of these ladders, and come back afterwards (before useDb() lets go of the database).
@@ -98,6 +99,62 @@ test('a visit writes down where the hero stands', async () => {
   await p.call('sync');
   const [d] = await sql('select level, xp from public.hero_days where character_id = $1', [p.heroId]);
   assert.deepEqual([d.level, Number(d.xp)], [70, 2234]);
+});
+
+/** As if the week had begun this many hours ago, whatever day it is. */
+const weekBegan = (hours) => sql(`create or replace function public.ladder_week_at() returns timestamptz language plpgsql stable set search_path to 'public' as $f$ begin return now() - interval '${hours} hours'; end $f$`);
+const days = (p) => sql('select level, xp::float8 xp from public.hero_days where character_id = $1 order by day', [p.heroId]);
+/** A hero of level 30 whose Auto-Battle nobody has looked at for so many hours, and who has not been here since. */
+async function away(name, hours) {
+  const p = await hero(name, 30);
+  await sql(`update public.characters set str = 900, vit = 900, agi = 400 where id = $1`, [p.heroId]);
+  const [m] = await sql(`select m.id, m.zone_id from public.monsters m join public.zones z on z.id = m.zone_id
+    where m.kind = 'normal' and m.level between 24 and 27 and z.dungeon is null and cardinality(m.tricks) = 0 and m.pack_max = 0 order by m.level, m.id limit 1`);
+  await p.moveTo(m.zone_id);
+  await sql(`insert into public.monster_records (character_id, monster_id, kills) values ($1, $2, 500)`, [p.heroId, m.id]);
+  await sql('select public.set_hp($1, 1000000)', [p.heroId]);
+  await p.call('start_auto', { p_monster: m.id });
+  await sql(`update public.characters set action_ends_at = now() - make_interval(hours => $2) where id = $1`, [p.heroId, hours]);
+  await sql('delete from public.hero_visits where character_id = $1', [p.heroId]);
+  await sql('delete from public.hero_days where character_id = $1', [p.heroId]);
+  return p;
+}
+/** Asks until everything is in the books, as the game does. How many wins at their own level all of it was. */
+async function back(p) {
+  for (let i = 0; i < 40 && (await p.call('sync')).catching_up; i++);
+  const h = await p.hero();
+  assert.equal(h.level, 30, 'no new level on the way');
+  assert.ok(h.xp / win(30) > 100, `${h.xp} experience`);
+  return h.xp / win(30);
+}
+
+test('fights won while a hero was away: those before the week do not count for it, those since do', async () => {
+  const p = await away('Overnight', 10);
+  await weekBegan(4);
+  const all = await back(p), { v } = (await look(p, 'week')).me;
+  assert.ok(v > 0.3 * all && v < 0.5 * all, `${v} of ${all} wins, for four of ten hours`);
+  assert.equal((await days(p)).length, 1, 'the day is counted once');
+});
+
+test('whoever comes back later in the week has everything of the last hours counted', async () => {
+  const p = await away('Latecomer', 10);
+  await weekBegan(72);
+  assert.equal(await back(p) >= 100 && (await look(p, 'week')).me.v, Math.floor((await p.hero()).xp / win(30) + 1e-6));
+  assert.deepEqual(await days(p), [{ level: 30, xp: 0 }]);
+});
+
+test('while a hero is still catching up, the start of the week stays open', async () => {
+  const p = await away('Halfthrough', 10), other = new pg.Client({ connectionString: process.env.TEST_DB_URL });
+  await weekBegan(4);
+  await other.connect();
+  try {
+    await other.query('select pg_advisory_lock(4321, 1)');   // somebody else is catching up: this hero has to wait
+    assert.equal((await p.call('sync')).catching_up, true);
+    assert.deepEqual(await days(p), [{ level: 30, xp: null }]);
+    assert.equal((await look(p, 'week')).me.v, undefined, 'nothing is said about the week yet');
+  } finally { await other.end(); }
+  const all = await back(p), { v } = (await look(p, 'week')).me;
+  assert.ok(v > 0.3 * all && v < 0.5 * all, `${v} of ${all} wins, for four of ten hours`);
 });
 
 test('a list is kept for ten minutes; one\'s own numbers are those of now', async () => {
@@ -203,10 +260,27 @@ test('when a week is over, its three first are written down, once, and a new lis
   assert.ok((await sql(`select public.tick_parts() as t`)).flat().some((r) => JSON.stringify(r).includes('ladder_week_turn')));
 });
 
+test('last week: a banned winner is not shown, and nobody moves up to the place of one who is gone', async () => {
+  const [a, b, c] = [await hero('Goldie', 20), await hero('Silvers', 20), await hero('Bronzo', 20)];
+  await sql(`update public.ladders set week = public.ladder_week() where kind = 'week'`);
+  await sql(`delete from public.ladder_firsts where true`);
+  for (const [i, p] of [a, b, c].entries()) await sql(`insert into public.ladder_firsts (week, place, character_id, wins) values (public.ladder_week() - 7, $1, $2, $3)`, [i + 1, p.heroId, 30 - i]);
+  const ban = (until) => sql(`update public.characters set banned_until = now() + $2::interval where id = $1`, [a.heroId, until]);
+  const last = async () => (await look(c, 'week')).last.map((r) => [r.place, r.hero_name, r.v]);
+  assert.deepEqual(await last(), [[1, 'Goldie', 30], [2, 'Silvers', 29], [3, 'Bronzo', 28]]);
+  await ban('1 day');
+  assert.deepEqual(await last(), [[2, 'Silvers', 29], [3, 'Bronzo', 28]]);
+  await sql(`delete from public.characters where id = $1`, [b.heroId]);
+  assert.deepEqual(await last(), [[3, 'Bronzo', 28]]);
+  await ban('-1 day');
+  assert.deepEqual(await last(), [[1, 'Goldie', 30], [3, 'Bronzo', 28]], 'the ban is over');
+});
+
 test('nobody else calls the work behind it, and an unknown ladder is no ladder', async () => {
   const p = await hero('Curious', 20);
   assert.equal(await look(p, 'gold'), null);
-  for (const [fn, args] of [['ladder_fill', { p_kind: 'week' }], ['ladder_rank', { p_kind: 'week' }], ['ladder_week_turn', {}], ['ladder_week_wins', { p_week: '2026-01-05', p_heroes: [p.heroId] }]])
+  for (const [fn, args] of [['ladder_fill', { p_kind: 'week' }], ['ladder_rank', { p_kind: 'week' }], ['ladder_week_turn', {}], ['ladder_week_wins', { p_week: '2026-01-05', p_heroes: [p.heroId] }],
+    ['hero_day_start', { p_hero: p.heroId }], ['ladder_week_at', {}]])
     await assert.rejects(p.call(fn, args), /permission denied/, fn);
   await assert.rejects(p.call('story_ends'));
   for (const t of ['ladders', 'ladder_places', 'ladder_firsts', 'story_ends'])

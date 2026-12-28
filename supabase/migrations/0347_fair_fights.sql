@@ -37,14 +37,15 @@ end $function$;
 -- 2. Rulers
 -- ------------------------------------------------------------------------------------------------
 -- Rulers of lands and dungeons from level 19 to 74 are as strong as the creatures of their level again.
--- Health x1.9 and attack x1.45 at the full step, rising from level 19 to 30 and running out from 72 to 74. What they pay, their notices and
--- their loot stay as they are. The step is taken once (combat_tune 'rulers_step').
+-- Health x1.9 and attack x1.45 at the full step, rising from level 19 to 30 and running out from 72 to 74. The rulers of Worldsend (wp_*) had
+-- that strength from the start and stay as they are. What rulers pay, their notices and their loot do not change. The step is taken once
+-- (combat_tune 'rulers_step').
 do $$
 begin
   if exists (select 1 from public.combat_tune where key = 'rulers_step') then return; end if;
   update public.monsters m set hp = round(m.hp * (1 + 0.90 * f.k)), atk = round(m.atk * (1 + 0.45 * f.k))
     from (select l, least(1, (l - 18) / 12.0) * case l when 72 then 0.7 when 73 then 0.4 when 74 then 0.3 else 1 end k from generate_series(19, 74) l) f
-   where m.kind = 'boss' and m.level = f.l;
+   where m.kind = 'boss' and m.level = f.l and m.zone_id not like 'wp\_%';
   insert into public.combat_tune (key, val, note) values ('rulers_step', 1, 'rulers of level 19 to 74: health x1.9 and attack x1.45 taken once');
 end $$;
 
@@ -110,7 +111,7 @@ update public.quests q set reward_gold = greatest(5, round(q.reward_gold * 12 / 
 update public.resources r set value = n.v
   from (values ('oath_1', 20), ('oath_2', 30), ('oath_3', 100), ('oath_4', 300), ('oath_5', 1000)) n(id, v)
  where r.id = n.id and r.value > n.v;
-select pg_temp.patch('public.junk_refresh(text)', 'public.junk_start_bid(r.value * q * 2,', 'public.junk_start_bid(r.value * case when r.id like ''oath%'' then 5 else 1 end * q * 2,');
+select pg_temp.patch('public.junk_refresh(text)', 'public.junk_start_bid(r.value * q * 2,', 'public.junk_start_bid(r.value * case when r.id = ''oath_1'' then 2 when r.id like ''oath%'' then 5 else 1 end * q * 2,');
 
 -- ------------------------------------------------------------------------------------------------
 -- 6. Pack animals

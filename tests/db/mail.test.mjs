@@ -143,3 +143,20 @@ test('parcels of a post that is torn down wait in the nearest city of the world'
   await a.moveTo(near);
   await a.call('mail_collect', { p_id: back });
 });
+
+test('the inbox shows a hundred, and what can still be collected is always among them', async () => {
+  const { b } = await setup();
+  const put = (n, more) => sql(`insert into public.mail (from_id, from_name, to_id, subject, res, post, arrives_at, collected_at)
+    select null, 'Auction house', $1, 'Order ' || $2::text || g, '{"ore_3": 1}', 'hearthmoor', now() - make_interval(mins => g) - $2::interval, case when $2::text = '0 days' then now() end from generate_series(1, $3::int) g`, [b.heroId, more, n]);
+  await put(30, '3 days');      // the older ones still wait
+  await put(120, '0 days');     // the newer ones were collected long ago
+  const box = async () => (await b.call('mail_state')).inbox;
+  const first = await box(), waits = first.filter((m) => !m.collected);
+  assert.deepEqual([first.length, waits.length], [100, 30]);
+  assert.deepEqual(first.map((m) => m.arrives_at), first.map((m) => m.arrives_at).sort().reverse(), 'the newest on top, as before');
+  await b.moveTo('hearthmoor');
+  for (const m of waits) await b.call('mail_collect', { p_id: m.id });
+  assert.equal(await b.call('mail_count'), Number((await sql(`select count(*) n from public.mail where to_id = $1 and read_at is null and not hidden_to`, [b.heroId]))[0].n));
+  assert.ok((await box()).every((m) => m.collected));
+  assert.equal(Number((await sql(`select qty from public.character_resources where character_id = $1 and resource_id = 'ore_3'`, [b.heroId]))[0].qty), 30);
+});

@@ -40,6 +40,20 @@ test('fifteen quests for every side, at places that are open to it and fit for a
   for (const side of new Set(all.map((q) => q.side))) assert.deepEqual(all.filter((q) => q.side === side).map((q) => q.min_level), [31, 33, 35, 38, 41, 43, 45, 48, 50, 53, 56, 60, 64, 67, 70]);
 });
 
+test('no. 19 says how to come to Varrow Landing, and its pay is enough for the way', async () => {
+  const rows = await sql(`select s.id, s.kind, q.intro, q.reward_gold as pay, l.fare, public.border_fee(public.max_level()) as writ from public.sides s
+    join public.quests q on q.id = 'first_' || s.id || '_19'
+    left join public.region_roads l on l.kind = 'ship' and l.a = (select z.region from public.zones z where z.id = lower(s.capital)) and l.b = 'varrow_landing_land'
+   where s.kind <> 'crown' order by s.id`);
+  assert.equal(rows.length, 7);
+  const ships = rows.filter((r) => r.fare !== null), none = rows.filter((r) => r.fare === null);
+  assert.deepEqual(ships.map((r) => r.kind), Array(6).fill('kingdom'));
+  for (const r of ships) { assert.match(r.intro, /The fare to Varrow Landing lies under the lamp/, r.id); assert.ok(r.pay >= r.fare, r.id); }
+  assert.deepEqual(none.map((r) => r.id), ['ashcross']);
+  assert.match(none[0].intro, /No ship goes there from Ashcross, only from the capitals of the six kingdoms: the money for a border writ and for the ship lies under the lamp/);
+  assert.ok(none[0].pay >= none[0].writ + Math.max(...ships.map((r) => r.fare)), 'also at the highest level');
+});
+
 test('the next part is offered six levels ahead, once the steward\'s story is done', async () => {
   const p = await hero('Listener', 24);
   await p.moveTo('emberdeep');

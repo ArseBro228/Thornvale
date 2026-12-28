@@ -30,6 +30,7 @@ test('the numbers named before the upgrade are the numbers after it, for a weapo
              row_number() over (partition by t.slot, o.ord order by case when o.ord = 1 then t.min_level else -t.min_level end, t.id) rn
         from public.item_templates t cross join (values (1), (2)) o(ord)) x where k is not null and rn = 1 order by k, ord, id`);
   assert.ok(kinds.length >= 8, JSON.stringify(kinds));
+  kinds.push(...await sql(`select id, 'spells' k from public.item_templates where wtype = 'wand' and spell_power > 0 order by min_level, id limit 1`));   // its spell power grows, too
   const entry = async (id) => (await p.call('sync')).inventory.find((e) => e.id === id);
   let grew = 0, waited = 0;
   for (const { id: item } of kinds) {

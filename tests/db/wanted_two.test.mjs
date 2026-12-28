@@ -13,8 +13,9 @@ before(async () => { root = await conn(); });
 after(async () => {
   await q(`delete from auth.users where id = any($1)`, [users]);
   await q(`delete from public.farewells where user_id = any($1)`, [users]);
-  assert.equal(Number(await one(`select count(*) from public.want_orders where buyer_id is not null`)), 0, 'an order goes with its hero');
+  const left = Number(await one(`select count(*) from public.want_orders where buyer_name like 'Two%'`));
   for (const c of conns) await c.end();
+  assert.equal(left, 0, 'an order goes with its hero');
 });
 const as = (c, h) => c.query(`select set_config('request.jwt.claim.sub', $1, true)`, [h.uid]);
 /** One request, left open: whoever comes next has to wait for it. */
@@ -102,4 +103,19 @@ test('the minute that closes an order waits for nobody who is selling', async ()
   await q(`select public.want_tick()`);
   assert.equal(await one(`select status from public.want_orders where id = $1`, [o.id]), 'expired');
   assert.equal(await gold(a, b), g0 - o.fee - 10);
+});
+
+test('the minute that closes orders waits for no buyer who is busy: the others have their gold at once, this one a minute later', async () => {
+  const a = await hero(), b = await hero(), S = await conn(), g0 = await gold(a, b);
+  const x = await order(a, 10, 50), y = await order(b, 10, 50), z = await order(a, 5, 50);
+  const how = async () => (await q(`select status from public.want_orders where id = any($1) order by id`, [[x.id, y.id, z.id]])).map((r) => r.status);
+  await q(`update public.want_orders set expires_at = now() - interval '1 second' where id = any($1)`, [[x.id, y.id, z.id]]);
+  await S.query('begin'); await S.query(`select 1 from public.characters where id = $1 for no key update`, [a.id]);   // a is in the middle of something
+  await q(`set statement_timeout = 2000`);
+  try { await q(`select public.want_tick()`); } finally { await q(`reset statement_timeout`); await S.query('rollback'); }
+  assert.deepEqual(await how(), ['open', 'expired', 'open']);
+  await q(`select public.want_tick()`);
+  assert.deepEqual(await how(), ['expired', 'expired', 'expired']);
+  assert.equal(await gold(a, b), g0 - x.fee - y.fee - z.fee);
+  assert.equal(Number(await one(`select sum(kept) from public.want_orders where id = any($1)`, [[x.id, y.id, z.id]])), 0);
 });
