@@ -3,6 +3,7 @@
 import { mobCut } from './areas';
 import { artSlug, artUrl, dungeonArt } from './art';
 import { figureArt, figureBox, type Figure, type Outfit } from './dollart';
+import { artHere } from './gearart.svelte';
 import type { Region, Zone } from './types';
 
 const files = import.meta.glob('../assets/stage/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -53,7 +54,7 @@ export function heroUrl(who: Figure, worn: Outfit): string {
     const box = figureBox(worn), [, , w, h] = box.split(' ');
     url = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w}" height="${h}">${figureArt(who, worn, 's')}</svg>`)}`;
     if (drawn.size > 40) drawn.clear();
-    drawn.set(id, url);
+    if (artHere()) drawn.set(id, url);   // (without the drawings the hero stands there without gear, for a moment)
   }
   return url;
 }

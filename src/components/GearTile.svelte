@@ -15,6 +15,7 @@
   const rarity = $derived(e?.rarity ?? e?.item.rarity ?? 'empty');
   const broken = $derived(!!e && e.durability !== null && e.durability !== undefined && e.durability <= 0);
   const up = $derived(e ? e.upgrade ?? Number(/\+(\d+)$/.exec(e.name ?? '')?.[1] ?? 0) : 0);
+  const src = $derived(e && isDrawn(e.item) ? gearUrl(dressed(e), small) : '');
   let over = $state(false);
 </script>
 
@@ -22,7 +23,7 @@
   draggable={!!ondrag && !!e} onclick={(ev) => onpick(ev.currentTarget)} ondblclick={onquick}
   ondragstart={(ev) => { ev.dataTransfer?.setData('text/plain', String(e?.id ?? '')); ondrag?.(true); }} ondragend={() => ondrag?.(false)}
   ondragover={(ev) => { if (fits) { ev.preventDefault(); over = true; } }} ondragleave={() => (over = false)} ondrop={(ev) => { ev.preventDefault(); over = false; if (fits) ondropin?.(); }}>
-  {#if e && isDrawn(e.item)}<img src={gearUrl(dressed(e), small)} alt="" draggable="false" />
+  {#if src}<img {src} alt="" draggable="false" />
   {:else}<span class="gl"><SlotIcon kind={e ? itemGlyph(e.item, game.weaponTypes) : kind} size={small ? 22 : 28} /></span>{/if}
   {#if e && !faded}
     {#if picked !== null}<span class="m tl tick">{picked ? '✓' : ''}</span>{:else if e.locked}<span class="m tl lk"><NavIcon name="lock" size={12} /></span>{:else if fresh}<span class="m tl new" title="New"></span>{/if}

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { chunkNames, LAYERS } from '../../scripts/lib/chunks.mjs';
+import { neededBy } from '../../scripts/lib/wordcut.mjs';
 
 const list = readFileSync('src/lib/screens.ts', 'utf8');
 const screens = [...list.matchAll(/^ {2}(\w+): \{ get: \(\) => import\('\.\.\/components\/(\w+)\.svelte'\)/gm)];
@@ -43,6 +44,14 @@ test('the start page needs nothing of the game', () => {
   assert.ok(seen.has('src/components/Login.svelte') && seen.has('src/lib/i18n/index.svelte.ts'));
   assert.deepEqual([...seen].filter((f) => /\/(game\.svelte|types|LazyHost|HeroBar)\b/.test(f)), []);
   assert.ok(seen.size < 40, `${seen.size} files: ${[...seen].join(' ')}`);
+});
+
+test('v0.42.0: the drawings of gear come behind the first screen', () => {
+  const first = [...neededBy('.', 'src/App.svelte')];
+  assert.ok(first.includes('src/lib/gearart.svelte.ts') && first.length > 150);
+  assert.deepEqual(first.filter((f) => /\/(forgeart|shapeart|toolart|armorart|jewelart)\.ts$/.test(f)), []);
+  const plain = sources.filter(([f, text]) => f !== 'src/lib/forgeart.ts' && /import (?!type\b)[^;]*from '[^']*\/(forgeart|shapeart)'/.test(text)).map(([f]) => f);
+  assert.deepEqual(plain, [], 'one plain import puts 70 kB back into the start or into a screen: take them from gearart.svelte.ts');
 });
 
 test('modules go into layers', () => {

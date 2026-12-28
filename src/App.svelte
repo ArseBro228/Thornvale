@@ -5,6 +5,7 @@
   import { holdFocus, revealed } from './lib/modal';
   import Safe from './components/Safe.svelte';
   import { ahead, lazy } from './lib/lazy';
+  import { loadArt } from './lib/gearart.svelte';
   import { onMount, tick, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
@@ -207,7 +208,7 @@
   const next = $derived(!game.ready ? '' : heroId ? 'game' : game.session ? '' : 'start');
   $effect(() => {
     if (next === 'start') ahead(['CreateHero', 'RacePicker', 'StoryScene']);
-    else if (next === 'game') ahead(['Fight', 'Hero', 'Skills', 'QuestLog']);
+    else if (next === 'game') ahead(['Fight', 'Hero', 'Skills', 'QuestLog'], loadArt);
   });
   /** SeaBattle finds out by itself whether there is a battle, for everybody who has a ship, is on one or sails. */
   const atSea = $derived(!!(seaFight.now || ships.state?.aboard || ships.state?.ships.length || (game.me?.character.action === 'sail' && !game.me.character.action_ends_at)));
