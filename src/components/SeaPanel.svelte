@@ -202,7 +202,7 @@
       <div class="spread"><strong>Where to?</strong>
         <select value={chart.dock ?? ''} onchange={(e) => choosePort(e.currentTarget.value)} aria-label="A port"><option value="">To a port…</option>{#each allPorts as p (p.city)}<option value={p.city}>{p.name} ({p.land})</option>{/each}</select></div>
       {#if !asked}
-        <p class="small muted">{screen.phone ? 'Tap' : 'Click'} any water on the map, or choose a port. The quickest way goes from water to water and around the storms you can see.</p>
+        <p class="small muted">{#if screen.phone}Tap any water on the map, or choose a port. The quickest way goes from water to water and around the storms you can see.{:else}Click any water on the map, or choose a port. The quickest way goes from water to water and around the storms you can see.{/if}</p>
       {:else}
         {#if picked}
           {@const s = st.sights[picked.id]}

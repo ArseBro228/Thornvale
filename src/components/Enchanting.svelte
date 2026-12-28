@@ -130,7 +130,7 @@
     if (lack) return lack.id.startsWith('essence') ? __t('{0} more {1} needed. Essence comes out of gear you break here.', [lack.n - have(lack.id), resName(lack.id)]) : __t('{0} more {1} needed.', [lack.n - have(lack.id), resName(lack.id)]);
     return less ? __t('You are {0} gold short.', [num(c.gold - me.character.gold)]) : null;
   };
-  const pieceLine = (i: EnchItem) => [SLOT_LABEL[i.slot as keyof typeof SLOT_LABEL] ?? i.slot, `${__t('lv')} ${i.level}`, i.equipped ? __t('worn') : ''].filter(Boolean).join(' · ');
+  const pieceLine = (i: EnchItem) => [SLOT_LABEL[i.slot as keyof typeof SLOT_LABEL] ?? i.slot, __t('lv {0}', [i.level]), i.equipped ? __t('worn') : ''].filter(Boolean).join(' · ');
   const WAY = $derived({ random: __t('By chance'), target: __t('Stats you pick'), grand: __t('Grand') });
   const steps = $derived<BenchStep[]>([
     { id: 'piece', label: __t('Piece'), value: cur?.name ?? __t('Pick a piece'), sub: cur ? pieceLine(cur) : undefined, right: __t('{0} pieces', [every.length]) },
@@ -210,7 +210,7 @@
 {#snippet pay(i: EnchItem)}
   {@const why = off(i)}
   <p class="small get"><span class="muted">You get:</span> {gives(i)}</p>
-  {#if goes(i)}<p class="small go"><span class="muted">It goes:</span> {goes(i)}</p>{/if}
+  {#if goes(i)}<p class="small go"><span class="muted">You lose:</span> {goes(i)}</p>{/if}
   <BenchCost mats={mats(i)} gold={costOf(i).gold} />
   <Why text={why}>{#snippet children(by)}<button class="primary pay" disabled={game.busy || !!why} aria-describedby={by} onclick={() => go(i)}>{mode === 'grand' ? '★' : '✧'} {mode === 'grand' && grand ? __t('Lay on {0}', [grandName(grand)]) : __t('Enchant')}</button>{/snippet}</Why>
 {/snippet}
