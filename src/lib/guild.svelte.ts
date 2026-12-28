@@ -5,7 +5,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { listen, unlisten } from './realtime';
-import { game, refresh, toast } from './game.svelte';
+import { act, toast } from './game.svelte';
 import type { ChatMessage } from './types';
 
 /** v0.33.8: the open tab of the Guild page (kept while the game is open). */
@@ -161,21 +161,8 @@ export function stopGuild() {
   guild.chat = [];
 }
 
-async function call<T>(fn: string, args: Record<string, unknown> = {}, ok?: string): Promise<T | null> {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    if (ok) toast(ok);
-    await Promise.all([loadGuild(), refresh()]);
-    return (data ?? true) as T;
-  } finally {
-    game.busy = false;
-  }
-}
+/** An action of the guild: the hero and the guild are read again with it. */
+const call = <T>(fn: string, args: Record<string, unknown> = {}, ok?: string) => act<T>(fn, args, true, { ok, also: [loadGuild, 'my_guild'] });
 
 export const foundGuild = (name: string, tag: string, motto: string) =>
   call<string>('guild_found', { p_name: name, p_tag: tag, p_motto: motto }, `You founded ${name}.`);

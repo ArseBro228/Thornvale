@@ -1,12 +1,10 @@
 // Settlements and strategic points (v0.4.6): guilds build in the lands they hold, hire garrisons to guard
 // them, and anyone else can raid them for their stash.
-import { errText } from './logtext.svelte';
 import { supabase } from './supabase';
 import { loadInto } from './loading.svelte';
 import { watchLands } from './realtime';
-import { game, refresh, reloadPlaces, toast, serverNow } from './game.svelte';
+import { act, game, reloadPlaces, toast, serverNow, type ActMore } from './game.svelte';
 import { loadGuild } from './guild.svelte';
-import type { Battle } from './types';
 import { trData } from './i18n/index.svelte';
 
 export interface SettlementType {
@@ -197,21 +195,9 @@ export const resting = (s: Settlement) => !!s.rest_until && new Date(s.rest_unti
 export const guardMult = (s: Settlement) => Number(s.guard ?? (typeOf(s.type)?.guard_mult ?? 1) + s.soldiers * (settle.data?.soldier_power ?? 0.25));
 export const maxSoldiers = (s: Settlement) => s.max_soldiers ?? typeOf(s.type)?.max_soldiers ?? 0;
 
-async function call<T>(fn: string, args: Record<string, unknown> = {}, ok?: string): Promise<T | null> {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return null;
-    }
-    if (ok) toast(ok);
-    await Promise.all([loadSettlements(), refresh(), loadGuild()]);
-    return (data ?? true) as T;
-  } finally {
-    game.busy = false;
-  }
-}
+/** What a guild builds changes the hero, the land and the guild: all three are read again. */
+export const withLands: ActMore<unknown>['also'] = [() => Promise.all([loadSettlements(), loadGuild()]), 'settlement_state', 'my_guild'];
+const call = <T>(fn: string, args: Record<string, unknown> = {}, ok?: string) => act<T>(fn, args, true, { ok, also: withLands });
 
 export const donate = (amount: number) => call<number>('guild_donate', { p_amount: amount }, `You gave ${amount.toLocaleString()} gold to the treasury.`);
 export const build = (type: string, name: string | null, spot?: { x: number; y: number } | null) =>
@@ -268,19 +254,11 @@ export const buildCancel = (id: number, fac: string) =>
 /** The city whose place this zone is. */
 export const cityAt = (zone: string | null | undefined) => settle.data?.settlements.find((s) => s.type === 'city' && s.zone === zone) ?? null;
 export async function raid(id: number) {
-  game.busy = true;
-  try {
-    const { data, error } = await supabase.rpc('settlement_raid', { p_id: id });
-    if (error) {
-      toast(errText(error), 'error');
-      return;
-    }
-    game.lastBattle = null;
-    void (data as Battle | null);
-    game.mapOpen = false;
-    game.wantTab = 'adventure';
-    await refresh();
-  } finally {
-    game.busy = false;
-  }
+  if (await act('settlement_raid', { p_id: id }, true, {}) !== null) toTheFight();
+}
+/** A fight that began on the map is fought on the Adventure page. */
+export function toTheFight() {
+  game.lastBattle = null;
+  game.mapOpen = false;
+  game.wantTab = 'adventure';
 }

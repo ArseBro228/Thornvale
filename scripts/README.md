@@ -19,6 +19,8 @@
 | `headers.mjs` | the security headers of the site: part of the build ([docs/RELEASES.md](../docs/RELEASES.md), "Security headers") |
 | `lib/` | what several of them share: applying migrations (`migrate.mjs`), a throwaway Postgres (`dbbox.mjs`), and a clock and dice for it (`clock.mjs`, `clock.c`) |
 
-**Sources of old migrations.** Everything else wrote one migration (or its Ukrainian: `l10nNNNN/`), and is kept because the
+**Sources of old migrations.** Everything else wrote one migration, and is kept because the
 migration names it as its source. Those migrations have run and are never edited, so the paths in them have to stay true:
 do not move or rename these folders. Copy the newest one to start something similar; do not run an old one again.
+One kind is gone: the copies of the text generator that migrations up to 0327 name (`l10nNNNN/gen.mjs` and its word list). `npm run l10n` is
+the one that is left, and git keeps the old ones.

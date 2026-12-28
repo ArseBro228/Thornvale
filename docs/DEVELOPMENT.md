@@ -569,7 +569,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **Far lands** (71 to 100): `src/lib/farlands.ts` has their points, and `wideSea()` turns the big world on when the islands are in the database. A far land without rows in `regions` is a drawing only; all three have them now: Whalefall since v0.38.2, the Sunless Coast since v0.38.6, Worldsend since v0.38.8 (see below).
 - The migration is made in three steps, on a database that has every migration before it:
   `node scripts/islegen.mjs > supabase/migrations/0276_islands.sql`; run it; `npx tsx scripts/placegen.ts --shore --rows > scripts/lib/islespots.txt`, then the
-  first step again on a database without it. At the end `node scripts/l10n0276/gen.mjs` appends the Ukrainian. Names are in `scripts/lib/islefauna.mjs`,
+  first step again on a database without it. The Ukrainian of a new part comes with `npm run l10n`. Names are in `scripts/lib/islefauna.mjs`,
   the rules in `scripts/islegen-body.sql`.
 
 ## Ships and the open sea (v0.37.2)
@@ -647,7 +647,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **121 lands** with `continent = 'whalefall'`, no side, not contestable, ruled by the lord who lives there. `isle_land()` holds for them, so contracts, trade news and road bandits leave them out; for robbery between heroes they are open land, not home waters. Heroes stay level 70: a check against `min_level` must go through `wear_level()`.
 - **The beat** (`beat_no`, `beat_wait`, `beat_open`; mirror `src/lib/beat.ts`, compared by the test): blocks of three hours. `region_roads.beat` null = always open, else closed when `(block + beat) % 3 = 0`; a closed road is no error, `journey_leg_untolled()` adds the waiting. `regions.beat` is the number of the land; its ground is open when `(beat * 7 + block * 5) % 11 = 0`. Nothing is stored and no job runs.
 - **What is found:** `foe_tier(monster, level)` instead of `level_tier(level)`: the far lands leave tiers 16, 17 and 18, all others 15 at most. Named pieces are `wf_*`.
-- **The migration** is written by `scripts/whalefall/gen.mjs` (see its head for the steps) from `engine.sql`, `body.sql`, `fauna.mjs` (names) and `items.mjs`; `node scripts/l10n0288/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- **The migration** is written by `scripts/whalefall/gen.mjs` (see its head for the steps) from `engine.sql`, `body.sql`, `fauna.mjs` (names) and `items.mjs`; `npm run l10n` appends the Ukrainian. Edit these, not the file.
 - **Landings** are the lands in `sea_waters.shore`; the list is `LANDINGS` in `gen.mjs`.
 
 ## The Sunless Coast (v0.38.6)
@@ -660,7 +660,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **What is found:** tier 17 (`foe_tier()`), named pieces `sl_*`. All monsters of one name share a piece.
 - **Boards:** on the far lands `board_posts()` shows twelve hunts and twelve lords a day, picked by the date.
 - **Numbers** were tuned with simulated Group Auto-Battle of level-70 heroes in gear of item level 80: alone 0 of 64 won, pairs 10 of 48, three heroes about half, four with a healer nearly always. She Who Ate the Sun: four heroes won 3 of 4, eight 2 of 4, twelve 2 of 3 (with `party_turns`: 5 turns more for every hero past the fourth). No player has tried it yet.
-- **The migration** is written by `scripts/sunless/gen.mjs` (its head has the steps) from `engine.sql`, `body.sql`, `fauna.mjs` and `items.mjs` through `scripts/lib/farland.mjs`, which the next far land can use too; `node scripts/l10n0294/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- **The migration** is written by `scripts/sunless/gen.mjs` (its head has the steps) from `engine.sql`, `body.sql`, `fauna.mjs` and `items.mjs` through `scripts/lib/farland.mjs`, which the next far land can use too; `npm run l10n` appends the Ukrainian. Edit these, not the file.
 - `tests/db/sunless.test.mjs` covers all of it, and the numbers the client has.
 
 ## Worldsend (v0.38.8)
@@ -672,7 +672,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 - **Two more tricks of giants:** `chain` (turn 3: one pair for every five heroes, exactly one of the two must Defend: `giant_chain()`, `giant_break()`) and `ledge` (turn 6: at least half of the heroes who stand must Defend: `gi_stand()`). `gi_duty(fight, hero)` tells Group Auto-Battle who holds and who strikes. `GIANT.chain` and `GIANT.ledge` in `src/lib/giants.ts` are the mirror.
 - **What is found:** tier 18 (`foe_tier()`), named pieces `we_*`; the pieces of the Leviathan are in `maw_pieces`.
 - **Numbers** were tuned with simulated Group Auto-Battle of level-70 heroes in gear of item level 80: alone 0 of 88 won, pairs about a quarter, three heroes 4 to 6 of 9, four nearly always, at level 100 only with gear of item level 90. The Last Titan (gear 90): eight heroes won twice, after 100 and 128 of their 140 turns, twelve after about 80; four ran out of turns while it had 4% left. No player has tried it yet.
-- **The migration** is written by `scripts/worldsend/gen.mjs` (its head has the steps) from `engine.sql`, `galleon.sql`, `leviathan.sql`, `body.sql`, `fauna.mjs` and `items.mjs`; `npx tsx scripts/l10n0296/gen.mjs` appends the Ukrainian. Edit these, not the file.
+- **The migration** is written by `scripts/worldsend/gen.mjs` (its head has the steps) from `engine.sql`, `galleon.sql`, `leviathan.sql`, `body.sql`, `fauna.mjs` and `items.mjs`; `npm run l10n` appends the Ukrainian. Edit these, not the file.
 - `tests/db/worldsend.test.mjs` covers this section and the next two.
 
 ## The galleon of a guild (v0.38.8)
@@ -770,7 +770,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
   (`Swear to {0}`, not `Swear to` and then the name): the Ukrainian row then puts it behind a colon or in brackets («Присягнути: {0}»).
   One English word with two meanings is two texts ("Keep as a friend", not "Keep", which is also the tower of a castle).
 - The make of a piece and its temper stand behind its name when the language has the rows "Fine make", "Superior make" and so on (`trServer()`): «Залізний меч +1 · добротна якість».
-- New Ukrainian texts come with a migration of the release: `scripts/l10n<number>/uk.mjs` holds the pairs, `npm run l10n -- <number>` checks every key and writes them to the end of the migration (`scripts/l10n.mjs`; up to 0330 each release had a copy of the script). What an admin typed stays; what an admin loaded from a file, twenty texts and more in a second, is corrected like the texts of a migration.
+- New Ukrainian texts come with a migration of the release: `scripts/l10n<number>/uk.mjs` holds the pairs, `npm run l10n -- <number>` checks every key and writes them to the end of the migration (`scripts/l10n.mjs`). What an admin typed stays; what an admin loaded from a file, twenty texts and more in a second, is corrected like the texts of a migration.
 - **Ukrainian speaks to the player with "ти", and one thing has one name** (migration 0328 put the old texts right; `tests/unit/ukrainian-names.test.ts` finds an old name in new ones):
 
   | English | Ukrainian |

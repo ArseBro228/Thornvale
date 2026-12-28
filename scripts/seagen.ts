@@ -147,7 +147,7 @@ if (process.argv.includes('--check')) {
   const q = (s: string) => `'${s.replace(/'/g, "''")}'`, n = (v: number) => String(+v.toFixed(2));
   const rows = (waters.map((w) => `  (${w.id}, ${q(named.get(w.id)!)}, ${q(ABOUT[w.kind][w.id % ABOUT[w.kind].length][0])}, ${level(w)}, ${n(w.x)}, ${n(w.y)}, ${w.kind}, '{${w.near.join(',')}}', ${q(`{${w.shore.join(',')}}`)}, '{${w.poly.map(n).join(',')}}')`).join(',\n'));
   if (process.argv.includes('--write')) {
-    // The migration: the hand-written part with the waters in it. The Ukrainian texts at its end are written by scripts/l10n0278/gen.mjs, and stay as they are.
+    // The migration: the hand-written part with the waters in it. The Ukrainian texts at its end stay as they are.
     const out = 'supabase/migrations/0278_ships.sql', mark = '-- ---- Ukrainian';
     const old = existsSync(out) ? readFileSync(out, 'utf8') : '', ua = old.includes(mark) ? old.slice(old.indexOf(mark), old.lastIndexOf("notify pgrst")) : '';
     writeFileSync(out, readFileSync('scripts/ships/body.sql', 'utf8').replace('--@waters', () => rows).replace('--@ua\n', () => ua));

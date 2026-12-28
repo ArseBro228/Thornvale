@@ -334,7 +334,7 @@ test('migration_log knows every migration up to 0307 by its full name, with the 
   const have = new Map((await sql('select name, md5 from public.migration_log')).map((r) => [r.name, r.md5]));
   const files = migrationFiles().filter((f) => f.name < '0308');
   assert.deepEqual(files.filter((f) => !have.has(f.name)).map((f) => f.name), []);
-  assert.deepEqual(files.filter((f) => f.name < '0307' && have.get(f.name) !== f.md5).map((f) => f.name), [], 'run scripts/l10n0307/gen.mjs again');
+  assert.deepEqual(files.filter((f) => f.name < '0307' && have.get(f.name) !== f.md5).map((f) => f.name), [], 'a migration that was released never changes');
 });
 
 test('the text of release-bundle.mjs runs on this database once, and only after the right migration', async () => {

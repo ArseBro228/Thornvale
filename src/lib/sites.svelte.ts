@@ -1,10 +1,7 @@
 // v0.22.11: resource sites. Every gathering place is a site: wild (monsters lair there), safe (kept by a town),
 // cleared (a guild beat the lair's brood a short while ago) or an enterprise (a guild's works stand on it).
-import { errText } from './logtext.svelte';
-import { supabase } from './supabase';
-import { game, refresh, toast, serverNow } from './game.svelte';
-import { loadGuild } from './guild.svelte';
-import { loadSettlements, settle, typeOf, type Settlement, type SettlementType } from './settlement.svelte';
+import { act, serverNow } from './game.svelte';
+import { settle, toTheFight, typeOf, withLands, type Settlement, type SettlementType } from './settlement.svelte';
 import type { GatherKind, Zone } from './types';
 
 export type SiteState = 'wild' | 'safe' | 'cleared' | 'enterprise';
@@ -40,32 +37,10 @@ export const SITE_LABEL: Record<SiteState, { icon: string; name: string }> = {
   enterprise: { icon: '🏗', name: 'Guild works' },
 };
 
-async function after() {
-  await Promise.all([loadSettlements(), refresh(), loadGuild()]);
-}
 /** Fight the brood of the lair you stand in (your guild must hold the land). */
 export async function siteClear() {
-  game.busy = true;
-  try {
-    const { error } = await supabase.rpc('site_clear');
-    if (error) return toast(errText(error), 'error');
-    game.lastBattle = null;
-    game.mapOpen = false;
-    game.wantTab = 'adventure';
-    await refresh();
-  } finally {
-    game.busy = false;
-  }
+  if (await act('site_clear', {}, true, {}) !== null) toTheFight();
 }
 /** Found the works that fit the cleared site you stand in (officers; paid from the treasury). */
-export async function siteFound(name: string | null) {
-  game.busy = true;
-  try {
-    const { error } = await supabase.rpc('site_found', { p_name: name || null });
-    if (error) return toast(errText(error), 'error');
-    toast('Founded. The works stand on the site now: it is safe, and they fill their storage for the guild.');
-    await after();
-  } finally {
-    game.busy = false;
-  }
-}
+export const siteFound = (name: string | null) => act('site_found', { p_name: name || null }, true,
+  { ok: 'Founded. The works stand on the site now: it is safe, and they fill their storage for the guild.', also: withLands });

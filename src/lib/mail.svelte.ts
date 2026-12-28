@@ -1,8 +1,7 @@
 // v0.19.8: mail. Letters (read anywhere) and parcels (collected at the post the sender picked).
 // Everything is decided on the server (mail_*); this keeps the last answer and a cheap unread count.
 import { supabase } from './supabase';
-import { game, toast, refresh } from './game.svelte';
-import { errText } from './logtext.svelte';
+import { act, game } from './game.svelte';
 import { __t } from './i18n/index.svelte';
 import type { InventoryEntry } from './types';
 
@@ -82,22 +81,8 @@ export async function countMail() {
 
 export const needsLook = (m: Letter) => !m.read || (m.parcel && !m.collected);
 
-async function call(fn: string, args: Record<string, unknown>, ok?: string, reloadHero = false): Promise<boolean> {
-  game.busy = true;
-  try {
-    const { error } = await supabase.rpc(fn, args);
-    if (error) {
-      toast(errText(error), 'error');
-      return false;
-    }
-    if (ok) toast(ok);
-    if (reloadHero) await refresh();
-    await loadMail();
-    return true;
-  } finally {
-    game.busy = false;
-  }
-}
+const call = async (fn: string, args: Record<string, unknown>, ok?: string, reloadHero = false) =>
+  (await act(fn, args, reloadHero, { ok, also: [loadMail, 'mail_state'] })) !== null;
 
 export interface Outgoing {
   to: string;
