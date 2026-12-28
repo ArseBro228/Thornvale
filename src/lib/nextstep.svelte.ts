@@ -135,7 +135,7 @@ export function secondsTo(t: Target): number | null {
     secs += p.total * quick * mountMul(me.mount);
   }
   const goal = spotOf(t.spot);
-  if (goal) secs += from.id === to.id ? walkSeconds(spotOf(mySpot() ?? undefined), goal) : 5;
+  if (goal) secs += from.id === to.id ? walkSeconds(spotOf(mySpot() ?? undefined) ?? city.spots.find((s) => s.city === to.id && s.kind === 'gate'), goal) : 5;   // no spot yet = by the gate, as city_walk() has it
   return Math.round(secs);
 }
 
