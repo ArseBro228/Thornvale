@@ -295,7 +295,7 @@
   $effect(() => { if (!narrow) moreOpen = false; });
   $effect(kingsHour);
 
-  const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>([
+  const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>((i18n.turn, [
     { id: 'adventure', label: 'Adventure' },
     { id: 'quests', label: 'Quests' },
     { id: 'hero', label: 'Hero' },
@@ -306,7 +306,7 @@
     { id: 'chat', label: 'Chat', mobileOnly: true },
     // v0.5.5: on phones the Admin tab is not in the row of tabs (v0.22.17: it is a tile of the "More" sheet).
     ...(game.isAdmin ? [{ id: 'admin' as Tab, label: 'Admin', desktopOnly: true }] : []),
-  ]);
+  ]));
   /** The screens in the order of the menu on a PC: the keys 1 to 7 (admins: 8). */
   const railTabs = $derived(tabs.filter((t) => !t.mobileOnly));
   let asideEl = $state<HTMLElement>(), mainEl = $state<HTMLElement>();
@@ -428,6 +428,7 @@
 {:else if !game.me}
   <CreateHero />
 {:else}
+  {#key i18n.turn}<!-- (words that came after the game: everything here says itself anew) -->
   <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView} {@attach keepFrame(() => narrow, () => i18n.lang, () => kept()?.id === game.session?.user.id)}>
     <a class="skip" href="#game" onclick={skip}>{tab === 'adventure' ? 'Skip to the place' : 'Skip to the screen'}</a>
     <header bind:offsetHeight={headH}>
@@ -522,6 +523,7 @@
     {/if}
     {#if chatFolded && !narrow && !treeView}{@render chatButton()}{/if}
   </div>
+  {/key}
 {/if}
 
 <!-- The chat is folded away: this brings it back. Beside the tree it stands in the row of the tabs, where it covers nothing. -->

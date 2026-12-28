@@ -30,7 +30,7 @@ const dictKey = (l: string) => `tv-dict-${l}`;
 /** Languages a player can pick (English first). Admins also get hidden ones, to preview them. */
 export const LANGS = $state<LangInfo[]>([ENGLISH, ...store.json<LangInfo[]>(LS_LANGS, []).filter((l) => l.code !== 'en')]);
 
-/** `turn` counts the times the words changed under the start page, which is drawn anew then (Gate.svelte). */
+/** `turn` counts the times the words changed under what stands on the screen, which is drawn anew then (Gate.svelte, App.svelte). */
 export const i18n = $state<{ lang: Lang; rev: number; turn: number }>({ lang: store.get(LS_LANG) || 'en', rev: 0, turn: 0 });
 if (typeof document !== 'undefined') document.documentElement.lang = localeOf(i18n.lang);
 
@@ -157,11 +157,16 @@ async function firstWords(lang: string) {
   if (late && got) anewUnseen();
 }
 
-/** The words came after the game had begun without them, and many labels are read only once: the page starts anew while nobody looks at it, once per visit. */
+/**
+ * The words came after the game had begun without them. What stands on the screen is drawn anew as soon as nothing is open and nobody writes (App.svelte,
+ * Gate.svelte). What the server had told before that is in English: for it the page starts anew while nobody looks at it, once per visit.
+ */
 function anewUnseen() {
+  const busy = () => !!document.querySelector('[role="dialog"]') || !!document.activeElement?.matches('input, textarea, select');
+  const wait = setInterval(() => { if (!busy()) { clearInterval(wait); i18n.turn++; } }, 500);
+  if (atGate) return;
   const go = () => {
-    if (!document.hidden || document.querySelector('[role="dialog"]') || document.activeElement?.matches('input, textarea, select')) return;
-    if (atGate) { document.removeEventListener('visibilitychange', go); i18n.turn++; return; }
+    if (!document.hidden || busy()) return;
     try {
       if (sessionStorage.getItem('tv-words-late')) return;
       sessionStorage.setItem('tv-words-late', '1');
