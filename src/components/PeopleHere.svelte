@@ -35,7 +35,7 @@
     dialogue.with = p.id;
   }
   const farId = $props.id();
-  /** v0.43.0: nobody can be spoken to from here: said once over the list, not in a tooltip of every button. */
+  /** v0.42.1: nobody can be spoken to from here: said once over the list, not in a tooltip of every button. */
   const far = $derived(people.length > 0 && !people.some(reach));
   /** The city of a building, or the place out in the land. */
   const townOf = (p: Townsperson) => { const s = p.spot ? city.spots.find((x) => x.id === p.spot) : undefined; return s ? trData(game.zones.find((z) => z.id === s.city)?.name ?? '') : placeOf(p); };

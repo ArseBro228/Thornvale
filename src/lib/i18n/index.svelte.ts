@@ -191,7 +191,7 @@ export async function initLang(gate = false): Promise<void> {
   return begin(i18n.lang, gate, langs);
 }
 
-/** v0.43.0: whether only the start page stands. There a change of the language needs no new page: it is drawn anew in its place. */
+/** v0.42.3: whether only the start page stands. There a change of the language needs no new page: it is drawn anew in its place. */
 let atGate = false;
 /** The game takes the place of the start page: names of things lie everywhere in it, in the language they came in. */
 export const leaveGate = () => { atGate = false; };

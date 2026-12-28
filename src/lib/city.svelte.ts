@@ -485,7 +485,7 @@ export interface MatQuery { search: string; kind: string; tier: number; sort: st
 export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatListing[], max: 10, browsing: false, wants: { open: 0, waits: 0 } });
 let lastMatQuery: MatQuery = { search: '', kind: '', tier: 0, sort: 'cheap', page: 0 };
 let browseMatsN = 0;
-/** v0.43.0: a material is found by the name the player reads. */
+/** v0.42.3: a material is found by the name the player reads. */
 export const searchFor = (typed: string) => matSearch(typed, Object.values(game.resources).map((r) => r.name), englishOf);
 export async function browseMats(q: MatQuery = lastMatQuery) {
   lastMatQuery = q;

@@ -1,4 +1,4 @@
-// v0.43.0: what a pot needs before it can be cooked, said before anybody asks the server. Mirrors pot_dish(); tests/db/kitchen_words.test.mjs compares them.
+// v0.42.1: what a pot needs before it can be cooked, said before anybody asks the server. Mirrors pot_dish(); tests/db/kitchen_words.test.mjs compares them.
 export const POT_MIN = 2, POT_MAX = 6, EACH_MAX = 5;
 /** One of these families has to be in the pot for that way of cooking. */
 export const NEEDS: Partial<Record<string, string[]>> = { boil: ['water', 'dairy'], stew: ['water', 'dairy'], bake: ['grain'], brew: ['water', 'dairy', 'sap', 'honey'] };

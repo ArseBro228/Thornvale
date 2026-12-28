@@ -101,7 +101,7 @@
     };
   });
 
-  // v0.43.0: a PC: the same choices as lines beside the desk (BenchDesk.svelte).
+  // v0.42.1: a PC: the same choices as lines beside the desk (BenchDesk.svelte).
   const chosen = (s: Step) => (s === 'brew' ? !!p.brew : s === 'form' ? !!B && p.form?.[B.family] !== undefined : p.herb !== undefined);
   const list = $derived<BenchStep[]>(steps.map((s) => ({ id: s, label: s === 'brew' ? __t('Brew') : STEP[s], ...lines[s], done: chosen(s) })));
   let at = $state<string | null>('brew');

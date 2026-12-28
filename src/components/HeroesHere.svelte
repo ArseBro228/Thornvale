@@ -44,7 +44,7 @@
     picked = picked === h.id ? null : h.id;
     stake = 0;
   }
-  /** v0.43.0: why no fight with this hero can begin right now: something of mine, or of theirs. An attack may also interrupt a hunt, a walk and gathering. */
+  /** v0.42.1: why no fight with this hero can begin right now: something of mine, or of theirs. An attack may also interrupt a hunt, a walk and gathering. */
   const notNow = (h: HeroHere, hit = false): string | null => {
     const mine = hit && !me.battle && ['hunt', 'gather', 'walk'].includes(me.character.action ?? '') ? null : heldBy();
     return mine ?? ((hit ? ['pvp', 'fight', 'group'].includes(h.action ?? '') : !!busy(h)) ? __t('{0} is busy right now.', [h.name]) : null);

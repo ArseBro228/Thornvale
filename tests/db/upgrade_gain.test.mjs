@@ -1,4 +1,4 @@
-// v0.43.0: what the smith's list promises for an upgrade (src/lib/upgradegain.ts) is what the server does.
+// v0.42.1: what the smith's list promises for an upgrade (src/lib/upgradegain.ts) is what the server does.
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';

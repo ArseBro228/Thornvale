@@ -146,7 +146,7 @@
     : __t('You are muted until {0}.', [new Date(muted.muted_until!).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]),
   );
   const mutable = $derived(ch === 'global' || ch === 'guild' || ch === 'party' || ch === 'place');
-  /** v0.43.0: a piece of your own that goes with the next line (0340). The admins' channel takes words alone. */
+  /** v0.42.3: a piece of your own that goes with the next line (0340). The admins' channel takes words alone. */
   const piece = $derived(MOD_CHANNEL[ch] ? show.waiting : null);
   const untilText = (iso: string | null) =>
     !iso ? '' : new Date(iso).getFullYear() > 9000 ? __t('for good') : __t('until {0}', [new Date(iso).toLocaleString(dateLocale(), { dateStyle: 'short', timeStyle: 'short' })]);
@@ -188,7 +188,7 @@
     </div>
   </div>
   <div class="channels">
-    <!-- v0.40.3: only the channels are tabs; "News" (v0.43.0: beside the title, so that they fit in one row) opens a second row of them. -->
+    <!-- v0.40.3: only the channels are tabs; "News" (v0.42.3: beside the title, so that they fit in one row) opens a second row of them. -->
     <div class="list" role="tablist" aria-label="Chat channels" use:tabKeys>{#each talk as c (c.id)}{@render chan(c)}{/each}</div>
   </div>
   {#if restShown}
@@ -295,7 +295,7 @@
   .chan.off:not(.on) { opacity: 0.72; }
   .chan.more { color: var(--muted); }
   .chan.more.on { background: none; color: var(--text); border-color: var(--line); font-weight: 400; }
-  /* v0.43.0: under a finger a line is as high as a button (a tap opens its menu), and so are the channels. */
+  /* v0.42.3: under a finger a line is as high as a button (a tap opens its menu), and so are the channels. */
   @media (pointer: coarse) {
     .chan, .piece { min-height: 40px; }
     li.pick { padding: 0; }

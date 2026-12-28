@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: what a guild owns together, a page of its own: gold and what eats it, the storehouse, the orders. An officer hands goods out in one window,
+  // v0.42.2: what a guild owns together, a page of its own: gold and what eats it, the storehouse, the orders. An officer hands goods out in one window,
   // which asks how many and to whom at the same time.
   import { onMount } from 'svelte';
   import GuildOrders from './GuildOrders.svelte';

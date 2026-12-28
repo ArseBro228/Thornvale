@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: wanted goods: what others ask for, and the form to ask for something yourself. A tab of the auction house, and a list under the board of a
+  // v0.42.3: wanted goods: what others ask for, and the form to ask for something yourself. A tab of the auction house, and a list under the board of a
   // village (`village`: only selling, the nearest eight). What you carry stands first: that can be sold on the spot.
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
   import { auctionCut, city, listingFee, SCOPE_ICON, type AhScope } from '../lib/city.svelte';

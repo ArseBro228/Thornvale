@@ -127,7 +127,7 @@
     return m >= 60 ? U(Math.round(m / 60), 'h') : U(m, 'm');
   }
 
-  /** v0.43.0: why nobody strikes or mends right now, in words. The pause of a minute stands on the button itself. */
+  /** v0.42.1: why nobody strikes or mends right now, in words. The pause of a minute stands on the button itself. */
   const noStrike = $derived(liveHp() < 1 ? __t('You have no health left.') : heldBy() ?? (ourSide === 'defend' && s && s.garrison_hp >= s.garrison_max ? __t('Nothing to mend: the walls are whole.') : null));
 
   async function doDeclare() {

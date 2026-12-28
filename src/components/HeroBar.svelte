@@ -30,7 +30,7 @@
   // v0.22.28: on phones the name block is a level badge (its ring is the XP) with the name and class under
   // each other; the purse is a coin and a number. Tapping the name (any device) opens a small hero card.
   let { phone = false, unsaved = false, onsettings, onnav, extra }: { phone?: boolean; /** a guest hero: a red dot on Settings */ unsaved?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void;
-    /** v0.43.0: one more line beside them on a PC ("Save your hero") */ extra?: Snippet } = $props();
+    /** v0.42.3: one more line beside them on a PC ("Save your hero") */ extra?: Snippet } = $props();
 
   let now = $state(Date.now());
   $effect(() => {
@@ -502,7 +502,7 @@
   .phone .dark { flex: 1 0 100%; order: 4; margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; }
   /* v0.27.8: inside the row with Tend the warning shrinks to fit (it was a full row wide and pushed the page past the screen edge). */
   .phone .darkrow .dark { flex: 1 1 0; min-width: 0; }
-  /* v0.43.0: on a PC all of it stands between the name and the purse, in a line that is always there: when a road, a fight or the night begins, the page
+  /* v0.42.3: on a PC all of it stands between the name and the purse, in a line that is always there: when a road, a fight or the night begins, the page
      under it stays where it is. What gets narrow is cut with an ellipsis; its window says all of it. */
   .bar-wrap:not(.phone) .lines { display: flex; flex: 1 1 0; justify-content: center; align-items: center; gap: var(--s-1); min-width: 0; height: 1.75rem; overflow: clip; overflow-clip-margin: 4px; }
   .bar-wrap:not(.phone) .lines > * { flex: 0 1 auto; width: auto; min-width: 5rem; height: 1.75rem; margin-top: 0; }
@@ -581,7 +581,7 @@
     .ptop, .pright { gap: 0.35rem; }
     .me { gap: 0.4rem; padding-right: 0; }
     .ptop .lvl { width: calc(2.5rem / var(--fs-scale)); height: calc(2.5rem / var(--fs-scale)); }
-    /* v0.43.0: the tools keep the width of a finger; the name gives up its arrow and, when it is long, some of its size instead of its last letters. */
+    /* v0.42.3: the tools keep the width of a finger; the name gives up its arrow and, when it is long, some of its size instead of its last letters. */
     .chev { display: none; }
     .nm.long strong { font-size: calc(0.9rem / var(--fs-scale)); letter-spacing: -0.01em; }
   }

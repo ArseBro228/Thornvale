@@ -1,4 +1,4 @@
-// v0.43.0: the choices at a workbench on a PC (BenchDesk.svelte): one is open at a time.
+// v0.42.1: the choices at a workbench on a PC (BenchDesk.svelte): one is open at a time.
 export interface BenchStep {
   id: string;
   /** What it is about: "Shape". */

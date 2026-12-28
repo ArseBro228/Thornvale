@@ -1,4 +1,4 @@
-// v0.43.0: everything in the world that has a name finds its painting, and every painting is shown somewhere.
+// v0.42.4: everything in the world that has a name finds its painting, and every painting is shown somewhere.
 // The names come from the database with every migration in it, so a new monster, city or companion without a picture fails here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

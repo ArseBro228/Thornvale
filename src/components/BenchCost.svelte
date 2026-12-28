@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: what a piece of work takes, the same at every bench: each material with its colour, how much of it and (in brackets) how much you have, then the gold and the skill. What is missing is red.
+  // v0.42.1: what a piece of work takes, the same at every bench: each material with its colour, how much of it and (in brackets) how much you have, then the gold and the skill. What is missing is red.
   import type { Snippet } from 'svelte';
   import { have } from '../lib/bench.svelte';
   import { game } from '../lib/game.svelte';

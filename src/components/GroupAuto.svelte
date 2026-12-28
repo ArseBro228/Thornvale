@@ -23,7 +23,7 @@
   let dirty = $state(false);
   let showStyle = $state(false);
   let showLog = $state(false);
-  // v0.43.0: a run that is over is one line: what it brought me, and ✕ puts it away for good (the server keeps it for 15 minutes).
+  // v0.42.1: a run that is over is one line: what it brought me, and ✕ puts it away for good (the server keeps it for 15 minutes).
   let away = $state(Number(store.get('tv-group-run-off')) || 0);
   let showOver = $state(false);
   const over = $derived(!!run && run.status !== 'active');

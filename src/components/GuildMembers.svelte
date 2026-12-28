@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: the members of a guild, one line each: name, level, class, rank, when they were here last (a day, never an hour). What a leader or an officer
+  // v0.42.2: the members of a guild, one line each: name, level, class, rank, when they were here last (a day, never an hour). What a leader or an officer
   // may do with somebody stands behind ⋯. In a narrow box a member takes two lines, and the name is as high as a finger.
   import { confirm } from '../lib/ask.svelte';
   import { game, serverNow } from '../lib/game.svelte';

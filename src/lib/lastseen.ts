@@ -1,4 +1,4 @@
-// v0.43.0: how long ago somebody was here, from the day the server names. It never names an hour, so nothing here is finer than a day.
+// v0.42.2: how long ago somebody was here, from the day the server names. It never names an hour, so nothing here is finer than a day.
 const DAY = 86_400_000;
 
 /** Whole days between that day ("2026-12-28", as the server counts them) and now; null when nobody was ever seen. */

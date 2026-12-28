@@ -1,4 +1,4 @@
-// v0.43.0: the screens of a town say what counts, what waits and what is missing: the rule of a court task, the deeds of a settlement, what the shipyard shows first.
+// v0.42.1: the screens of a town say what counts, what waits and what is missing: the rule of a court task, the deeds of a settlement, what the shipyard shows first.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

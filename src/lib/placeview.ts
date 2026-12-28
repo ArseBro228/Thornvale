@@ -1,4 +1,4 @@
-// v0.43.0: two decisions of the panel of a place and of the map beside it, apart from the components so that tests/unit/place-view.test.ts can ask them.
+// v0.42.1: two decisions of the panel of a place and of the map beside it, apart from the components so that tests/unit/place-view.test.ts can ask them.
 import type { Monster } from './types';
 
 /**

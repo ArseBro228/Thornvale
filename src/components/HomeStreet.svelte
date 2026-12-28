@@ -41,7 +41,7 @@
   let asked = '';
   $effect(() => { if (home?.ready_at && buildLeft === 0 && asked !== home.ready_at) { asked = home.ready_at; setTimeout(() => void loadHomes(), 1200); } });
   const rest = $derived(rested(now));
-  /** v0.43.0: one gold button. Sleep is free and comes first; once rested, the gold goes to what the open page is for. */
+  /** v0.42.1: one gold button. Sleep is free and comes first; once rested, the gold goes to what the open page is for. */
   const sleepFirst = $derived(rest.secs <= 0 && !me.character.action);
 
   /** The own house, or the doors of others. */

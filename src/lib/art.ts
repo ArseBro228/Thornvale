@@ -18,7 +18,7 @@ export const dungeonArt = (kind: string | undefined): string[] => [`scene-dungeo
 
 /**
  * v0.29.5: the hero portrait hero-<race>-<class>-<look> (look m / f), else hero-any-<class>, the one with a hidden face for every race and look; null while there is neither.
- * v0.43.0: `hidden` = the hero wears something over the face (faceHidden() in gearslots.ts), so the one with the hidden face goes first. The first eight classes have none.
+ * v0.42.4: `hidden` = the hero wears something over the face (faceHidden() in gearslots.ts), so the one with the hidden face goes first. The first eight classes have none.
  */
 export const heroArt = (race: string | null | undefined, cls: string | null | undefined, look: string | null | undefined, hidden = false): string | null => {
   if (!race || !cls) return null;
@@ -26,5 +26,5 @@ export const heroArt = (race: string | null | undefined, cls: string | null | un
   return hidden ? any ?? own : own ?? any;
 };
 
-/** v0.43.0: the picture of somebody who fights beside a hero: a hired companion, the wolf of a ranger, a thornling. '' for summons and machines: they keep their sign. */
+/** v0.42.4: the picture of somebody who fights beside a hero: a hired companion, the wolf of a ranger, a thornling. '' for summons and machines: they keep their sign. */
 export const petArt = (p: { id?: string | null; merc?: string | null }): string => (p.merc ? `companion-${p.merc}` : p.id === 'wolf' || p.id === 'thornling' ? `mob-${p.id}` : '');

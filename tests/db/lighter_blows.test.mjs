@@ -1,4 +1,4 @@
-// v0.43.0 (migration 0346): a blow costs the server a good third less and says what it said before. What is now worked out in a short way is compared here with the
+// v0.42.5 (migration 0346): a blow costs the server a good third less and says what it said before. What is now worked out in a short way is compared here with the
 // long way: the answer with play_parts(), one skill with the list of all, the helpers of a duel with the rule in plain words, and what a blow sets off with what belongs to it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

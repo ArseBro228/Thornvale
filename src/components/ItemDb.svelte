@@ -69,7 +69,7 @@
     });
     return out;
   });
-  // v0.43.0: who asks for this material right now. One question when its entry opens (kept for five minutes), nothing for gear.
+  // v0.42.3: who asks for this material right now. One question when its entry opens (kept for five minutes), nothing for gear.
   let asks = $state<{ id: string; list: WantOrder[] }>({ id: '', list: [] });
   $effect(() => {
     const id = current && game.resources[current.id] ? current.id : '';

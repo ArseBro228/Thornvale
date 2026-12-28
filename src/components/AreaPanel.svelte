@@ -62,7 +62,7 @@
   import { buildIn, loadSettlements, settle, settlementsIn } from '../lib/settlement.svelte';
   import { SITE_LABEL, siteClear, siteCleared, siteFound, siteRules, siteState, siteType, siteWorks } from '../lib/sites.svelte';
 
-  let { area, onclose, phone = false, room = false, onpick }: { area: Area; onclose?: () => void; phone?: boolean; /** v0.43.0: the panel has most of the window (a building on a PC) */ room?: boolean; onpick?: (key: string) => void } = $props();
+  let { area, onclose, phone = false, room = false, onpick }: { area: Area; onclose?: () => void; phone?: boolean; /** v0.42.1: the panel has most of the window (a building on a PC) */ room?: boolean; onpick?: (key: string) => void } = $props();
   // v0.26.1: the map hands this panel a new `area` object whenever it rebuilds its places (a guild building, a land
   // changing hands, the place list reloading), even when it is still the same place. Effects that should run only
   // when you open a different place follow this key, which changes only then; following `area.key` directly
@@ -137,7 +137,7 @@
   // v0.34.0: inside a city the head names the building you stand in.
   const building = $derived(inDistrict && mySpot && mySpot.kind !== 'gate' && c.action !== 'walk' ? mySpot : null);
   /**
-   * v0.43.0: the one painting of this panel, on a PC small beside the name, on a phone above what the place offers: the building you stand in, else the
+   * v0.42.1: the one painting of this panel, on a PC small beside the name, on a phone above what the place offers: the building you stand in, else the
    * quarter, else the city; out in the land the place itself.
    */
   const pic = $derived.by(() => {
@@ -244,7 +244,7 @@
     if (here) return watchNearby();
   });
 
-  /** v0.43.0: why nothing can begin here right now. Said once over a list and tied to its buttons, because it counts for every row. */
+  /** v0.42.1: why nothing can begin here right now. Said once over a list and tied to its buttons, because it counts for every row. */
   const held = $derived(!here ? __t('Walk here first.') : heldBy() ?? (heroHp(now).hp < 1 ? __t('You are too wounded to fight. Your wounds close in a minute or two.') : null));
   const heldId = $props.id();
   /** The one gold button among the monsters: at the one a task of yours asks for, else at the one that is a fair fight for your level. */
@@ -396,7 +396,7 @@
 
 <div class="area-panel" class:phone class:room>
   <!-- v0.34.0: name and one short line; the long description is under ⓘ. In a city the name is the building you stand
-       in, not its district. v0.43.0: on a PC the painting stands small beside the name, so what you came for begins at once. -->
+       in, not its district. v0.42.1: on a PC the painting stands small beside the name, so what you came for begins at once. -->
   <div class="ph" class:pic={!phone && pic}>
     {#if !phone && pic}<div class="art-box" class:sunless={dark}><ArtSlot slot={pic} /></div>{/if}
     <div class="hd">
@@ -591,7 +591,7 @@
 <style>
   .area-panel { display: flex; flex-direction: column; min-height: 0; height: 100%; }
   .ph { padding: 0.8rem 0.9rem 0; }
-  /* v0.43.0: painting | name; the rest of the head under both. In a room the painting is bigger and all of the head stands beside it. */
+  /* v0.42.1: painting | name; the rest of the head under both. In a room the painting is bigger and all of the head stands beside it. */
   .ph.pic { display: grid; grid-template-columns: 128px minmax(0, 1fr); column-gap: var(--s-3); align-items: center; }
   .pic > .hd { display: contents; }
   .pic > .hd > :global(*) { grid-column: 1 / -1; min-width: 0; }

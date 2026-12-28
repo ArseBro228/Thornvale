@@ -1,4 +1,4 @@
-// v0.43.0: the list of recipes at a workshop: what can be made now stands first, the rest under it.
+// v0.42.1: the list of recipes at a workshop: what can be made now stands first, the rest under it.
 export interface RecipeRow<R> { r: R; /** how many can be made with what the hero has */ n: number }
 export interface Listed { tier: number; sort: number }
 

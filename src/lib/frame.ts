@@ -1,4 +1,4 @@
-// v0.43.0: the frame of the game as it stood when you left: the bar on top and the menu. It is kept on the device, and index.html shows it (#hull)
+// v0.42.3: the frame of the game as it stood when you left: the bar on top and the menu. It is kept on the device, and index.html shows it (#hull)
 // from the first moment of the next start until the real one stands in its place (App.svelte). It is only a picture: nothing in it can be pressed or
 // is read aloud. Only the same release, language and kind of screen draw it, because the looks and the words in it are of that day.
 import { store } from './store';

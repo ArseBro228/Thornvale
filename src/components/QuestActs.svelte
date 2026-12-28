@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: what you can do about one quest: a single gold button (the way there, the hand-in, the talk), the map, and giving it up.
+  // v0.42.2: what you can do about one quest: a single gold button (the way there, the hand-in, the talk), the map, and giving it up.
   // It stands under the words of the quest on a PC and in the foot of its sheet on a phone.
   import Why from './Why.svelte';
   import { game } from '../lib/game.svelte';

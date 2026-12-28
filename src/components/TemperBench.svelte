@@ -88,7 +88,7 @@
     };
   });
 
-  // v0.43.0: a PC: the same lines beside the desk (BenchDesk.svelte). What was picked waits there with its price and its button.
+  // v0.42.1: a PC: the same lines beside the desk (BenchDesk.svelte). What was picked waits there with its price and its button.
   const chosen = (s: Step) => (s === 'piece' ? pickedId !== null : s === 'temper' ? !!m : !!h);
   const steps2 = $derived<BenchStep[]>(steps.map((s) => ({ id: s, label: STEP[s], ...lines[s], done: chosen(s) })));
   let at = $state<string | null>('piece');

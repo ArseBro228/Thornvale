@@ -1,7 +1,7 @@
 <script lang="ts">
   // v0.37.2: the shipyard of a port. First the licence, then a ship of any materials: its picture and its numbers change with every choice. Below: the ships that lie here
   // (materials to bring, repairs, new parts, breaking up).
-  // v0.43.0: one job at a time: everything else is one line until it is opened, the parts are the lines of a desk (BenchDesk) with one open, and one button is gold.
+  // v0.42.1: one job at a time: everything else is one line until it is opened, the parts are the lines of a desk (BenchDesk) with one open, and one button is gold.
   import { onMount } from 'svelte';
   import RunBar from './RunBar.svelte';
   import Info from './Info.svelte';

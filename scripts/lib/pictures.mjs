@@ -1,4 +1,4 @@
-// v0.43.0: the addresses of the painted pictures, by name: virtual:pictures/art and virtual:pictures/stage (the folders of src/assets).
+// v0.42.4: the addresses of the painted pictures, by name: virtual:pictures/art and virtual:pictures/stage (the folders of src/assets).
 // The game has to know which pictures there are, and import.meta.glob writes every name three times into the scripts: 561 pictures were
 // 15 kB of the first load. The build writes them here as one text ("mob-bat-leCVHZjI mob-bear-g_tEPmNg …"), which is half of that.
 import { createHash } from 'node:crypto';

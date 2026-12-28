@@ -1,6 +1,6 @@
 <script lang="ts">
   // "Battles at Sea": guns for a ship in the shipyard: what kind, and cast from what. How hard they hit at each distance is drawn beside the guns it has now.
-  // v0.43.0: only the metals you have, the others behind "Show all"; price, reason and button stay at the lower edge.
+  // v0.42.1: only the metals you have, the others behind "Show all"; price, reason and button stay at the lower edge.
   import Info from './Info.svelte';
   import ShipArt from './ShipArt.svelte';
   import Swatches from './Swatches.svelte';

@@ -1,4 +1,4 @@
-// v0.43.0: wanted goods (migration 0343). Heroes, and the quartermasters of the capitals, ask for materials: how many, and the gold for one. The gold of an
+// v0.42.3: wanted goods (migration 0343). Heroes, and the quartermasters of the capitals, ask for materials: how many, and the gold for one. The gold of an
 // order is set aside when it is posted; whoever sells into it is paid at once, and the goods go by cart to the city of the order.
 // The list is asked for when its page opens and after a deal, never on a timer.
 import { act, toast } from './game.svelte';

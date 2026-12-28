@@ -1,6 +1,6 @@
 <script module lang="ts">
   import type { TreeMap, TreePicture } from '../lib/treeart';
-  /** v0.43.0: working out a picture (where 1,100 nodes and their names go) takes longer than drawing it, and it is the same until the class, the
+  /** v0.42.3: working out a picture (where 1,100 nodes and their names go) takes longer than drawing it, and it is the same until the class, the
       nodes or the language change: the last one of each tree is kept for the next visit. */
   const drawn = new Map<string, { of: unknown[]; map: TreeMap; picture: TreePicture }>();
 </script>

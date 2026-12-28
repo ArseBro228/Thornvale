@@ -1,4 +1,4 @@
-// v0.43.0: the frame of the game: its messages, the words of its tables, the picture of it that is shown at the next start, a piece shown in the chat, the skill tree near the window.
+// v0.42.3: the frame of the game: its messages, the words of its tables, the picture of it that is shown at the next start, a piece shown in the chat, the skill tree near the window.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

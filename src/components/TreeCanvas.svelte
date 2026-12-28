@@ -74,7 +74,7 @@
 
   let els: { id: string; node: SVGGElement; base: string; name: SVGGElement | null; now: string }[] = [];
   let hidden: { el: SVGGElement; sec: number; fog: boolean }[] = [];
-  // v0.43.0: the shared tree has 1,100 nodes, ten elements each, and a phone shows thirty of them. A node is put on the sheet when the window
+  // v0.42.3: the shared tree has 1,100 nodes, ten elements each, and a phone shows thirty of them. A node is put on the sheet when the window
   // comes near it, and stays there: those in sight at once, those around them in the frames after that. With a mouse the rest follows while nothing else is to be done, so that
   // the Tab key and the search of the browser find them all.
   const NEAR = 260, AT_ONCE = 140, A_FRAME = 50;   // px around the window; nodes in sight, and nodes at its margin, that are drawn in one go

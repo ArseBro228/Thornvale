@@ -1,4 +1,4 @@
-// v0.43.0: a piece of your own in the chat (0340). `waiting` lies beside the message box until the line is sent; `card` is the picture behind a line,
+// v0.42.3: a piece of your own in the chat (0340). `waiting` lies beside the message box until the line is sent; `card` is the picture behind a line,
 // fetched when somebody taps the name in it. The window is ShownPiece.svelte.
 import { chat, MOD_CHANNEL, openChannel, type Channel } from './chat.svelte';
 import { game, toast } from './game.svelte';

@@ -46,7 +46,7 @@
       .filter((x) => x.g && x.r && x.qty > 0)
       .sort((a, b) => a.r.tier - b.r.tier || a.r.name.localeCompare(b.r.name)),
   );
-  // v0.39.4: ingredients by kind, each with a sign of its own (v0.43.0: FoodIcon.svelte).
+  // v0.39.4: ingredients by kind, each with a sign of its own (v0.42.1: FoodIcon.svelte).
   const KINDS: { id: string; name: string; of: string[] }[] = [
     { id: 'meat', name: __t('Meat'), of: ['meat', 'fat', 'bone', 'venom'] },
     { id: 'fish', name: __t('Fish'), of: ['fish', 'shellfish', 'roe', 'seaweed'] },
@@ -117,7 +117,7 @@
     .map(([id, q]) => ({ id, qty: q as number, name: game.resources[id]?.name ?? id })));
   const hintReady = $derived(!cooking.larder?.hint_at || new Date(cooking.larder.hint_at).getTime() <= serverNow());
   const ingName = (id: string) => game.resources[id]?.name ?? id;
-  // v0.43.0: a button that is off says why, and what helps.
+  // v0.42.1: a button that is off says why, and what helps.
   const lack = (n: number) => lacking(all, game.me?.resources ?? {}, n).map(([id, q]) => `${q} × ${ingName(id)}`).join(', ');
   const short = $derived(lack(times));
   /** The method asks for something the pot does not have, but the bag does: one tap puts it in. */

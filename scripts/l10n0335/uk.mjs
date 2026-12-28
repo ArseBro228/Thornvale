@@ -1,4 +1,4 @@
-// Ukrainian for v0.43.0, the workbenches: the desk, the recipes and the kitchen. The second half says "ти" on the screens of these benches, as everywhere else.
+// Ukrainian for v0.42.1, the workbenches: the desk, the recipes and the kitchen. The second half says "ти" on the screens of these benches, as everywhere else.
 export const UI = [
   // the desk
   ['One job at a time: wait for this one, or stop it.', 'Одна робота за раз: дочекайся цієї або зупини її.'],

@@ -1,4 +1,4 @@
-// v0.43.0: "last here" of members and guilds (src/lib/lastseen.ts).
+// v0.42.2: "last here" of members and guilds (src/lib/lastseen.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { daysSince, quietFor } from '../../src/lib/lastseen.ts';

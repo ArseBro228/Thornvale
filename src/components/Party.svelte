@@ -11,7 +11,7 @@
   import GroupAuto from './GroupAuto.svelte';
 
   // v0.34.0: with no party, no invitation and no run the panel draws nothing, unless it is the place to form one (`form`).
-  // v0.40.3: `brief`: one line for an invitation, one for the party, which opens the rest (`onmore`). v0.43.0: on a PC too, and with a run of the
+  // v0.40.3: `brief`: one line for an invitation, one for the party, which opens the rest (`onmore`). v0.42.1: on a PC too, and with a run of the
   // group under it: whole while it fights, one line once it is over.
   let { form = false, brief = false, onmore }: { form?: boolean; brief?: boolean; onmore?: () => void } = $props();
 

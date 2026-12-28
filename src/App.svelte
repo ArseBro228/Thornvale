@@ -317,7 +317,7 @@
     await tick();
     asideEl?.querySelector<HTMLInputElement>('form input')?.focus();
   }
-  // v0.43.0: until here the page showed the frame as it stood last time (index.html).
+  // v0.42.3: until here the page showed the frame as it stood last time (index.html).
   $effect(() => { if (!configured || game.ready) dropHull(); });
   // A piece was put beside the message box ("Show in the chat"): there the hero adds a word and sends it.
   $effect(() => { if (show.asked) untrack(() => void toChat()); });
@@ -351,7 +351,7 @@
       return;
     }
     if (!shortcut(e)) return;
-    // v0.43.0: 1 to 7 are the screens of the menu, Enter goes to the line where you write. Not over a window or a fight, which have keys of their own.
+    // v0.42.3: 1 to 7 are the screens of the menu, Enter goes to the line where you write. Not over a window or a fight, which have keys of their own.
     if (!topWindow() && !inFight) {
       const to = railTabs[Number(e.key) - 1];
       if (to && !narrow) { e.preventDefault(); openTab(to.id); return; }
@@ -559,7 +559,7 @@
   <Safe what="Secret found" window><SecretFound /></Safe>
   <Safe what="Calls for help"><HelpCards /></Safe>
   <NewVersion />
-  <!-- v0.40.3: on a phone these cards lay over the line where you write: not in the chat, and not while you type. v0.43.0: on a PC they are a line in the hero bar. -->
+  <!-- v0.40.3: on a phone these cards lay over the line where you write: not in the chat, and not while you type. v0.42.3: on a PC they are a line in the hero bar. -->
   {#if narrow && !notesOpen && tab !== 'chat'}<div class="cards">{@render cards(false)}</div>{/if}
 {/if}
 

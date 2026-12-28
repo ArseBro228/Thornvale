@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: a piece somebody showed in the chat (0340): the picture of the moment it was shown, beside what you wear yourself.
+  // v0.42.3: a piece somebody showed in the chat (0340): the picture of the moment it was shown, beside what you wear yourself.
   import { game } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { show } from '../lib/showpiece.svelte';

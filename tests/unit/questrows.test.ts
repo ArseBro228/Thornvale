@@ -1,4 +1,4 @@
-// v0.43.0: the order of the quest log and the keys that walk along it (src/lib/questrows.ts).
+// v0.42.2: the order of the quest log and the keys that walk along it (src/lib/questrows.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { inStory, questOrder, stepRow, type QuestOrder } from '../../src/lib/questrows.ts';

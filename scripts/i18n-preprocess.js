@@ -506,7 +506,7 @@ function freeContext(parent, pkey, node) {
 }
 
 /**
- * v0.43.0: the labels of a table that stands in a module, { id: 'global', label: 'Global' }, are read when they are shown and not once when the
+ * v0.42.3: the labels of a table that stands in a module, { id: 'global', label: 'Global' }, are read when they are shown and not once when the
  * file loads: `get label() { return (__t("Global")); }`. So they follow words that come later and a change of the language. Only plain texts in
  * a `const` of the module itself: what a function builds is built anew anyway, and what another function made of a table at the start stays as it was.
  */

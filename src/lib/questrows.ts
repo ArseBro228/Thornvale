@@ -1,4 +1,4 @@
-// v0.43.0: in which order the quest log lists what a hero has to do: what can be handed in (right here first), then the story, then whatever lies nearest.
+// v0.42.2: in which order the quest log lists what a hero has to do: what can be handed in (right here first), then the story, then whatever lies nearest.
 export interface QuestOrder {
   ready: boolean;
   story: boolean;

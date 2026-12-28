@@ -185,7 +185,7 @@
     };
   });
 
-  // v0.43.0: a PC: the same choices as lines beside the desk (BenchDesk.svelte), one open at a time. The rarity stands with the button.
+  // v0.42.1: a PC: the same choices as lines beside the desk (BenchDesk.svelte), one open at a time. The rarity stands with the button.
   const famOf = $derived((plain && shapeFamily(plain)) ?? '');
   const chosen = (s: Step) => (s === 'piece' ? !!p.key : s === 'shape' ? p.shape?.[famOf] !== undefined : s === 'body' ? p.tier !== undefined : s === 'temper' ? p.temper?.[temperFam ?? ''] !== undefined : p.heart !== undefined);
   const lines = $derived<BenchStep[]>([...steps.filter((s) => s !== 'rarity').map((s) => ({ id: s, label: s === 'piece' ? __t('Piece') : STEP[s].name, ...line2[s], done: chosen(s) })), { id: 'details', label: __t('All details'), value: '', quiet: true }]);

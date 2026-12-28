@@ -47,7 +47,7 @@
       You have <strong>{st.mine.length}/{st.roster_max}</strong> companions, and <strong>{st.active_max}</strong> can fight beside
       you{c.level < 25 ? ' (2 from level 25)' : ''}.<Info><em>"Looking for steel? Half the people in here are for hire, and the other half owe me money."</em> Companions fight beside you as their own units: their own health, a strike every turn after yours, and the monster sometimes goes for them instead of you. One that falls sits out the rest of the fight and is back for the next one. A companion is as strong as a share of your own stats. Each has a class, a rarity and a tree of its own: rarity sets how high it can level (Common 20 up to Mythical 70) and how big its tree is. Companions learn from the fights they win with you, or train here for gold.</Info>
     </p>
-    <!-- v0.43.0: who can be hired stands beside those you have; where it is narrow the board comes first while there is a free place. -->
+    <!-- v0.42.1: who can be hired stands beside those you have; where it is narrow the board comes first while there is a free place. -->
     <div class="two" class:full>
     <section class="board">
     <div class="spread board-head">

@@ -1,4 +1,4 @@
-// v0.43.0: what holds a hero right now, in words, for the line under a button that is off (`Why`): what goes on and what ends it. null: nothing does.
+// v0.42.1: what holds a hero right now, in words, for the line under a button that is off (`Why`): what goes on and what ends it. null: nothing does.
 import { __t } from './i18n/index.svelte';
 import { game } from './game.svelte';
 import { num } from './num';

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: the Guild page of a hero without a guild: who invites them, whom they asked, and every guild with the day somebody was there last.
+  // v0.42.2: the Guild page of a hero without a guild: who invites them, whom they asked, and every guild with the day somebody was there last.
   // Asking and joining work from everywhere; a guild is founded at a Guild hall, and the way there is one tap.
   import { onMount } from 'svelte';
   import Fold from './Fold.svelte';

@@ -1,4 +1,4 @@
--- v0.43.0: the Ukrainian of the workbenches, the recipes and the kitchen. Texts only, safe to run again.
+-- v0.42.1: the Ukrainian of the workbenches, the recipes and the kitchen. Texts only, safe to run again.
 
 -- ---- Ukrainian (written by npm run l10n -- 0335) ----
 drop function if exists pg_temp.names(text, text);

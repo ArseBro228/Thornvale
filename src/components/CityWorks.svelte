@@ -149,7 +149,7 @@
     {/if}
 
     {#if groups.length}
-      <!-- v0.43.0: what can be built and who can be hired are long lists: one line each until somebody opens them. -->
+      <!-- v0.42.1: what can be built and who can be hired are long lists: one line each until somebody opens them. -->
       <Fold id="works-next" plain title="Build next" note={full ? __t('{0} already going up', [works.max_builds]) : `${ideas.length}`} start={!building.length}>
       {#if full}<p class="small bad">Only {works.max_builds} can go up at a time: finish one first.</p>{/if}
       <div class="many">

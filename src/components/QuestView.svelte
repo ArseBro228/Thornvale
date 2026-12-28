@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: one quest, read whole: who asks and why, what to do and where, how far it is, what it pays. Its buttons are QuestActs.
+  // v0.42.2: one quest, read whole: who asks and why, what to do and where, how far it is, what it pays. Its buttons are QuestActs.
   import StoryTag from './StoryTag.svelte';
   import { game } from '../lib/game.svelte';
   import { city, questAt, questGiver, questGoal, questHere, questRewards, TRAINERS, type Quest, type TrainerNpc } from '../lib/city.svelte';

@@ -1,4 +1,4 @@
-// v0.43.0: which materials the shipyard shows first: those you have. The rest stand behind "Show all".
+// v0.42.1: which materials the shipyard shows first: those you have. The rest stand behind "Show all".
 export function shownFirst<T extends { id: string }>(all: T[], have: (id: string) => number, picked: string): T[] {
   return all.filter((x) => have(x.id) > 0 || x.id === picked);
 }

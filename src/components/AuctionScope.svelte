@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.20.2: who may buy a listing: the seller's guild, their kingdom or everyone. The fee grows with the reach.
-  // v0.43.0: with `order` it asks who may sell to you (Wanted.svelte); there the fee is the same for everybody.
+  // v0.42.3: with `order` it asks who may sell to you (Wanted.svelte); there the fee is the same for everybody.
   import { __t } from '../lib/i18n/index.svelte';
   import { AH_SCOPES, SCOPE_ICON, SCOPE_LABEL, listingFee, type AhScope } from '../lib/city.svelte';
   import { game } from '../lib/game.svelte';

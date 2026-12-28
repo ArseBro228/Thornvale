@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The quest log. v0.43.0: a list and one quest. What can be handed in stands first, then the story, then whatever lies nearest; the court, the orders
+  // The quest log. v0.42.2: a list and one quest. What can be handed in stands first, then the story, then whatever lies nearest; the court, the orders
   // of the towns and the path of the isle are rows of the same list. On a PC the chosen one is read beside the list, on a phone it opens over it.
   import { onMount, untrack } from 'svelte';
   import Embers from './Embers.svelte';

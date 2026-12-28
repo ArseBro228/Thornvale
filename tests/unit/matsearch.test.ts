@@ -1,4 +1,4 @@
-// v0.43.0: a material is found by the name the player reads, though the server knows the English names only.
+// v0.42.3: a material is found by the name the player reads, though the server knows the English names only.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { matSearch } from '../../src/lib/matsearch.ts';

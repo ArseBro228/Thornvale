@@ -545,7 +545,7 @@ The map is one canvas the size of its window, drawn once per frame while somethi
   screen pixels. Draw text and markers through `sprite()`, never with `fillText` in a frame.
 - **Camera** (`mapcam.svelte.ts`): the only thing that moves the map. Layout that is costly follows `cam.zoom` (set when it
   comes to rest), not `cam.at` (every frame).
-- **The room** (v0.43.0). In a building of a city the panel beside the map takes 65 % of the frame (640 to 900 px, a PC from 1100 px on): `room` in `WorldMap.svelte`, true from the
+- **The room** (v0.42.1). In a building of a city the panel beside the map takes 65 % of the frame (640 to 900 px, a PC from 1100 px on): `room` in `WorldMap.svelte`, true from the
   first drawing on, never with a transition, because every step of a width would draw the map anew. The map then gets its new size once, and `newWidth()` moves the camera in the same
   step: what you just tapped stays under the finger, otherwise the place of the hero is in the middle. `clearOf()` (`placeview.ts`) keeps that place out from under the docked chat (`dock`).
   The effect that measures the frame must not read the camera: a second watcher in the same drawing makes the browser complain in the console, and the journeys fail on that.
@@ -1124,7 +1124,7 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `MatIcon` `id` `kind` `size?` | A material as it looks: its sign in the colour of its kind, a heart in its own |
 | `NavIcon` `name` `size?` | The line icons. On a button they stand instead of an emoji: an emoji looks different on every system, keeps its colour when the button is off, and is read aloud. |
 
-**The panel of a place** (`AreaPanel.svelte`, v0.43.0). The one painting stands beside the name (`pic`: the building, its quarter, the city, the hunting ground), so what is inside a building
+**The panel of a place** (`AreaPanel.svelte`, v0.42.1). The one painting stands beside the name (`pic`: the building, its quarter, the city, the hunting ground), so what is inside a building
 draws none. The box is wide on a PC: an inside that wants columns asks its own box (`container-type: inline-size`), never the window. Next step, party and a group run that is over are one line
 each; the longer form is one tap away. At most one monster has the gold Fight button (`goldFight()` in `placeview.ts`): the one a quest asks for, otherwise the fair one for the level.
 
@@ -1160,7 +1160,7 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 | `store` | `localStorage` (`src/lib/store.ts` works in browsers that forbid it) |
 | `screens` | a big screen imported in the plain way: it has its line in `src/lib/screens.ts` and loads when it is opened ("What a player downloads") |
 
-## The frame of the game, its keys and a piece in the chat (v0.43.0, migration 0340)
+## The frame of the game, its keys and a piece in the chat (v0.42.3, migration 0340)
 
 - **The kept frame.** `lib/frame.ts` keeps a picture of the bar and the menu whenever the page goes out of sight; the script in `index.html` shows it (`#hull`, paler, `inert`) from the first moment of the next
   start, and `App.svelte` takes it away when the real one stands. Only for the account this device is logged in as, and only in the same release, language and kind of screen. What tells a time is emptied: give it
@@ -1179,7 +1179,7 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 
 - `BattleStage.svelte` draws a fight: the painting of the place (`sceneOf()`), the heroes in their gear, the monster, what the last turn did. It has no rules and no state of the server: `Fight.svelte` and `PvpArena.svelte` give it numbers, and blows are the differences between two of them. A new `foeKey` means somebody else stands in front, so nothing flies up.
 - The monsters are the portraits `assets/art/mob-*.webp` cut out of their background: `assets/stage/<family>.webp`, written by `scripts/art/cutouts.py` (how is said at its top). **A new family of monsters needs a cutout too**, and a line in `TALL` of `lib/stage.ts` (as a ruler or a huge one it grows, but only so far that its head stays in the picture: `ROOM`); until there is one, the fight shows the next best picture that has a cutout. Beast, demon, stag, undead and wolf are cut out of a second painting of the whole body, because their portraits show only the head and the shoulders. The same goes for one monster with a portrait of its own (`mob-<name>.webp`, like `mob-thorn-rabbit`): cutout and `TALL` under its name. `TURN` holds the pictures that look to the right. What stands beside the hero shows its painting too: `petArt()` in `lib/art.ts`, by the `merc` that a hired companion carries in a fight and in the ring.
-- Which portrait a monster has says `lib/mobfamily.ts`, by its English name: its own, its family's (the first rule that fits, on the name without its dungeon prefix), else a `STAND_IN` for a picture that is not painted yet. A new kind of creature is a line in `RULES`, a line in `STAND_IN` and a name in `tests/unit/mobfamily.test.ts`; its picture may come later, as a file alone. Once it is there, its line in `STAND_IN` goes (since v0.43.0 the list is empty). `tests/db/pictures.test.mjs` goes through all names of the database: every monster needs a portrait and a figure of the same creature, a name with an animal in it that animal, every city, companion, mount, house and dungeon its painting; and a painting that nothing shows is an error as well.
+- Which portrait a monster has says `lib/mobfamily.ts`, by its English name: its own, its family's (the first rule that fits, on the name without its dungeon prefix), else a `STAND_IN` for a picture that is not painted yet. A new kind of creature is a line in `RULES`, a line in `STAND_IN` and a name in `tests/unit/mobfamily.test.ts`; its picture may come later, as a file alone. Once it is there, its line in `STAND_IN` goes (since v0.42.4 the list is empty). `tests/db/pictures.test.mjs` goes through all names of the database: every monster needs a portrait and a figure of the same creature, a name with an animal in it that animal, every city, companion, mount, house and dungeon its painting; and a painting that nothing shows is an error as well.
 - New pictures: the lists are `scripts/art/order-*.json`, and `scripts/art/art.py` paints them on a PC with ComfyUI (two versions each), makes contact sheets and saves the chosen ones; `scripts/art/cutouts.py --from <folder>` cuts the figures out of the big pictures. Look at the sheets for letters: no painting may have any.
 - The portrait of a hero is `hero-<race>-<class>-<m or f>`. While something covers the face it is `hero-any-<class>`; what covers it says `OVER_FACE` in `lib/gearlook.ts`, and a new closed helmet of the mannequin needs its word there (`tests/unit/pictures.test.ts`). The first eight classes have no such painting and keep their face.
 - Other heroes: `lib/figures.svelte.ts` asks `hero_look()` once in ten minutes for a name, three heroes of a party at most.
@@ -1224,7 +1224,7 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - `PhoneSheet` hangs on `document.body`, so a panel cannot cut it off. Back and Escape close the topmost window (`pwa.svelte.ts` sends Escape to the last `role="dialog"`).
 - Do not name a class `.bar` in a component: `app.css` has a global one (a 10 px progress bar that hides what is taller).
 
-## Workbenches on a PC (v0.43.0)
+## Workbenches on a PC (v0.42.1)
 
 - `BenchDesk.svelte` is the frame of the Forge, of brewing, tempering and reforging. It asks its own box: from 600 px the desk stands at the left and sticks, the choices stand at the right; in a narrow panel the piece comes first, then the choices, and cost and button stick to the lower edge. The odds are in both forms once (`.odds` is there twice, CSS shows one).
 - A bench gives it `steps` (`BenchStep` in `src/lib/benchsteps.ts`) and one snippet `body(id)`. `stepAfter()` says what opens after a choice: the first time the next choice nobody has made, later nothing changes, so that two metals can be compared. `quiet` steps are only to read.
@@ -1233,14 +1233,14 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - Recipes of materials (`Workshop.svelte`): one line each, in the two lists of `splitRecipes()` (`src/lib/recipelist.ts`); the chosen one stands beside them, or under its line where it is narrow. Do not sort "now" by the number that can be made: the lines would jump while the work runs.
 - The kitchen names what stands in the way before it asks the server: `src/lib/pot.ts` (`potTrouble()`, `fitsMethod()`, `lacking()`). Its limits mirror `pot_dish()`; `tests/db/kitchen_words.test.mjs` cooks every family in every way and compares.
 
-## The quest log (v0.43.0)
+## The quest log (v0.42.2)
 
 - `QuestLog.svelte` is a list and one quest. From 640 px of its own width the chosen quest stands beside the list (`QuestView`, with its buttons in `QuestActs`); in a narrower box a tap opens it in a `PhoneSheet`.
 - The order is `questOrder()` in `src/lib/questrows.ts`: ready to hand in, then the story, then the nearest by road, and it is the same for quests, tasks of the court and orders of a town. `stepRow()` moves the choice with the arrow keys.
 - One gold button: the main one of the chosen quest, unless the hearth chest of the embers waits. A new kind of quest needs a row there and its case in `QuestActs`, nothing else.
 - The next quest of the story that waits at its giver is a row as well (`storyStep()` in `nextstep.svelte.ts`), so the story never drops out of the list between two quests.
 
-## Buildings of a town on a PC (v0.43.0)
+## Buildings of a town on a PC (v0.42.1)
 
 - The panel asks its own box (container queries): about 820 px beside a city's map, about 410 px beside a land's. From 600 px on a screen has two columns: what you came for at the left, the rest at the right. One button is gold: the next thing that can be done. A button that is off says why (`Why`, `heldBy()`, `goldShort()`).
 - `SettlementActs.svelte` holds everything that is done with a building of a guild (collect, level, soldiers, improvements, laws, raid). The card of the building (`SettlementInside`, with `main`) and the list of a land (`SettlementsPanel`) both use it, so a new deed is written once. `src/lib/settleview.ts` says what waits there and what stands in the way, in the order the server asks.

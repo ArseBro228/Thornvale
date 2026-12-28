@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * v0.43.0: the frame of every workbench on a PC. The desk holds the piece, what it takes, the odds and the one gold button, and stays in sight. Beside it stand the choices, a line for each:
+   * v0.42.1: the frame of every workbench on a PC. The desk holds the piece, what it takes, the odds and the one gold button, and stays in sight. Beside it stand the choices, a line for each:
    * its number, its name and what is picked. One is open at a time. Where the panel is narrow (under 600 px) the piece comes first, then the choices, and what it takes stays at the lower edge.
    * Phones have a way of their own (PhoneSheet, PickRow, PhoneBar).
    */

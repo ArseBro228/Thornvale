@@ -48,7 +48,7 @@ export interface GuildListing {
   created_at: string;
   side?: string | null;
   independent?: boolean;
-  /** v0.43.0: the day somebody of it was here last ("2026-12-28"). */
+  /** v0.42.2: the day somebody of it was here last ("2026-12-28"). */
   seen?: string | null;
 }
 
@@ -60,7 +60,7 @@ export interface GuildMember {
   rank: GuildRank;
   joined_at: string;
   side?: string | null;
-  /** v0.43.0: the day this hero was here last. */
+  /** v0.42.2: the day this hero was here last. */
   seen_at?: string | null;
 }
 
@@ -74,7 +74,7 @@ export interface GuildRequest {
 }
 
 /** v0.40.6: guilds that invite this hero. They come with the guild, wherever the hero stands. */
-export interface InviteToGuild { guild_id: string; name: string; tag: string; color: string; motto: string; members: number; by: string; /** v0.43.0: the same hero; under this key the name stays as the player chose it, whatever the language */ hero_name?: string; at: string }
+export interface InviteToGuild { guild_id: string; name: string; tag: string; color: string; motto: string; members: number; by: string; /** v0.42.2: the same hero; under this key the name stays as the player chose it, whatever the language */ hero_name?: string; at: string }
 
 export interface MyGuild {
   guild: Guild | null;
@@ -85,7 +85,7 @@ export interface MyGuild {
   members?: GuildMember[];
   requests?: GuildRequest[];
   lands?: { id: string; name: string; since: string | null }[];
-  my_requests: { guild_id: string; name: string; tag: string; created_at: string; /** v0.43.0: then it falls away */ until?: string }[];
+  my_requests: { guild_id: string; name: string; tag: string; created_at: string; /** v0.42.2: then it falls away */ until?: string }[];
   invites?: InviteToGuild[];
   /** v0.20.0: what breaking away costs now (0 while free), and when an independent guild may swear to a kingdom. */
   independence_cost?: number;

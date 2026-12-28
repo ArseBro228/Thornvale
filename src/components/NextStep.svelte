@@ -27,7 +27,7 @@
   const secs = $derived(s?.target && !there ? secondsTo(s.target) : null);
   const moving = $derived(c.action === 'travel' || c.action === 'walk');
   const stuck = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
-  /** v0.43.0: why the button is off (on the move and Auto-Battle have their own words here). */
+  /** v0.42.1: why the button is off (on the move and Auto-Battle have their own words here). */
   const why = $derived(moving || c.auto_monster ? null : heldBy());
 
   // A hurt hero is told to rest first: most early defeats were a second fight begun half dead.
@@ -63,7 +63,7 @@
   // What is done on another page counts too, but not on the isle: a castaway sees every button of the story.
   const page = $derived(!!s?.act?.tab && s.act.tab !== (tab || 'adventure') && (strip || s.act.tab !== 'city'));
   const elsewhere = $derived(strip ? !!s?.target || page : (!there || (page && !!c.side)) && !trail.to && (!care || (care.kind === 'rest' && !beasts)));
-  // v0.43.0: on a PC as well, with its button in the line. A fight right here is one line too: the monster under it has the gold button. Below level 5 the
+  // v0.42.1: on a PC as well, with its button in the line. A fight right here is one line too: the monster under it has the gold button. Below level 5 the
   // card stays: it is how a new hero learns to fight.
   const below = $derived(!screen.phone && there && !!s?.act?.fight && beasts && !care && !trail.to && c.level >= 5);
   // On a phone a castaway reads the whole sentence (one line cuts it there, and it is the story); only beside monsters does it fold for them too.

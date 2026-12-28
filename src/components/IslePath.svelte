@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.22.15: the beginner's path of Hearthmoor Isle, chapter by chapter: what is done, what can be taken, what comes later.
-  // v0.43.0: a page of its own in the quest log.
+  // v0.42.2: a page of its own in the quest log.
   import { city } from '../lib/city.svelte';
   import { game } from '../lib/game.svelte';
   import { CHAPTERS, STORY } from '../lib/storyline';

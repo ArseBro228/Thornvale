@@ -77,7 +77,7 @@
     if (t.prof && profLevel(me.profs?.[t.prof]) < (t.prof_level ?? 0)) out.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
     return out;
   });
-  // v0.43.0: a PC: the new piece, its price and the button on the desk (BenchDesk.svelte), beside it the line of the piece with its list, and what changes under it.
+  // v0.42.1: a PC: the new piece, its price and the button on the desk (BenchDesk.svelte), beside it the line of the piece with its list, and what changes under it.
   const steps = $derived<BenchStep[]>(!e ? [] : [{ id: 'piece', label: __t('Piece'), value: e.name ?? '', sub: __t('level {0}', [e.item.min_level]), right: __t('{0} in the bag', [pieces.length]) }]);
   // svelte-ignore state_referenced_locally
   let at = $state<string | null>(pieces.length > 1 ? 'piece' : null);

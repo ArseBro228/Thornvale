@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: what can be done with one building of a guild: three numbers, then Collect and the next level, the soldiers, and behind one line each the improvements and the laws. A button that is off says why.
+  // v0.42.1: what can be done with one building of a guild: three numbers, then Collect and the next level, the soldiers, and behind one line each the improvements and the laws. A button that is off says why.
   // On the page of the building itself (SettlementInside) and in the list of a land (SettlementsPanel).
   import type { Snippet } from 'svelte';
   import Fold from './Fold.svelte';

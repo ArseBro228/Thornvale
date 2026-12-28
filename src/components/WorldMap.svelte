@@ -374,7 +374,7 @@
         const mid = ls.reduce((a, r) => (Math.hypot(r.x - mx, r.y - my) < Math.hypot(a.x - mx, a.y - my) ? r : a));
         [x, y] = [mid.x * STEP, mid.y * STEP];
       }
-      return { side, name: s ? trData(s.name) : '' /* (v0.43.0: no id over the water while the sides are on their way) */, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', edges, x, y };
+      return { side, name: s ? trData(s.name) : '' /* (v0.42.1: no id over the water while the sides are on their way) */, color: s?.color ?? '#a89f91', crest: s?.crest ?? '', edges, x, y };
     });
   });
   // Open water (v0.5.2): one name in the middle of the sea, no node.
@@ -469,7 +469,7 @@
   /** On a phone the panel covers the lower part of the map: how far above its middle the middle of what you see lies. */
   const lift = () => (visibleH() - cam.h) / 2;
 
-  // v0.43.0: a building gets most of the window ("the room", see AreaPanel), and the map what is left beside it.
+  // v0.42.1: a building gets most of the window ("the room", see AreaPanel), and the map what is left beside it.
   let hadRoom = false;
   /** When the map was last tapped. */
   let tapped = -1e9;
@@ -608,7 +608,7 @@
 
   // --- v0.12.6: areas, the region layer and the side panel ----------------------------------
   let narrow = $state(typeof window !== 'undefined' && window.matchMedia('(max-width: 860px)').matches);
-  /** Wide enough for a room beside the map (v0.43.0). */
+  /** Wide enough for a room beside the map (v0.42.1). */
   let broad = $state(typeof window !== 'undefined' && window.matchMedia('(min-width: 1100px)').matches);
   onMount(() => {
     void loadNews();
@@ -1022,11 +1022,11 @@
     void sheetOpen;
     untrack(() => cam.w && cam.refit());
   });
-  /** The height of the map you can see: on phones the panel sheet covers the lower part, beside a room (v0.43.0) the chat. */
+  /** The height of the map you can see: on phones the panel sheet covers the lower part, beside a room (v0.42.1) the chat. */
   function visibleH() {
     return narrow ? cam.h * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : cam.h - (dock.w > cam.w * 0.6 && dock.h < cam.h * 0.7 ? dock.h : 0);
   }
-  /** ⌂: back to where the hero is, with the map and (v0.43.0) with the panel: it stayed at the land you had looked at, and a building had no way back. */
+  /** ⌂: back to where the hero is, with the map and (v0.42.1) with the panel: it stayed at the land you had looked at, and a building had no way back. */
   function home() {
     if (seaOn) { focus = null; panel = 'area'; return toShip(); }
     if (!hereRegion) return;
@@ -1153,7 +1153,7 @@
     return z ? { key: z.id, zone: z, land: '', name: z.name, type: 'sea', level: z.min_level, monsters: [] } : null;
   });
   /**
-   * v0.43.0: the room. In a building of a city what it offers is what you came for, so on a PC its panel gets most of the window. It stays while you walk
+   * v0.42.1: the room. In a building of a city what it offers is what you came for, so on a PC its panel gets most of the window. It stays while you walk
    * from one building to the next, and ends when the panel shows another place or land. Known before the first drawing; its width is never animated.
    */
   const room = $derived(broad && panel === 'area' && !planning && !seaArea && (areaKey ?? c.location).split(':')[0] === c.location && inside());
@@ -1453,7 +1453,7 @@
     openRegion(r.id);
     if (!taught) { taught = true; kept.set('tv-map-taught', '1'); }
   }
-  /** v0.43.0: how a land is opened is said until it was done once. */
+  /** v0.42.1: how a land is opened is said until it was done once. */
   let taught = $state(kept.get('tv-map-taught') === '1');
   /** Zoom out until the whole world fits the screen. */
   function fitAll() {
@@ -1961,7 +1961,7 @@
   :global(.layout.mapmode:has(aside:not(.folded))) .umap:not(.narrow) .ov.floats { max-height: calc(100% - 3.4rem - min(34vh, 320px) - 0.75rem); overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; }
   .float { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); background: rgba(29, 26, 22, 0.96); padding: 0.55rem 0.7rem; margin: 0; }
   .side { width: 410px; flex: none; padding: 0; margin: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
-  .side.room { width: clamp(640px, 65%, 900px); }   /* v0.43.0: never with a transition: every step of it would draw the map anew */
+  .side.room { width: clamp(640px, 65%, 900px); }   /* v0.42.1: never with a transition: every step of it would draw the map anew */
   .land-side { overflow-y: auto; padding: 0.2rem; }
   .land-side .detail { border: none; border-left: 4px solid var(--c); box-shadow: none; margin: 0; }
   .sea-plan { padding: 0.8rem 0.9rem; }
@@ -1977,7 +1977,7 @@
   .umap.narrow .side { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: 62%; z-index: 5; border-radius: 16px 16px 0 0;
     box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.55); transition: height 0.2s; }
   .umap.narrow .side:not(.open) { height: 4.6rem; }
-  .umap.narrow .grab { height: 40px; margin-bottom: -14px; padding: 11px 0 24px; }   /* v0.43.0: 40 px for a thumb: the head under it lets a touch beside its buttons through */
+  .umap.narrow .grab { height: 40px; margin-bottom: -14px; padding: 11px 0 24px; }   /* v0.42.1: 40 px for a thumb: the head under it lets a touch beside its buttons through */
   .umap.narrow .side > .siege-card { flex: none; max-height: 48%; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.5rem 0.4rem; }
   .umap.narrow .side.full { height: calc(100% - 0.5rem); }
   .umap.narrow .ov.tools { top: auto; bottom: calc(62% + 0.5rem); transform: none; }

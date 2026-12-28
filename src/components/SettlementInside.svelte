@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.16.6: a guild building seen from inside. v0.43.0: first what can be done with it (SettlementActs), then what it is: the drawing with its parts named and what it does for its land, behind one line.
+  // v0.16.6: a guild building seen from inside. v0.42.1: first what can be done with it (SettlementActs), then what it is: the drawing with its parts named and what it does for its land, behind one line.
   import { untrack } from 'svelte';
   import { inkOn } from '../lib/ink';
   import { plotOutline, type PlotInfo } from '../lib/plots';

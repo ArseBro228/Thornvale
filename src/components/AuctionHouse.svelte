@@ -10,8 +10,8 @@
   import ItemTools from './ItemTools.svelte';
   import { fromEntry, itemCat } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
-  // v0.8.9: the auction house: buying, selling, what is wanted (v0.43.0), and your own lots and orders.
-  // v0.43.0: one line per lot, other heroes' goods only; a tap on the name opens everything about the piece.
+  // v0.8.9: the auction house: buying, selling, what is wanted (v0.42.3), and your own lots and orders.
+  // v0.42.3: one line per lot, other heroes' goods only; a tap on the name opens everything about the piece.
   import ItemIcon from './ItemIcon.svelte';
   import ItemDetails from './ItemDetails.svelte';
   import MyTrades from './MyTrades.svelte';

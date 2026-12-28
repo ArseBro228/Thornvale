@@ -1,4 +1,4 @@
-// v0.43.0: what the smith promises for one more upgrade (src/lib/upgradegain.ts).
+// v0.42.1: what the smith promises for one more upgrade (src/lib/upgradegain.ts).
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';

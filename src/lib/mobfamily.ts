@@ -135,7 +135,7 @@ export const NAMED: Record<string, string> = {
 };
 
 /** What stands in for a family, or for the portrait of one boss, until that picture is in assets/art (mob-<key>.webp), best first: `wurm: ['serpent']`.
- *  v0.43.0: everything is painted. A line for a new kind of creature goes again when its picture comes (tests/unit/mobfamily.test.ts says so). */
+ *  v0.42.4: everything is painted. A line for a new kind of creature goes again when its picture comes (tests/unit/mobfamily.test.ts says so). */
 export const STAND_IN: Record<string, string[]> = {};
 
 const bareOf = (name: string): string => name.replace(DUNGEON, '');

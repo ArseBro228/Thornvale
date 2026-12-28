@@ -28,7 +28,7 @@ const TALL: Record<string, number> = {
 const FLIES = new Set(['bat', 'moth', 'swarm', 'ghost', 'fish', 'fae', 'wisp', 'banshee', 'gull', 'hawk', 'harpy', 'djinn', 'the-millers-ghast', 'the-white-silence']);
 const TURN = new Set(['bandit', 'bird', 'cat', 'crystal', 'fish', 'ghost', 'giant', 'horror', 'rat', 'swarm']);
 const GROWN: Record<string, number> = { small: 0.82, large: 1.1, huge: 1.2 };
-/** v0.43.0: as tall as a figure can be with its head still in the picture: it stands 14% above the lower edge, 1 is 82% of the scene (BattleStage.svelte), and who hangs in the air rises by another 5%. */
+/** v0.42.4: as tall as a figure can be with its head still in the picture: it stands 14% above the lower edge, 1 is 82% of the scene (BattleStage.svelte), and who hangs in the air rises by another 5%. */
 const ROOM = { ground: 1.04, air: 0.99 };
 
 export interface Beast { url: string; tall: number; flies: boolean; turn: boolean }

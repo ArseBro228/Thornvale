@@ -1,4 +1,4 @@
-// v0.43.0: what waits in a building of a guild, and why one of its buttons is off. The card of the building and the list of a land say the same; the words are in SettlementActs.svelte.
+// v0.42.1: what waits in a building of a guild, and why one of its buttons is off. The card of the building and the list of a land say the same; the words are in SettlementActs.svelte.
 export interface Waits { gold: number; goods: [string, number][]; /** something can be brought home now */ ready: boolean; /** the till is full: no more gold comes in */ full: boolean }
 
 export function waiting(s: { stash: number; stash_cap?: number | null; res_stash?: Record<string, number> | null }, cap = s.stash_cap ?? 0): Waits {

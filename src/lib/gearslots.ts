@@ -90,7 +90,7 @@ export function isBetter(w: Worn, e: InventoryEntry): boolean {
   return allBetter(itemNums(e), swapNums(s));
 }
 
-/** v0.43.0: is your face hidden by what you wear on your head? The portrait goes by it (heroArt). */
+/** v0.42.4: is your face hidden by what you wear on your head? The portrait goes by it (heroArt). */
 export const faceHidden = (inv: InventoryEntry[]): boolean => inv.some((i) => i.equipped && i.item.slot === 'head' && OVER_FACE.includes(lookKey(i.item)));
 
 /** What the mannequin wears; with `tried`, as it would look with that piece on. */

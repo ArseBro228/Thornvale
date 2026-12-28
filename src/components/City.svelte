@@ -239,7 +239,7 @@
     const w = smithView.apply(worn, game.weaponTypes).flatMap((x) => x.items);
     return w.length ? [{ key: 'worn', label: 'Worn now', items: w }, ...g] : g;
   });
-  // v0.43.0: worn pieces first, and what an upgrade gives stands beside its price. Hobb trains horses, not the smith.
+  // v0.42.1: worn pieces first, and what an upgrade gives stands beside its price. Hobb trains horses, not the smith.
   let shelf = $state<'worn' | 'bag' | 'all'>((store.get('tv-smith-shelf') as 'worn') || 'worn');
   const pieces = $derived(gear.filter((e) => e.item.slot !== 'mount' || (e.repair_cost ?? 0) > 0 || !!e.curse));
   const wornN = $derived(pieces.filter((e) => e.equipped).length);
@@ -339,7 +339,7 @@
         <p class="small law">⚖ {mineCity ? 'Your guild pays no taxes here.' : `Taxes on what you spend here: shops ${Math.round(gcity.policy.shop_tax * 1000) / 10}%, auctions ${Math.round(gcity.policy.auction_tax * 1000) / 10}%, crafting ${Math.round(gcity.policy.craft_tax * 1000) / 10}%. Road toll into the land: ${gcity.policy.toll} gold.`}</p>
       {/if}
     {:else}
-    <h2>{here?.name}{#if c.location === 'hearthmoor'} <span class="muted small">· the Starting City</span>{/if}<Info>The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.</Info></h2>
+    <h2>{here?.name}{#if c.location === 'hearthmoor'}{' '}<span class="muted small">· the Starting City</span>{/if}<Info>The last walls before the thorns. Mend your gear, stock your belt, take work from the townsfolk, trade with other adventurers and find your calling in the class hall. You have <strong class="gold">{gold.toLocaleString()} gold</strong>.</Info></h2>
     {/if}
     {#if walking}
       <div class="spread small"><span>Walking to <strong>{target ? __t(target.name) : '…'}</strong></span><span>{walkLeft}s</span></div>
@@ -710,7 +710,7 @@
   .dot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .item { display: flex; gap: 0.6rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   .item:last-child { border-bottom: none; }
-  /* v0.43.0: the smith's list. Narrow: piece, then what it gains, then price and button across; from 600 px of its own box all in one row. */
+  /* v0.42.1: the smith's list. Narrow: piece, then what it gains, then price and button across; from 600 px of its own box all in one row. */
   .shelf { gap: var(--s-1); margin: var(--s-2) 0; }
   .fixall { justify-content: flex-end; }
   .ups { container-type: inline-size; }
@@ -768,7 +768,7 @@
   .sb .d { width: 8px; height: 8px; border-radius: 50%; background: var(--good); }
   .sall { flex: none; min-height: 2.3rem; padding: 0.2rem 0.7rem; border-radius: 999px; color: var(--accent); }
   .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
-  @media (min-width: 1100px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } }   /* v0.43.0: the wide panel */
+  @media (min-width: 1100px) { .tiles { grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); } }   /* v0.42.1: the wide panel */
   .tiles .spot { border-radius: 10px; padding: 0.5rem 0.6rem; min-height: 3.6rem; }
   .tiles .spot.at { box-shadow: inset 0 0 0 1px var(--good); background: rgba(40, 60, 30, 0.55); }
   .away { margin: 0.2rem 0.2rem 0; }

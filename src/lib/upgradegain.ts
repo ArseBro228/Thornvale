@@ -1,4 +1,4 @@
-// v0.43.0: what one more upgrade gives a piece, told before it is paid. The smith adds upgrade_step() to the quality of the piece (upgrade_item_core) and
+// v0.42.1: what one more upgrade gives a piece, told before it is paid. The smith adds upgrade_step() to the quality of the piece (upgrade_item_core) and
 // every number of its own is rounded anew, so a small number may stay as it is for a level or two: then `later` says at which level the first one grows.
 // tests/db/upgrade_gain.test.mjs lets the server make the upgrade and compares.
 import { itemNums, numRows, numText, type NumRow, type Numbered } from './itemnums';

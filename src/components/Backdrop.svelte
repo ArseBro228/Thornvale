@@ -1,6 +1,6 @@
 <script lang="ts">
   // The painting behind the start page and the name of a new hero, darkened so that the words on it stay readable.
-  // v0.43.0: it is imported by itself. Through art.ts the start page carried the names of all the pictures of the game.
+  // v0.42.4: it is imported by itself. Through art.ts the start page carried the names of all the pictures of the game.
   import painting from '../assets/art/login.webp';
   let loaded = $state(false);
 </script>

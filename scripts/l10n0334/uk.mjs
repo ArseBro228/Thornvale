@@ -1,4 +1,4 @@
-// Ukrainian for the city, the building and the hunting ground (v0.43.0).
+// Ukrainian for the city, the building and the hunting ground (v0.42.1).
 export const UI = [
   // The panel of a place
   ['Walk here first.', 'Спершу прийди сюди.'],

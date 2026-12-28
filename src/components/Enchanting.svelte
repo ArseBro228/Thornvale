@@ -5,7 +5,7 @@
   import { confirm } from '../lib/ask.svelte';
   import { __t, trObj } from '../lib/i18n/index.svelte';
   // Enchanting table at the Workshop (v0.7.4).
-  // v0.43.0: on a PC the piece, what it gets, what goes and the price stand on the desk (BenchDesk) before anything is paid; the pieces are one flat list, worn ones first.
+  // v0.42.1: on a PC the piece, what it gets, what goes and the price stand on the desk (BenchDesk) before anything is paid; the pieces are one flat list, worn ones first.
   import { store } from '../lib/store';
   import type { BenchStep } from '../lib/benchsteps';
   import { heldBy } from '../lib/held';

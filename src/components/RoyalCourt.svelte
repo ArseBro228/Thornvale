@@ -2,7 +2,7 @@
   import ArtIcon from './ArtIcon.svelte';
   import LoadLine from './LoadLine.svelte';
   // v0.25.2: the Royal Court (in Ashcross the Free Council): tasks for the crown, Royal Reputation, charter relics.
-  // v0.43.0: every task says for this hero what counts for it; cards stand side by side where there is room; one gold button.
+  // v0.42.1: every task says for this hero what counts for it; cards stand side by side where there is room; one gold button.
   import Info from './Info.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { num } from '../lib/num';

@@ -17,7 +17,7 @@
   const q = $derived(Math.max(1, Math.min(Math.max(1, cap), want)));
   const rName = $derived(name ?? (r.out_kind === 'consumable' ? trData(r.name, 'Consumable') : r.name));
   const uid = $props.id();
-  /** v0.39.3: a finger sees no hints on a grey button, so on phones the reason stands above it. v0.43.0: on a PC under it; there the materials stand in red right above. */
+  /** v0.39.3: a finger sees no hints on a grey button, so on phones the reason stands above it. v0.42.1: on a PC under it; there the materials stand in red right above. */
   const lack = $derived.by(() => {
     if (!screen.phone && working) return __t('One job at a time: wait for this one, or stop it.');
     if (blocked || cap > 0) return blocked;
@@ -51,7 +51,7 @@
   </PhoneBar>
   {/if}
 {:else}
-<!-- v0.43.0: a PC: the same three things in one line where there is room, the gold button under them where there is not. -->
+<!-- v0.42.1: a PC: the same three things in one line where there is room, the gold button under them where there is not. -->
 <div class="acts">
   {#if canAim(r)}
     <label class="aim small" title="Aim for a rarity above the pattern's own. The higher you aim, the more pieces fail and the more materials and gold each piece takes; a piece that comes out can still be rarer than the aim.">Rarity

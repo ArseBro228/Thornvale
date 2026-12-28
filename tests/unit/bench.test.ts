@@ -1,4 +1,4 @@
-// v0.43.0: the workbenches: words on the coloured tiles can be read, a choice leads to the next one, what can be made stands first, and a pot says what stands in its way.
+// v0.42.1: the workbenches: words on the coloured tiles can be read, a choice leads to the next one, what can be made stands first, and a pot says what stands in its way.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

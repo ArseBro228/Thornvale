@@ -1,7 +1,7 @@
 <script lang="ts">
   // The Day's Embers: the first thing on the Quests tab. How far the day is, the quickest deeds that are left, and the chest of the week.
   // It stays calm: three deeds and no more until somebody asks for all of them, none when the ember burns, and nothing is gold but the button
-  // of a full chest. v0.43.0: one line (the flames, the nearest deed, its button), so that the quests begin right under it. A tap opens the panel, and
+  // of a full chest. v0.42.2: one line (the flames, the nearest deed, its button), so that the quests begin right under it. A tap opens the panel, and
   // it stays as it was left; until somebody opened it for the first time, the line says what the embers are.
   import { untrack } from 'svelte';
   import Flame from './Flame.svelte';

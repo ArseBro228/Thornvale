@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The Guild page. v0.43.0: what waits for an answer stands on top, one line each; then the members, the lands and the settings side by side. Treasury,
+  // The Guild page. v0.42.2: what waits for an answer stands on top, one line each; then the members, the lands and the settings side by side. Treasury,
   // diplomacy and the kingdom are pages of their own. The rare and costly steps lie in the closed last part and ask with their price and what follows.
   // A hero without a guild gets GuildFinder.
   import { onMount } from 'svelte';

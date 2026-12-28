@@ -79,7 +79,7 @@
 <style>
   .gh { text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-top: 0.4rem; }
   .tr { container-type: inline-size; }
-  /* Two columns where the panel is wide (v0.43.0): a trainer teaches a dozen things. */
+  /* Two columns where the panel is wide (v0.42.1): a trainer teaches a dozen things. */
   .many { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 var(--s-4); }
   @container (min-width: 700px) { .many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .t { align-items: center; gap: 0.6rem; padding: 0.45rem 0; margin: 0; border-top: 1px solid var(--line); flex-wrap: nowrap; }

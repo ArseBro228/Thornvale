@@ -46,7 +46,7 @@ export const court = $state<{ state: CourtState | null; /** The card's button le
 export const COURT_FREE_FROM = 41;
 
 /**
- * v0.43.0: which fights a task counts for a hero of this level, so that the card can say it in numbers: from which level on, and whether the land matters.
+ * v0.42.1: which fights a task counts for a hero of this level, so that the card can say it in numbers: from which level on, and whether the land matters.
  * Mirrors court_kills(): fights in the lands of the own side (from COURT_FREE_FROM on also where no crown rules) up to 5 levels below the hero, bosses out in the world up to 8 below.
  */
 export function countsFor(act: string, level: number): { from: number; lands: boolean; free: boolean } | null {

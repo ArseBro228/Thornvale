@@ -18,7 +18,7 @@ export const door = $state({
 export function toast(text: string, kind: 'error' | 'ok' = 'ok') {
   door.toast = { text, kind };
 }
-/** v0.43.0: the one clock of these messages, whoever wrote them (`game.toast = {…}` too): 3.5 seconds, an error 6. An effect of Toasts.svelte. */
+/** v0.42.3: the one clock of these messages, whoever wrote them (`game.toast = {…}` too): 3.5 seconds, an error 6. An effect of Toasts.svelte. */
 export function toastClock() {
   const t = door.toast;
   if (!t) return;

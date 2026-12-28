@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.37.2: what a ship is made of. v0.43.0: one part, any material for it, each in the colour it gives the ship; what you have stands first. The parts themselves are the lines of the desk (Shipyard, BenchDesk).
+  // v0.37.2: what a ship is made of. v0.42.1: one part, any material for it, each in the colour it gives the ship; what you have stands first. The parts themselves are the lines of the desk (Shipyard, BenchDesk).
   import Swatches from './Swatches.svelte';
   import { __t } from '../lib/i18n/index.svelte';
   import { partColor } from '../lib/shipart';

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  /** v0.43.0: phones: the bench that is open, or was when its place was built anew. A page that still loads does that once: first the city comes, then its quarters. */
+  /** v0.42.1: phones: the bench that is open, or was when its place was built anew. A page that still loads does that once: first the city comes, then its quarters. */
   let left: { station: string; gone: number } | null = null;
 </script>
 
@@ -105,7 +105,7 @@
   let put = $state(store.get('tv-craft-seen'));
   function putAway() { put = me.character.craft_last?.at ?? null; store.set('tv-craft-seen', put ?? ''); }
   const last = $derived(me.character.craft_last?.at === put ? null : (me.character.craft_last ?? null));
-  // v0.43.0: one line says what came out. The pieces themselves stand under it when they are new: made while the bench is open, or in the minute before.
+  // v0.42.1: one line says what came out. The pieces themselves stand under it when they are new: made while the bench is open, or in the minute before.
   const came = serverNow();
   let made = $state<Record<string, boolean>>({});
   const showMade = $derived(!!last && (made[last.at ?? ''] ?? new Date(last.at ?? 0).getTime() > came - 60_000));
@@ -137,7 +137,7 @@
     for (const r of inTab) { const g = groupOf(r); const e = m.get(g.key); if (e) e.n++; else m.set(g.key, { ...g, n: 1 }); }
     return [...m.values()].sort((a, b) => a.order - b.order);
   });
-  /** v0.43.0: what can be made now comes first, whatever its kind; the rest under it, in the order of a book. */
+  /** v0.42.1: what can be made now comes first, whatever its kind; the rest under it, in the order of a book. */
   const lists = $derived(splitRecipes(inTab.filter((r) => (!tier || r.tier === tier) && (!group || groupOf(r).key === group)), canMake, (r) => groupOf(r).order));
   const shownCount = $derived(lists.now.length + lists.missing.length);
   /** The panel is wide enough for the list and the recipe beside it. */
@@ -198,7 +198,7 @@
 {#snippet takes(r: Recipe)}
         <BenchCost mats={Object.entries(needs(r)).map(([id, n]) => ({ id, n, color: RESOURCE_TINT[game.resources[id]?.kind ?? ''] }))} gold={goldOf(r, '')} skill={r.prof ? { name: PROF_LABEL[r.prof], need: r.prof_level ?? 0, have: profLevel(me.profs?.[r.prof]) } : null} above={above(r)} />
 {/snippet}
-<!-- v0.43.0: one recipe, one line: what it makes, what goes in (in red what is missing, with what you have of it), and how many it is enough for. -->
+<!-- v0.42.1: one recipe, one line: what it makes, what goes in (in red what is missing, with what you have of it), and how many it is enough for. -->
 {#snippet row({ r, n }: RecipeRow<Recipe>)}
   {@const k = game.resources[r.out_id]?.kind ?? 'ore'}{@const fee = goldOf(r, '')}
   <button class="ln" class:on={!screen.phone && sel?.id === r.id} class:off={!n} aria-haspopup={screen.phone ? 'dialog' : undefined} aria-pressed={!screen.phone && beside ? sel?.id === r.id : undefined} aria-expanded={!screen.phone && !beside ? sel?.id === r.id : undefined}
@@ -309,7 +309,7 @@
 {/if}
 
 <style>
-  /* v0.43.0: the recipes on a PC: lines, and the one that is chosen beside them (from 600 px) or right under its line. */
+  /* v0.42.1: the recipes on a PC: lines, and the one that is chosen beside them (from 600 px) or right under its line. */
   .book.beside { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 1rem; align-items: start; }
   aside { position: sticky; top: 0; }
   .det { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding: 0.7rem 0.75rem; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--panel-2); }

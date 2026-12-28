@@ -1,4 +1,4 @@
-// v0.43.0: which monster has the gold button, and how the map keeps your place out from under the chat (src/lib/placeview.ts).
+// v0.42.1: which monster has the gold button, and how the map keeps your place out from under the chat (src/lib/placeview.ts).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clearOf, goldFight } from '../../src/lib/placeview.ts';

@@ -33,7 +33,7 @@
       #hall { position: fixed; inset: 22vh 0 auto; margin: 0; text-align: center; color: #c9a14a; font: 600 1.6rem/1.45 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; letter-spacing: 0.02em; }
       #app:not(:empty) ~ #hall { display: none; }
       #app:has(> .lanterns) ~ #hall { display: block; }
-      /* v0.43.0: the frame of the game as it stood when the page was left (lib/frame.ts), paler than the real one, which takes its place. */
+      /* v0.42.3: the frame of the game as it stood when the page was left (lib/frame.ts), paler than the real one, which takes its place. */
       #hull { position: fixed; inset: 0; overflow: hidden; pointer-events: none; opacity: 0.55; }
       #hall[data-note]::after { content: attr(data-note); display: block; font-size: 1rem; }   /* how much of a language is here (lib/i18n) */
     </style>
@@ -68,7 +68,7 @@
   <body>
     <div id="app"></div>
     <p id="hall" aria-hidden="true">Thornvale</p>
-    <!-- v0.43.0: whoever comes back sees the bar and the menu at once, as they were (lib/frame.ts), as soon as the looks of the game are here. The same
+    <!-- v0.42.3: whoever comes back sees the bar and the menu at once, as they were (lib/frame.ts), as soon as the looks of the game are here. The same
          release, language and kind of screen only; without a login the picture goes. -->
     <script>
       (function () {

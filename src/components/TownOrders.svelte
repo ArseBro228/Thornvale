@@ -30,7 +30,7 @@
   const full = $derived(!!here && here.today >= here.limit);
   const left = $derived(here ? fmtDur(Math.max(60, Math.round((new Date(here.day_ends).getTime() - serverNow()) / 60000) * 60)) : '');
 
-  // v0.39.3: they begin folded, because the bench is what you came for; v0.43.0: on a PC too, as one line that says what is asked for. Each device remembers its own choice.
+  // v0.39.3: they begin folded, because the bench is what you came for; v0.42.1: on a PC too, as one line that says what is asked for. Each device remembers its own choice.
   const KEEP = screen.phone ? 'tv-town-orders-phone' : 'tv-town-orders-pc';
   let open = $state(store.get(KEEP) === 'open');
   $effect(() => store.set(KEEP, open ? 'open' : 'closed'));

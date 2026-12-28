@@ -9,7 +9,7 @@
   import { trade } from '../lib/trade.svelte';
   import SaveHero from './SaveHero.svelte';
 
-  let { sail = false, line = false, onsave, children }: { /** at the harbour: the form is part of the card */ sail?: boolean; /** v0.43.0: on a PC, a line in the hero bar: it covers nothing */ line?: boolean; onsave?: () => void; /** what has this place when no card is due */ children?: Snippet } = $props();
+  let { sail = false, line = false, onsave, children }: { /** at the harbour: the form is part of the card */ sail?: boolean; /** v0.42.3: on a PC, a line in the hero bar: it covers nothing */ line?: boolean; onsave?: () => void; /** what has this place when no card is due */ children?: Snippet } = $props();
 
   const c = $derived(game.me!.character);
   const key = $derived(`tv-save-${sail ? 'sail-' : ''}${c.id}`);

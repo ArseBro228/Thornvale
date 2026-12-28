@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: what goes into a pot, drawn like the other signs of the game: one for each kind of ingredient (Kitchen.svelte). An emoji looked different on every system.
+  // v0.42.1: what goes into a pot, drawn like the other signs of the game: one for each kind of ingredient (Kitchen.svelte). An emoji looked different on every system.
   let { kind, size = 20 }: { kind: string; size?: number } = $props();
   const DRAWN: Record<string, { d: string; c: string }> = {
     meat: { c: '#e39a86', d: 'M14.6 3a6.4 6.4 0 0 0-6.3 7.6c.2 1-.1 1.900-.8 2.600l-.9.9a2.400 2.400 0 1 0-2.300 3.700 2.400 2.400 0 1 0 3.900 2.100l1.200-1.200c.7-.7 1.700-1 2.600-.8A6.400 6.400 0 1 0 14.600 3zM15 6.500c1.700 0 3 1.300 3 3' },

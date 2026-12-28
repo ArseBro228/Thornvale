@@ -1191,7 +1191,7 @@ export async function sell(id: number) {
   if (gold) toast(`Sold for ${gold} gold.`);
 }
 
-/** v0.43.0: `item` is a piece of the hero's to show in the line. */
+/** v0.42.3: `item` is a piece of the hero's to show in the line. */
 export async function sendChat(body: string, item?: number) {
   const { error } = await supabase.rpc('send_chat', { p_body: body, ...(item ? { p_item: item } : {}) });
   if (error) {

@@ -15,7 +15,7 @@
   const unlocked = $derived(kills >= needKills);
   const zone = $derived(game.zones.find((z) => z.id === monster.zone_id));
   const members = $derived(game.party?.party?.members ?? []);
-  /** v0.43.0: why this hero does not come along, in a word or two (null: they do). */
+  /** v0.42.1: why this hero does not come along, in a word or two (null: they do). */
   const stays = (m: (typeof members)[number]): string | null =>
     m.id === c.id ? null : m.location !== c.location ? __t('elsewhere') : m.action || m.auto ? __t('busy') : m.hp <= 0 ? __t('down')
       : m.level < (zone?.min_level ?? 1) ? __t('level {0} needed', [zone?.min_level ?? 1]) : null;

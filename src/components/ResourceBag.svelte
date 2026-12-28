@@ -36,7 +36,7 @@
         : rsort === 'name' ? a.r.name.localeCompare(b.r.name)
         : a.r.sort - b.r.sort),
   );
-  // v0.43.0: a full bag is 170 pieces with their pictures: a phone draws the first forty at once.
+  // v0.42.3: a full bag is 170 pieces with their pictures: a phone draws the first forty at once.
   const FIRST = 40;
   let all = $state(false);
   const drawn = $derived(screen.phone && !all && held.length > FIRST + 5 ? held.slice(0, FIRST) : held);

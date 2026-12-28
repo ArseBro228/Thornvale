@@ -365,7 +365,7 @@ export const goldVine = (d: string, thorns: string) =>
 
 /** One node (or one name) of the picture and where it stands. `on`: which of the three layers it lies in, beads first, big ones on top. */
 export interface Bit { id: string; x: number; y: number; on: number; html: string; /** its name, which lies over all of them */ sign: string }
-/** v0.43.0: the nodes are apart, because the shared tree has 1,100 of them and a phone shows thirty: TreeCanvas draws those near its window. */
+/** v0.42.3: the nodes are apart, because the shared tree has 1,100 of them and a phone shows thirty: TreeCanvas draws those near its window. */
 export interface TreePicture { defs: string; ground: string; bits: Bit[]; fog: string }
 /** Everything that stays the same: call it once for a tree (and again when the language or the class changes). */
 export function paintTree(m: TreeMap, o: { cls: string; specs: { id: string; name: string }[]; name: (p: Perk) => string; closed: (p: Perk) => boolean }): TreePicture {

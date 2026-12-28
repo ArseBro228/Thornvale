@@ -33,7 +33,7 @@
   const next = $derived(st ? st.ranks.find((r) => r.rank === st!.rank + 1) ?? null : null);
   const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-  /** v0.43.0: the button is gold now, so it asks before it takes the gold, and so do the beasts. */
+  /** v0.42.1: the button is gold now, so it asks before it takes the gold, and so do the beasts. */
   async function register() {
     if (!st || !await confirm(__t('Register as a merchant for {0} gold?', [num(st.fee)]))) return;
     if (await act('embassy_register')) game.toast = { text: 'You are now a Peddler of the merchants\' league.', kind: 'ok' };
@@ -63,7 +63,7 @@
   {#if !st}
     <LoadLine of="embassy_state" again={load} />
   {:else}
-  <!-- v0.43.0: where there is room the league stands at the left, its beasts at the right. -->
+  <!-- v0.42.1: where there is room the league stands at the left, its beasts at the right. -->
   <div class="two">
   <div class="stack">
     {#if !st.merchant}

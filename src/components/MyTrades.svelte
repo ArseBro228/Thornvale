@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.0: "My own" in the auction house: your lots, your stacks of materials and what you asked for, a line each. What waits for you stands first.
+  // v0.42.3: "My own" in the auction house: your lots, your stacks of materials and what you asked for, a line each. What waits for you stands first.
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { auctionCut, cancelListing, cancelMaterial, city, loadMyMats, matMarket, type Listing, type MatListing } from '../lib/city.svelte';
   import { dishName } from '../lib/cooking.svelte';

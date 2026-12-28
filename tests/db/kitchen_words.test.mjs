@@ -1,4 +1,4 @@
-// v0.43.0: the kitchen says why a pot cannot be cooked before anybody asks the server (src/lib/pot.ts). What it says is what pot_dish() asks for.
+// v0.42.1: the kitchen says why a pot cannot be cooked before anybody asks the server (src/lib/pot.ts). What it says is what pot_dish() asks for.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, db, sql } from './helpers.mjs';

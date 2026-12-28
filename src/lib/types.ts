@@ -1393,7 +1393,7 @@ export interface ChatMessage {
   created_at: string;
   /** v0.20.1: who said it (for reports and moderation); null for system lines. */
   character_id?: string | null;
-  /** v0.43.0: a piece of the author's shown in this line: its name and rarity (the card itself is asked for by a tap: showpiece.svelte.ts). */
+  /** v0.42.3: a piece of the author's shown in this line: its name and rarity (the card itself is asked for by a tap: showpiece.svelte.ts). */
   shown?: { n: string; r: Rarity } | null;
 }
 
@@ -1857,7 +1857,7 @@ export interface Pet {
   reach?: number;
   taunt?: boolean;
   eng?: boolean;
-  /** v0.43.0: which companion of the taverns it is (mercenaries.id); a fight begun before 0344 does not say it. */
+  /** v0.42.4: which companion of the taverns it is (mercenaries.id); a fight begun before 0344 does not say it. */
   merc?: string;
   /** v0.35.1 machines: how many parts it has; a keg counts for more when it goes up. */
   part?: number;
