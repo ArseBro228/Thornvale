@@ -13,6 +13,8 @@
   const TradeWindow = lazy('TradeWindow');
   const HeroLook = lazy('HeroLook');
   import { seen } from './lib/herolook.svelte';
+  const Ladders = lazy('Ladders');
+  import { ladders } from './lib/ladders.svelte';
   import AskWindow from './components/AskWindow.svelte';
   const AutoDismantleSheet = lazy('AutoDismantleSheet');
   import { salv } from './lib/autosalv.svelte';
@@ -509,6 +511,7 @@
   {#if dialogue.with}<DialogueWindow onclose={() => (dialogue.with = null)} />{/if}
   {#if (autoS.showing || autoS.away) && !autoS.hold}<AutoSummary />{/if}
   {#if trade.current || trade.offers.length}<TradeWindow />{/if}
+  {#if ladders.open}<Ladders onclose={() => (ladders.open = null)} />{/if}
   {#if seen.hero}{#key seen.hero.id}<HeroLook onclose={() => (seen.hero = null)} />{/key}{/if}
   {#if pvp.fight || pvp.challenges.length}<PvpArena />{/if}
   {#if atSea}<SeaBattle />{/if}

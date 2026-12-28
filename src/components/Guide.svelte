@@ -1499,7 +1499,7 @@
       <ul>
         <li>The <strong>stake</strong> is taken from the challenger and from the one who accepts when the fight starts; whoever of the two is on the winning side takes the pot. The gold of party members is never touched. A draw returns the stake.</li>
         <li>Every hero has a <strong>duel rating</strong>, starting at 1,000. Only <strong>1v1 duels</strong> fought in one of the <strong>six capitals or Ashcross</strong> change it (since v0.20.5); challenges anywhere else are friendly and unranked, and open-world attacks never count. A win over a higher-rated hero is worth more (up to 32 points a fight); fighting the same hero again within 24 hours is worth less each time, so a rating cannot be farmed with a friend.</li>
-        <li><strong>🏆 Duel ladder</strong> (link in Here now) shows the top 20 heroes by rating with their wins and losses.</li>
+        <li><strong>🏆 Duel ladder</strong> (link in Here now) opens the Hall of Names: the first fifty by rating with their wins and losses, and beside it the ladders of this week, of level and of the guilds. Your own line always stands at the foot.</li>
         <li><strong>Watching</strong>: fights going on where you stand are listed in Here now with a 👁 Watch button. Finished fights can be reopened from the same list to read the log.</li>
         <li><strong>Rematch</strong>: after a duel, either hero can press Rematch to send a new challenge with the same stake.</li>
         <li>While you are in the ring you cannot travel, gather, start a hunt or change gear. A hero on Auto-Battle cannot be pulled into a fight.</li>

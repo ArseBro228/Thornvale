@@ -8,9 +8,9 @@
   // Split the intro into sentences and show them in small groups.
   const parts = $derived.by(() => {
     if (!sc) return [] as string[];
-    const s = sc.intro.match(/[^.!?]+[.!?]+["”']?\s*/g) ?? [sc.intro];
+    const s = sc.intro.match(/[^.!?]+[.!?]+["”'»]?\s*/g) ?? [sc.intro];
     // Two sentences a page, but never cut a quoted speech in half.
-    const open = (t: string) => ((t.match(/"/g)?.length ?? 0) % 2 === 1) || (t.match(/“/g)?.length ?? 0) > (t.match(/”/g)?.length ?? 0);
+    const open = (t: string) => ((t.match(/"/g)?.length ?? 0) % 2 === 1) || (t.match(/“/g)?.length ?? 0) > (t.match(/”/g)?.length ?? 0) || (t.match(/«/g)?.length ?? 0) > (t.match(/»/g)?.length ?? 0);
     const out: string[] = [];
     let cur = '';
     let n = 0;
@@ -47,7 +47,7 @@
       {#each parts.slice(0, step + 1) as p, i (i)}<p class:fresh={i === step}>{p}</p>{/each}
       <div class="row end">
         <button class="link small" onclick={(e) => { e.stopPropagation(); story.scene = null; }}>Skip</button>
-        <button class="primary" onclick={(e) => { e.stopPropagation(); next(); }}>{step < parts.length - 1 ? 'Continue' : 'Begin'}</button>
+        <button class="primary" onclick={(e) => { e.stopPropagation(); next(); }}>{step < parts.length - 1 ? 'Continue' : sc.end ? 'Close' : 'Begin'}</button>
       </div>
     </div>
   </div>

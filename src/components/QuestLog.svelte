@@ -212,7 +212,7 @@
       <span class="muted">Reward: {rewardText(q)}</span>
     </div>
     {#if q.afar && q.status === 'ready'}
-      <p class="small good">Done. You hand this one in from where you stand: a letter goes to the steward.</p>
+      <p class="small good">{#if q.npc === 'steward'}Done. You hand this one in from where you stand: a letter goes to the steward.{:else}Done. You hand this one in from where you stand: {questGiver(q.npc)} gets a letter.{/if}</p>
     {:else if q.afar}
       <p class="small muted">When it is done, you hand it in right here, wherever you stand.</p>
     {:else if q.status === 'ready'}
