@@ -25,3 +25,24 @@ export function careFor(b: Body): Care {
 
 /** Does the court lead the card, or is it a button below? It leads in its own city, and a finished task also from close by. */
 export const courtLeads = (inCity: boolean, done: boolean, secs: number | null): boolean => inCity || (done && secs !== null && secs <= 300);
+
+/**
+ * The nearest of some places. `road`: seconds to its land, null when no road leads there. Places in an own land, or in one without a crown,
+ * go before the others. Between places whose lands are about equally far (`even` seconds) `walk` decides: it counts the last steps too, and
+ * costs more to ask.
+ */
+export function nearestPlace<T>(list: T[], road: (x: T) => number | null, own: (x: T) => boolean, walk: (x: T) => number | null, even = 300): T | undefined {
+  const far = (x: T) => road(x) ?? Infinity;
+  const reach = list.filter((x) => far(x) < Infinity), mine = reach.filter(own), pool = mine.length ? mine : reach;
+  const least = Math.min(...pool.map(far));
+  return pool.filter((x) => far(x) <= least + even).map((x) => [x, walk(x) ?? Infinity] as const).sort((a, b) => a[1] - b[1])[0]?.[0];
+}
+
+/** What a village shows first: a bounty that is done, else the post for whoever comes with goods, else the board while a notice can be taken. */
+export const villageTab = (v: { ready: boolean; goods: boolean; open: boolean }): 'board' | 'main' => (v.ready || (v.open && !v.goods) ? 'board' : 'main');
+
+/** The medicine for a wound that takes `missing` of the full health: the smallest that closes it, else the strongest there is. */
+export function medicineFor<T extends { heal_pct: number }>(carried: T[], missing: number): T | undefined {
+  const heals = carried.filter((k) => Number(k.heal_pct) > 0).sort((a, b) => Number(a.heal_pct) - Number(b.heal_pct));
+  return heals.find((k) => Number(k.heal_pct) >= missing) ?? heals.at(-1);
+}

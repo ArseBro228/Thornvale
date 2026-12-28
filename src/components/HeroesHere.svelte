@@ -176,14 +176,12 @@
                     </p>
                   {/if}
                 {/if}
-                {#if !h.same_party}
-                  <div class="fight">
-                    <label class="small">Stake <input type="number" min="0" step="10" bind:value={stake} inputmode="numeric" /></label>
-                    <button class="primary" disabled={game.busy || !!me.battle || !!me.character.action || !!b} onclick={() => fight(h)}>
-                      ⚔ Challenge{party && party.members.length > 1 ? ' with party' : ''}
-                    </button><Info>Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. A stake is between you and {h.name}: you two put it up, and the one whose side wins takes it all. Party members fight for honour and pay nothing.</Info>
-                  </div>
-                {/if}
+                <div class="fight">
+                  <label class="small">Stake <input type="number" min="0" step="10" bind:value={stake} inputmode="numeric" /></label>
+                  <button class="primary" disabled={game.busy || !!me.battle || !!me.character.action || !!b} onclick={() => fight(h)}>
+                    ⚔ Challenge{!h.same_party && party && party.members.length > 1 ? ' with party' : ''}
+                  </button>{#if h.same_party}<Info>Only the two of you fight, the rest of the party looks on. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. If you put up a stake, the winner takes it all.</Info>{:else}<Info>Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. A stake is between you and {h.name}: you two put it up, and the one whose side wins takes it all. Party members fight for honour and pay nothing.</Info>{/if}
+                </div>
               </div>
             {/if}
           </li>

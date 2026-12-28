@@ -28,8 +28,11 @@ export interface DbLine {
   /** Other entries this line mentions (shown as links). */
   refs?: { key: string; label: string }[];
   /** Long lists (monsters, places) fold away behind "show all". */
-  more?: string[];
+  more?: (string | DbPlace)[];
 }
+/** A line of a long list that belongs to a place: the window puts what this hero can reach first and says how far it is. */
+export interface DbPlace { text: string; zone: string }
+const moreText = (m: string | DbPlace) => (typeof m === 'string' ? m : m.text);
 export interface DbEntry {
   key: string;
   kind: DbKind;
@@ -247,29 +250,29 @@ function build(
 
     const sources: DbLine[] = [];
     for (const s of stock.filter((x) => x.item_id === t.id)) {
-      sources.push({ icon: '🏪', head: SHOP[s.npc] ?? s.npc, text: `Sold for ${n(s.price)} gold in Hearthmoor's Shops district and in guild cities that have the stall.` });
+      sources.push({ icon: '🏪', head: SHOP[s.npc] ?? s.npc, text: `Sold for ${n(s.price)} gold in the Shops district of every city.` });
     }
     const mt = mounts.find((m) => m.id === t.id);
-    if (mt) sources.push({ icon: '🐎', head: 'Stables', text: `Hobb Tanner sells it for ${n(mt.price)} gold from level ${mt.min_level} (Hearthmoor, Shops district; guild cities with stables).` });
+    if (mt) sources.push({ icon: '🐎', head: 'Stables', text: `Hobb Tanner sells it for ${n(mt.price)} gold from level ${mt.min_level}, at the Stables of every city.` });
     for (const r of recipesOut[`item:${t.id}`] ?? []) sources.push(recipeLine(r, ref));
     const bosses = mloot.filter((l) => l.item_id === t.id).map((l) => monsters[l.monster_id]).filter(Boolean).sort((a, b) => a.level - b.level);
     if (bosses.length) {
-      const lines = bosses.map((m) => `${m.name}, lv ${m.level}, ${where(m.zone_id)}: 1 in ${lootByMonster[m.id].length}`);
+      const lines = bosses.map((m): DbPlace => ({ zone: m.zone_id, text: `${m.name}, lv ${m.level}, ${where(m.zone_id)}: 1 in ${lootByMonster[m.id].length}` }));
       sources.push({
         icon: '☠', head: bosses.length === 1 ? 'Boss drop' : `Boss drop (${bosses.length} bosses)`,
-        text: bosses.length === 1 ? `${lines[0]}. A boss always drops one item from its own list.` : 'A boss always drops one item from its own list; the chance is 1 in the size of that list.',
+        text: bosses.length === 1 ? `${lines[0].text}. A boss always drops one item from its own list.` : 'A boss always drops one item from its own list; the chance is 1 in the size of that list.',
         more: bosses.length === 1 ? undefined : lines,
       });
     }
     const zl = zloot.filter((l) => l.item_id === t.id && zones[l.zone_id]).sort((a, b) => (zones[a.zone_id].min_level - zones[b.zone_id].min_level) || b.chance - a.chance);
     if (zl.length) {
-      const lines = zl.map((l) => {
+      const lines = zl.map((l): DbPlace => {
         const ms = zoneMonsters[l.zone_id] ?? [];
-        return `${where(l.zone_id)}, lv ${zones[l.zone_id].min_level}+: ${pct(Number(l.chance), 1)} a win${ms.length ? ` (${ms.map((m) => m.name).join(', ')})` : ''}`;
+        return { zone: l.zone_id, text: `${where(l.zone_id)}, lv ${zones[l.zone_id].min_level}+: ${pct(Number(l.chance), 1)} a win${ms.length ? ` (${ms.map((m) => m.name).join(', ')})` : ''}` };
       });
       sources.push({
         icon: '⚔', head: zl.length === 1 ? `Only in ${zones[zl[0].zone_id].name}` : `Monster drop (${zl.length} places)`,
-        text: (zl.length === 1 ? `${lines[0]}. ` : '') + 'Any ordinary monster of the place can drop it; ambushers roll three times the chance. At most one item drops per win, and loot bonuses from skills raise the chance.',
+        text: (zl.length === 1 ? `${lines[0].text}. ` : '') + 'Any ordinary monster of the place can drop it; ambushers roll three times the chance. At most one item drops per win, and loot bonuses from skills raise the chance.',
         more: zl.length === 1 ? undefined : lines,
       });
     }
@@ -330,7 +333,7 @@ function build(
       key: 'item:' + t.id, kind: 'item', group: groupOf(t), id: t.id, name: t.name, sub, level: t.min_level, tier: t.tool_tier ?? levelTier(t.min_level),
       rarity: t.rarity, glyph: glyphOf(t), facts: req.length && t.slot !== 'tool' ? [...facts, `Needs ${req.join(', ')}`] : facts, flavor: t.flavor, sources, uses,
       // v0.18.3: a monster's or a place's name finds what it drops.
-      search: `${t.name} ${sub} ${t.slot} ${t.wtype ?? ''} ${sources.filter((l) => l.icon === '⚔' || l.icon === '☠').map((l) => `${l.head} ${l.text} ${(l.more ?? []).join(' ')}`).join(' ')}`.toLowerCase(),
+      search: `${t.name} ${sub} ${t.slot} ${t.wtype ?? ''} ${sources.filter((l) => l.icon === '⚔' || l.icon === '☠').map((l) => `${l.head} ${l.text} ${(l.more ?? []).map(moreText).join(' ')}`).join(' ')}`.toLowerCase(),
     });
   }
 
@@ -344,11 +347,11 @@ function build(
       const places = game.zones.filter((z) => z.gather === gk && z.gather_tier === r.tier).sort((a, b) => a.min_level - b.min_level);
       if (places.length) {
         sources.push({
-          icon: GATHER_INFO[gk].icon, gather: true, head: `Gathering (${places.length} ${places.length === 1 ? 'place' : 'places'})`,
+          icon: GATHER_INFO[gk].icon, gather: true, head: 'Gathering',
           text: r.kind === 'gem'
             ? `Mines of the ${tierName(r.tier)} tier (lands of level ${lv}): a find has a 15% chance of a gem as well, +1% per pickaxe tier.`
             : `${gk === 'mine' ? 'Mines' : gk === 'forest' ? 'Timberwoods' : 'Herb glades'} of the ${tierName(r.tier)} tier (lands of level ${lv}) with a ${GATHER_INFO[gk].tool}. Gather, ×10, ×50 or Auto-Gather.`,
-          more: places.map((z) => `${where(z.id)}, lv ${z.min_level}+`),
+          more: places.map((z) => ({ zone: z.id, text: `${where(z.id)}, lv ${z.min_level}+` })),
         });
       }
     }
@@ -366,9 +369,9 @@ function build(
       // v0.37.2: the 634 waters of the open sea are one line, not 634.
       const shore = places.filter((z) => !z.id.startsWith('sea_')), out = places.length - shore.length;
       sources.push({
-        icon: GATHER_INFO.water.icon, gather: true, head: `Fishing (${shore.length} ${shore.length === 1 ? 'place' : 'places'})`,
+        icon: GATHER_INFO.water.icon, gather: true, head: 'Fishing',
         text: `Fishing spots of the ${tierName(r.tier)} tier (lands of level ${lv}) with a fishing rod. Fish come three times as often as shellfish, roe and seaweed.`,
-        more: [...shore.map((z) => `${where(z.id)}, lv ${z.min_level}+`), ...(out ? [__t('From a ship: {0} waters of the open sea', [out])] : [])],
+        more: [...shore.map((z) => ({ zone: z.id, text: `${where(z.id)}, lv ${z.min_level}+` })), ...(out ? [__t('From a ship: {0} waters of the open sea', [out])] : [])],
       });
     } else if (ing && (ing.source === 'herbs' || ing.source === 'forest' || ing.source === 'mine')) {
       const gk2 = ing.source === 'herbs' ? 'herbs' : ing.source;
@@ -397,7 +400,7 @@ function build(
       sources.push({
         icon: '⚔', head: `${KIN_MANY[k.kin]} (${ms.length})`,
         text: k.prof ? `${often}, +0.3% per ${PROF_LABEL[k.prof]} level and +2% per tier of the tool. More from an ambusher, most from a boss.` : `${often}. More from an ambusher, most from a boss.`,
-        more: ms.map((m) => `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}`),
+        more: ms.map((m) => ({ zone: m.zone_id, text: `${m.name}, lv ${m.level}${m.kind === 'boss' ? ' boss' : m.kind === 'aggressive' ? ' ambusher' : ''}, ${where(m.zone_id)}` })),
       });
     }
     // v0.37.6: the six hearts belong to lands, not to tiers.
@@ -440,7 +443,7 @@ function build(
       uses.push({ icon: '⚔', head: __t('Weapons'), text: __t('Set it into a weapon at the Melee, Ranged or Arcane Workshop: one blow in five strikes again with the element and leaves the foe open for a combo. Twice as often {0}.', [HEART_WEATHER[hrt.element]]) });
       uses.push({ icon: '⛨', head: __t('Shields and armor'), text: __t('They resist the element, and your own blows of it get a little stronger.') });
     }
-    if (r.kind === 'charter') uses.push({ icon: '📜', head: 'Specialist Charters', text: 'Coming next: ranks in the profession Specialist Charters, unlocked at the Royal Court.' });
+    if (r.kind === 'charter') uses.push({ icon: '📜', head: 'Specialist Charters', text: 'Every rank of a perk of a Specialist Charter takes them, at the Master of the profession. The charter itself is unlocked at the Royal Court.' });
     if (r.kind === 'oath') uses.push({ icon: '🍺', head: 'Companion Ascension', text: 'At a tavern, a companion at the top level of its rarity ascends one rarity for gold and Oath materials.' });
     if (r.kind === 'essence') {
       uses.push({ icon: '✧', head: 'Enchanting', text: `Enchanting gear of level ${lv}: 2 per line for a random enchant, 6 per line (plus a cut gem) for a targeted one.` });
@@ -466,7 +469,7 @@ function build(
   const CAT: Record<string, string> = { medical: 'Medical supply', potion: 'Healing potion', mana: 'Mana potion', other: 'Combat item' };
   for (const c of cons) {
     const sources: DbLine[] = [];
-    if (!c.brewed_only) sources.push({ icon: '🏪', head: 'Apothecary', text: `Sold for ${n(c.price)} gold${c.min_level > 1 ? __t(' from level {0}', [c.min_level]) : ''} in Hearthmoor (Shops district) and in guild cities.` });
+    if (!c.brewed_only) sources.push({ icon: '🏪', head: 'Apothecary', text: `Sold for ${n(c.price)} gold${c.min_level > 1 ? __t(' from level {0}', [c.min_level]) : ''} in the Shops district of every city.` });
     for (const rc of recipesOut[`consumable:${c.id}`] ?? []) sources.push(recipeLine(rc, ref));
     if (c.brewed_only) sources.push({ icon: '⚗', head: 'Brewed only', text: 'No shop sells it: only alchemists make it (the alchemy bench at the Herb Garden).' });
     for (const q of quests.filter((x) => x.reward_consumable === c.id)) sources.push({ icon: '📜', head: 'Quest reward', text: `${q.reward_qty} from "${q.title}" (${QUEST_NPC[q.npc] ?? q.npc}${q.repeatable ? __t(', repeatable') : ''}).` });

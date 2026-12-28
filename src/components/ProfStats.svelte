@@ -78,7 +78,7 @@
 </div>
 
 <div class="panel">
-  <h3>Crafting<Info>Levels come from making things. Each craft has a Master in the Profession Masters district of Hearthmoor who sells lasting perks.</Info></h3>
+  <h3>Crafting<Info>Levels come from making things. Each craft has a Master in every city, who sells lasting perks.</Info></h3>
   {#each CRAFTS as p (p)}
     {@const lv = profLevel(xp(p))}
     {@const q = sheet?.quality?.[p]}
