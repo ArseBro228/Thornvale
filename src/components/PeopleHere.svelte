@@ -37,6 +37,8 @@
   const farId = $props.id();
   /** v0.43.0: nobody can be spoken to from here: said once over the list, not in a tooltip of every button. */
   const far = $derived(people.length > 0 && !people.some(reach));
+  /** The city of a building, or the place out in the land. */
+  const townOf = (p: Townsperson) => { const s = p.spot ? city.spots.find((x) => x.id === p.spot) : undefined; return s ? trData(game.zones.find((z) => z.id === s.city)?.name ?? '') : placeOf(p); };
   const hue = (id: string) => [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 </script>
 
@@ -44,7 +46,7 @@
   {#if !people.length}
     <p class="muted small">Nobody here to talk to.</p>
   {:else if far}
-    <p class="muted small" id={farId}>{__t('Go to {0} first.', [placeOf(people[0])])}</p>
+    <p class="muted small" id={farId}>{__t('Go to {0} first.', [townOf(people[0])])}</p>
   {/if}
   {#each people as p (p.id)}
     {@const m = marks(p)}
