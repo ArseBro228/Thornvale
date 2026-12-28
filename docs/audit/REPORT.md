@@ -46,7 +46,7 @@ room for about half as many players again. What the hosted server really does sh
 
 ## What was tested
 
-Third pass: 1,483 server tests in 182 files, 298 unit tests, 14 journeys in a real browser on a PC and a phone, and the golden comparison: 5,200
+Third pass: 1,486 server tests in 183 files, 298 unit tests, 18 journeys in a real browser on a PC and a phone, and the golden comparison: 5,400
 calls of 48 heroes on the old and the new server with the same dice, every difference explained in `tests/golden/allowed.mjs`.
 Before that, see the end of [LOG.md](LOG.md). Speed was measured before and after with the same script on the same machine.
 

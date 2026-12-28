@@ -8,9 +8,10 @@ useDb();
 const one = async (q, p) => Object.values((await sql(q, p))[0] ?? {})[0];
 const file = readFileSync(new URL('../../supabase/migrations/0328_plain_words.sql', import.meta.url), 'utf8');
 
-const put = (rows, by) => sql(`insert into public.translations (lang, section, key, text, source, updated_by)
-  select 'ua', x.s, x.k, x.t, x.src, $2 from jsonb_to_recordset($1::jsonb) as x(s text, k text, t text, src text)
-  on conflict (lang, section, key) do update set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by`, [JSON.stringify(rows), by]);
+// stamped like admin_tr_set does it: everything of one call has the same moment
+const put = (rows, by) => sql(`insert into public.translations (lang, section, key, text, source, updated_by, updated_at)
+  select 'ua', x.s, x.k, x.t, x.src, $2, now() from jsonb_to_recordset($1::jsonb) as x(s text, k text, t text, src text)
+  on conflict (lang, section, key) do update set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = excluded.updated_at`, [JSON.stringify(rows), by]);
 const words = async () => Object.fromEntries((await sql(`select key, text from public.translations where lang = 'ua'`)).map((r) => [r.key, r.text]));
 const rev = () => one(`select rev from public.languages where code = 'ua'`);
 

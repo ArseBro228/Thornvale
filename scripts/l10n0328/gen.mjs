@@ -60,7 +60,7 @@ ${rows.map(([k, uk, src]) => `  (${q(k)}, ${q(uk)}, ${q(src)})`).join(',\n')}
     where translations.source is distinct from excluded.source  -- a text whose English changed,
        or (translations.text is distinct from excluded.text  -- or whose wording was corrected here; what an admin typed stays (came_in_bulk: the head of this file)
            and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
-                 where b.lang = translations.lang and b.at = translations.updated_at and b.who is not distinct from translations.updated_by)))
+                 where b.lang = translations.lang and b.at = date_trunc('second', translations.updated_at) and b.who is not distinct from translations.updated_by)))
   returning lang
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);

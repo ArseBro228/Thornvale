@@ -9,8 +9,8 @@
 -- those of a migration. It runs in one transaction and may be run again.
 
 drop table if exists pg_temp.came_in_bulk;
-create temp table came_in_bulk as
-  select lang, updated_by as who, updated_at as at from public.translations where updated_by is null or updated_by not like '%migration'
+create temp table came_in_bulk as   -- twenty and more by one hand within one second: every row has its own moment since 0321
+  select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
 -- ------------------------------------------------------------------------------------------------
@@ -82,7 +82,7 @@ begin
   create temp table one_name as
     select t.lang, t.section, t.key, coalesce(case when t.section = 'code' then t.source else t.key end, '') as en, t.text, t.text as was, '' as grp
       from public.translations t where t.lang = any(ukrainian)
-       and (t.updated_by like '%migration' or exists (select 1 from came_in_bulk b where b.lang = t.lang and b.at = t.updated_at and b.who is not distinct from t.updated_by))   -- what an admin typed stays as it is
+       and (t.updated_by like '%migration' or exists (select 1 from came_in_bulk b where b.lang = t.lang and b.at = date_trunc('second', t.updated_at) and b.who is not distinct from t.updated_by))   -- what an admin typed stays as it is
        and t.text ~ 'HP|[Дд]ерев|[Тт]орб|[Дд]овідник|[Кк]арт|вітов|[Рр]юкзак|[Нн]авич|[Гг]руп|[Гг]урт|таємної шкоди|тінню|мороз|чар|[Хх]арактеристик|сховищ|комор|[Пп]рапор|[Нн]амісник|[Нн]агород|[Сс]пеціалізац';
   for g in select * from (values
       ('tree',     'ui code content', '',                       '',                    '[Дд]ерев'),
@@ -374,7 +374,7 @@ with t(k, uk, src) as (values
     where translations.source is distinct from excluded.source  -- a text whose English changed,
        or (translations.text is distinct from excluded.text  -- or whose wording was corrected here; what an admin typed stays (came_in_bulk: the head of this file)
            and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
-                 where b.lang = translations.lang and b.at = translations.updated_at and b.who is not distinct from translations.updated_by)))
+                 where b.lang = translations.lang and b.at = date_trunc('second', translations.updated_at) and b.who is not distinct from translations.updated_by)))
   returning lang
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
@@ -406,7 +406,7 @@ with t(k, uk, src) as (values
     where translations.source is distinct from excluded.source  -- a text whose English changed,
        or (translations.text is distinct from excluded.text  -- or whose wording was corrected here; what an admin typed stays (came_in_bulk: the head of this file)
            and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
-                 where b.lang = translations.lang and b.at = translations.updated_at and b.who is not distinct from translations.updated_by)))
+                 where b.lang = translations.lang and b.at = date_trunc('second', translations.updated_at) and b.who is not distinct from translations.updated_by)))
   returning lang
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
@@ -428,7 +428,7 @@ with t(k, uk, src) as (values
     where translations.source is distinct from excluded.source  -- a text whose English changed,
        or (translations.text is distinct from excluded.text  -- or whose wording was corrected here; what an admin typed stays (came_in_bulk: the head of this file)
            and (translations.updated_by like '%migration' or exists (select 1 from came_in_bulk b
-                 where b.lang = translations.lang and b.at = translations.updated_at and b.who is not distinct from translations.updated_by)))
+                 where b.lang = translations.lang and b.at = date_trunc('second', translations.updated_at) and b.who is not distinct from translations.updated_by)))
   returning lang
 )
 update public.languages set rev = rev + 1, updated_at = now() where code in (select distinct lang from ins);
