@@ -3,7 +3,7 @@
   // stat by stat, with what you wear in that slot.
   import { __t } from '../lib/i18n/index.svelte';
   import { game } from '../lib/game.svelte';
-  import { against as weaker, wornOf } from '../lib/gearslots';
+  import { freeWords, swapNums, swapOf, wornOf } from '../lib/gearslots';
   import { itemNums, numRows, numText } from '../lib/itemnums';
   import { PROF_LABEL, SLOT_LABEL, profLevel, rarityName, wearLevel, type InventoryEntry } from '../lib/types';
   import ItemIcon from './ItemIcon.svelte';
@@ -26,18 +26,25 @@
     return out;
   });
 
-  /** What you wear in the place this item would go (both rings, both hands...). */
+  /** What you wear in the places this item could go to (both rings, both hands...). */
   const worn = $derived.by(() => {
     const s = e.item.slot;
-    const same = me.inventory.filter((w) => w.equipped && (w.item.slot === s ||
+    return me.inventory.filter((w) => w.equipped && (w.item.slot === s ||
       ((s === 'weapon' || s === 'shield') && (w.equip_slot === 'hand1' || w.equip_slot === 'hand2'))));
-    return same;
   });
-  let against = $state<number | null>(null);
-  const vs = $derived(worn.find((w) => w.id === against) ?? weaker(wornOf(me.inventory), e)?.on ?? worn[0] ?? null);
+  // v0.42.1: measured with what really comes off: a free finger is a gain, a two-handed weapon stands against both hands. Another worn
+  // piece can be picked for a look; a two-hander takes both off whatever is picked.
+  const on = $derived(wornOf(me.inventory));
+  const swap = $derived(swapOf(on, e));
+  let picked = $state<number | null>(null);
+  const pick = $derived(picked === null || swap.also ? undefined : worn.find((w) => w.id === picked));
+  const free = $derived(swap.free && !pick);
+  const vs = $derived(pick ?? (free ? null : swap.on));
+  const two = $derived(!pick && !!swap.on && !!swap.also);
   const a = $derived(itemNums(e));
-  const b = $derived(vs ? itemNums(vs) : {});
+  const b = $derived(pick ? itemNums(pick) : swapNums(swap));
   const rows = $derived(numRows(a, b));
+  const nameOf = (w: InventoryEntry) => w.name ?? w.item.name;
 </script>
 
 {#if reqs.length}
@@ -51,17 +58,21 @@
 
 {#if compare}
   <div class="cmp">
-    {#if vs}
+    {#if free}
+      <p class="small"><span class="good">▲</span> <strong>{freeWords(on, swap)}:</strong>{' '}everything it gives is a gain.</p>
+      {#each worn as w (w.id)}<button class="link small inst" onclick={() => (picked = w.id)}>{__t('Instead of {0}', [nameOf(w)])} ▾</button>{/each}
+    {:else if vs}
       <div class="cols">
         <span></span>
         <span class="hd">This</span>
         <span class="hd">
-          {#if worn.length > 1}
-            <select value={vs?.id} onchange={(ev) => (against = Number(ev.currentTarget.value))} aria-label="Compare with">
-              {#each worn as w (w.id)}<option value={w.id}>{w.name ?? w.item.name}</option>{/each}
+          {#if two}<span class="wn"><ItemIcon e={swap.on!} size={18} /><ItemIcon e={swap.also!} size={18} /> {__t('Both hands')}</span>
+          {:else if worn.length > 1}
+            <select value={vs.id} onchange={(ev) => (picked = Number(ev.currentTarget.value))} aria-label="Compare with">
+              {#each worn as w (w.id)}<option value={w.id}>{nameOf(w)}</option>{/each}
             </select>
           {:else}
-            <span class="wn"><ItemIcon e={vs} size={18} /> {vs.name ?? vs.item.name}</span>
+            <span class="wn"><ItemIcon e={vs} size={18} /> {nameOf(vs)}</span>
           {/if}
         </span>
         <span class="hd">±</span>
@@ -73,7 +84,8 @@
           <span class:good={!same && (r.low ? d < 0 : d > 0)} class:bad={!same && (r.low ? d > 0 : d < 0)}>{same ? '=' : `${d > 0 ? '▲' : '▼'} ${numText(r, Math.abs(d))}`}</span>
         {/each}
       </div>
-      <p class="small muted">Worn: {rarityName(vs.rarity ?? vs.item.rarity)} {SLOT_LABEL[vs.item.slot] ?? vs.item.slot}{vs.max_durability ? `, durability ${vs.durability}/${vs.max_durability}` : ''}.</p>
+      {#if two}<p class="small muted">{__t('It takes both hands: instead of {0} and {1}, added together.', [nameOf(swap.on!), nameOf(swap.also!)])}</p>
+      {:else}<p class="small muted">Worn: {rarityName(vs.rarity ?? vs.item.rarity)} {SLOT_LABEL[vs.item.slot] ?? vs.item.slot}{vs.max_durability ? `, durability ${vs.durability}/${vs.max_durability}` : ''}.{#if pick && swap.free}{' '}<button class="link small" onclick={() => (picked = null)}>{__t('Put it on the free place instead')}</button>{/if}</p>{/if}
     {:else}
       <p class="small muted">You wear nothing in that slot: everything it gives is a gain.</p>
     {/if}
@@ -91,4 +103,6 @@
   .hd select { font-size: max(0.75rem, var(--fs-min)); max-width: 100%; padding: 0.1rem; }
   .wn { display: inline-flex; gap: 0.25rem; align-items: center; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .lb { color: var(--muted); }
+  .inst { display: block; min-height: 32px; text-align: left; }
+  .good { color: var(--good); } .bad { color: var(--bad-text); }
 </style>

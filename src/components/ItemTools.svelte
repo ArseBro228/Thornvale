@@ -8,7 +8,7 @@
   import type { Snippet } from 'svelte';
   import SlotIcon from './SlotIcon.svelte';
 
-  let { view, items, placeholder = __t('Search'), modes, extra }: { view: ItemView<T>; items: T[]; placeholder?: string; modes?: SortMode[]; /** more switches at the end of the row */ extra?: Snippet } = $props();
+  let { view, items, placeholder = __t('Search'), modes, extra }: { view: ItemView<T>; items: T[]; placeholder?: string; /** which ways to sort; [] when the list sorts itself */ modes?: SortMode[]; /** more switches at the end of the row */ extra?: Snippet } = $props();
 
   const counts = $derived.by(() => {
     const n: Record<string, number> = {};
@@ -92,9 +92,9 @@
     <button class="small fbtn" class:on={view.advCount > 0} class:open aria-expanded={open} onclick={() => (open = !open)} title="Filter by rarity, slot, level, stats and more">
       Filters{view.advCount ? ` (${view.advCount})` : ''} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
     </button>
-    <select class="small" aria-label="Sort" value={view.sort} onchange={(e) => view.setSort((e.target as HTMLSelectElement).value as SortMode)}>
+    {#if sortList.length > 1}<select class="small" aria-label="Sort" value={view.sort} onchange={(e) => view.setSort((e.target as HTMLSelectElement).value as SortMode)}>
       {#each sortList as m (m.id)}<option value={m.id}>{m.label}</option>{/each}
-    </select>
+    </select>{/if}
     {#if extra}{@render extra()}{/if}
   </div>
   {#if open}
