@@ -96,10 +96,10 @@ test('an action and all that the screen shows of it leave together; one the serv
   };
   const m = await moduleOf(`export * from './game.svelte.ts';`, /\/(game\.svelte|share|logjoin)\.ts$/, {
     HIDDEN_CLASSES: [], isBusy: () => false, trData: (s: string) => s, __t: (s: string) => s, errText: (e: any) => e.message, supabase: { rpc },
-    toast: (t: string) => said.push(t), net: Object.setPrototypeOf({ kindOf: (fn: string) => (fn === 'do_bundled' ? 'act' : null) }, quiet),
+    toast: (t: string) => said.push(t), net: Object.setPrototypeOf({ kindOf: (fn: string) => ({ do_bundled: 'act', a_read: 'read' } as Record<string, string>)[fn] ?? null }, quiet),
   });
   const tick = () => new Promise((r) => setTimeout(r, 5));
-  const also = async () => { sent.push('also'); };
+  const load = async () => { sent.push('also'); }, also = [load, 'a_read'];
   const bundled = m.act('do_bundled', {}, true, { ok: 'Done.', also });
   await tick();
   assert.ok(sent.includes('sync') && sent.at(-1) === 'also', 'the state and the rest are asked for while the action is on its way');
@@ -115,6 +115,14 @@ test('an action and all that the screen shows of it leave together; one the serv
   held.get('do_alone')!();
   await alone;
   assert.ok(sent.includes('sync') && sent.includes('also'));
+
+  sent.length = 0;
+  const beside = m.act('do_bundled', {}, true, { also: [load, 'a_read', 'a_read_of_its_own'] });
+  await tick();
+  assert.ok(sent.includes('sync') && !sent.includes('also'), 'a read that does not travel in the bundle waits for the answer');
+  held.get('do_bundled')!();
+  await beside;
+  assert.equal(sent.at(-1), 'also');
 
   refuse = true; sent.length = 0;
   const refused = m.act('do_alone', {}, true, { ok: 'Done.', also });

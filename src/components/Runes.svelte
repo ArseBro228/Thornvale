@@ -95,7 +95,7 @@
     await run('sigil_bind', { p_sigil: g.id }, __t('You know the {0} now. Put it into a skill on the Skills page.', [g.name]));
   }
 
-  const run = (fn: string, args: Record<string, unknown>, ok: string | ((d: unknown) => string)) => act<unknown>(fn, args, true, { ok, also: load });
+  const run = (fn: string, args: Record<string, unknown>, ok: string | ((d: unknown) => string)) => act<unknown>(fn, args, true, { ok, also: [load, 'rune_state'] });
   const canInscribe = $derived(!!st && have('essence_1') >= st.inscribe.essence && have('cutgem_1') >= st.inscribe.cutgem && me.character.gold >= st.inscribe.gold);
 </script>
 

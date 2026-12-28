@@ -57,7 +57,7 @@ test('a city that is asked for behind the hero\'s new state is not asked for aga
   const load = async (on: boolean) => {
     const asked: string[] = [], waiting: (() => void)[] = [];
     const m = await moduleOf(`export { loadCity, refreshQuests } from './city.svelte.ts';`, /\/city\.svelte\.ts$/, {
-      __t: (s: string) => s, trData: (s: string) => s, trObj: (o: unknown) => o, store: { get: () => null }, net: { on }, game: { me: null }, worldRows: async () => [],
+      __t: (s: string) => s, trData: (s: string) => s, trObj: (o: unknown) => o, store: { get: () => null }, net: { on, kindOf: () => 'read' }, game: { me: null }, worldRows: async () => [],
       loadInto: (fn: string) => { asked.push(fn); return new Promise<boolean>((done) => waiting.push(() => done(true))); },
     });
     return { ...m, cities: () => asked.filter((f) => f === 'get_city_state').length, answer: async () => { for (let i = 0; i < 5; i++) { waiting.splice(0).forEach((f) => f()); await new Promise((r) => setImmediate(r)); } } };

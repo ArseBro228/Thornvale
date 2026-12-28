@@ -266,7 +266,7 @@ export const standsAt = (): string | null => game.me?.character.city_spot ?? cit
 /** Loads asked for right behind a hero's state, in the same request: what that state changes is in their answer already. */
 let behind = 0;
 export async function loadCity(behindState = false) {
-  const mine = behindState && net.on ? 1 : 0;
+  const mine = behindState && net.on && net.kindOf('get_city_state') === 'read' ? 1 : 0;
   behind += mine;
   try {
     await Promise.all([loadInto<CityState>('get_city_state', (st) => {
@@ -301,7 +301,7 @@ export async function loadTown() {
   await loadInto<TownState>('get_town', (d) => { city.town = d; });
 }
 
-const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, true, { ok, also: () => loadCity(true) });
+const call = <T>(fn: string, args: Record<string, unknown>, ok?: string) => act<T>(fn, args, true, { ok, also: [() => loadCity(true), 'get_city_state', 'get_town'] });
 
 export const buyConsumable = (id: string, qty: number, name: string) =>
   call('buy_consumable', { p_id: id, p_qty: qty }, `Bought ${qty} ${name}.`);
@@ -345,7 +345,7 @@ export async function loadMounts() {
 export const upgradeItem = (id: number) => call<number>('upgrade_item', { p_inventory_id: id });
 export async function walkTo(spot: CitySpot) {
   // Refused: the hero is not where this screen thinks they are.
-  if (!(await act('city_walk', { p_spot: spot.id }, true, { also: loadTown }))) await Promise.all([refresh(), loadTown()]);
+  if (!(await act('city_walk', { p_spot: spot.id }, true, { also: [loadTown, 'get_town'] }))) await Promise.all([refresh(), loadTown()]);
 }
 export const resetStats = () => call<number>('trainer_reset_stats', {}, 'Stats reset. Spend your points on the Hero tab.');
 export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tree and specialization reset.');

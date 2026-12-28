@@ -89,7 +89,7 @@
   const does = (i: EnchItem, g: Grand) => (g.grow && i.grand?.id === g.id && grandPart(g, i.grand.n) < 1 && grandPart(g, i.grand.n) > 0
     ? `${grandText(g, i.grand.n).join(', ')} (${__t('up to {0}', [grandText(g).join(', ')])})` : g.grow ? __t('up to {0}', [grandText(g).join(', ')]) : grandText(g).join(', '));
 
-  const run = (fn: string, args: Record<string, unknown>, ok: (d: unknown) => string) => act<unknown>(fn, args, true, { ok, also: load });
+  const run = (fn: string, args: Record<string, unknown>, ok: (d: unknown) => string) => act<unknown>(fn, args, true, { ok, also: [load, 'enchant_info'] });
   const lines = (e: Record<string, number>) => Object.entries(e).map(([k, v]) => `${STAT[k] ?? k} ${fmt(k, v)}`).join(', ');
   const enchantRandom = (i: EnchItem) => run('enchant_random', { p_inv: i.id }, (d) => `Enchanted: ${lines(d as Record<string, number>)}`);
   const enchantTarget = (i: EnchItem) => run('enchant_targeted', { p_inv: i.id, p_stats: picks }, (d) => `Enchanted: ${lines(d as Record<string, number>)}`);

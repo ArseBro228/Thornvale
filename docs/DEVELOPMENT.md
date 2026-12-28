@@ -123,7 +123,7 @@ server creates a database or thousands of tables). Run the file again.
   lost, `net.ts` sends the same batch again and the server answers from `play_done` instead of acting twice.
 - `act()` in `game.svelte.ts` sends an action together with the `sync` that follows it as one chain: if the action
   is refused, the server skips the rest of the chain. What else the screen shows of the action goes along:
-  `act('claim_quest', args, true, { ok: 'Quest done.', also: () => loadCity(true) })`. So one tap is one request. Do not write
+  `act('companion_train', args, true, { ok: 'Trained.', also: [loadTavern, 'tavern_state'] })`, with the names of the reads that asks for. So one tap is one request. Do not write
   another copy of it (busy, call, toast, load again). Guild, settlement, siege, trade, mail and friends still have theirs.
 - Limits are rows in `net_tune` (calls per batch, calls and requests per minute and account, time budget).
 - **Transaction-local settings.** Game functions pass hints to each other in `tv.*` settings

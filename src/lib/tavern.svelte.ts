@@ -186,7 +186,7 @@ export const nextRarity = (id: string) => {
 };
 
 const call = (fn: string, args: Record<string, unknown>, ok: string) =>
-  act<unknown>(fn, args, true, { ok: (d) => (typeof d === 'string' ? ok.replace('{}', d) : ok), also: loadTavern });
+  act<unknown>(fn, args, true, { ok: (d) => (typeof d === 'string' ? ok.replace('{}', d) : ok), also: [loadTavern, 'tavern_state'] });
 
 export const trainCompanion = (c: Companion) => call('companion_train', { p_id: c.id }, `${c.name} trained.`);
 export const setActive = (c: Companion, on: boolean) =>
