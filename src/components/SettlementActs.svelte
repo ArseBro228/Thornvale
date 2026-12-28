@@ -32,7 +32,7 @@
   const earns = $derived(t?.kind === 'settlement');
   const waits = $derived(waiting(s, s.stash_cap ?? t?.stash_cap ?? 0));
   const goods = $derived(waits.goods.map(([k, n]) => `${num(n)} ${trData(game.resources[k]?.name ?? k)}`).join(', '));
-  const noCollect = $derived(collectOff({ here, busy: !!held, any: waits.any }));
+  const noCollect = $derived(collectOff({ here, busy: !!held, ready: waits.ready }));
   const noLevel = $derived(workOff({ here, attack: s.raided_now, treasury, cost: s.upgrade_cost ?? 0 }));
   const tracks = $derived(Object.entries(t?.tracks ?? {}));
   const done = $derived(tracks.reduce((a, [k]) => a + (s.upgrades?.[k] ?? 0), 0));
@@ -82,7 +82,7 @@
 
 <div class="acts">
   <dl class="nums">
-    {#if earns}<div><dt>Waiting here</dt><dd><strong class:some={waits.any}>{num(waits.gold)} gold</strong>{#if waits.full}{' '}<span class="small warn">full</span>{/if}{#if s.gold_hour}<span class="small muted">{num(s.gold_hour)} an hour{s.pop_mult != null && s.pop_mult > 1 ? ` (×${s.pop_mult})` : ''}</span>{/if}</dd></div>{/if}
+    {#if earns}<div><dt>Waiting here</dt><dd><strong class:some={waits.ready}>{num(waits.gold)} gold</strong>{#if waits.full}{' '}<span class="small warn">full</span>{/if}{#if s.gold_hour}<span class="small muted">{num(s.gold_hour)} an hour{s.pop_mult != null && s.pop_mult > 1 ? ` (×${s.pop_mult})` : ''}</span>{/if}</dd></div>{/if}
     <div><dt>Garrison</dt><dd><strong>{num(s.soldiers)}/{num(max)}</strong><span class="small muted">guards ×{guardMult(s).toFixed(2)}</span></dd></div>
     {#if ours}<div><dt>Costs a day</dt><dd><strong>{num(s.soldiers * upkeep)} gold</strong><span class="small muted">treasury {num(treasury)}</span></dd></div>{/if}
   </dl>
@@ -94,7 +94,7 @@
   {#if ours}
     <div class="do">
       {#if earns}
-        <Why text={words(noCollect)}>{#snippet children(by)}<button class:primary={main && !noCollect} disabled={game.busy || !!noCollect} aria-describedby={by} onclick={() => collect(s.id)}>{waits.gold >= 1 ? __t('Collect {0} gold', [num(waits.gold)]) : waits.any ? __t('Collect the goods') : __t('Collect')}</button>{/snippet}</Why>
+        <Why text={words(noCollect)}>{#snippet children(by)}<button class:primary={main && !noCollect} disabled={game.busy || !!noCollect} aria-describedby={by} onclick={() => collect(s.id)}>{waits.gold >= 1 ? __t('Collect {0} gold', [num(waits.gold)]) : waits.ready ? __t('Collect the goods') : __t('Collect')}</button>{/snippet}</Why>
       {/if}
       {#if officer && s.upgrade_cost != null}
         <Why text={words(noLevel, s.upgrade_cost)}>{#snippet children(by)}<button disabled={game.busy || !!noLevel} aria-describedby={by} onclick={doUpgrade}>To level {(s.level ?? 1) + 1} · {num(s.upgrade_cost!)} gold</button>{/snippet}</Why>

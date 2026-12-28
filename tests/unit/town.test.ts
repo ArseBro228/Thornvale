@@ -30,14 +30,14 @@ test('the numbers of the court rule are those of the server', () => {
 });
 
 test('a guild building says what waits in it and why a button is off', () => {
-  assert.deepEqual(waiting({ stash: 120.7, stash_cap: 4000, res_stash: { ore_2: 3.9, wood_1: 0.4 } }), { gold: 120, goods: [['ore_2', 3]], any: true, full: false });
-  assert.deepEqual(waiting({ stash: 0.6, res_stash: null }, 500), { gold: 0, goods: [], any: false, full: false });
-  assert.equal(waiting({ stash: 0, res_stash: { ore_1: 5 } }).any, true, 'goods alone can be collected, too');
+  assert.deepEqual(waiting({ stash: 120.7, stash_cap: 4000, res_stash: { ore_2: 3.9, wood_1: 0.4 } }), { gold: 120, goods: [['ore_2', 3]], ready: true, full: false });
+  assert.deepEqual(waiting({ stash: 0.6, res_stash: null }, 500), { gold: 0, goods: [], ready: false, full: false });
+  assert.equal(waiting({ stash: 0, res_stash: { ore_1: 5 } }).ready, true, 'goods alone can be collected, too');
   assert.equal(waiting({ stash: 4000, stash_cap: 4000 }).full, true);
-  assert.equal(collectOff({ here: false, busy: true, any: false }), 'nothing');
-  assert.equal(collectOff({ here: false, busy: true, any: true }), 'away');
-  assert.equal(collectOff({ here: true, busy: true, any: true }), 'busy');
-  assert.equal(collectOff({ here: true, busy: false, any: true }), null);
+  assert.equal(collectOff({ here: false, busy: true, ready: false }), 'nothing');
+  assert.equal(collectOff({ here: false, busy: true, ready: true }), 'away');
+  assert.equal(collectOff({ here: true, busy: true, ready: true }), 'busy');
+  assert.equal(collectOff({ here: true, busy: false, ready: true }), null);
   assert.equal(workOff({ here: false, attack: true, treasury: 0, cost: 10 }), 'away');
   assert.equal(workOff({ here: true, attack: true, treasury: 0, cost: 10 }), 'attack');
   assert.equal(workOff({ here: true, attack: false, treasury: 9, cost: 10 }), 'treasury');
