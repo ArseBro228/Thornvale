@@ -225,7 +225,7 @@
           <button class="primary" disabled={game.busy || !!whyNot || !preview} aria-describedby={whyNot ? uid : undefined} onclick={cook}>Cook{#if preview?.secs}{' '}<span class="small time"><NavIcon name="clock" size={14} />{fmtSecs(preview.secs * times)}</span>{/if}</button>
         </div>
         {#if whyNot}<p class="small {trouble === 'cooking' || trouble === 'busy' || trouble === 'empty' ? 'muted' : 'bad'}" id={uid}>{whyNot}</p>{/if}
-        {#if helps.length}<div class="row small">{#each helps as x (x.id)}<button class="small" onclick={() => add(x.id)}>{__t('Put in {0}', [x.r.name])}</button>{/each}</div>{/if}
+        {#if helps.length}<HScroll>{#each helps as x (x.id)}<button class="small help" onclick={() => add(x.id)}>{__t('Put in {0}', [x.r.name])}</button>{/each}</HScroll>{/if}
       </div>
     </div>
   </div></div>
@@ -309,6 +309,7 @@
   .cols h5 { margin: 0; }
   .cook { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 0.35rem; margin-top: 0.1rem; padding: 0.5rem 0 0.4rem; border-top: 1px solid var(--line); background: var(--panel); box-shadow: 0 0.9rem 0 0 var(--panel); }
   .cook p { margin: 0; }
+  .help { flex: none; white-space: nowrap; }
   .feast { flex-wrap: nowrap; align-items: center; gap: 0.6rem; }
   .feast button { flex: none; }
   .cols .chip { flex: none; white-space: nowrap; }
