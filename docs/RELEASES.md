@@ -63,8 +63,8 @@ therefore not break the calls the released client makes.
 - A file that changes tables players write to (`alter table`, an index, a trigger, a foreign key) takes all of them at once, the heroes first, before its first such line,
   and lets go and tries again when somebody uses one: copy the block "From here on tables are locked" of 0323. Taken one after the other they end in a deadlock with a player
   who holds the second and waits for the first. Slow lines that lock nothing (a dictionary, functions) stand before it.
-- What takes long while the locks are held shows with `\timing on` before the trial in `psql`. Of the ten files of v0.42.0 the making of 119 new items (`named_item_fit()`) took 4.5 seconds and
-  tidying the dictionary one more, together 6.6. Now it is 1.5: 0325 gave the plain items an index, the text plans every question once, and the tidying is done by hand ("Storage").
+- What takes long while the locks are held shows with `\timing on` before the trial in `psql`. New items are the slowest part: `named_item_fit()` took 36 ms for each. Since 0325
+  the plain items have an index and the text plans every question once: 5 ms. A whole table is tidied by hand ("Storage"), not in the release.
 - The SQL editor has limits for the length of a text and for time that have not been tried with these files. If it refuses,
   run the file with `psql "$DB" -v ON_ERROR_STOP=1 -f release.sql` and the connection string from **Connect**, or make
   smaller steps with `--to`.
