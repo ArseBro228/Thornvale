@@ -75,6 +75,7 @@
   const ClassChooser = lazy('ClassChooser');
   import NextStep from './components/NextStep.svelte';
   import { followTrail, trail } from './lib/nextstep.svelte';
+  import { kingsClock, kingWaits } from './lib/king.svelte';
   const Pouch = lazy('Pouch');
   const Support = lazy('Support');
   import { loadSupport, support } from './lib/support.svelte';
@@ -279,10 +280,11 @@
   let headH = $state(0);
   $effect(() => document.documentElement.style.setProperty('--head', `${headH}px`));   // v0.42.0: for what hangs under the hero bar (Invitation)
   const tabDot = (id: Tab) =>
-    (id === 'quests' && questsReady) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
+    (id === 'quests' && (questsReady || !!game.me?.embers?.waits)) || (id === 'boss' && kingWaits()) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
     (id === 'admin' && support.waiting > 0) || (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
   function openTab(id: Tab) { tab = id; moreOpen = false; }
   $effect(() => { if (!narrow) moreOpen = false; });
+  $effect(kingsClock);
 
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },

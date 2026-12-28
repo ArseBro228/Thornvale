@@ -16,6 +16,7 @@ import { mail } from './mail.svelte';
 import { careFor, courtLeads, nearestPlace, offered, villageTab, type Care } from './nextpick';
 import { sky } from './clime.svelte';
 import { claimTask, court } from './court.svelte';
+import { king, kingWaits } from './king.svelte';
 import { trData, __t } from './i18n/index.svelte';
 
 /** A place to stand: a zone, and inside a city one of its buildings. */
@@ -650,7 +651,22 @@ export function nextStep(): Step | null {
   if (s && !s.target && /^(in|new):/.test(s.key)) s = null;
   // v0.40.9: out in the dark with open wounds the way to a hearth comes first (NextStep.svelte shows it); points can wait.
   if (s?.act?.fight && !game.me?.battle && bleeding()?.kind === 'dark') return s;
-  return game.me && !game.me.battle && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL) ? getReady(s) ?? s : s;
+  s = game.me && !game.me.battle && (s || !game.me.character.side || game.me.character.level >= PREP_LEVEL) ? getReady(s) ?? s : s;
+  return (kingWaits() && kingsStep(s)) || s;
+}
+
+/** The night the hero said "Later" to. */
+const skipped = $state({ night: '' });
+/** One hour a week the Briar King comes first, from wherever the hero is, until ten strikes are done. */
+function kingsStep(s: Step | null): Step | undefined {
+  const n = city.state?.king, mine = king.now?.night;
+  if (!n || game.me!.battle || skipped.night === n.starts_at) return undefined;
+  return {
+    key: 'king', icon: '👑', title: __t("The King's Night has begun"), progress: mine ? { n: mine.hits, of: mine.need } : undefined,
+    text: __t('The Briar King does not stay down tonight. Strike him from wherever you are: every fall makes the chest bigger.'),
+    act: { tab: 'boss', label: __t('Strike the king'), run: openTab('boss') },
+    alts: [{ label: s ? __t('Later: {0}', [s.title]) : __t('Later'), run: () => { skipped.night = n.starts_at; } }],
+  };
 }
 
 /** The story waits for a level (`next`, when it is known): bounties pay twice for the fights that lead there. */

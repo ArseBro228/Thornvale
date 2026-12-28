@@ -1105,6 +1105,10 @@
    "kind": "err",
    "text": "You already wear {0} Echoes. Take one off first"
   },
+  "e_ember_chest": {
+   "kind": "err",
+   "text": "The hearth chest opens when {0} embers burn in one week"
+  },
   "e_engine_attack_only": {
    "kind": "err",
    "text": "Siege engines are for the besiegers"

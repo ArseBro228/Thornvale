@@ -3057,6 +3057,10 @@
    "chat"
   ],
   [
+   "The bells of every city ring: in a quarter of an hour the Briar King wakes hungry.",
+   "king_night_tick"
+  ],
+  [
    "The besiegers swept the field after {0} rounds.",
    "siege_field_end"
   ],
@@ -3345,6 +3349,19 @@
   [
    "The keepers of Thornvale took your {0}.",
    "admin_take_item"
+  ],
+  [
+   "The King's Night has begun. Strike the Briar King: he will not stay down, so do not stop.",
+   "king_night_begin"
+  ],
+  [
+   "The King's Night is over. Falls of the King: {0}. Chests carried home: {1}.",
+   "king_night_tick",
+   "chat"
+  ],
+  [
+   "The King's Night is over. Your chest: {0}.",
+   "king_chest_pay"
   ],
   [
    "The Kingdom of {0} has fallen: {1}. Its heroes may choose a new side once for free.",
@@ -3680,6 +3697,10 @@
   [
    "Thorny Vines",
    "battle_use_skill_core"
+  ],
+  [
+   "Three deeds, one ember. +{0} gold, +{1} XP. Embers this week: {2} of {3}.",
+   "ember_do"
   ],
   [
    "thumps",
@@ -4337,6 +4358,10 @@
   [
    "You never swore to any trainer, and the road noticed. The Path of the Wanderer opens to you: a hidden skill tree, skills and masteries only the classless can use. Look on the Skills tab.",
    "wanderer_found"
+  ],
+  [
+   "You open the hearth chest of the week: {0}.",
+   "ember_chest_pay"
   ],
   [
    "You paid {0} gold to leave the ways of the {1}.",

@@ -1,0 +1,123 @@
+<script lang="ts">
+  // The Day's Embers: the first panel of the Quests tab. How far the day is, the quickest deeds that are left, and the chest of the week.
+  // It stays calm: three deeds and no more until somebody asks for all of them, none when the ember burns, and nothing is gold but the button
+  // of a full chest.
+  import { untrack } from 'svelte';
+  import Flame from './Flame.svelte';
+  import Info from './Info.svelte';
+  import { city } from '../lib/city.svelte';
+  import { DEEDS, laterOn } from '../lib/deeds';
+  import { emberView } from '../lib/embers';
+  import { openChest, waysOpen, type ChestFind, type Way } from '../lib/embers.svelte';
+  import { game, serverNow } from '../lib/game.svelte';
+  import { __t, dateLocale, fmtDur, plural } from '../lib/i18n/index.svelte';
+  import { atTarget, goTo, placeName } from '../lib/nextstep.svelte';
+  import { num } from '../lib/num';
+  import { MAX_LEVEL } from '../lib/types';
+
+  const me = $derived(game.me!), c = $derived(me.character), e = $derived(me.embers!);
+  let now = $state(serverNow());
+  $effect(() => { const t = setInterval(() => (now = serverNow()), 5000); return () => clearInterval(t); });
+  const v = $derived(emberView(e, now));
+
+  // The ways are worked out again when the hero stands somewhere else or has done something, not with every answer of the server.
+  const key = $derived(v.lit ? '' : [v.done, c.location, c.city_spot, c.action, c.level, me.perk_points > 0, city.spots.length, city.state?.quests.length].join('|'));
+  const ways = $derived.by(() => (key ? untrack(() => waysOpen(v.done)) : []));
+  let all = $state(false);
+  const did = $derived(DEEDS.filter((d) => v.done & d.bit));
+  const stuck = $derived(game.busy || !!c.action || !!c.auto_monster || !!me.battle);
+  const here = (w: Way) => !!w.target && atTarget(w.target);
+  /** "Bounty board, Hearthmoor · 4m" */
+  const where = (w: Way) => {
+    if (!w.target) return '';
+    if (here(w)) return __t('you are here');
+    const place = placeName(w.target), town = w.target.spot && w.target.zone !== c.location ? `, ${placeName({ zone: w.target.zone })}` : '';
+    return `${place}${town}${Number.isFinite(w.secs) ? ` · ${fmtDur(w.secs >= 60 ? Math.round(w.secs / 60) * 60 : w.secs)}` : ''}`;
+  };
+  const go = (w: Way) => { if (w.open) w.open(); else if (here(w)) game.wantTab = 'adventure'; else if (w.target) goTo(w.target); };
+
+  let found = $state.raw<ChestFind | null>(null);
+  async function open() { found = (await openChest()) ?? found; }
+
+  const pay = $derived(__t('{0} gold and {1} XP', [num(e.pay[0]), num(e.pay[1])]));
+  const chest = $derived(__t('{0} gold, {1} XP, a piece for your level and a Guild Cipher', [num(e.chest[0]), num(e.chest[1])]));
+  // Monday to Sunday as the player's language writes them; 1 January 2024 was a Monday.
+  const names = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + i)).toLocaleDateString(dateLocale(), { weekday: 'short', timeZone: 'UTC' }));
+  const hour = (at: number, day = false) => new Date(at).toLocaleString(dateLocale(), { ...(day ? { weekday: 'long' } : {}), hour: '2-digit', minute: '2-digit' });
+  const night = $derived(city.state?.king ? Date.parse(city.state.king.starts_at) : undefined);
+  const later = $derived(laterOn(now, { day: v.lit ? Date.parse(e.day_ends) : undefined, night, sea: c.level >= MAX_LEVEL }).map((x) =>
+    x.what === 'deeds' ? __t('new deeds in {0}', [fmtDur(Math.ceil((x.at - now) / 60_000) * 60)])
+    : x.what === 'king' ? __t("the King's Night: {0}", [hour(x.at, x.at - now > 72_000_000)]) : __t('the Leviathan comes up: {0}', [hour(x.at)])));
+</script>
+
+<section class="panel em">
+  <div class="hd">
+    <h4>The Day's Embers<Info>There are ten kinds of deeds, and each counts once a day. Any three light the ember of the day: {pay}. Five embers in a week open the hearth chest: {chest}. A day you miss costs you nothing. A new day begins at {hour(Date.parse(e.day_ends))} on your clock, a new week with Monday.</Info></h4>
+    <div class="three" role="img" aria-label={__t('{0} of {1} deeds', [v.n, v.need])}>{#each { length: v.need }, i (i)}<Flame lit={i < v.n} size={24} />{/each}</div>
+  </div>
+
+  {#if v.lit}
+    <p>Ember lit. Tomorrow brings a new one.</p>
+  {:else if v.n}
+    <p>{plural(v.need - v.n, 'more deed lights the ember', 'more deeds light the ember')}: {pay}.</p>
+  {:else}
+    <p>Three deeds light an ember: {pay}. Five embers in a week open the hearth chest.</p>
+  {/if}
+  {#if did.length}<p class="small muted">Done today: {did.map((d) => d.name).join(', ')}.</p>{/if}
+
+  {#if v.waits}
+    <div class="chest">
+      <p><strong>The hearth chest is full.</strong> <span class="muted">{chest}.</span></p>
+      <button class="primary" disabled={game.busy} onclick={() => void open()}>Open the hearth chest</button>
+    </div>
+  {:else if found}
+    <p class="good">In the chest: {num(found.gold)} gold, {num(found.xp)} XP{#if found.item}, {found.item}{/if}{#if found.cipher}, {__t('a Guild Cipher')}{/if}.</p>
+  {/if}
+
+  {#if ways.length}
+    <ul class="ways">
+      {#each all ? ways : ways.slice(0, 3) as w (w.deed.id)}
+        <li>
+          <span class="ic" aria-hidden="true">{w.deed.icon}</span>
+          <span class="tx">
+            <span>{w.deed.name}</span>
+            {#if all || !w.target}<span class="small muted">{w.deed.hint}</span>{/if}
+            {#if w.target}<span class="small" class:muted={!here(w)} class:good={here(w)}>{where(w)}</span>{/if}
+          </span>
+          {#if w.open || w.target}<button class="small" disabled={!w.open && !here(w) && stuck} onclick={() => go(w)} aria-label={__t('Go: {0}', [w.deed.name])}>Go</button>{/if}
+        </li>
+      {/each}
+    </ul>
+    {#if ways.length > 3}<button class="link small more" aria-expanded={all} onclick={() => (all = !all)}>{all ? 'Only the nearest' : __t('All {0} deeds that are left', [ways.length])}</button>{/if}
+  {/if}
+
+  <div class="week">
+    <ol aria-label={__t('{0} of {1} embers this week', [v.burning, v.week])}>
+      {#each v.days as d, i (i)}<li class={d}><span>{names[i]}</span><Flame lit={d === 'lit'} size={18} /></li>{/each}
+    </ol>
+    <span class="small muted">{#if v.opened && !v.waits}The hearth chest of this week is open.{:else}{Math.min(v.burning, v.week)} of {v.week} embers for the hearth chest{/if}</span>
+  </div>
+  {#if later.length}<p class="small muted">Later: {later.join(' · ')}</p>{/if}
+</section>
+
+<style>
+  .em { display: grid; gap: 0.5rem; grid-template-columns: minmax(0, 1fr); padding: 0.75rem 1rem; }
+  p, h4 { margin: 0; }
+  h4 { font-size: 1.15rem; }
+  .hd { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .three { flex: none; display: flex; gap: 0.15rem; }
+  .chest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0.75rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 8px; background: var(--chosen); }
+  .chest p { flex: 1 1 16rem; }
+  .ways { list-style: none; margin: 0; padding: 0; }
+  .ways li { display: grid; grid-template-columns: 1.6rem minmax(0, 1fr) auto; align-items: center; gap: 0.6rem; padding: 0.4rem 0; border-top: 1px solid var(--line); }
+  .ic { text-align: center; }
+  .tx { display: grid; gap: 0.05rem; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+  .ways button { min-width: 4.2rem; }
+  .more { justify-self: start; }
+  .week { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.75rem; }
+  ol li { display: grid; justify-items: center; gap: 0.1rem; font-size: max(0.75rem, var(--fs-min)); color: var(--muted); }
+  ol .lit span { color: var(--text); }
+  ol .today span { color: var(--accent); font-weight: 600; }
+  @media (max-width: 860px) { ol { flex: 1 1 100%; justify-content: space-between; gap: 0.2rem; } }
+</style>

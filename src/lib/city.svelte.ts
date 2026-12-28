@@ -138,6 +138,8 @@ export interface CityState {
   auction_level: number;
   auction_max_listings: number;
   my_listings: Listing[];
+  /** The King's Night that is on, or the next one (null: there are none). */
+  king?: { starts_at: string; ends_at: string } | null;
 }
 
 export const NPCS: Record<QuestNpc, { name: string; role: string; blurb: string }> = {

@@ -11,6 +11,7 @@
   import { atTarget, bleeding, goTo, hearthTarget, leaveTrail, loadMet, nextStep, noteResult, placeName, roadNote, secondsTo, stepAfterFight, trail, unspent } from '../lib/nextstep.svelte';
   import { fmtDur, plural } from '../lib/i18n/index.svelte';
   import { POST_LEVEL } from '../lib/types';
+  import EmberSign from './EmberSign.svelte';
 
   let { strip = false, after = false, tab = '', brief = false }: { strip?: boolean; after?: boolean; /** the open tab, for the strip */ tab?: string; /** what is under it matters more (a building, monsters, another tab): on a phone a step that leads elsewhere takes one line */ brief?: boolean } = $props();
 
@@ -71,7 +72,7 @@
 
 {#if s && (folded || short) && !after}
   <button class="next line" onclick={() => fold(false)} aria-expanded="false">
-    <span aria-hidden="true">{s.icon}</span><span class="lt"><span class="muted">Next step:</span> {s.title}</span><span class="chev" aria-hidden="true">▾</span>
+    <span aria-hidden="true">{s.icon}</span><span class="lt"><span class="muted">Next step:</span> {s.title}</span>{#if !strip}<EmberSign flat />{/if}<span class="chev" aria-hidden="true">▾</span>
   </button>
 {:else if s}
   <section class="next" class:strip aria-label="Next step">
@@ -82,7 +83,7 @@
         {#if (!strip && !after) || onTab}<div class="small muted">{s.text}</div>
           {#if s.tips?.length}<ul class="tips small">{#each s.tips as t}<li>{t}</li>{/each}</ul>{/if}{/if}
       </div>
-      {#if !after}<button class="link chev" onclick={() => fold(true)} aria-label="Fold the next step" title="Fold">▴</button>{/if}
+      {#if !after}<div class="row side">{#if !strip}<EmberSign />{/if}<button class="link chev" onclick={() => fold(true)} aria-label="Fold the next step" title="Fold">▴</button></div>{/if}
     </div>
     <div class="row do" class:none={onTab}>
       {#if trail.to && after}
@@ -130,6 +131,7 @@
   .ic { font-size: 1.15rem; line-height: 1.35; }
   .t { overflow-wrap: anywhere; }
   .pr { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .side { flex-wrap: nowrap; align-items: flex-start; gap: 0.3rem; }
   .chev { color: var(--accent); padding: 0 0.3rem; min-height: 0; }
   button.chev { min-width: 44px; min-height: 44px; margin: -0.6rem -0.55rem -0.6rem 0; }   /* v0.40.3: for a finger; it was 19 by 24 */
   .pts { gap: 0.2rem 0.6rem; }

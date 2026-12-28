@@ -525,6 +525,8 @@ export interface MyState {
   pouch?: Record<string, number>;
   /** v0.41.6: what the running Auto-Battle brought so far (auto.svelte.ts). */
   tally?: import('./auto.svelte').AutoSession | null;
+  /** The Day's Embers (embers.ts); null without a banner. */
+  embers?: import('./embers').Embers | null;
   stats: Stats;
   hp: number;
   xp_to_next: number;
@@ -1396,22 +1398,6 @@ export interface ChatStatus {
   muted_until: string | null;
   mute_reason: string | null;
   notices: { id: number; kind: 'warn' | 'mute'; reason: string; until: string | null; at: string }[];
-}
-
-export interface WorldBoss {
-  name: string;
-  level: number;
-  hp: number;
-  max_hp: number;
-  generation: number;
-}
-
-export interface BossDamage {
-  generation: number;
-  character_id: string;
-  name: string;
-  damage: number;
-  hits: number;
 }
 
 export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: StatId }> = trObj({

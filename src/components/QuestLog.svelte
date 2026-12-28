@@ -32,6 +32,7 @@
   import { dialogue } from '../lib/city.svelte';
   import { court, loadCourt } from '../lib/court.svelte';
   import OrderCard from './OrderCard.svelte';
+  import Embers from './Embers.svelte';
   import Fold from './Fold.svelte';
   import { lazy } from '../lib/lazy';
   import { SHOP_KINDS } from '../lib/homes.svelte';
@@ -103,6 +104,7 @@
     {#snippet right()}<strong class:bad={quests.length >= max}>{quests.length}/{max}</strong>{/snippet}
     {#snippet sub()}{#if quests.length >= max}<span class="bad">Your log is full. Hand in or abandon a quest to take a new one.</span>{:else}{ready.length ? plural(ready.length, 'quest ready to hand in', 'quests ready to hand in') : plural(active.length, 'quest in progress', 'quests in progress')}{/if}{/snippet}
   </ScreenHead>
+  {#if game.me?.embers}<Embers />{/if}
 
   {#if showPath}
     <div class="panel stack path">
