@@ -2,6 +2,7 @@
 --   1. The Briar King of ordinary days has the health for what heroes really do: about forty strikes of a hero alone, whatever the level, and about as many of each when they are ten.
 --   2. The tools of the administrators refuse an empty field in the words of the game, and the cart of the Junk Dealer can be filled again as often as wanted.
 --   3. Ten functions of things that are gone are dropped.
+--   4. The minute brings the lands up to date one by one and saves each, as it does with the sieges.
 -- One transaction, may be run again, no row of a player is touched.
 drop function if exists pg_temp.patch(regprocedure, text, text);
 create or replace function pg_temp.patch(fn regprocedure, a text, b text) returns void language plpgsql as $$
@@ -93,5 +94,51 @@ drop function if exists public.siege_turn_secs();                   -- siege_tur
 drop function if exists public.economy_tick_all();                  -- lands_tick(), a few lands a minute
 drop function if exists public.log_tail(jsonb, int);                -- fight_parts() sends the new lines only
 delete from public.play_rules where fn in ('choose_second_spec', 'set_mastery', 'tavern_hire');
+
+-- ------------------------------------------------------------------------------------------------
+-- 4. The lands of a minute, one by one: whoever acts on a land waits for that land at most, never for all of them
+-- ------------------------------------------------------------------------------------------------
+
+-- The lands whose turn it is, the oldest first (0323: every five minutes while somebody of a guild that builds there plays, else every half hour).
+create or replace function public.lands_due() returns text[] language sql stable security definer set search_path to 'public' as $$
+  select coalesce(array_agg(d.region order by d.at nulls first, d.region), '{}') from (
+    select x.region, e.updated_at as at from (select distinct region from public.settlements) x left join public.land_economy e on e.region = x.region
+     where e.updated_at is null or e.updated_at < now() - interval '30 minutes'
+        or (e.updated_at < now() - interval '5 minutes' and exists (select 1 from public.settlements s join public.guild_members m on m.guild_id = s.guild_id
+              join public.characters c on c.id = m.character_id where s.region = x.region and c.seen_at > now() - interval '10 minutes'))
+     order by e.updated_at nulls first, x.region limit 80) d
+$$;
+
+-- One land. Somebody is busy with it: it stays the oldest and comes first in the next minute.
+create or replace function public.land_turn(p_region text) returns void language plpgsql security definer set search_path to 'public' set lock_timeout to '500ms' as $$
+begin
+  perform public.economy_tick(p_region);
+exception when lock_not_available or deadlock_detected then null;
+  when others then perform public.tick_fail('land ' || p_region, sqlerrm);
+end $$;
+
+-- All of them in one go: for minute_tick(), which tests and people at the desk call.
+create or replace function public.lands_tick() returns void language plpgsql security definer set search_path to 'public' as $$
+declare r text;
+begin
+  foreach r in array public.lands_due() loop perform public.land_turn(r); end loop;
+end $$;
+
+select pg_temp.patch('public.minute_run()'::regprocedure, 'rid bigint; seen bigint[]', 'rid bigint; land text; seen bigint[]');
+select pg_temp.patch('public.minute_run()'::regprocedure, $a$    else
+      t := clock_timestamp(); e := public.tick_try(p[2]);
+    end if;$a$, $b$    elsif p[1] = 'lands' then   /* v0345 */
+      t := clock_timestamp(); bad := null;
+      foreach land in array public.lands_due() loop
+        exit when clock_timestamp() - t > interval '20 seconds';
+        e := public.tick_try(format('select public.land_turn(%L)', land));
+        bad := coalesce(bad, e);
+        commit;
+      end loop;
+      e := bad; bad := null;
+    else
+      t := clock_timestamp(); e := public.tick_try(p[2]);
+    end if;$b$);
+revoke all on function public.lands_due(), public.land_turn(text), public.lands_tick() from public, anon, authenticated;
 
 notify pgrst, 'reload schema';
