@@ -201,12 +201,19 @@ test('fights cannot push news out of the journal, nor news the fights', async ()
   await sql(`delete from public.adventure_log where character_id = $1`, [p.heroId]);
   await sql(`select public.write_log($1, 'trade', 'sold')`, [p.heroId]);
   await sql(`select public.write_log($1, 'win', 'w' || g) from generate_series(1, 80) g`, [p.heroId]);
-  assert.equal((await log(p, ['win'])).length, 50);
+  // v0.42.0: tidied by about every eighth line, so a few more than the 30 fights and 50 other lines may stand there
+  const few = (n, least) => assert.ok(n >= least && n <= least + 8, `${n} lines instead of ${least} to ${least + 8}`);
+  few((await log(p, ['win'])).length, 30);
   assert.equal((await log(p, ['trade'])).length, 1);
   await sql(`select public.write_log($1, 'info', 'i' || g) from generate_series(1, 80) g`, [p.heroId]);
   const all = await log(p);
-  assert.equal(all.length, 100);
+  few(all.filter((l) => l.kind === 'win').length, 30);
+  few(all.filter((l) => l.kind !== 'win').length, 50);
   assert.equal(all[0].body, 'i80');
+  assert.ok(['w80', 'w79', 'w51'].every((b) => all.some((l) => l.body === b)), 'the newest ones stay');
+  // an action that always writes a fight and a line of another kind: both kinds are tidied
+  await sql(`select public.write_log($1, 'win', 'x' || g), public.write_log($1, 'info', 'y' || g) from generate_series(1, 100) g`, [p.heroId]);
+  assert.ok((await log(p, ['win'])).length <= 46 && (await log(p, ['info', 'trade'])).length <= 66, 'neither kind grows for ever');
 });
 
 test('while_away tells what happened, for a while after coming back', async () => {

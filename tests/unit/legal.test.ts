@@ -19,8 +19,9 @@ test('both languages say the same: sections, points, links and date', () => {
   for (const p of PAGES) {
     const [en, uk] = [read(`/${p}`), read(`/${p}-uk`)];
     for (const tag of ['<h2>', '<li>', '<p>', '<strong>', '<a ']) assert.equal(en.split(tag).length, uk.split(tag).length, `${p}: ${tag}`);
-    assert.match(en, /Version of 25 December 2026/);
-    assert.match(uk, /Версія від 25 грудня 2026 року/);
+    const day = { privacy: 28, terms: 25 }[p];
+    assert.ok(en.includes(`Version of ${day} December 2026`));
+    assert.ok(uk.includes(`Версія від ${day} грудня 2026 року`));
     assert.deepEqual(en.match(/\d+/g)!.join(), uk.match(/\d+/g)!.join(), `${p}: the numbers`);
   }
 });
