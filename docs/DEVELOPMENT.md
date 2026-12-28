@@ -493,6 +493,18 @@ then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the
 - A pack stands around the hero from round 1. Only helpers who hear the noise, are called or belong to a Group Auto-Battle of several heroes come later.
 - `npm run sim -- --packs` measures fights with packs. v0.41.4 against v0.41.3: the same share of wins, 5 to 15% more damage taken.
 
+## What a blow costs (migration 0346)
+
+A blow by hand takes the server 4 to 5 ms of processor time, the start of a fight 11 to 12, its last blow about 20, an exchange in a duel about 10. The way of a blow: `fight_action()` → `fight_step()` (reads the row once and locks it) → `battle_act()` → the monster's round → `battle_save()` → `fight_parts()`.
+
+- **The class is asked once, in front.** `battle_act()` sends the four classes that change every action to their own layer (`_v0358` tidecaller, `_v0357` deathless, `_v0356` augur, `_v0355` hourkeeper) and everybody else to `_v0354`; `battle_use_skill()` asks the same way which skills an addition belongs to. A new class gets a branch there, not one more layer around all the others: every function that takes and returns `public.battles` copies the whole row, hero sheet and log included, and costs each class its share.
+- **Only its own lines.** `fight_step()` takes the lines of earlier turns off `b.log` and puts them back at the end. Inside a blow the log therefore begins with this blow: count from `jsonb_array_length(b.log)` at the start of your function, never from the start of the fight.
+- **One skill, not the list.** `battle_skill(b, id)` is the row that `battle_skills(b)` has for it. Whoever needs one skill asks for one. A step that changes skills goes into both (`tests/db/lighter_blows.test.mjs` compares them).
+- **`battle_save()` names `status` and `ended_at` only when the fight has ended.** Postgres fires a trigger `after update of status` whenever the column is named, changed or not; there are sixteen of them. So a trigger that should see every blow must not wait for `status`, and a function that ends a fight sets `ended_at`, too.
+- **`fight_parts()` is `play_parts()` for a fight alone**: it knows which fields are large. A new large field (jsonb) of `battles` belongs on its list; a column that is not on the list is sent whole when it changes.
+- **`language sql` is planned anew at every call unless Postgres can build it into the query that calls it.** It cannot when the function has a `set` or `security definer`, reads a table, or says `immutable` and uses something that is not (`jsonb_build_object()`, `format()`, `concat_ws()`, `ct()`): 0.1 to 0.2 ms for a small one, 1.2 ms for the list of a duel's skills. Then write it in plpgsql, which keeps the plan. The other way round, every connection keeps its plans, and wide rows make them large: `battle_skill()` as one statement with all its steps side by side kept twice as much as the same steps one after the other.
+- **Dice.** The number and the order of `rnd()` in a blow are part of its result: a change for speed leaves them alone, and `npm run test:golden` shows when it did not.
+
 ## Time away (v0.38.9)
 
 - Auto-Battle and Auto-Gathering of a hero whose player was away are worked out over several requests: each one stops after about 1.5 to 4 seconds, `characters.action_ends_at` then still lies in the past, and `sync()` answers `catching_up`.
