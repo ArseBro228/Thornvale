@@ -9,6 +9,8 @@
   import { lazy } from '../lib/lazy';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
+  import Why from './Why.svelte';
+  import { goldShort, heldBy } from '../lib/held';
   import { TRADE_SIZE } from '../lib/trade';
   import { trObj, fmtDur, __t, plural, trData } from '../lib/i18n/index.svelte';
   // The world map (v0.4.1): the big scale of travel. Lands are nodes, long roads are links, drawn
@@ -425,13 +427,15 @@
   $effect(() => {
     const el = frame;
     if (!el) return;
-    const size = () => {
+    const size = () => untrack(() => {   // (nothing of the camera may start this effect again: a second watcher in the same drawing makes the browser complain)
       if (!el.clientWidth) return; // the map is hidden behind another screen
       const was = cam.w;
       cam.w = el.clientWidth;
       cam.h = el.clientHeight;
-      untrack(() => { seeDock(); if (was && room !== hadRoom) newWidth(was); hadRoom = room; });
-    };
+      seeDock();
+      if (was && room !== hadRoom) newWidth(was);
+      hadRoom = room;
+    });
     size();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(size);
     ro?.observe(el);
@@ -692,8 +696,8 @@
   let areaKey = $state<string | null>(null);
   let sheetOpen = $state(true);
   // v0.13.0: on a phone the sheet has three heights: folded, half and full; drag the handle or tap it.
-  /** v0.42.0: whether the hero stands in a building of a city (its gate is none). */
-  const inside = () => { const id = standsAt(), sp = id ? city.spots.find((s) => s.id === id) : null; return !!sp && sp.kind !== 'gate' && c.action !== 'travel'; };
+  /** v0.42.0: whether the hero stands in a building of a city (its gate is none). By the id alone: the list of the places comes later than the first drawing. */
+  const inside = () => { const id = standsAt(); return !!id && !id.endsWith('_gate') && c.action !== 'travel'; };
   let sheetFull = $state(untrack(() => narrow && inside()));   // (from the first drawing on: a sheet that grows afterwards moves everything under the thumb)
   let dragY: number | null = null;
   function grabDown(e: PointerEvent) {
@@ -1025,6 +1029,15 @@
   function visibleH() {
     return narrow ? cam.h * (sheetOpen ? 0.38 : 1) - (sheetOpen ? 0 : 74) : cam.h - (dock.w > cam.w * 0.6 && dock.h < cam.h * 0.7 ? dock.h : 0);
   }
+  /** ⌂: back to where the hero is, with the map and (v0.43.0) with the panel: it stayed at the land you had looked at, and a building had no way back. */
+  function home() {
+    if (seaOn) { focus = null; panel = 'area'; return toShip(); }
+    if (!hereRegion) return;
+    if (focus) openRegion(hereRegion);
+    else { selected = null; centreOn(hereRegion); }
+    areaKey = myAreaKey;
+    panel = 'area';
+  }
   /** Out of an opened land to the lands around it; from there (v0.40.3) to the whole world. */
   function toWorld() {
     if (!focus) return fitAll();
@@ -1146,7 +1159,7 @@
    * v0.43.0: the room. In a building of a city what it offers is what you came for, so on a PC its panel gets most of the window. It stays while you walk
    * from one building to the next, and ends when the panel shows another place or land. Known before the first drawing; its width is never animated.
    */
-  const room = $derived(broad && panel === 'area' && !planning && !seaArea && pickedArea?.area.zone.id === c.location && inside());
+  const room = $derived(broad && panel === 'area' && !planning && !seaArea && (areaKey ?? c.location).split(':')[0] === c.location && inside());
   const seaWay = $derived.by((): [number, number][] | null => {
     if (!boat || boat.state === 'sailing' || !boat.mine) return null;
     const way = chart.dock ? wayTo(boat, { city: chart.dock }) : chart.pick != null && chart.pick !== boat.water ? wayTo(boat, { water: chart.pick }) : null;
@@ -1708,7 +1721,7 @@
         <button class="zoomb" onclick={() => cam.zoomBy(1.5)} aria-label="Zoom in" title="Zoom in">＋</button>
         <button class="zoomb" onclick={() => cam.zoomBy(1 / 1.5)} aria-label="Zoom out" title="Zoom out">－</button>
         <button onclick={fitAll} title="Show the whole map" aria-label="Show the whole map">⛶</button>
-        <button onclick={() => (seaOn ? (focus = null, panel = 'area', toShip()) : focus ? openRegion(focus) : centreOn(hereRegion))} title="Where am I" aria-label="Where am I">⌂</button>
+        <button onclick={home} title="Where am I" aria-label="Where am I">⌂</button>
         <button onclick={() => (news.open = true)} title="World news" aria-label="World news">📰</button>
       </div>
       {#if news.open}<WorldNews modal />{/if}
@@ -1734,7 +1747,7 @@
         <p class="small bad">No known path links those places.</p>
       {/if}
       <div class="row">
-        <button class="primary" disabled={!walkDraft?.zones.length || !!c.action || game.busy} onclick={goWalk}>Walk this route</button>
+        <Why text={heldBy()}>{#snippet children(by)}<button class="primary" disabled={!walkDraft?.zones.length || !!c.action || game.busy} aria-describedby={by} onclick={goWalk}>Walk this route</button>{/snippet}</Why>
       </div>
     </div>
   {:else if walkNow.length > 1}
@@ -1770,10 +1783,9 @@
         {@const short = wayGold(plan.lands) > c.gold}
         {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
         {#if fareOf(plan.lands)}<p class="small" class:bad={short}>⛵ Ship passage on this way: {num(fareOf(plan.lands))} gold, paid when each ship sails.</p>{/if}
-        {#if short}<p class="small bad">{__t('You do not have enough gold.')}</p>{/if}
       {/if}
       <div class="row">
-        <button class="primary" disabled={!!plan.broken || !plan.lands.length || wayGold(plan.lands) > c.gold || busy} onclick={goPlan}>Set out on this route</button>
+        <Why text={plan.broken || !plan.lands.length ? null : heldBy() ?? goldShort(wayGold(plan.lands))}>{#snippet children(by)}<button class="primary" disabled={!!plan.broken || !plan.lands.length || wayGold(plan.lands) > c.gold || busy} aria-describedby={by} onclick={goPlan}>Set out on this route</button>{/snippet}</Why>
       </div>
     </div>
   {/if}
@@ -1854,12 +1866,11 @@
           {@const short = wayGold(path) > c.gold}
           {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
           {#if fareOf(path)}<p class="small" class:bad={short}>⛵ Ship passage on this way: {num(fareOf(path))} gold, paid when each ship sails.</p>{/if}
-          {#if short}<p class="small bad">{__t('You do not have enough gold.')}</p>{/if}
         {/if}
         <div class="row">
-          <button class="primary" disabled={!!why || busy || (!!path?.length && wayGold(path) > c.gold)} onclick={() => go(sel)}>
+          <Why text={why ? null : heldBy() ?? (path?.length ? goldShort(wayGold(path)) : null)}>{#snippet children(by)}<button class="primary" disabled={!!why || busy || (!!path?.length && wayGold(path) > c.gold)} aria-describedby={by} onclick={() => go(sel)}>
             {path && path.length > 1 ? `Set out (${path.length} roads, ${fmt(legSecs(path))})` : rd ? `Set out (${fmt(legSecs([sel.id]))})` : 'Set out'}
-          </button>
+          </button>{/snippet}</Why>
           {#if !fogged(sel)}
             <button disabled={stops[stops.length - 1] === sel.id} onclick={() => (stops = [...stops, sel.id])}>
               {stops.length ? '+ Add as next stop' : '+ Plan a route with stops'}
