@@ -1,11 +1,14 @@
 <script lang="ts">
   // v0.20.2: who may buy a listing: the seller's guild, their kingdom or everyone. The fee grows with the reach.
+  // v0.43.0: with `order` it asks who may sell to you (Wanted.svelte); there the fee is the same for everybody.
+  import { __t } from '../lib/i18n/index.svelte';
   import { AH_SCOPES, SCOPE_ICON, SCOPE_LABEL, listingFee, type AhScope } from '../lib/city.svelte';
   import { game } from '../lib/game.svelte';
   import { guild, loadGuild } from '../lib/guild.svelte';
   import { loadSides, sideName, sideOf } from '../lib/sides.svelte';
 
-  let { scope = $bindable(), price }: { scope: AhScope; price: number } = $props();
+  let { scope = $bindable(), price, order = false }: { scope: AhScope; price: number; order?: boolean } = $props();
+  const ask = $derived(order ? __t('Who may sell to you') : __t('Who may buy'));
 
   $effect(() => {
     void loadSides();
@@ -20,21 +23,25 @@
   $effect(() => {
     if (!usable(scope)) scope = 'global';
   });
-  const why = (s: AhScope) =>
+  const why = (s: AhScope) => (order ? whyOrder(s) :
     s === 'guild' ? (hasGuild ? `Only members of ${guild.mine?.guild?.name ?? 'your guild'} can see and buy it` : 'Join a guild first')
     : s === 'kingdom' ? (c.side ? `Only heroes of ${sideName(c.side)} can see and buy it` : 'Choose your side first')
-    : 'Every hero can see and buy it';
+    : 'Every hero can see and buy it');
+  const whyOrder = (s: AhScope) =>
+    s === 'guild' ? (hasGuild ? __t('Only your guild sees it') : 'Join a guild first')
+    : s === 'kingdom' ? (c.side ? __t('Only heroes of your kingdom see it') : 'Choose your side first')
+    : __t('Every hero sees it');
 </script>
 
-<div class="scope" role="radiogroup" aria-label="Who may buy">
-  <span class="small muted">Who may buy</span>
+<div class="scope" role="radiogroup" aria-label={ask}>
+  <span class="small muted">{ask}</span>
   <div class="opts">
     {#each AH_SCOPES as s (s)}
       <button type="button" class="opt" class:on={scope === s} role="radio" aria-checked={scope === s}
         disabled={!usable(s)} title={why(s)} onclick={() => (scope = s)}>
         <span class="ic" aria-hidden="true">{SCOPE_ICON[s]}</span>
         <span class="nm">{SCOPE_LABEL[s]}</span>
-        <span class="fee small">fee {fee(s).toLocaleString()}g</span>
+        {#if !order}<span class="fee small">fee {fee(s).toLocaleString()}g</span>{/if}
       </button>
     {/each}
   </div>
@@ -44,11 +51,10 @@
 <style>
   .scope { display: flex; flex-direction: column; gap: 0.3rem; }
   .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
-  .opt { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.4rem 0.3rem; min-height: 56px; border-radius: 8px; }
+  .opt { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; padding: 0.4rem 0.3rem; min-height: var(--h-4); justify-content: center; border-radius: var(--r-2); }
   .opt.on { border-color: var(--accent); color: var(--accent); background: var(--chosen); }
-  .opt:disabled { opacity: 0.45; }
+  .opt:disabled { border-style: dashed; color: var(--muted); opacity: 1; }
   .ic { font-size: 1.05rem; line-height: 1; }
-  .nm { font-size: 0.85rem; }
-  .fee { opacity: 0.85; }
+  .nm { font-size: var(--fs-2); }
   .hint { margin: 0; }
 </style>

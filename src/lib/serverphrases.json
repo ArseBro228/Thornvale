@@ -1819,6 +1819,10 @@
    "pvp_attack"
   ],
   [
+   "Auction house",
+   "want_sell"
+  ],
+  [
    "Auto-combat stopped after a defeat.",
    "sync_core_v0166"
   ],
@@ -3992,6 +3996,10 @@
    "sync_core_v0166"
   ],
   [
+   "You ask for {0} × {1} at {2} gold each. Set aside: {3} gold (fee {4}).",
+   "want_post"
+  ],
+  [
    "You avenged {0}, who fell to {1}. The Watch pays you a purse of {2} gold.",
    "auto_ff_wins"
   ],
@@ -4790,6 +4798,22 @@
   [
    "Your oath goes with the blow: {0} Weight.",
    "cm_pre_skill"
+  ],
+  [
+   "Your order for {0} has run out: {1} of {2} came. {3} gold is back in your purse.",
+   "want_close"
+  ],
+  [
+   "Your order for {0} has run out: {1} of {2} came. {3} gold waits for you in the auction house.",
+   "want_close"
+  ],
+  [
+   "Your order is filled: the last {0} of {1} × {2} are on their way to {3}.",
+   "want_sell"
+  ],
+  [
+   "Your order: {0} × {1} are on their way to {2}, {3} are still missing.",
+   "want_sell"
   ],
   [
    "Your party defeated {0} (lv {1}) in {2} turns. +{3} XP, +{4} gold.",

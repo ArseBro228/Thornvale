@@ -64,4 +64,6 @@
     .below .act { flex: none; width: 13rem; margin: 0; }
   }
   @media (max-width: 860px) { .act :global(button) { min-height: var(--h-3); } }
+  /* the Biggest text on a small phone: the price and the button get a line of their own, or they would stand on the words */
+  @container (max-width: 18rem) { .foot { grid-column: 1 / -1; justify-self: stretch; } .tr:not(.below) .line { flex-flow: row wrap; align-items: center; justify-content: flex-end; gap: 0.35rem 0.7rem; } }
 </style>

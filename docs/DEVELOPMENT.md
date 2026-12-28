@@ -815,6 +815,24 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - Pay = 1.25 x `town_order_worth()` (what the Junk Dealer pays) + 24 / 36 / 54 x `fight_income()` of the tier's level (v0.39.2; before it 1 x and 8 / 12 / 18). The day's limit (6 to 10 orders) keeps it in bounds. Ranks: `town_rank()` in SQL and `RANKS` in `src/lib/townorders.svelte.ts` must agree.
 - `town_order_pick()` chooses the pieces. A new way to make a piece dear to its owner (like runes or enchantments) must be left out there too.
 
+## Wanted goods (migration 0343)
+
+- **An order** is a row of `want_orders`: a hero (`buyer_id`) or the quartermaster of a side (`crown`) asks for `qty` of one material at `unit_price`. `want_post()` takes the gold for all of
+  it out of the purse at once, and a fee of 2% (`side_auction_fee()`, the same for every reach); `want_sell()` pays the seller out of `kept`, less the 5% of the auction house. The check
+  `want_orders_kept` holds `kept` to exactly the price of what is still missing: whoever writes a new way to change an order cannot lose a coin without an error.
+- **Locks:** the order first, then its heroes with `heroes_lock()`. `want_tick()` (a part of the minute) closes what has run out and leaves out what somebody holds. `hero_leaves()` locks the
+  orders of the hero who goes before the hero; the row goes with the hero, and so does the gold in it.
+- **The goods** travel as a parcel (`mail`) from the post of the seller to the city of the order, sent by "Auction house" without a `from_id`: it cannot be sent back to somebody who has been paid,
+  and waits until it is collected (like every parcel whose sender is gone).
+  Sales of the same quarter of an hour go into one parcel. `mail_post_gone()` moves the city of open orders along with the parcels.
+- **A full purse** (2,000,000,000): a sale and "Take back" are refused; an order that runs out keeps its gold (`status` expired, `kept` > 0) and its place until the hero takes it.
+- Orders are posted in an auction house and filled there or at the board of a village (`want_place()`). Who may not see a lot does not see an order either: `auction_can_see()`.
+- **The quartermasters** (`want_crown_day()`) ask for `want_crown_n` raw materials a day, one of tiers 1 to 5, 6 to 10 and 11 to 15: the ones the auction houses were offered least of in seven
+  days. They pay `want_crown_pay` times the Junk Dealer's price with new gold, the goods are used up, and only their own kingdom sees them. `want_crown_n` 0 in `combat_tune` ends it.
+- `want_list()` is the only reading question; it is asked when the page opens and after a deal. Material searches (`want_list`, `auction_browse_resources`) take several names with `|`
+  between them (`name_marks()`): the client adds the English names that fit in the player's language (`src/lib/matsearch.ts`).
+- In the auction house every lot is a `TradeRow`; your own lots, stacks and orders stand under "My own" (`MyTrades.svelte`) and are left out of the lists of the others.
+
 ## The Day's Embers and the King's Night (migration 0327)
 
 - **A deed** is one line, `perform public.ember_do(hero, 'gather');`, after the thing is done: it never refuses, and a deed that counts already costs one look by key. The ten kinds are
@@ -1101,6 +1119,7 @@ Old numbers in rem: up to .77 is 1, .78 to .9 is 2, .92 to .98 is 3, 1 to 1.07 i
 | `BenchDesk` `steps` `open` `color?` `light?` {`art` `about` `cost?` `odds?` `make` `body(id)`} | A workbench on a PC: the piece, what it takes and its one button stay in sight, the choices are lines beside it, one open at a time ("Workbenches on a PC"). |
 | `BenchCost` `mats` `gold?` `skill?` `above?` | What a piece of work takes, the same at every bench: green what you have, red what is missing. |
 | `ItemIcon` `e` or `of` `size?` | A piece of gear as it looks |
+| `MatIcon` `id` `kind` `size?` | A material as it looks: its sign in the colour of its kind, a heart in its own |
 | `NavIcon` `name` `size?` | The line icons. On a button they stand instead of an emoji: an emoji looks different on every system, keeps its colour when the button is off, and is read aloud. |
 
 **The panel of a place** (`AreaPanel.svelte`, v0.43.0). The one painting stands beside the name (`pic`: the building, its quarter, the city, the hunting ground), so what is inside a building

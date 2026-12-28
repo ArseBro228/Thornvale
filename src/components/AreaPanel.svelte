@@ -6,6 +6,7 @@
   import Fold from './Fold.svelte';
   const TradePost = lazy('TradePost');
   const BoardList = lazy('BoardList');
+  const Wanted = lazy('Wanted');
   import { TRADE_SIZE } from '../lib/trade';
   // v0.12.6: the panel of one area on the unified map (beside the map on wide screens, a sheet under it
   // on phones): its monsters with Fight / Auto-Battle / Info, gathering, the city, who is here, what
@@ -536,7 +537,7 @@
         {@render monsterList(mons)}
         {#if !mons.length}<p class="small muted">Nothing to hunt here.</p>{/if}
       {/if}
-    {:else if tab === 'board'}<BoardList village />
+    {:else if tab === 'board'}<BoardList village /><Wanted village />
     {:else if tab === 'fish' && z.gather}{@render gatherCard(z.gather)}
     {:else if tab === 'people'}
       <PeopleHere {people} />
