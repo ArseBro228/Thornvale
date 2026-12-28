@@ -3,11 +3,13 @@ import { mount, unmount, type Component } from 'svelte';
 // v0.39.8: first of all, so a crash while the rest loads is told too.
 import { report, watchErrors } from './lib/report';
 import { initLang } from './lib/i18n/index.svelte';
+import { wordsFor } from './lib/i18n/words';
 import { configured, emailLink, kept, otherLink } from './lib/supabase';
 // v0.25.9: first, so the browser's one early install offer is not missed (see pwa.svelte.ts).
 import { startServiceWorker } from './lib/pwa.svelte';
 // v0.26.4: the world map's shapes kept on the device are read while the rest loads (see geocache.ts).
 import { preloadGeo } from './lib/geocache';
+import { fetchWorldAhead } from './lib/contentcache';
 // v0.40.1: the screens that are files of their own (only the list: each is fetched when it is opened).
 import { screens } from './lib/screenlist';
 import { SCREENS } from './lib/screens';
@@ -17,7 +19,7 @@ screens.list = SCREENS;
 void preloadGeo();
 
 const el = document.getElementById('app')!;
-const page = window as { tvFiles?: (soon?: boolean) => void; tvMend?: () => void; tvSorry?: () => void };   // index.html
+const page = window as { tvFiles?: (soon?: boolean) => Promise<unknown>; tvMend?: () => void; tvSorry?: () => void };   // index.html
 let off: (() => unknown) | null = null;
 function show(what: Component<any>, props: Record<string, unknown> = {}) {
   void off?.();
@@ -28,6 +30,7 @@ function show(what: Component<any>, props: Record<string, unknown> = {}) {
 }
 
 async function game() {
+  await wordsFor('ui');   // many labels are read while the game's files start (from the start page they may still be on their way)
   show((await import('./App.svelte')).default);
   // v0.39.1: the game is there, so the repair in index.html may start counting afresh next time.
   setTimeout(() => { try { sessionStorage.removeItem('tv-mend'); } catch { /* no storage */ } }, 10_000);
@@ -44,7 +47,7 @@ async function gate() {
     delete el.dataset.up;
     (page.tvMend ?? page.tvSorry)?.();
   }) });
-  page.tvFiles?.(true);
+  void page.tvFiles?.(true).then(fetchWorldAhead);
 }
 /** A login, or a link from a letter: the game has to deal with it. */
 const known = !configured || !!kept() || !!otherLink || !!emailLink.type || !!emailLink.errorCode || emailLink.half;
@@ -52,7 +55,7 @@ const known = !configured || !!kept() || !!otherLink || !!emailLink.type || !!em
 // v0.19.2: the chosen language's words come from the server (cached after the first start).
 // v0.19.3: the game's modules are loaded only after that, because many of them build their labels once, as they
 // load (city districts, NPCs, chat channels...): loaded earlier, those labels would stay in English.
-void initLang().finally(known ? game : gate).catch((e) => {
+void initLang(!known).finally(known ? game : gate).catch((e) => {
   report('start', e);
   page.tvSorry?.();   // "The game did not load" with a button, instead of a blank page
 });

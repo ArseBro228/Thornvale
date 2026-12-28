@@ -136,6 +136,26 @@ test('a start page that stood open while a release came out starts the new one',
   expect(gone).toBe(false);
 });
 
+test('a browser that speaks Ukrainian is met in Ukrainian, and the game waits for its words @lang', async ({ page, request }, info) => {
+  const cut = await request.get('/shelf.json').then((r) => r.json()).then((s) => s.pieces?.ua, () => null);
+  test.skip(!cut || !info.project.name.endsWith('-uk'), 'needs a website with Ukrainian words');
+  const bad = guard(page), says = (l) => expect.poll(async () => /[а-яіїєґ]{3,}/i.test(await l.innerText())).toBe(true);
+  let open = () => {};
+  const until = new Promise((go) => { open = go; });
+  await page.route(/\/shelf\/words-ua-ui\./, async (r) => { await until; await r.continue(); });   // a slow line: only the start page's own words are here
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
+  await says(page.locator('button.primary.big'));
+  await page.locator('button.primary.big').click();
+  await expect(page.locator('.lanterns')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('input[maxlength="16"]')).toHaveCount(0);
+  open();
+  await expect(page.locator('input[maxlength="16"]')).toBeVisible({ timeout: 30_000 });
+  await says(page.locator('main, #app').first());
+  expect(bad).toEqual([]);
+});
+
 test('the screens nobody opened yet come behind the game, and a slow one does not start it again', async ({ page }) => {
   const bad = guard(page), files = [];
   page.on('response', (r) => files.push(new URL(r.url()).pathname));

@@ -10,6 +10,7 @@ import { chunkNames } from './scripts/lib/chunks.mjs';
 import { partsOf } from './scripts/lib/parts.mjs';
 import { patchNotes } from './scripts/lib/patchnotes.mjs';
 import { fillShelf } from './scripts/lib/shelf.mjs';
+import { pieceOf } from './scripts/lib/wordcut.mjs';
 import { createClient } from '@supabase/supabase-js';
 
 // v0.21.0: read from package.json itself, so `npx vite build` and the dev server know the version too.
@@ -145,7 +146,7 @@ function theShelf(): Plugin {
       if (!server || !key) return;
       const log = (s: string) => cfg.logger.info(`shelf: ${s}`), t0 = Date.now();
       try {
-        const got = await fillShelf({ db: createClient(server, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }), server, from, log });
+        const got = await fillShelf({ db: createClient(server, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }), server, from, log, pieceOf: pieceOf(process.cwd()) });
         if (!got) return;
         for (const f of got.files) this.emitFile({ type: 'asset', ...f });
         this.emitFile({ type: 'asset', fileName: 'shelf.json', source: JSON.stringify(got.index) });
