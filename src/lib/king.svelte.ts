@@ -27,8 +27,7 @@ export interface KingNow {
 }
 interface Told { hp: number; max_hp: number; generation: number; falls: number | null; all: number; rows: KingRow[] }
 
-/** `on`: it is the hour of the King's Night (kingsClock). */
-export const king = $state<{ now: KingNow | null; on: boolean }>({ now: null, on: false });
+export const king = $state<{ now: KingNow | null }>({ now: null });
 export const loadKing = () => loadInto<KingNow>('boss_now', (d) => { king.now = d; });
 
 /** News of his strikes. One that was sent before the last answer and comes after it changes nothing: wounds only grow. */
@@ -54,20 +53,21 @@ export function watchKing(): () => void {
 
 /** From this level on a hero may strike him (attack_boss() on the server). */
 export const KING_LEVEL = 3;
-/** Watches the clock for his hour, for the "Next step" card and the dot on his tab. Returns the way to stop. */
-export function kingsClock(): () => void {
-  const look = () => {
-    const n = city.state?.king, t = serverNow(), on = !!n && t >= Date.parse(n.starts_at) && t < Date.parse(n.ends_at);
-    if (on === untrack(() => king.on)) return;
-    king.on = on;
-    if (on) void untrack(loadKing);   // how many strikes this hero has made already
-  };
-  const t = setInterval(look, 5000);
-  look();
-  return () => clearInterval(t);
+/** It is the hour of the King's Night. serverNow() moves with every minute, and the night begins with one. */
+const hour = $derived.by(() => { const n = city.state?.king, t = serverNow(); return !!n && t >= Date.parse(n.starts_at) && t < Date.parse(n.ends_at); });
+/** What this hero did in the night that is on. Null: not asked yet (a page that stays open for a week still has the last one). */
+export const kingsTally = (): KingNight | null => (king.now?.night?.starts_at === city.state?.king?.starts_at ? king.now?.night ?? null : null);
+/** It is his hour, and this hero has not earned the chest of the night yet: for the "Next step" card and the dot on his tab. */
+export function kingWaits(): boolean {
+  const t = kingsTally();
+  return hour && (game.me?.character.level ?? 0) >= KING_LEVEL && !(t && t.hits >= t.need);
 }
-/** It is his hour, and this hero has not earned the chest of the night yet. */
-export const kingWaits = () => king.on && (game.me?.character.level ?? 0) >= KING_LEVEL && !(king.now?.night && king.now.night.hits >= king.now.night.need);
+let calm = false;
+/** Whoever opens the game during his hour may have struck him before: that is asked once. When it begins nobody has, so nobody asks. */
+export function kingsHour() {
+  if (hour && !calm) void untrack(loadKing);
+  calm = !!city.state;
+}
 
 export async function strikeKing(skill?: string) {
   const r = await act<{

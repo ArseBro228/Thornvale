@@ -2,27 +2,17 @@
 import { city, myQuests } from './city.svelte';
 import { DEEDS, type Deed, type DeedId } from './deeds';
 import { act, game, serverNow } from './game.svelte';
-import { giverTarget, landSeconds, nearestSpot, secondsTo, stepFor, type Target } from './nextstep.svelte';
+import { nearestPlace } from './nextpick';
+import { courtTarget, freeLand, giverTarget, landSeconds, nearestBoard, nearestSpot, placeSeconds, secondsTo, stepFor, type Target } from './nextstep.svelte';
 import { BOSS_COOLDOWN_MIN, type Zone } from './types';
 
 /** `open`: done right here, in that window or tab. `target`: the hero has to go there. Neither: no way is known. */
 export interface Way { deed: Deed; target?: Target; /** seconds to get there, 0 from anywhere */ secs: number; open?: () => void }
 
-/** The nearest of these places, as the road goes: the nearest lands first, then the ways inside them. */
+/** The nearest of these places, as the road goes: in an own land or one without a crown before all others. */
 function nearestZone(zones: Zone[]): Target | undefined {
-  const side = game.me!.character.side, lands = new Map<string, Zone[]>();
-  for (const z of zones) if (z.region) lands.set(z.region, [...(lands.get(z.region) ?? []), z]);
-  const near = game.regions.filter((r) => lands.has(r.id) && r.open && (!r.side || r.side === side))
-    .map((r) => ({ list: lands.get(r.id)!, road: landSeconds(r.id) ?? Infinity })).filter((l) => l.road < Infinity).sort((a, b) => a.road - b.road).slice(0, 4);
-  let best: { zone: string; secs: number } | undefined;
-  for (const l of near) {
-    if (best && l.road >= best.secs) break;
-    for (const z of l.list) {
-      const secs = secondsTo({ zone: z.id }) ?? Infinity;
-      if (secs < (best?.secs ?? Infinity)) best = { zone: z.id, secs };
-    }
-  }
-  return best && { zone: best.zone };
+  const z = nearestPlace(zones, (x) => landSeconds(x.region), (x) => freeLand(x.region), (x) => placeSeconds(x.id));
+  return z && { zone: z.id };
 }
 const spot = (fits: Parameters<typeof nearestSpot>[0]): Target | undefined => { const s = nearestSpot(fits); return s && { zone: s.city, spot: s.id }; };
 const tab = (id: string) => () => { game.wantTab = id; };
@@ -42,12 +32,12 @@ function wayTo(id: DeedId): { target?: Target; open?: () => void } {
     // One notice is enough: the one that is done, the one in hand, or the board where the next one hangs.
     case 'bounty': {
       const mine = myQuests().filter((q) => q.npc === 'board'), done = mine.find((q) => q.status === 'ready'), on = mine.find((q) => q.status === 'active');
-      return { target: done ? giverTarget(done) : (on && stepFor(on)?.target) ?? giverTarget({ id: '', npc: 'board' }) };
+      return { target: done ? giverTarget(done) : (on && stepFor(on)?.target) ?? nearestBoard() };
     }
     case 'gather': return { target: nearestZone(game.zones.filter((z) => z.gather && !z.settlement && z.min_level <= c.level)) };
     case 'make': case 'town': return { target: spot((s) => s.kind === 'craft') };
     case 'cook': return Object.entries(me.resources ?? {}).some(([k, n]) => n > 0 && k.startsWith('ing_')) ? { open: () => { game.cookTab = 'cook'; game.cookOpen = true; } } : { target: spot((s) => s.kind === 'grocer') };
-    case 'court': return { target: spot((s) => s.kind === 'court' && (s.npc === c.side || (s.npc as string) === 'envoys')) };
+    case 'court': return { target: courtTarget() };
     case 'own': return c.class && me.perk_points > 0 ? { open: () => { game.perksView = 'perks'; game.wantTab = 'perks'; } } : { target: spot((s) => s.kind === 'auction') };
     case 'ruler': return { target: nearestZone(bossPlaces()) };
     case 'company': return { open: tab('friends') };

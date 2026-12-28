@@ -16,7 +16,7 @@ import { mail } from './mail.svelte';
 import { careFor, courtLeads, nearestPlace, offered, villageTab, type Care } from './nextpick';
 import { sky } from './clime.svelte';
 import { claimTask, court } from './court.svelte';
-import { king, kingWaits } from './king.svelte';
+import { kingsTally, kingWaits } from './king.svelte';
 import { trData, __t } from './i18n/index.svelte';
 
 /** A place to stand: a zone, and inside a city one of its buildings. */
@@ -659,7 +659,7 @@ export function nextStep(): Step | null {
 const skipped = $state({ night: '' });
 /** One hour a week the Briar King comes first, from wherever the hero is, until ten strikes are done. */
 function kingsStep(s: Step | null): Step | undefined {
-  const n = city.state?.king, mine = king.now?.night;
+  const n = city.state?.king, mine = kingsTally();
   if (!n || game.me!.battle || skipped.night === n.starts_at) return undefined;
   return {
     key: 'king', icon: '👑', title: __t("The King's Night has begun"), progress: mine?.hits ? { n: mine.hits, of: mine.need } : undefined,

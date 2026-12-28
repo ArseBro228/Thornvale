@@ -16,8 +16,7 @@
   import { MAX_LEVEL } from '../lib/types';
 
   const me = $derived(game.me!), c = $derived(me.character), e = $derived(me.embers!);
-  let now = $state(serverNow());
-  $effect(() => { const t = setInterval(() => (now = serverNow()), 5000); return () => clearInterval(t); });
+  const now = $derived(serverNow());     // it moves with every minute
   const v = $derived(emberView(e, now));
 
   // The ways are worked out again when the hero stands somewhere else or has done something, not with every answer of the server.

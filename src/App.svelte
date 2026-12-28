@@ -75,7 +75,7 @@
   const ClassChooser = lazy('ClassChooser');
   import NextStep from './components/NextStep.svelte';
   import { followTrail, trail } from './lib/nextstep.svelte';
-  import { kingsClock, kingWaits } from './lib/king.svelte';
+  import { kingsHour, kingWaits } from './lib/king.svelte';
   const Pouch = lazy('Pouch');
   const Support = lazy('Support');
   import { loadSupport, support } from './lib/support.svelte';
@@ -284,7 +284,7 @@
     (id === 'admin' && support.waiting > 0) || (id === 'hero' && (game.me?.character.stat_points ?? 0) > 0) || (id === 'perks' && skillsDot);
   function openTab(id: Tab) { tab = id; moreOpen = false; }
   $effect(() => { if (!narrow) moreOpen = false; });
-  $effect(kingsClock);
+  $effect(kingsHour);
 
   const tabs = $derived<{ id: Tab; label: string; mobileOnly?: boolean; desktopOnly?: boolean }[]>([
     { id: 'adventure', label: 'Adventure' },
