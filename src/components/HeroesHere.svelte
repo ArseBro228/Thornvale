@@ -1,6 +1,8 @@
 <script lang="ts">
   import Window from './Window.svelte';
   import Info from './Info.svelte';
+  import Why from './Why.svelte';
+  import { heldBy } from '../lib/held';
   import { addFriend, blockHero, isFriend } from '../lib/friends.svelte';
   import { game, serverNow } from '../lib/game.svelte';
   import { guild } from '../lib/guild.svelte';
@@ -42,6 +44,11 @@
     picked = picked === h.id ? null : h.id;
     stake = 0;
   }
+  /** v0.43.0: why no fight with this hero can begin right now: something of mine, or of theirs. An attack may also interrupt a hunt, a walk and gathering. */
+  const notNow = (h: HeroHere, hit = false): string | null => {
+    const mine = hit && !me.battle && ['hunt', 'gather', 'walk'].includes(me.character.action ?? '') ? null : heldBy();
+    return mine ?? ((hit ? ['pvp', 'fight', 'group'].includes(h.action ?? '') : !!busy(h)) ? __t('{0} is busy right now.', [h.name]) : null);
+  };
   const pv = $derived(d?.pvp ?? null);
   const meLite = $derived({ id: me.character.id, level: me.character.level, side: me.character.side ?? null });
   const myGuildId = $derived(guild.mine?.guild?.id ?? null);
@@ -140,10 +147,10 @@
               <div class="acts">
                 <button onclick={() => lookAt(h.name)}>👤 See the hero</button>
                 {#if !h.same_party}
-                  <button disabled={game.busy || !canParty || h.party} title={h.party ? 'Already in a party' : !canParty ? 'Only your party leader can invite' : ''}
-                    onclick={() => inviteParty(h)}>👥 Invite to party</button>
+                  <Why text={h.party ? __t('They are in a party already.') : canParty ? null : party?.leader_id !== me.character.id ? __t('Only the leader of your party can invite.') : __t('Your party is full.')}>{#snippet children(by)}<button disabled={game.busy || !canParty || h.party} aria-describedby={by}
+                    onclick={() => inviteParty(h)}>👥 Invite to party</button>{/snippet}</Why>
                 {/if}
-                <button disabled={game.busy || !!trade.current} title={trade.current ? 'Finish your open trade first' : 'Swap items and gold; both of you confirm'} onclick={() => tradeWith(h.id, h.name)}>🤝 Trade</button>
+                <Why text={trade.current ? __t('Finish your open trade first.') : null}>{#snippet children(by)}<button disabled={game.busy || !!trade.current} aria-describedby={by} title="Swap items and gold; both of you confirm" onclick={() => tradeWith(h.id, h.name)}>🤝 Trade</button>{/snippet}</Why>
                 {#if !isFriend(h.id)}
                   <button disabled={game.busy} onclick={() => addFriend(h.name)}>➕ Add friend</button>
                 {/if}
@@ -156,7 +163,7 @@
                   <div class="fight">
                     <button class="danger" disabled={game.busy || !!why || !!me.battle || (!!me.character.action && !['hunt', 'gather', 'walk'].includes(me.character.action)) || h.action === 'pvp' || h.action === 'fight' || h.action === 'group'}
                       title={why ?? 'Attack now: the fight starts at once'} onclick={() => hit(h)}>🗡 Attack</button><Info>An attack starts a live fight at once, 30 seconds a turn. Nobody is hurt for real, but the loser drops 5% of the gold they carry to the winner and is safe from attacks for 10 minutes.</Info>
-                    {#if why}<span class="muted small">{why}.</span>{/if}
+                    {#if why}<span class="muted small">{why}.</span>{:else if notNow(h, true)}<span class="muted small">{notNow(h, true)}</span>{/if}
                   </div>
                   {#if !why && pv.area === 'open' && h.level <= me.character.level - pv.gank_gap}
                     <p class="bad small">{h.name} is far below you: you win no gold, and a bounty goes on your head.</p>
@@ -166,7 +173,7 @@
                     <div class="fight">
                       <button class="danger" disabled={game.busy || !!rwhy || !!me.battle || (!!me.character.action && !['hunt', 'gather', 'walk'].includes(me.character.action)) || h.action === 'pvp' || h.action === 'fight' || h.action === 'group'}
                         title={rwhy ?? 'Fall on their caravan: win and you take a quarter of their trade goods'} onclick={() => robIt(h)}>💰 Rob caravan</button>
-                      {#if rwhy}<span class="muted small">{rwhy}.</span>{/if}
+                      {#if rwhy}<span class="muted small">{rwhy}.</span>{:else if notNow(h, true)}<span class="muted small">{notNow(h, true)}</span>{/if}
                     </div>
                     <p class="small" class:bad={pv.area === 'kingdom'} class:muted={pv.area !== 'kingdom'}>
                       {pv.area === 'kingdom'
@@ -178,9 +185,9 @@
                 {/if}
                 <div class="fight">
                   <label class="small">Stake <input type="number" min="0" step="10" bind:value={stake} inputmode="numeric" /></label>
-                  <button class="primary" disabled={game.busy || !!me.battle || !!me.character.action || !!b} onclick={() => fight(h)}>
+                  <Why text={notNow(h)}>{#snippet children(by)}<button class="primary" disabled={game.busy || !!me.battle || !!me.character.action || !!b} aria-describedby={by} onclick={() => fight(h)}>
                     ⚔ Challenge{!h.same_party && party && party.members.length > 1 ? ' with party' : ''}
-                  </button>{#if h.same_party}<Info>Only the two of you fight, the rest of the party looks on. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. If you put up a stake, the winner takes it all.</Info>{:else}<Info>Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. A stake is between you and {h.name}: you two put it up, and the one whose side wins takes it all. Party members fight for honour and pay nothing.</Info>{/if}
+                  </button>{/snippet}</Why>{#if h.same_party}<Info>Only the two of you fight, the rest of the party looks on. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. If you put up a stake, the winner takes it all.</Info>{:else}<Info>Your side is you{party && party.members.length > 1 ? ' and your party members here' : ''}; theirs is {h.name}{h.party ? ' and their party members here' : ''}. The fight is played live, turn by turn, 30 seconds a turn, with your skills and belt. Nobody is hurt for real: you leave with the health and mana you came with. A stake is between you and {h.name}: you two put it up, and the one whose side wins takes it all. Party members fight for honour and pay nothing.</Info>{/if}
                 </div>
               </div>
             {/if}

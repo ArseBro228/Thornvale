@@ -8,12 +8,14 @@
   import { city, loadMounts } from '../lib/city.svelte';
   import { screen } from '../lib/screen.svelte';
   import { sky } from '../lib/clime.svelte';
+  import { heldBy } from '../lib/held';
   import { atTarget, bleeding, goTo, hearthTarget, leaveTrail, loadMet, nextStep, noteResult, placeName, roadNote, secondsTo, stepAfterFight, trail, unspent } from '../lib/nextstep.svelte';
   import { fmtDur, plural } from '../lib/i18n/index.svelte';
   import { POST_LEVEL } from '../lib/types';
   import EmberSign from './EmberSign.svelte';
+  import OneLine from './OneLine.svelte';
 
-  let { strip = false, after = false, tab = '', brief = false }: { strip?: boolean; after?: boolean; /** the open tab, for the strip */ tab?: string; /** what is under it matters more (a building, monsters, another tab): on a phone a step that leads elsewhere takes one line */ brief?: boolean } = $props();
+  let { strip = false, after = false, tab = '', brief = false }: { strip?: boolean; after?: boolean; /** the open tab, for the strip */ tab?: string; /** what is under it matters more (a building, monsters, another tab): a step that leads elsewhere takes one line */ brief?: boolean } = $props();
 
   const c = $derived(game.me!.character);
   $effect.pre(() => { void c.id; loadMet(); });
@@ -25,6 +27,8 @@
   const secs = $derived(s?.target && !there ? secondsTo(s.target) : null);
   const moving = $derived(c.action === 'travel' || c.action === 'walk');
   const stuck = $derived(game.busy || !!c.action || !!c.auto_monster || !!game.me?.battle);
+  /** v0.43.0: why the button is off (on the move and Auto-Battle have their own words here). */
+  const why = $derived(moving || c.auto_monster ? null : heldBy());
 
   // A hurt hero is told to rest first: most early defeats were a second fight begun half dead.
   let now = $state(serverNow());
@@ -59,7 +63,10 @@
   // What is done on another page counts too, but not on the isle: a castaway sees every button of the story.
   const page = $derived(!!s?.act?.tab && s.act.tab !== (tab || 'adventure') && (strip || s.act.tab !== 'city'));
   const elsewhere = $derived(strip ? !!s?.target || page : (!there || (page && !!c.side)) && !trail.to && (!care || (care.kind === 'rest' && !beasts)));
-  const short = $derived(brief && screen.phone && elsewhere && opened !== s?.key);
+  // v0.43.0: on a PC as well, with its button in the line. A fight right here is one line too: the monster under it has the gold button. Below level 5 the
+  // card stays: it is how a new hero learns to fight.
+  const below = $derived(!screen.phone && there && !!s?.act?.fight && beasts && !care && !trail.to && c.level >= 5);
+  const short = $derived(brief && (screen.phone || !strip) && (elsewhere || below) && opened !== s?.key);
   // On foot over the long roads: the post up to its last level, then the price of a horse.
   $effect(() => { if (c.side && !game.me?.mount && c.level >= POST_LEVEL - 2) void loadMounts(); });
   const note = $derived(!there && !trail.to && !strip && !after ? roadNote(s?.target?.zone) : '');
@@ -70,7 +77,22 @@
   }
 </script>
 
-{#if s && (folded || short) && !after}
+{#if s && (folded || short) && !after && !strip && !screen.phone}
+  <div class="one">
+    <OneLine tone="accent">
+      <span class="muted">Next</span>{' '}<strong>{s.title}</strong>{#if s.progress}{' '}<span class="pr">{s.progress.n}/{s.progress.of}</span>{/if}{#if points.length && s.key !== 'points'}{' '}<span class="muted">· {points[0].label}</span>{/if}
+      {#snippet act()}
+        <EmberSign />
+        {#if trail.to}<button class="link small" onclick={leaveTrail} title="You finish this leg and stop there">Stop there</button>
+        {:else if moving || c.action || c.auto_monster || game.me?.battle || care?.kind === 'dark'}
+          <!-- On the way, at work or in a fight there is nothing to press; the open card says more. -->
+        {:else if !there && s.target && secs !== null}<button disabled={game.busy} onclick={() => goTo(s.target!)} title="Take me there: {placeName(s.target)}">🚶 Go{secs ? ` · ${fmtDur(secs)}` : ''}</button>
+        {:else if there && s.act && !s.act.fight && !onTab}<button class="cut" disabled={s.act.disabled || hp.hp < 1} onclick={s.act.run}>{s.act.label}</button>{/if}
+        <button class="more" onclick={() => fold(false)} aria-expanded="false" aria-label="Show the whole step" title="Show the whole step">▾</button>
+      {/snippet}
+    </OneLine>
+  </div>
+{:else if s && (folded || short) && !after}
   <button class="next line" onclick={() => fold(false)} aria-expanded="false">
     <span aria-hidden="true">{s.icon}</span><span class="lt"><span class="muted">Next step:</span> {s.title}</span>{#if !strip}<EmberSign flat />{/if}<span class="chev" aria-hidden="true">▾</span>
   </button>
@@ -109,9 +131,10 @@
         <span class="small muted">{placeName(s.target)}: no road leads there from here.</span>
       {:else if !there && s.target}
         <button class="primary" disabled={stuck} onclick={() => goTo(s.target!)}>🚶 Take me there{secs ? ` · ${fmtDur(secs)}` : ''}</button>
-        {#if moving}<span class="small muted">You are on the move.</span>{:else if strip || after || !s.target.talk}<span class="small muted">{placeName(s.target)}</span>{/if}
+        {#if moving}<span class="small muted">You are on the move.</span>{:else if why}<span class="small muted">{why}</span>{:else if strip || after || !s.target.talk}<span class="small muted">{placeName(s.target)}</span>{/if}
       {:else if s.act && !onTab}
         <button class="primary" disabled={s.act.disabled || hp.hp < 1} onclick={s.act.run}>{s.act.label}</button>
+        {#if why && s.act.disabled}<span class="small muted">{why}</span>{/if}
       {/if}
       {#if !strip && !after && !trail.to && !care}
         {#each s.alts ?? [] as a, i (i)}<button class="small" disabled={a.disabled} onclick={a.run}>{a.label}</button>{/each}
@@ -141,6 +164,9 @@
   .tips { margin: 0.2rem 0 0; padding-left: 1.1rem; }
   .do { align-items: center; flex-wrap: wrap; }
   .next.strip { grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 0 0 0.75rem; }
+  .one { margin: 0.4rem 0 0.2rem; }
+  .one .more { color: var(--accent); min-width: 32px; padding: 0; }
+  .one .cut { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .next.line { display: flex; align-items: center; gap: 0.5rem; width: 100%; text-align: left; min-height: 2.3rem; padding: 0.25rem 0.6rem; color: var(--text); }
   .line .lt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
   @media (max-width: 860px) {

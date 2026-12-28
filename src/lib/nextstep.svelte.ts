@@ -302,7 +302,7 @@ const huntable = (m: Monster) => {
 /** How long a monster takes to bring down, about: a shell eats most of the first blow, a phasing one slips away, a coward flees. */
 const effort = (m: Monster) => m.hp * m.atk * (m.traits?.includes('shell') ? 2 : 1) * (m.traits?.includes('phasing') ? 1.4 : 1) * (m.traits?.includes('coward') ? 3 : 1);
 /** The best monster for a hero of this level out of a list: of the highest level that is not above them, the easiest. */
-function fair(list: Monster[]): Monster | undefined {
+export function fair(list: Monster[]): Monster | undefined {
   const lvl = game.me?.character.level ?? 1;
   const by = [...list].sort((a, b) => a.level - b.level || effort(b) - effort(a));
   const top = by.filter((m) => m.level <= lvl).at(-1);
@@ -487,6 +487,7 @@ function doing(q: Quest): Step {
     }
     const text = m && m.level > lvl + 1
       ? __t('It is level {0} and you are level {1}: put on your best gear, take bandages, and call for help in the fight if it goes badly.', [m.level, lvl])
+      : m && lvl >= 10 ? __t('Level {0}. It lives here: {1}.', [m.level, placeName({ zone: m.zone_id })])   // (v0.43.0: how to fight is for the first levels)
       : __t('Attack each turn. When the monster gathers itself for a heavy blow, press Defend.');
     // Many wins of the same kind: Auto-Battle does them as well.
     const known = !!m && ((game.me!.records[m.id]?.kills ?? 0) >= autoKills(m, game.zones) || !!game.me!.character.side);

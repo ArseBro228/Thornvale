@@ -6,7 +6,12 @@
   import { DEFAULT_GROUP_STYLE, GROUP_END, GROUP_ROLES, className, type GroupStyle } from '../lib/types';
   import { CROWD } from '../lib/bigparty';
   import Meter from './Meter.svelte';
+  import OneLine from './OneLine.svelte';
+  import { num } from '../lib/num';
+  import { store } from '../lib/store';
 
+  /** `brief`: only the run, not the role and strategy (the panel of a place; those stand under "Here now"). */
+  let { brief = false }: { brief?: boolean } = $props();
   const me = $derived(game.me!);
   const auto = $derived(game.party?.auto ?? null);
   const run = $derived(auto?.run ?? null);
@@ -18,6 +23,18 @@
   let dirty = $state(false);
   let showStyle = $state(false);
   let showLog = $state(false);
+  // v0.43.0: a run that is over is one line: what it brought me, and ✕ puts it away for good (the server keeps it for 15 minutes).
+  let away = $state(Number(store.get('tv-group-run-off')) || 0);
+  let showOver = $state(false);
+  const over = $derived(!!run && run.status !== 'active');
+  const gone = $derived(over && away === run?.id);
+  const mine = $derived(run?.members.find((m) => m.id === me.character.id));
+  function putAway() {
+    showOver = false;
+    if (!run) return;
+    away = run.id;
+    store.set('tv-group-run-off', String(run.id));
+  }
   $effect.pre(() => {
     const s = auto?.style;
     if (s && !dirty) style = { ...DEFAULT_GROUP_STYLE, ...s };
@@ -39,9 +56,14 @@
   const myRole = $derived(role(style.role));
 </script>
 
-{#if auto}
-  <div class="ga stack">
-    {#if run}
+{#if auto && !(brief && (gone || !run))}
+  <div class="ga stack" class:brief>
+    {#if run && over && !gone && !showOver}
+      <OneLine tone={run.end_reason === 'defeat' ? 'bad' : 'good'} role="status" onclose={putAway}>
+        <strong>Group run over</strong>{' '}<span class="muted">· {__t('{0} of {1} won', [run.won, run.fights])}{#if mine}{' '}· +{num(mine.xp)} XP · +{num(mine.gold)} gold{/if} · {run.monster_name}</span>
+        {#snippet act()}<button class="more" onclick={() => (showOver = true)} aria-expanded="false" aria-label="Details" title="Details">▾</button>{/snippet}
+      </OneLine>
+    {:else if run && !gone}
       <div class="run" class:ended={run.status !== 'active'}>
         <div class="spread">
           <strong>{run.status === 'active' ? '⟳ Group Auto-Battle' : 'Group Auto-Battle is over'} · {run.monster_name}</strong>
@@ -69,6 +91,7 @@
             <button class="small" disabled={game.busy} onclick={groupAutoStop}>{leader ? '■ Stop for everyone' : '■ Leave the run'}</button>
           {/if}
           {#if run.last_log?.length}<button class="link small" onclick={() => (showLog = !showLog)}>{showLog ? 'hide last fight' : 'last fight'}</button>{/if}
+          {#if over}<button class="small" onclick={putAway}>Put away</button>{/if}
         </div>
         {#if showLog && run.last_log}
           <div class="log small">
@@ -78,6 +101,7 @@
       </div>
     {/if}
 
+    {#if !brief}
     <div class="spread">
       <span class="small">Your group role: <strong>{myRole.icon} {myRole.name}</strong></span>
       <button class="link small" onclick={() => (showStyle = !showStyle)}>{showStyle ? 'hide' : 'role and strategy'}</button>
@@ -111,11 +135,14 @@
       <label class="check small"><input type="checkbox" checked={style.join} onchange={(e) => save({ join: e.currentTarget.checked })} /> Join when my party leader starts Group Auto-Battle</label>
       <p class="muted small">Changes count from the next fight. Everyone gets the same share whatever their role: XP, 75% of the gold and their own roll for drops, times 0.95 for each hero in the group. Past four heroes there is less to find on the monsters too.</p>
     {/if}
+    {/if}
   </div>
 {/if}
 
 <style>
   .ga { gap: 0.45rem; border-top: 1px solid var(--line); padding-top: 0.5rem; }
+  .ga.brief { border-top: 0; padding-top: 0; }
+  .more { color: var(--accent); }
   .run { display: grid; gap: 0.35rem; padding: 0.5rem 0.6rem; border-radius: 10px; background: rgba(91, 125, 71, 0.12); border: 1px solid #5b7d47; }
   .run.ended { background: var(--panel-2); border-color: var(--line); }
   .run p { margin: 0; }

@@ -233,6 +233,11 @@ test('a hero makes a sword in the workshop and wears it', async ({ page, isMobil
   await page.reload();
   if (isMobile) await page.getByRole('button', { name: 'Weapons' }).click();
   await expect(page.getByText('Copper Sword').first()).toBeVisible();
+  // a building has most of the window on a PC, and what it offers begins in its upper half
+  if (!isMobile) {
+    expect((await page.locator('.umap .side').boundingBox()).width).toBeGreaterThan(600);
+    expect((await page.locator('.area-panel .pb').boundingBox()).y).toBeLessThan(330);
+  }
   await page.getByRole('button', { name: /^(Craft|Attempt)(?! max)/ }).first().click();
   const work = page.getByText('Making Copper Sword');
   await expect(work.first()).toBeVisible();

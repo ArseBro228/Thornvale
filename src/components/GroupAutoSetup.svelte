@@ -2,6 +2,8 @@
   // v0.16.7: the leader's start window for Group Auto-Battle.
   import Window from './Window.svelte';
   import Info from './Info.svelte';
+  import Why from './Why.svelte';
+  import { __t } from '../lib/i18n/index.svelte';
   import { game, groupAutoStart } from '../lib/game.svelte';
   import { autoKills, GROUP_ROLES, OFFLINE_HOURS, type Monster } from '../lib/types';
 
@@ -13,7 +15,11 @@
   const unlocked = $derived(kills >= needKills);
   const zone = $derived(game.zones.find((z) => z.id === monster.zone_id));
   const members = $derived(game.party?.party?.members ?? []);
-  const ready = $derived(members.filter((m) => m.id === c.id || (m.location === c.location && !m.action && !m.auto && m.hp > 0 && m.level >= (zone?.min_level ?? 1))));
+  /** v0.43.0: why this hero does not come along, in a word or two (null: they do). */
+  const stays = (m: (typeof members)[number]): string | null =>
+    m.id === c.id ? null : m.location !== c.location ? __t('elsewhere') : m.action || m.auto ? __t('busy') : m.hp <= 0 ? __t('down')
+      : m.level < (zone?.min_level ?? 1) ? __t('level {0} needed', [zone?.min_level ?? 1]) : null;
+  const ready = $derived(members.filter((m) => !stays(m)));
   const myRole = $derived(GROUP_ROLES.find((r) => r.id === (game.party?.auto?.style.role ?? 'damage'))!);
   let rest_at = $state(60);
   let keep_going = $state(false);
@@ -30,11 +36,11 @@
     {/if}
     <div class="who small">
       {#each members as m (m.id)}
-        {@const ok = ready.some((r) => r.id === m.id)}
-        <span class="chip" class:no={!ok}>{ok ? '✓' : '✕'} {m.name}{m.id === c.id ? ` (${myRole.name})` : ''}</span>
+        {@const why = stays(m)}
+        <span class="chip" class:no={!!why}>{why ? '✕' : '✓'} {m.name}{m.id === c.id ? ` (${myRole.name})` : ''}{#if why}{' '}<span class="muted">· {why}</span>{/if}</span>
       {/each}
     </div>
-    <p class="muted small">✓ joins now. ✕ is elsewhere, busy, down, too low for this place, or has switched joining off.</p>
+    <p class="muted small">✓ comes along, unless they have switched joining off. ✕ stays behind.</p>
     <label>
       <span class="spread"><span>Rest between fights until everyone has at least</span><strong>{rest_at}%</strong></span>
       <input type="range" min="10" max="100" step="5" bind:value={rest_at} />
@@ -44,7 +50,8 @@
       Keep going after a defeat (everyone who falls loses 10% of their gold each time)
     </label>
   {#snippet foot()}
-      <button class="primary" disabled={game.busy || !unlocked || ready.length < 2} onclick={start}>⟳ Start with {ready.length} heroes</button>
+      <Why text={!unlocked ? null : ready.length < 2 ? __t('It takes two heroes at least: call one of your party here.') : null}>{#snippet children(by)}
+        <button class="primary" disabled={game.busy || !unlocked || ready.length < 2} aria-describedby={by} onclick={start}>⟳ Start with {ready.length} heroes</button>{/snippet}</Why>
       <button onclick={onclose}>Cancel</button>
   {/snippet}
 </Window>

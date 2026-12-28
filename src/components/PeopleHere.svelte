@@ -5,7 +5,7 @@
   import { city, dialogue, standsAt, walkTo } from '../lib/city.svelte';
   import { heard, loadHeard, openTopics, type Townsperson } from '../lib/townsfolk.svelte';
   import { STORY } from '../lib/storyline';
-  import { plural, trData } from '../lib/i18n/index.svelte';
+  import { __t, plural, trData } from '../lib/i18n/index.svelte';
 
   let { people, compact = false }: { people: Townsperson[]; compact?: boolean } = $props();
 
@@ -34,12 +34,19 @@
     if (s && s.city === c.location && mySpot !== s.id && !c.action && !game.busy) void walkTo(s);
     dialogue.with = p.id;
   }
+  const farId = $props.id();
+  /** v0.43.0: nobody can be spoken to from here: said once over the list, not in a tooltip of every button. */
+  const far = $derived(people.length > 0 && !people.some(reach));
+  /** The city of a building, or the place out in the land. */
+  const townOf = (p: Townsperson) => { const s = p.spot ? city.spots.find((x) => x.id === p.spot) : undefined; return s ? trData(game.zones.find((z) => z.id === s.city)?.name ?? '') : placeOf(p); };
   const hue = (id: string) => [...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 360, 7);
 </script>
 
 <div class="people" class:compact>
   {#if !people.length}
     <p class="muted small">Nobody here to talk to.</p>
+  {:else if far}
+    <p class="muted small" id={farId}>{__t('Go to {0} first.', [townOf(people[0])])}</p>
   {/if}
   {#each people as p (p.id)}
     {@const m = marks(p)}
@@ -58,7 +65,7 @@
           {#if m.fresh}<span>💬 {m.fresh} new to ask</span>{/if}
         </div>
       </div>
-      <button class:primary={m.ready || m.offer} disabled={!ok} onclick={() => talk(p)} title={ok ? '' : `Go to ${placeOf(p)} first`}>Talk</button>
+      <button class:primary={m.ready || m.offer} disabled={!ok} onclick={() => talk(p)} title={ok ? '' : `Go to ${placeOf(p)} first`} aria-describedby={far ? farId : undefined}>Talk</button>
     </div>
   {/each}
 </div>
