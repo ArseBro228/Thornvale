@@ -1,6 +1,7 @@
 <script lang="ts">
   // v0.36.4 (from Workshop.svelte): how long a piece takes, how often it fails and how good it comes out.
-  import { dur, excP, failP, fineP, hasQ, missP, pct as pc, qOf, qTip, secsOf } from '../lib/bench.svelte';
+  import { excP, failP, fineP, hasQ, missP, pct as pc, qOf, qTip, secsOf } from '../lib/bench.svelte';
+  import { fmtDur } from '../lib/i18n/index.svelte';
   import { rarityName, type Recipe } from '../lib/types';
   import { screen } from '../lib/screen.svelte';
   import CraftWorth from './CraftWorth.svelte';
@@ -10,7 +11,7 @@
 </script>
 
 <div class="small odds">
-  {#if !brief}<span class="muted ic"><NavIcon name="clock" size={14} /><span>{dur(secsOf(r))} a piece</span></span>{/if}
+  {#if !brief}<span class="muted ic"><NavIcon name="clock" size={14} /><span>{fmtDur(secsOf(r))} a piece</span></span>{/if}
   {#if missP(r, aim) > 0}<span class="bad" title="{failP(r) > 0 ? 'Below the level the pattern asks for: 25% + 7% for every missing level, at most 95%. ' : ''}{aim ? `Aiming for ${rarityName(aim)}: each step above the pattern's rarity multiplies the chance to come out by 45% (a little better for every level you are above the pattern). ` : ''}A failed piece spends its materials.">✗ {pc(missP(r, aim))} fails</span>{/if}
   {#if aim}<span class="aimed" title="A piece that comes out is at least {rarityName(aim)}, and can still roll rarer">◆ at least {rarityName(aim)}</span>{/if}
   {#if hasQ(r)}<span class="qual" title={qTip(r)}>◈ quality +{pc(qOf(r))} · {pc(fineP(r))} Fine or better{#if screen.phone}<Info>{qTip(r)}</Info>{/if}</span>{/if}

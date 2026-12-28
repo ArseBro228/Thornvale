@@ -12,8 +12,8 @@
   // v0.15.3: jewelry has a workshop of its own, and alchemy is done at the Herb Garden.
   import { act, game, serverNow } from '../lib/game.svelte';
   import ProfProgress from './ProfProgress.svelte';
-  import { __t, trObj } from '../lib/i18n/index.svelte';
-  import { above, bench, canMake, dur, goldOf, have, loadQuality, needs } from '../lib/bench.svelte';
+  import { __t, fmtDur, trObj } from '../lib/i18n/index.svelte';
+  import { above, bench, canMake, goldOf, have, loadQuality, needs } from '../lib/bench.svelte';
   import BrewBench from './BrewBench.svelte';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
@@ -161,9 +161,9 @@
 
 {#snippet jobBox()}{#if job}
     <div class="job stack">
-      <div class="jl"><strong>Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [dur(jobLeft)]) : 'finishing…'}</span></div>
+      <div class="jl"><strong>Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span>{jobLeft > 0 ? __t('{0} left', [fmtDur(jobLeft)]) : 'finishing…'}</span></div>
       <RunBar from={jobStart} to={jobEnd} high={9} />
-      <div class="jl small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {dur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
+      <div class="jl small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {fmtDur(job.secs)} each. Materials are used and results rolled when the work ends.</span>
         <button disabled={game.busy} title="Finished pieces are made; the rest costs nothing" onclick={() => void act('craft_stop')}>Stop</button></div>
       {#if job.prof}<ProfProgress prof={job.prof} />{/if}
     </div>

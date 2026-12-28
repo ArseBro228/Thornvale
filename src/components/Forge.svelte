@@ -265,8 +265,8 @@
         <BenchCost mats={cost.map(([id, n]) => ({ id, n, color: resColor(id) }))} gold={goldOf(r, aim)} skill={r.prof ? { name: PROF_LABEL[r.prof], need: r.prof_level ?? 0, have: skillOf(r) } : null}>
           {#if aimCost(r, aim) > 1}<span class="aimed" title="Aiming for {rarityName(aim)} takes more materials and a higher fee for every piece">×{aimCost(r, aim)} cost</span>{/if}
         </BenchCost>
-        <CraftOdds {r} {aim} temper={temper?.id ?? null} heart={heart?.id ?? null} brief={!screen.phone} />
 {/snippet}
+{#snippet chances()}<CraftOdds {r} {aim} temper={temper?.id ?? null} heart={heart?.id ?? null} brief={!screen.phone} />{/snippet}
 
 {#if K && r && brief && screen.phone}
   <!-- v0.39.3: on a phone the whole piece fits on one screen: the drawing, one line for every choice, what it takes, and the button under the thumb. -->
@@ -289,7 +289,7 @@
         </PickRow>
       {/each}
     </div>
-    <div class="takes">{@render takes()}</div>
+    <div class="takes">{@render takes()}{@render chances()}</div>
     <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} heart={heart?.id ?? null} shape={shape?.id ?? null} {name} {working} {blocked} />
   </div>
   {#if sheet === 'details'}
@@ -320,8 +320,9 @@
   <BenchDesk steps={lines} bind:open={at} color={matColor(bodyMat, r.tier)} light={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
     {#snippet art()}{@render drawing(brief)}{/snippet}
     {#snippet about()}<h4>{name}</h4>{@render level(brief)}<div class="stats small" aria-live="polite">{#each stats as s}<span>{s}</span>{/each}</div>{/snippet}
+    {#snippet cost()}{@render takes()}{/snippet}
+    {#snippet odds()}{@render chances()}{/snippet}
     {#snippet make()}
-      {@render takes()}
       <CraftActs {r} {aim} onaim={(a) => (aims[r.id] = a)} temper={temper?.id ?? null} heart={heart?.id ?? null} shape={shape?.id ?? null} {name} {working} {blocked} />
     {/snippet}
     {#snippet body(s)}

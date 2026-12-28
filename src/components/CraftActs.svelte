@@ -1,8 +1,8 @@
 <script lang="ts">
   // v0.36.4 (from Workshop.svelte): the rarity to aim for, how many to make, and the two buttons.
   import { craft, game } from '../lib/game.svelte';
-  import { __t, trData } from '../lib/i18n/index.svelte';
-  import { aimChoices, aimCost, aimP, bagBound, baseRar, canAim, bench, canMake, dur, failP, goldOf, have, maxOf, missP, needs, pct as pc, resBound, secsOf } from '../lib/bench.svelte';
+  import { __t, fmtDur, trData } from '../lib/i18n/index.svelte';
+  import { aimChoices, aimCost, aimP, bagBound, baseRar, canAim, bench, canMake, failP, goldOf, have, maxOf, missP, needs, pct as pc, resBound, secsOf } from '../lib/bench.svelte';
   import { screen } from '../lib/screen.svelte';
   import { rarityName, type Recipe } from '../lib/types';
   import NavIcon from './NavIcon.svelte';
@@ -46,7 +46,7 @@
     <div class="line">
       {@render amount(false)}
       <button class="max" disabled={cap < 1 || q === cap} onclick={() => (want = cap)}>Max<span class="small muted">{cap.toLocaleString()}</span></button>
-      <button class="primary go" disabled={game.busy || cap < 1} onclick={() => craft(r.id, q, aim || null, temper, heart, shape)}>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}<span class="small time"><NavIcon name="clock" size={13} />{dur(secsOf(r) * q)}</span></button>
+      <button class="primary go" disabled={game.busy || cap < 1} onclick={() => craft(r.id, q, aim || null, temper, heart, shape)}>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}<span class="small time"><NavIcon name="clock" size={13} />{fmtDur(secsOf(r) * q)}</span></button>
     </div>
   </PhoneBar>
   {/if}
@@ -63,8 +63,8 @@
   {/if}
   <div class="line">
     {@render amount(working)}
-    <button class="max" disabled={cap < 1 || q === cap || working} title={cap > 0 ? `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''}${resBound(r, aim) ? ' and Resource Bag room' : ''} allow: ${cap.toLocaleString()} · about ${dur(secsOf(r) * cap)}` : undefined} onclick={() => (want = cap)}>Max <span class="small muted">{cap.toLocaleString()}</span></button>
-    <button class="primary go" disabled={game.busy || cap < 1 || working} aria-describedby={lack ? uid : undefined} onclick={() => craft(r.id, q, aim || null, temper, heart, shape)}><span>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}{q > 1 ? ` ${q.toLocaleString()}` : ''}</span><span class="small time"><NavIcon name="clock" size={14} />{dur(secsOf(r) * q)}</span></button>
+    <button class="max" disabled={cap < 1 || q === cap || working} title={cap > 0 ? `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''}${resBound(r, aim) ? ' and Resource Bag room' : ''} allow: ${cap.toLocaleString()} · about ${fmtDur(secsOf(r) * cap)}` : undefined} onclick={() => (want = cap)}>Max <span class="small muted">{cap.toLocaleString()}</span></button>
+    <button class="primary go" disabled={game.busy || cap < 1 || working} aria-describedby={lack ? uid : undefined} onclick={() => craft(r.id, q, aim || null, temper, heart, shape)}><span>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}{q > 1 ? ` ${q.toLocaleString()}` : ''}</span><span class="small time"><NavIcon name="clock" size={14} />{fmtDur(secsOf(r) * q)}</span></button>
   </div>
   {#if lack}<p class="small bad" id={uid}>{lack}</p>{/if}
 </div>
@@ -89,7 +89,7 @@
   .acts .step button { width: 2.2rem; font-size: 1.15rem; }
   .acts .step input { width: 3.2rem; }
   .acts .max { display: block; min-width: 0; padding: 0 0.7rem; }
-  .acts .go { display: flex; align-items: center; justify-content: center; gap: 0.7rem; flex: 99 1 9rem; font-size: var(--fs-4); }
+  .acts .go { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 0.7rem; flex: 99 1 7.5rem; padding-block: 0.1rem; font-size: var(--fs-4); }
   .time { display: inline-flex; align-items: center; gap: 0.25rem; }
   .acts p { margin: 0; }
 </style>

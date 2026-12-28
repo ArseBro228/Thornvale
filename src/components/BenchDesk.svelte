@@ -7,10 +7,10 @@
   import { tick, type Snippet } from 'svelte';
   import type { BenchStep } from '../lib/benchsteps';
   import NavIcon from './NavIcon.svelte';
-  let { steps, open = $bindable(null), color = '#4a4038', light = color, art, about, make, body, children }: {
+  let { steps, open = $bindable(null), color = '#4a4038', light = color, art, about, cost, odds, make, body, children }: {
     steps: BenchStep[]; /** the choice whose list is shown */ open?: string | null;
     /** what the piece is made of, and what shines on it */ color?: string; light?: string;
-    /** the drawing */ art: Snippet; /** its name and numbers */ about: Snippet; /** what it takes, the odds and the button */ make: Snippet;
+    /** the drawing */ art: Snippet; /** its name and numbers */ about: Snippet; /** what it takes */ cost?: Snippet; /** how often it fails, how good it comes out */ odds?: Snippet; /** the button, and why it is off */ make: Snippet;
     /** the list of one choice */ body: Snippet<[string]>; /** under the choices */ children?: Snippet;
   } = $props();
   const uid = $props.id();
@@ -32,8 +32,8 @@
 <div class="bd" style:--c={color} style:--t={light}>
   <div class="bench" bind:this={root} style:--high="{high}px">
     <div class="desk">
-      <section class="piece" bind:offsetHeight={high}><div class="pic">{@render art()}</div><div class="about">{@render about()}</div></section>
-      <section class="make">{@render make()}</section>
+      <section class="piece" bind:offsetHeight={high}><div class="pic">{@render art()}</div><div class="about">{@render about()}</div>{#if odds}<div class="odds">{@render odds()}</div>{/if}</section>
+      <section class="make">{@render cost?.()}{#if odds}<div class="odds">{@render odds()}</div>{/if}{@render make()}</section>
     </div>
     <div class="steps">
       {#each steps as s, i (s.id)}
@@ -72,6 +72,9 @@
     background: var(--panel-2); box-shadow: 0 0.9rem 0 0 var(--panel), 0 -10px 16px -12px #000;
   }
   .make :global(p) { margin: 0; }
+  /* The odds stand in two places and are seen in one: with the piece where it is narrow, so that the lower edge holds only the cost and the button. */
+  .make .odds { display: none; }
+  .piece .odds { grid-column: 1 / -1; padding: 0.2rem 0 0.1rem 0.3rem; }
   .steps { order: 2; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.35rem; min-width: 0; }
   .step { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-2); background: var(--panel-2); }
   .step.open { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--panel); }
@@ -94,6 +97,8 @@
     .piece { grid-template-columns: 74px minmax(0, 1fr); padding: 0.25rem 0.6rem 0.25rem 0.35rem; position: sticky; top: 0; z-index: 1; box-shadow: 0 -0.7rem 0 0 var(--panel); }
     /* It stands under the piece. Where the window is too low for both it covers the lower end of the piece: the button is never out of sight. */
     .make { top: calc(var(--high) + 0.5rem); }
+    .make .odds { display: block; }
+    .piece .odds { display: none; }
     .steps { align-self: start; }
   }
   @container (min-width: 600px) {

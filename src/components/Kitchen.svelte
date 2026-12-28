@@ -3,6 +3,9 @@
   import ArtSlot from './ArtSlot.svelte';
   import Fold from './Fold.svelte';
   import Info from './Info.svelte';
+  import FoodIcon from './FoodIcon.svelte';
+  import HScroll from './HScroll.svelte';
+  import NavIcon from './NavIcon.svelte';
   import QtyInput from './QtyInput.svelte';
   // v0.21.8: the pot (a city Kitchen, or a campfire in the wild) and the Larder.
   import { onMount } from 'svelte';
@@ -13,6 +16,7 @@
   import { herbName, herbOf, HERBS } from '../lib/brews';
   import { screen } from '../lib/screen.svelte';
   import { __t } from '../lib/i18n/index.svelte';
+  import { EACH_MAX, fitsMethod, lacking, NEEDS, POT_MAX } from '../lib/pot';
   import { CAMP_INFO, type CampKind } from '../lib/types';
 
   /** v0.34.0: `part` shows one half of it (the Cooking & camp window has a tab for each). */
@@ -31,6 +35,7 @@
     const got = await act<number>('draw_water', { p_res: w.id, p_qty: n });
     if (got) game.toast = { text: `You draw ${got} × ${w.name}.`, kind: 'ok' };
   }
+  const uid = $props.id();
   onMount(() => void loadLarder());
   const here = $derived(game.me?.character.location ?? '');
   $effect(() => { void here; void loadWater(); });
@@ -41,19 +46,18 @@
       .filter((x) => x.g && x.r && x.qty > 0)
       .sort((a, b) => a.r.tier - b.r.tier || a.r.name.localeCompare(b.r.name)),
   );
-  // v0.39.4: ingredients by kind, each with a sign of its own.
-  const KINDS: { id: string; icon: string; name: string; of: string[] }[] = [
-    { id: 'meat', icon: '🥩', name: __t('Meat'), of: ['meat', 'fat', 'bone', 'venom'] },
-    { id: 'fish', icon: '🐟', name: __t('Fish'), of: ['fish', 'shellfish', 'roe', 'seaweed'] },
-    { id: 'green', icon: '🥕', name: __t('Vegetables'), of: ['veg', 'greens', 'legume', 'mushroom'] },
-    { id: 'sweet', icon: '🍓', name: __t('Fruit and nuts'), of: ['fruit', 'nut', 'honey', 'sap'] },
-    { id: 'grain', icon: '🌾', name: __t('Grain, milk, eggs'), of: ['grain', 'dairy', 'egg'] },
-    { id: 'spice', icon: '🧂', name: __t('Salt and spice'), of: ['salt', 'spice'] },
-    { id: 'water', icon: '💧', name: __t('Water'), of: ['water'] },
+  // v0.39.4: ingredients by kind, each with a sign of its own (v0.43.0: FoodIcon.svelte).
+  const KINDS: { id: string; name: string; of: string[] }[] = [
+    { id: 'meat', name: __t('Meat'), of: ['meat', 'fat', 'bone', 'venom'] },
+    { id: 'fish', name: __t('Fish'), of: ['fish', 'shellfish', 'roe', 'seaweed'] },
+    { id: 'green', name: __t('Vegetables'), of: ['veg', 'greens', 'legume', 'mushroom'] },
+    { id: 'sweet', name: __t('Fruit and nuts'), of: ['fruit', 'nut', 'honey', 'sap'] },
+    { id: 'grain', name: __t('Grain, milk, eggs'), of: ['grain', 'dairy', 'egg'] },
+    { id: 'spice', name: __t('Salt and spice'), of: ['salt', 'spice'] },
+    { id: 'water', name: __t('Water'), of: ['water'] },
   ];
-  const FAMILY_ICON: Record<string, string> = { fat: '🧈', bone: '🦴', venom: '🧪', shellfish: '🦪', roe: '🟠', seaweed: '🌿', greens: '🥬', legume: '🫘', mushroom: '🍄', nut: '🌰', honey: '🍯', sap: '🍁', dairy: '🥛', egg: '🥚', spice: '🌶' };
-  const kindFor = (family: string) => KINDS.find((k) => k.of.includes(family));
-  const iconOf = (id: string) => { const fam = game.ingredients[id]?.family ?? ''; return FAMILY_ICON[fam] ?? kindFor(fam)?.icon ?? '🍽'; };
+  const famOf = (id: string) => game.ingredients[id]?.family ?? '';
+  const iconOf = (id: string) => KINDS.find((k) => k.of.includes(famOf(id)))?.id ?? '';
   let kind = $state('');
   const kindsHere = $derived(KINDS.map((k) => ({ ...k, n: have.filter((x) => k.of.includes(x.g.family)).length })).filter((k) => k.n > 0));
   const picked = $derived(kindsHere.find((k) => k.id === kind));
@@ -72,12 +76,16 @@
   const methods = [...METHODS];
   $effect(() => { if (!methods.includes(method)) method = methods[0]; });
   const kinds = $derived(Object.keys(pot).length);
+  /** Why the last tap put nothing in. */
+  let full = $state('');
   function add(id: string) {
     const n = pot[id] ?? 0;
-    if (n >= 5 || (!n && kinds >= 6)) return;
+    full = n >= EACH_MAX ? __t('Five of one kind are the most a pot takes.') : !n && kinds >= POT_MAX ? __t('The pot holds six different ingredients. Take one out first.') : '';
+    if (full) return;
     pot = { ...pot, [id]: n + 1 };
   }
   function less(id: string) {
+    full = '';
     const n = (pot[id] ?? 0) - 1;
     const p = { ...pot };
     if (n <= 0) delete p[id]; else p[id] = n;
@@ -110,12 +118,22 @@
     .map(([id, q]) => ({ id, qty: q as number, name: game.resources[id]?.name ?? id })));
   const hintReady = $derived(!cooking.larder?.hint_at || new Date(cooking.larder.hint_at).getTime() <= serverNow());
   const ingName = (id: string) => game.resources[id]?.name ?? id;
-  const enough = $derived(Object.entries(all).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * times));
+  // v0.43.0: a button that is off says why, and what helps.
+  const lack = (n: number) => lacking(all, game.me?.resources ?? {}, n).map(([id, q]) => `${q} × ${ingName(id)}`).join(', ');
+  const short = $derived(lack(times));
+  /** The method asks for something the pot does not have, but the bag does: one tap puts it in. */
+  const helps = $derived(kinds > 0 && kinds < POT_MAX && !fitsMethod(method, Object.keys(pot).map(famOf)) ? have.filter((x) => NEEDS[method]!.includes(x.g.family)).slice(0, 2) : []);
+  const whyNot = $derived(cookingNow ? __t('A pot is on the fire. The next one can begin when it is done.')
+    : busyHero ? __t('You are busy with something else. Cooking can start when it is done.')
+    : !kinds ? __t('The pot is empty: it takes two different ingredients or more.')
+    : kinds < 2 ? __t('One more: a pot takes at least two different ingredients.')
+    : why ? why
+    : short ? __t('You still lack: {0}', [short]) : '');
   async function cook() {
     await cookPot({ ...all }, method, times);
   }
   // v0.32.3: a feast for everyone at the fire (or your party in a Kitchen).
-  const feastOk = $derived(Object.entries(all).every(([id, q]) => ((game.me?.resources ?? {})[id] ?? 0) >= q * 3));
+  const feastShort = $derived(lack(3));
   async function feast() {
     const r = await cookFeast({ ...all }, method);
     if (r?.served) game.toast = { text: `The feast is served to ${r.served}.`, kind: 'ok' };
@@ -135,19 +153,19 @@
 {#if part !== 'larder'}
 <div class="panel stack">
   {#if campfire}<ArtSlot slot="scene-campfire" />{/if}
-  <div class="cols">
+  <div class="wrap"><div class="cols">
     <div class="stack">
       <h5>Your ingredients</h5>
       {#if kindsHere.length > 1 && have.length > 8}
-        <div class="methods" role="group" aria-label={__t('Kinds of ingredients')}>
+        <HScroll role="group" label={__t('Kinds of ingredients')}>
           <button class="chip" class:on={!picked} aria-pressed={!picked} onclick={() => (kind = '')}>All <span class="muted">{have.length}</span></button>
-          {#each kindsHere as k (k.id)}<button class="chip" class:on={picked?.id === k.id} aria-pressed={picked?.id === k.id} title={k.name} aria-label="{k.name}: {k.n}" onclick={() => (kind = kind === k.id ? '' : k.id)}>{k.icon} <span class="muted">{k.n}</span></button>{/each}
-        </div>
+          {#each kindsHere as k (k.id)}<button class="chip" class:on={picked?.id === k.id} aria-pressed={picked?.id === k.id} onclick={() => (kind = kind === k.id ? '' : k.id)}>{k.name} <span class="muted">{k.n}</span></button>{/each}
+        </HScroll>
       {/if}
       <div class="ings">
       {#each few as x (x.id)}
         <button class="ing" class:on={!!pot[x.id]} onclick={() => add(x.id)} title={`${virtues(x.id)} · ${tastes(x.id)}`}>
-          <span class="ic" aria-hidden="true">{iconOf(x.id)}{#if pot[x.id]}<b>{pot[x.id]}</b>{/if}</span>
+          <span class="ic"><FoodIcon kind={iconOf(x.id)} />{#if pot[x.id]}<b>{pot[x.id]}</b>{/if}</span>
           <span class="nm">{x.r.name}<span class="muted small"><Metal t={x.r.tier} coin /> × {x.qty}</span></span>
         </button>
       {:else}
@@ -156,13 +174,14 @@
       </div>
       {#if few.length < listed.length}<button class="wide" onclick={() => (allIngs = true)}>{__t('Show all {0}', [listed.length])}</button>{/if}
     </div>
-    <div class="stack">
+    <div class="pot">
       <h5>The pot<Info>{#if campfire}A campfire cooks anything a Kitchen does, wherever you are.{/if} Put 2 to 6 different ingredients in the pot (up to 5 of each), pick a method, and see what it makes before you cook. There is no recipe list: the same pot always gives the same dish, and the first cook of a pot discovers it. Cooking {L?.skill ?? 0}. Meals help in fights; drinks help gathering, crafting and travel. Your skill, a Chef's pot and a city Kitchen make better dishes: Good, Fine, even Masterwork (up to ×1.5 strength).</Info></h5>
       {#each Object.entries(pot) as [id, q] (id)}
-        <div class="potrow small"><span class="ic" aria-hidden="true">{iconOf(id)}</span><span class="grow">{game.resources[id]?.name}</span><button class="small" onclick={() => less(id)} aria-label="One less">−</button><strong>{q}</strong><button class="small" onclick={() => add(id)} aria-label="One more">+</button></div>
+        <div class="potrow small"><span class="ic"><FoodIcon kind={iconOf(id)} /></span><span class="grow">{game.resources[id]?.name}</span><button class="small" onclick={() => less(id)} aria-label="One less">−</button><strong>{q}</strong><button class="small" onclick={() => add(id)} aria-label="One more">+</button></div>
       {:else}
         <p class="small muted">Empty. Tap the ingredients to add them.</p>
       {/each}
+      {#if full}<p class="small bad" role="status">{full}</p>{/if}
       {#if herbs.length && Object.keys(all).length}
         <div class="small">Extra herb<Info>One herb can go into a pot, on top of its ingredients. It adds a little of its own nature: what it gives stands in the preview. It counts as no ingredient, changes neither the taste nor the discovery, and one is enough for the whole pot.</Info></div>
         <div class="methods" role="group" aria-label="Extra herb">
@@ -170,9 +189,9 @@
           {#each herbs as h (h.id)}<button class="chip" class:on={herb === h.id} aria-pressed={herb === h.id} title={VIRTUE[h.virtue]} onclick={() => (herb = herb === h.id ? '' : h.id)}><i class="dot" style:background={HERB_COLOR[h.id]}></i>{herbName(h)} <span class="muted">× {(game.me?.resources ?? {})[h.id] ?? 0}</span></button>{/each}
         </div>
       {/if}
-      <div class="methods">
+      <div class="methods" role="group" aria-label="Way to cook">
         {#each methods as m (m)}
-          <button class="chip" class:on={method === m} title={METHOD_INFO[m].does} onclick={() => (method = m)}>{METHOD_INFO[m].icon} {METHOD_INFO[m].name}</button>
+          <button class="chip" class:on={method === m} aria-pressed={method === m} title={METHOD_INFO[m].does} onclick={() => (method = m)}>{METHOD_INFO[m].name}</button>
         {/each}
       </div>
       <p class="small muted">{METHOD_INFO[method].does}</p>
@@ -194,20 +213,23 @@
               <span class="muted">{preview.home ? '· bonus of your own Kitchen' : preview.kitchen ? '· Kitchen bonus' : preview.station === 'fire' ? __t('· camp fire bonus') : preview.station ? __t('· camp {0} bonus', [CAMP_INFO[preview.station as CampKind]?.name ?? preview.station]) : '· a Kitchen in a city cooks better'}</span></div>
           {/if}
         </div>
-      {:else if why}
-        <p class="small bad">{why}</p>
       {/if}
-      <div class="row">
-        <select class="small" aria-label="How many pots" bind:value={times}>{#each [1, 5, 10] as o (o)}<option value={o}>{o} pot{o === 1 ? '' : 's'}</option>{/each}</select>
-        <button class="primary" disabled={game.busy || busyHero || !preview || !enough} onclick={cook}>Cook</button>
-        <button disabled={game.busy || busyHero || !preview || !feastOk} title="Three times the ingredients, served at once to everyone at your fire, or to your party in a Kitchen" onclick={feast}>Serve a feast</button>
-        {#if preview?.secs}<span class="small muted">{fmtSecs(preview.secs * times)}</span>{/if}
+      {#if preview}
+        <div class="row small feast"><button class="small" disabled={game.busy || busyHero || !!feastShort} aria-describedby={feastShort ? `${uid}-f` : undefined} onclick={feast}>Serve a feast</button>
+          <span class="muted" id="{uid}-f">{feastShort ? __t('It takes three times as much. You still lack: {0}', [feastShort]) : __t('Three times the ingredients, served at once to everyone at your fire, or to your party in a Kitchen.')}</span></div>
+      {/if}
+      <!-- The button and why it is off stay at the lower edge while the ingredients are looked through. -->
+      <div class="cook">
+        <div class="row">
+          <select aria-label="How many pots" bind:value={times}>{#each [1, 5, 10] as o (o)}<option value={o}>{o} pot{o === 1 ? '' : 's'}</option>{/each}</select>
+          <button class="primary" disabled={game.busy || !!whyNot || !preview} aria-describedby={whyNot ? uid : undefined} onclick={cook}>Cook{#if preview?.secs}{' '}<span class="small time"><NavIcon name="clock" size={14} />{fmtSecs(preview.secs * times)}</span>{/if}</button>
+        </div>
+        {#if whyNot}<p class="small {cookingNow || busyHero || !kinds ? 'muted' : 'bad'}" id={uid}>{whyNot}</p>{/if}
+        {#if helps.length}<div class="row small">{#each helps as x (x.id)}<button class="small" onclick={() => add(x.id)}>{__t('Put in {0}', [x.r.name])}</button>{/each}</div>{/if}
       </div>
-      {#if cookingNow}<p class="small good">🍲 Something is on the fire. The status line shows how long it has left; you can do other things meanwhile.</p>
-      {:else if busyHero}<p class="small muted">You are busy with something else. Cooking can start when it is done.</p>{/if}
     </div>
-  </div>
-  <Fold id="water" title="💧 Water here" note={waters.length ? '' : __t('none')} plain>
+  </div></div>
+  <Fold id="water" title="Water here" note={waters.length ? '' : __t('none')} plain>
     {#if waters.length}
       {#each waters as w (w.id)}
         <div class="row small"><span class="grow"><strong>{w.name}</strong> <span class="muted">· <Metal t={w.tier} /> · {WATER_FROM[w.from]} · free{(game.me?.resources ?? {})[w.id] ? ` · you have ${(game.me?.resources ?? {})[w.id]}` : ''}</span></span>
@@ -221,7 +243,7 @@
   </Fold>
   {#if L}
     {#if !campfire}
-      <Fold id="cooktips" title="🧑‍🍳 The Master Cook's tips" note={hintReady ? __t('One is ready') : ''} plain>
+      <Fold id="cooktips" title="The Master Cook's tips" note={hintReady ? __t('One is ready') : ''} plain>
         <div class="row small"><button class="small" disabled={game.busy || !hintReady} onclick={() => askHint()}>Ask for a tip</button>
           <span class="muted">{hintReady ? 'One tip a day, in any city.' : `Next tip ${new Date(L.hint_at ?? '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</span></div>
         {#each (L.hints ?? []).slice(0, 5) as h (h.at)}
@@ -248,14 +270,14 @@
 
 {#if part !== 'pot'}
 <div class="panel stack">
-  {#if !part}<h3>🥘 Larder</h3>{/if}
+  {#if !part}<h3>Larder</h3>{/if}
   {#if L}
     <!-- v0.32.0: Hunger and Thirst -->
     <div class="meters">
-      <div class="meter"><span>🍖 Hunger<Info>Eating fills both by what is in the dish; a sip of water fills Thirst. Each drops 10 an hour. At {FED_LINE} or more: <span class:good={(L.hunger ?? 0) >= FED_LINE}>a full stomach heals you 25% faster outside fights</span>, <span class:good={(L.thirst ?? 0) >= FED_LINE}>a full flask takes 10% off the night gloom and adds 5% to gathering</span>. Going empty costs nothing.</Info></span><span class="bar"><i class:full={(L.hunger ?? 0) >= FED_LINE} style:width="{Math.min(100, L.hunger ?? 0)}%"></i></span><b>{Math.round(L.hunger ?? 0)}</b></div>
-      <div class="meter"><span>💧 Thirst</span><span class="bar"><i class:full={(L.thirst ?? 0) >= FED_LINE} style:width="{Math.min(100, L.thirst ?? 0)}%"></i></span><b>{Math.round(L.thirst ?? 0)}</b></div>
+      <div class="meter"><span>Hunger<Info>Eating fills both by what is in the dish; a sip of water fills Thirst. Each drops 10 an hour. At {FED_LINE} or more: <span class:good={(L.hunger ?? 0) >= FED_LINE}>a full stomach heals you 25% faster outside fights</span>, <span class:good={(L.thirst ?? 0) >= FED_LINE}>a full flask takes 10% off the night gloom and adds 5% to gathering</span>. Going empty costs nothing.</Info></span><span class="bar"><i class:full={(L.hunger ?? 0) >= FED_LINE} style:width="{Math.min(100, L.hunger ?? 0)}%"></i></span><b>{Math.round(L.hunger ?? 0)}</b></div>
+      <div class="meter"><span>Thirst</span><span class="bar"><i class:full={(L.thirst ?? 0) >= FED_LINE} style:width="{Math.min(100, L.thirst ?? 0)}%"></i></span><b>{Math.round(L.thirst ?? 0)}</b></div>
       {#if waterInBag.length}
-        <div class="row small">{#each waterInBag as w (w.id)}<button class="small" disabled={game.busy} onclick={() => drinkWater(w.id)}>💧 Drink {w.name} <span class="muted">× {w.qty}</span></button>{/each}</div>
+        <div class="row small">{#each waterInBag as w (w.id)}<button class="small" disabled={game.busy} onclick={() => drinkWater(w.id)}>Drink {w.name} <span class="muted">× {w.qty}</span></button>{/each}</div>
       {/if}
     </div>
     {#each L.active as a (a.slot)}
@@ -280,8 +302,24 @@
 
 <style>
   .dot { display: inline-block; width: 0.6em; height: 0.6em; border-radius: 50%; margin-right: 0.35em; }
-  .cols { display: grid; gap: 0.75rem; }
-  .water { display: grid; gap: 0.2rem; }
+  /* Narrow: one column, and the pot is no box of its own, so that its button can stay at the lower edge from the first ingredient on. From 600 px the pot stands beside the bag. */
+  .wrap { container-type: inline-size; }
+  .cols { display: flex; flex-direction: column; gap: 0.6rem; }
+  .pot { display: contents; }
+  .cols h5 { margin: 0; }
+  .cook { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 0.35rem; margin-top: 0.1rem; padding: 0.5rem 0 0.4rem; border-top: 1px solid var(--line); background: var(--panel); box-shadow: 0 0.9rem 0 0 var(--panel); }
+  .cook p { margin: 0; }
+  .feast { flex-wrap: nowrap; align-items: center; gap: 0.6rem; }
+  .feast button { flex: none; }
+  .cols .chip { flex: none; white-space: nowrap; }
+  .cook .primary { flex: 1 1 7rem; }
+  .cook select { min-height: var(--h-3); }
+  .time { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.4rem; }
+  @container (min-width: 600px) {
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) 18rem; gap: 1rem; }
+    .pot { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+    .cols .ings { max-height: none; overflow: visible; }
+  }
   .wide { width: 100%; }
   /* The bag has a height of its own, so the pot below it stays close. On a phone it shows the first twelve instead (v0.41.0): a box
      that scrolls inside a window that scrolls caught the finger. */
@@ -291,7 +329,7 @@
   .ing { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.5rem; font-size: 0.88rem; line-height: 1.2; text-align: left; }
   @media (max-width: 480px) { .ing { gap: 0.35rem; padding: 0.3rem 0.35rem; } }   /* "Очеретяний вугор" keeps its words whole at 360 */
   .ing.on { border-color: var(--accent); background: var(--chosen); }
-  .ic { position: relative; flex: none; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; font-size: 1.15rem; border-radius: 8px; background: var(--bg); }
+  .ic { position: relative; flex: none; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: 8px; background: var(--bg); }
   .ic b { position: absolute; right: -0.35rem; top: -0.35rem; min-width: 1.15rem; padding: 0.1rem 0.2rem; border-radius: 999px; font-size: 0.72rem; line-height: 1; text-align: center; color: #1a1408; background: var(--accent); }
   .nm { min-width: 0; display: grid; overflow-wrap: anywhere; }
   .potrow { display: flex; align-items: center; gap: 0.5rem; flex-wrap: nowrap; }

@@ -158,7 +158,8 @@
         {@render list()}
       </PhoneSheet>
     {/if}
-    <div class="bench">{@render both(e)}<div class="side">{@render changes(e)}{#if l}<PhoneBar>{@render price(l)}</PhoneBar>{/if}</div></div>
+    <div class="bench">{@render both(e)}<div class="side">{@render changes(e)}</div></div>
+    {#if l}<PhoneBar>{@render price(l)}</PhoneBar>{/if}
   {:else if e}
     {@const shown = after ?? e}
     <BenchDesk {steps} bind:open={at} color={matColor(bodyFamily(shown.item), itemTier(shown.item))}>

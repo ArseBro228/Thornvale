@@ -154,8 +154,10 @@
 {#snippet herbList()}
         <Swatches gem label={__t('Extra herb')} list={herbs} value={herb?.id ?? ''} onpick={(id) => choose('herb', { herb: id })} />
 {/snippet}
-{#snippet takes(B: Brew, r: Recipe)}
+{#snippet takes(r: Recipe)}
         <BenchCost mats={cost.map(([id, n]) => ({ id, n, color: HERB_COLOR[id] }))} gold={goldOf(r, '')} skill={r.prof ? { name: PROF_LABEL[r.prof], need: r.prof_level ?? 0, have: skillOf(r) } : null} />
+{/snippet}
+{#snippet chances(r: Recipe)}
         <CraftOdds {r} brief={!screen.phone} />
         <p class="small">Extra brew chance: <strong>{extraPct}%</strong><Info>(Herbalism {profLevel(me.profs?.herbalism)} × 0.5% + Alchemy {skill} × 0.25%, max 60%)</Info></p>
 {/snippet}
@@ -171,7 +173,7 @@
         </PickRow>
       {/each}
     </div>
-    <div class="takes">{@render takes(B, r)}</div>
+    <div class="takes">{@render takes(r)}{@render chances(r)}</div>
     <CraftActs {r} aim="" onaim={() => {}} temper={herb?.id ?? null} shape={form?.id ?? null} {name} {working} {blocked} />
   </div>
   {#if sheet}
@@ -193,8 +195,9 @@
       <div class="small effect" aria-live="polite">{effectText(made)}</div>
       {#if city.state}<div class="small muted">{__t('In your pouch: {0} of {1}', [pouch.toLocaleString(), city.state.pouch_max.toLocaleString()])}</div>{/if}
     {/snippet}
+    {#snippet cost()}{@render takes(r)}{/snippet}
+    {#snippet odds()}{@render chances(r)}{/snippet}
     {#snippet make()}
-      {@render takes(B, r)}
       <CraftActs {r} aim="" onaim={() => {}} temper={herb?.id ?? null} shape={form?.id ?? null} {name} {working} {blocked} />
     {/snippet}
     {#snippet body(s)}
