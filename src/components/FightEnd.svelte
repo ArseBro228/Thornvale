@@ -86,7 +86,7 @@
       {#if battle.gold}<strong class="gain gold" class:less={battle.gold < 0}><NavIcon name="coin" size={17} />{__t('{0} gold', [`${battle.gold > 0 ? '+' : '−'}${num(Math.abs(battle.gold))}`])}</strong>{/if}
       {#if battle.loot_item && lootName}
         {#if piece}
-          <button class="gain find {lootRar}" class:better aria-haspopup="dialog" onclick={compare}>
+          <button class="gain find bagrow {lootRar}" class:better aria-haspopup="dialog" onclick={compare}>
             <ItemIcon e={piece} size={30} /><span class="nm"><strong class={lootRar}>{lootName}</strong><span class="small">{#if better}<span class="up">▲ better than yours</span>{:else}<span class="muted">{rarityName(lootRar)}</span>{/if}</span></span>
             <span class="cmp">Compare</span>
           </button>

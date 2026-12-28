@@ -57,7 +57,7 @@
 
 {#snippet list(items: Row[], kind: Fate)}
   <ul class="list {kind}">
-    {#each items as it (`${it.name}|${it.rarity}|${it.why}`)}
+    {#each items as it}
       <li>
         <ItemIcon of={game.itemBrief[it.id] ?? { id: it.id, slot: it.slot as Slot, name: it.name }} rarity={it.rarity ?? 'trash'} size={26} />
         <span class="nm"><span class={it.rarity ?? ''}>{it.name}</span><span class="muted small">{it.rarity ? rarityName(it.rarity) : ''}{it.why && !(kind === 'kept' && offHint) ? ` · ${it.why}` : ''}</span></span>
@@ -67,7 +67,7 @@
   </ul>
 {/snippet}
 
-<p class="small muted lead">vs <strong>{s.monster_name}</strong> · {reason}{#if s.lost}{' · '}{__t('{0} lost', [num(s.lost)])}{/if}{#if s.ambushes}{' · '}{__t('ambushes: {0}', [num(s.ambushes)])}{/if}</p>
+<p class="small muted lead">vs <strong>{s.monster_name}</strong> · {reason}{#if s.lost}{' · '}{__t('{0} lost', [num(s.lost)])}{/if}{#if s.ambushes}{' · '}<span class="nb">{__t('ambushes: {0}', [num(s.ambushes)])}</span>{/if}</p>
 
 <div class="stats">
   <div><b>{__t('{0} of {1}', [num(s.won), num(s.fights)])}</b><span>fights won</span></div>
@@ -100,6 +100,7 @@
     <span>⤓ {mins > 0 ? __t('Your bag was full. On the ground where you fought: {0}, for {1} more min at most', [num(sum(left)), mins]) : __t('Your bag was full. Left on the ground, and gone by now: {0}', [num(sum(left))])}</span>
     {#if mins > 0 && near}<button class="small" onclick={show}>Show</button>{/if}
   </div>
+  <Fold id="auto-left" plain title={__t('Left behind')} note={num(sum(left))}>{@render list(left, 'left')}</Fold>
 {/if}
 {#if kept.length}
   <Fold id="auto-kept" plain title={best.length ? __t('More in your bag') : __t('In your bag')} note={num(sum(kept))}>
@@ -107,7 +108,6 @@
     {@render list(kept, 'kept')}
   </Fold>
 {/if}
-{#if left.length}<Fold id="auto-left" plain title={__t('Left behind')} note={num(sum(left))}>{@render list(left, 'left')}</Fold>{/if}
 {#if gone.length}<Fold id="auto-gone" plain title={__t('Dismantled')} note={num(sum(gone))}>{@render list(gone, 'dismantled')}</Fold>{/if}
 {#if res.length}
   <Fold id="auto-res" plain start={!best.length} title={__t('Materials')} note={num(res.reduce((n, r) => n + r.n, 0))}>
@@ -124,7 +124,8 @@
   .stats { display: grid; grid-template-columns: 1.3fr 1.2fr 1.2fr 0.8fr; gap: 0.4rem; }
   .stats div { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; min-width: 0; }
   .stats b { font-size: 1.05rem; font-variant-numeric: tabular-nums; } .stats span { font-size: max(0.75rem, var(--fs-min)); color: var(--muted); }
-  @media (max-width: 480px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stats b, .nb { white-space: nowrap; }
+  @media (max-width: 480px) { .stats { grid-template-columns: 1.15fr 1fr; } .stats b { font-size: 1rem; } }
   .gold { color: var(--accent); }
   .best { padding: 0.55rem 0.6rem 0.3rem; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--good) 55%, var(--line)); background: color-mix(in srgb, var(--good) 7%, transparent); }
   .up { color: var(--good); }

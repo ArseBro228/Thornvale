@@ -31,9 +31,15 @@ test('a Marshal strikes when nothing is announced and raises the shields when a 
 });
 
 test('an Hourkeeper is offered the turn that is worth its Sand, and the keys take back any that can be', () => {
-  const cm = { k: 'past', c: 'hourkeeper', n: 4, hh: [] as unknown[] };
-  assert.deepEqual(acts(classLine(ask(cm))), {});
-  assert.match(classLine(ask(cm)).count, /^4\/6$/);
+  const cm = { k: 'past', c: 'hourkeeper', n: 4, mem: [] as object[] };
+  assert.deepEqual([acts(classLine(ask(cm))), classLine(ask(cm)).count], [{}, '4/6']);
+  // Two turns are remembered, each began with about 1,000 health, and 500 are left: one turn back heals nearly as much as two and costs less Sand.
+  const mem = [{ t: 3, h: 1000, s: 0, d: 50, m: 0 }, { t: 4, h: 990, s: 0, d: 40, m: 0 }];
+  const hurt = classLine(ask({ ...cm, mem }, { hp: 500 }));
+  assert.deepEqual([acts(hurt), hurt.keys], [{ 0: 'back:1' }, { C: 'back:1', X: 'back:2' }]);
+  // Unhurt there is nothing worth the Sand, though the keys still do it.
+  const whole = classLine(ask({ ...cm, mem }, { hp: 990 }));
+  assert.deepEqual([acts(whole), whole.keys.C], [{}, 'back:1']);
 });
 
 test('an Augur foretells from the whole card: the button opens it', () => {

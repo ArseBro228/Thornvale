@@ -17,7 +17,7 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (47)
+-- Interface, patch notes and journal lines (48)
 with t(k, uk, src) as (values
   ('No winner', 'Без переможця', 'No winner'),
   ('You got away', 'Втеча вдалася', 'You got away'),
@@ -34,6 +34,7 @@ with t(k, uk, src) as (values
   ('Mix two', 'Змішати два', 'Mix two'),
   ('about to burst', 'ось-ось вибухне', 'about to burst'),
   ('it bursts next turn', 'вибухне наступного ходу', 'it bursts next turn'),
+  ('What each button does', 'Що робить кожна кнопка', 'What each button does'),
   ('no oath yet', 'ще без клятви', 'no oath yet'),
   ('order given', 'наказ віддано', 'order given'),
   ('it comes for its turn', 'прийшли по свій хід', 'it comes for its turn'),

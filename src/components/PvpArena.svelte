@@ -566,7 +566,7 @@
   @media (min-width: 700px) { .ring :global(.art.banner) { max-width: min(640px, 32vh); } }
   .head h2 { margin: 0; }
   .gold { color: var(--accent); }
-  .clock { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 8px; background: rgba(91, 155, 213, 0.12); }
+  .clock { display: grid; grid-template-columns: auto 1fr auto; grid-auto-flow: column; grid-auto-columns: auto; align-items: center; gap: 0.6rem; padding: 0.35rem 0.6rem; border-radius: 8px; background: rgba(91, 155, 213, 0.12); }
   .clock.mine { background: rgba(201, 161, 74, 0.16); }
   .clock .who { font-weight: 600; }
   .clock.mine .who { color: var(--accent); }
@@ -664,6 +664,8 @@
     .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 0; }
     .chips .chip { flex: none; white-space: nowrap; }
     .ring :global(.stage) { --h: clamp(96px, 17vh, 150px); }
+    /* A party has no figures in the ring: the picture is a strip, the log gets the rest. */
+    .ring :global(.art.banner) { aspect-ratio: auto; height: clamp(72px, 12vh, 120px); }
     .card { padding: 0.35rem 0.4rem; }
     /* v0.27.8: names and the damage dealt wrap inside the card instead of pushing the second column past the screen edge. */
     .card > .spread { flex-wrap: wrap; row-gap: 0; }
