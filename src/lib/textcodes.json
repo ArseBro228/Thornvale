@@ -4049,6 +4049,46 @@
    "kind": "err",
    "text": "The walls are down. The battle for the land decides it now"
   },
+  "e_want_closed": {
+   "kind": "err",
+   "text": "That order is closed"
+  },
+  "e_want_gold": {
+   "kind": "err",
+   "text": "That takes {0} gold: {1} for the goods and a fee of {2}"
+  },
+  "e_want_gone": {
+   "kind": "err",
+   "text": "Nobody asks for that any more"
+  },
+  "e_want_max": {
+   "kind": "err",
+   "text": "You can have {0} orders at a time"
+  },
+  "e_want_own": {
+   "kind": "err",
+   "text": "That is your own order"
+  },
+  "e_want_price": {
+   "kind": "err",
+   "text": "Offer at least {0} gold for one, as the Junk Dealer does"
+  },
+  "e_want_purse": {
+   "kind": "err",
+   "text": "Your purse cannot hold {0} more gold"
+  },
+  "e_want_qty": {
+   "kind": "err",
+   "text": "Ask for 1 to {0} pieces"
+  },
+  "e_want_sell_one": {
+   "kind": "err",
+   "text": "Sell at least 1"
+  },
+  "e_want_total": {
+   "kind": "err",
+   "text": "An order can be worth 2,000,000,000 gold at most. Ask for fewer"
+  },
   "e_wanted_city": {
    "kind": "err",
    "text": "The guards of {0} turn you away: you are Wanted for robbery"
