@@ -28,6 +28,8 @@ const TALL: Record<string, number> = {
 const FLIES = new Set(['bat', 'moth', 'swarm', 'ghost', 'fish', 'fae', 'wisp', 'banshee', 'gull', 'hawk', 'harpy', 'djinn', 'the-millers-ghast', 'the-white-silence']);
 const TURN = new Set(['bandit', 'bird', 'cat', 'crystal', 'fish', 'ghost', 'giant', 'horror', 'rat', 'swarm']);
 const GROWN: Record<string, number> = { small: 0.82, large: 1.1, huge: 1.2 };
+/** v0.43.0: as tall as a figure can be with its head still in the picture: it stands 14% above the lower edge, 1 is 82% of the scene (BattleStage.svelte), and who hangs in the air rises by another 5%. */
+const ROOM = { ground: 1.04, air: 0.99 };
 
 export interface Beast { url: string; tall: number; flies: boolean; turn: boolean }
 /** The standing figure of a monster by the name on the screen. */
@@ -35,7 +37,8 @@ export function beast(name: string, size?: string | null, boss = false): Beast |
   const art = mobCut(name, (k) => k in CUT) ?? 'horror';
   const url = CUT[art];
   if (!url) return null;
-  return { url, tall: Math.min(1.12, (TALL[art] ?? 0.88) * (boss ? 1.14 : GROWN[size ?? ''] ?? 1)), flies: FLIES.has(art), turn: TURN.has(art) };
+  const flies = FLIES.has(art);
+  return { url, tall: Math.min(flies ? ROOM.air : ROOM.ground, (TALL[art] ?? 0.88) * (boss ? 1.14 : GROWN[size ?? ''] ?? 1)), flies, turn: TURN.has(art) };
 }
 
 /** The painting behind a fight: of the place, else of its land, else of its kind of land. */

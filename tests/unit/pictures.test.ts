@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,14 +21,20 @@ const data = (code: string) => `data:text/javascript,${encodeURIComponent(code)}
 const list = async (code: string): Promise<Record<string, string>> => (await import(data(code))).default;
 
 // The modules of the game leave out the ending of a file, and art.ts asks the build for the list and the dictionary for the English name.
+const STUBS: Record<string, string> = {   // stage.ts: a figure is asked for by its own name here
+  './areas': 'export const mobCut = (n, has) => (has(n) ? n : null);', './dollart': 'export const figureArt = () => "", figureBox = () => "0 0 1 1";', './gearart.svelte': 'export const artHere = () => true;',
+};
 registerHooks({
   resolve(what, from, next) {
     if (what === 'virtual:pictures/art') return { url: data(built('art').code), shortCircuit: true };
+    if (what === 'virtual:pictures/stage') return { url: data(built('stage').code), shortCircuit: true };
     if (what === './i18n/index.svelte') return { url: data('export const englishOf = (s) => s;'), shortCircuit: true };
+    if (STUBS[what]) return { url: data(STUBS[what]), shortCircuit: true };
     return next(what.startsWith('./') && !/\.\w+$/.test(what) ? `${what}.ts` : what, from);
   },
 });
 const { artUrl, heroArt, petArt } = await import('../../src/lib/art.ts');
+const { beast } = await import('../../src/lib/stage.ts');
 
 test('every painting is in the list once, under its own name, and its file is published', async () => {
   for (const folder of ['art', 'stage'] as const) {
@@ -42,8 +48,9 @@ test('every painting is in the list once, under its own name, and its file is pu
   assert.match(read('src/components/Backdrop.svelte'), /import \w+ from '\.\.\/assets\/art\/login\.webp'/);
 });
 
-test('a picture that is painted again gets a new address, the others keep theirs', async () => {
+test('a picture that is painted again gets a new address, the others keep theirs', async (t) => {
   const root = mkdtempSync(join(tmpdir(), 'pictures-')), at = (n: string) => join(root, 'src/assets/art', `${n}.webp`);
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, 'src/assets/art'), { recursive: true });
   // names with a dash at the end of their address would be cut at the wrong place, so there are many of them
   for (let i = 0; i < 300; i++) writeFileSync(at(`mob-a${i}`), `painting ${i}`);
@@ -89,4 +96,16 @@ test('the sizes of the figures name figures that are there', () => {
   for (const set of ['FLIES', 'TURN']) named.push(...[...src.match(new RegExp(`const ${set} = new Set\\(\\[([^\\]]*)`))![1].matchAll(/'([\w-]+)'/g)].map((m) => m[1]));
   assert.ok(named.length > 100);
   assert.deepEqual(named.filter((n) => !there.has(n)), []);
+});
+
+test('the head of the tallest monster stays in the picture', () => {
+  const css = read('src/components/BattleStage.svelte'), num = (re: RegExp) => Number(re.exec(css)![1]);
+  const floor = num(/\.fig \{ position: absolute; bottom: ([\d.]+)%/), one = num(/var\(--tall, 0\.9\) \* ([\d.]+)\)/) * 100, hover = num(/@keyframes hover \{ 50% \{ translate: 0 -([\d.]+)%/) / 100;
+  for (const f of readdirSync(join(ROOT, 'src/assets/stage')).map((x) => x.replace('.webp', '')).filter((x) => !x.startsWith('sea-')))
+    for (const [size, boss] of [[null, false], ['large', false], ['huge', false], [null, true]] as const) {
+      const b = beast(f, size, boss)!;
+      const top = floor + b.tall * one * (b.flies ? 1 + hover : 1);
+      assert.ok(top <= 100, `${f} ${size ?? ''} ${boss ? 'as a ruler' : ''}: ${top.toFixed(1)}%`);
+      assert.ok(b.tall > 0.4, f);
+    }
 });
