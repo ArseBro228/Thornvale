@@ -36,6 +36,19 @@ async function clock(at) {
   await sql(`select set_config('test.now', $1, true)`, [at]);
 }
 
+test('the panel knows the same ten deeds, and when the Leviathan comes up', async () => {
+  const { DEEDS, leviathanAt } = await import('../../src/lib/deeds.ts');
+  assert.deepEqual(Object.fromEntries(DEEDS.map((d) => [d.id, d.bit])), BIT);
+  const told = { own: ['perk', 'auction'], company: ['company', 'duel'] };       // the names under which the server hears of them
+  for (const d of DEEDS) for (const act of told[d.id] ?? [d.id]) assert.equal(await one('select public.ember_bit($1)', [act]), d.bit, act);
+  for (let t = Date.parse('2026-12-28T00:00:00Z'), i = 0; i < 40; i++, t += 3_333_333) {
+    const [next, before] = [leviathanAt(t), leviathanAt(t) - 1000].map((x) => one('select public.leviathan_no($1)::int', [new Date(x).toISOString()]));
+    assert.equal(await before, null, 'a second earlier the sea is calm');
+    assert.equal(await next, Math.floor(leviathanAt(t) / 21600_000));
+    assert.ok(leviathanAt(t) > t && leviathanAt(t) - t <= 21600_000);
+  }
+});
+
 // ---------------------------------------------------------------- the ten deeds, each done as a player does it
 
 test('answering a bounty', async () => {

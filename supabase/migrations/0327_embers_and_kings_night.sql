@@ -90,7 +90,7 @@ $function$;
 -- 1. The Day's Embers
 -- ------------------------------------------------------------------------------------------------
 
--- The ten kinds of deeds (src/lib/embers.svelte.ts names them for the player). Anything else is no deed.
+-- The ten kinds of deeds (src/lib/deeds.ts names them for the player). Anything else is no deed.
 create or replace function public.ember_bit(p_act text) returns integer language sql immutable as $function$
   select case p_act when 'bounty' then 1 when 'court' then 2 when 'ruler' then 4 when 'make' then 8 when 'cook' then 16 when 'gather' then 32
                     when 'town' then 64 when 'king' then 128 when 'company' then 256 when 'duel' then 256 when 'perk' then 512 when 'auction' then 512 else 0 end
