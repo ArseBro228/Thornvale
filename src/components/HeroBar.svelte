@@ -29,7 +29,7 @@
   // tiles of the "More" sheet there.
   // v0.22.28: on phones the name block is a level badge (its ring is the XP) with the name and class under
   // each other; the purse is a coin and a number. Tapping the name (any device) opens a small hero card.
-  let { phone = false, unsaved = false, onsettings, onnav, extra }: { phone?: boolean; /** a guest hero: a red dot on Settings */ unsaved?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void;
+  let { phone = false, /** phones: folded while the screen under it is scrolled */ tucked = false, unsaved = false, onsettings, onnav, extra }: { phone?: boolean; tucked?: boolean; /** a guest hero: a red dot on Settings */ unsaved?: boolean; onsettings?: () => void; onnav?: (tab: 'hero' | 'perks') => void;
     /** v0.42.3: one more line beside them on a PC ("Save your hero") */ extra?: Snippet } = $props();
 
   let now = $state(Date.now());
@@ -351,7 +351,7 @@
   </div>
 {/snippet}
 
-<div class="bar-wrap" class:phone>
+<div class="bar-wrap" class:phone class:tucked>
   {#if phone}
   <div class="ptop">
     <button class="me" onclick={() => (cardOpen = !cardOpen)} aria-expanded={cardOpen} aria-haspopup="dialog" title="Hero">
@@ -605,6 +605,12 @@
   .phone .lines { flex-wrap: wrap; }
   .phone .legs { flex: 1 0 100%; order: 5; margin-top: 0; }
   .phone .lines:empty { display: none; }
+  /* v0.43.1: folded: the name row steps aside; the line of what you are doing and the bar of health and mana stay. */
+  .phone.bar-wrap.tucked { padding: 0.25rem 0.7rem 0.3rem; }
+  .phone.tucked .ptop { display: none; }
+  .phone.tucked .pmeters { margin-top: 0; }
+  .phone.tucked .lines { margin-top: 0.25rem; }
+  .phone.tucked .status { min-height: 1.9rem; padding-top: 0.1rem; padding-bottom: 0.1rem; }
   .phone .status, .phone .replay { margin-top: 0; min-height: 2.2rem; font-size: 0.875rem; border-radius: 10px; padding: 0.25rem 0.65rem; align-items: center; }
   .phone .status { flex: 1; min-width: 0; border-color: var(--line); }
   /* v0.22.28: on phones the progress is a thin line along the bottom, not a block behind the words. */
