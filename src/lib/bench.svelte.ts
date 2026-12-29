@@ -30,8 +30,8 @@ export const excP = (r: Recipe): number => (r.prof ? craftExc(skillOf(r), r.prof
 export const secsOf = (r: Recipe): number => craftSecs(r.kind, r.tier, skillOf(r), trained(r.prof, 'craft_speed') + (own(r)?.speed ?? 0));
 
 export const baseRar = (r: Recipe): string => game.itemBrief[r.out_id]?.rarity ?? 'common';
-/** Arrows, tomes and everything that is not gear come as they are. */
-export const canAim = (r: Recipe): boolean => bagBound(r) && game.itemBrief[r.out_id]?.slot !== 'tome';
+/** Arrows, tomes, camp gear and everything that is not gear come as they are (craft_untaxed() drops the aim for them). */
+export const canAim = (r: Recipe): boolean => bagBound(r) && !['tome', 'camp'].includes(game.itemBrief[r.out_id]?.slot ?? '');
 const steps = (r: Recipe, aim: string) => RARITY_ORDER.indexOf(aim) - RARITY_ORDER.indexOf(baseRar(r));
 export const aimChoices = (r: Recipe): string[] => RARITY_ORDER.slice(Math.max(1, RARITY_ORDER.indexOf(baseRar(r)) + 1));
 export const aimP = (r: Recipe, aim: string): number => craftAim(steps(r, aim), skillOf(r) - (r.prof_level ?? 0));

@@ -13,13 +13,15 @@
   import { pictureOf } from '../lib/gearart.svelte';
   import { itemCat } from '../lib/itemsort';
   import { baseStatList } from '../lib/itemtext';
+  import { atRarity } from '../lib/itemnums';
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText, takesHeart } from '../lib/hearts';
   import { artColors, bodyFamily, familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type TemperFamily } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
   import { shapeFamily, shapeName, shapeOf, shaped, shapedId, shapeLines, shapesFor } from '../lib/shapes';
-  import { CAMP_INFO, MAX_LEVEL, PROF_LABEL, profLevel, modsText, rarityName, wearLevel, TOOL_INFO, type CampKind, type InventoryEntry, type ItemTemplate, type Recipe, type Station } from '../lib/types';
+  import { CAMP_INFO, MAX_LEVEL, PROF_LABEL, profLevel, modsText, rarityName, wearLevel, TOOL_INFO, type CampKind, type ItemTemplate, type Recipe, type Station } from '../lib/types';
   import { screen } from '../lib/screen.svelte';
   import { stepAfter, type BenchStep } from '../lib/benchsteps';
+  import AimNote from './AimNote.svelte';
   import BenchCost from './BenchCost.svelte';
   import BenchDesk from './BenchDesk.svelte';
   import CraftActs from './CraftActs.svelte';
@@ -162,7 +164,9 @@
   const made = $derived(full && full.id === r?.out_id ? shaped(full, shape) : null);
   /** What a tool or a piece of camp gear is good for: they have no numbers of their own. */
   const use = $derived(!brief || !r ? '' : brief.slot === 'tool' ? __t('For {0} in places of the {1} tier', [__t(TOOL_INFO[brief.tool_kind ?? '']?.does ?? ''), matName('ingot', r.tier)]) : brief.slot === 'camp' ? CAMP_INFO[brief.camp_kind as CampKind]?.does(r.tier, shape?.k ?? 1) ?? '' : '');
-  const stats = $derived([...(use ? [use] : []), ...(made ? [...baseStatList({ item: made, quality_mult: 1, rarity: made.rarity, upgrade: 0 } as unknown as InventoryEntry), ...(brief?.slot === 'tool' && shape ? [...shapeLines(shape, brief).plus, ...shapeLines(shape, brief).minus] : modsText(made.mods))] : [])]);
+  // v0.43.2: the card shows the piece at the rarity aimed for, as it would come out at a normal make.
+  const piece = $derived(made ? atRarity(made, aim || made.rarity) : null);
+  const stats = $derived([...(use ? [use] : []), ...(piece ? [...baseStatList(piece), ...(brief?.slot === 'tool' && shape ? [...shapeLines(shape, brief).plus, ...shapeLines(shape, brief).minus] : modsText(piece.item.mods, piece.quality_mult))] : [])]);
   const cost = $derived(r ? Object.entries(needs(r, aim, temper?.id ?? null, heart?.id ?? null)) : []);
   const resColor = (id: string) => { const hc = heartOf(id)?.color; if (hc) return hc; const x = game.resources[id]; return x && (x.kind === 'ingot' || x.kind === 'plank' || x.kind === 'leather' || x.kind === 'cloth' || x.kind === 'cutgem') ? matColor(x.kind, x.tier) : 'var(--muted)'; };
 
@@ -203,13 +207,16 @@
 {#snippet drawing(b: ItemTemplate)}
       <ForgeArt picture={pictureOf(b)} body={art.body} temper={art.trim} heart={heart?.color} wood={art.wood} label={name} rich={richOf(r.tier)} />
 {/snippet}
+{#snippet aimed()}<strong class={aim}>{rarityName(aim)}{aim === 'mythical' ? '' : '+'}</strong>{/snippet}
+{#snippet aimNote(short = false)}{#if aim && piece}<AimNote e={piece} {short} />{/if}{/snippet}
 {#snippet level(b: ItemTemplate)}
-      <div class="small"><Metal t={r.tier} of={b} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if kind !== 'ammo' && (screen.phone || !canAim(r))}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
+      <div class="small"><Metal t={r.tier} of={b} /> {#if !forAll}<span class:bad={wearLevel(b.min_level) > me.character.level} class:muted={wearLevel(b.min_level) <= me.character.level}>lv {b.min_level}</span>{/if} {#if b.min_level > MAX_LEVEL}<span class="muted">· worn from level {MAX_LEVEL}</span>{/if} {#if aim}<span class="muted">·</span> {@render aimed()}{:else if kind !== 'ammo' && (screen.phone || !canAim(r))}<span class="muted">· {rarityName(b.rarity)}+</span>{/if}</div>
 {/snippet}
 {#snippet about(b: ItemTemplate)}
       <h4>{name}</h4>
       {@render level(b)}
       <div class="stats small">{#each stats as s}<span>{s}</span>{/each}</div>
+      {@render aimNote()}
       <p class="nature small" aria-live="polite">{#if temper}<strong>{natureName(temper.word)}</strong> {temperText(temper, b, game.weaponTypes)}{:else if temperFam}<span class="muted">{T.plain}</span>{/if}</p>
       {#if heart}<p class="nature small" style:--t={heart.color}><strong>{heartName(heart)}</strong> {heartText(heart, b, game.weaponTypes)}</p>{/if}
 {/snippet}
@@ -300,7 +307,7 @@
     <StepSheet title={STEP[sheet].name} onclose={() => (sheet = null)} next={next && STEP[next].name} onnext={() => (sheet = next)}>
       {#snippet info()}{#if sheet === 'shape'}{@render shapeInfo()}{:else if sheet === 'temper'}{@render temperInfo()}{:else if sheet === 'heart'}{@render heartInfo()}{/if}{/snippet}
       {#snippet art()}<ForgeArt picture={pictureOf(brief)} body={art0.body} temper={art0.trim} heart={heart?.color} wood={art0.wood} size={58} anvil={false} rich={richOf(r.tier)} />{/snippet}
-      {#snippet now()}<strong>{name}</strong> <span class="small"><Metal t={r.tier} of={brief} /></span><div class="stats small">{#each stats as s}<span>{s}</span>{/each}</div>{/snippet}
+      {#snippet now()}<strong>{name}</strong> <span class="small"><Metal t={r.tier} of={brief} /> {#if aim}{@render aimed()}{/if}</span><div class="stats small">{#each stats as s}<span>{s}</span>{/each}</div>{@render aimNote()}{/snippet}
       {#if sheet === 'piece'}{@render pieces()}{@render patterns()}
       {:else if sheet === 'shape'}{@render shapeList()}
       {:else if sheet === 'body'}{@render bodyList()}
@@ -319,7 +326,7 @@
 {:else if K && r && brief}
   <BenchDesk steps={lines} bind:open={at} color={matColor(bodyMat, r.tier)} light={temper ? matColor(temper.family, temper.tier) : matColor(bodyMat, r.tier)}>
     {#snippet art()}{@render drawing(brief)}{/snippet}
-    {#snippet about()}<h4>{name}</h4>{@render level(brief)}<div class="stats small" aria-live="polite">{#each stats as s}<span>{s}</span>{/each}</div>{/snippet}
+    {#snippet about()}<h4>{name}</h4>{@render level(brief)}<div class="stats small" aria-live="polite">{#each stats as s}<span>{s}</span>{/each}</div>{@render aimNote(true)}{/snippet}
     {#snippet cost()}{@render takes()}{/snippet}
     {#snippet odds()}{@render chances()}{/snippet}
     {#snippet make()}

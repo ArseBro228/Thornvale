@@ -1,5 +1,5 @@
 // v0.37.8: the numbers of a piece, side by side with those of another one: what you wear (ItemCompare), or what the piece is before it is reforged (ReforgeBench).
-import { BONUS_INFO, QUALITY_POWER, RARITY_ORDER, toolPower, type BonusKey, type InventoryEntry, type Rarity } from './types';
+import { BONUS_INFO, QUALITY_POWER, RARITY_ORDER, toolPower, type BonusKey, type InventoryEntry, type ItemTemplate, type Rarity } from './types';
 
 export type Numbered = Pick<InventoryEntry, 'item' | 'quality_mult' | 'bonus'> & Partial<Pick<InventoryEntry, 'name' | 'rarity' | 'upgrade' | 'quality'>>;
 export interface NumRow { key: string; label: string; /** less is better (damage taken) */ low: boolean }
@@ -85,6 +85,9 @@ export function rarityEffect(e: Ranked): RarityEffect {
     ? rolled.map(([key, v]) => ({ key, after: Number(v), before: BONUS_INFO[key as BonusKey]?.int ? Math.round(Number(v) / strong) : Number(v) / strong })) : [];
   return { rarity, steps: mult < 1 ? -1 : Math.max(0, rank(rarity) - rank(t.rarity)), mult, base, count, strong, lines };
 }
+/** v0.43.2: a pattern as it comes out of a workshop at this rarity, before it is made: a normal make, no lines rolled yet. */
+export const atRarity = (t: ItemTemplate, rarity: string): InventoryEntry =>
+  ({ id: -1, equipped: false, item: t, name: t.name, quality: 'normal', quality_mult: rarityStatMult(rarity, t.rarity), rarity: rarity as Rarity, bonus: {}, durability: null, max_durability: null, enchanted: false, locked: false, value: 0, repair_cost: 0 });
 export const sumNums = (all: Record<string, number>[]): Record<string, number> => all.reduce((o, n) => { for (const [k, v] of Object.entries(n)) o[k] = (o[k] ?? 0) + v; return o; }, {} as Record<string, number>);
 /** The rows two pieces need: everything that at least one of them has. */
 export const numRows = (a: Record<string, number>, b: Record<string, number>): NumRow[] => ROWS.filter((r) => Math.abs(a[r.key] ?? 0) > 1e-6 || Math.abs(b[r.key] ?? 0) > 1e-6);
