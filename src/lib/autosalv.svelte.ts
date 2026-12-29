@@ -25,7 +25,7 @@ export interface Verdict { id: number; rule?: string; keep?: string }
 export const KEEP_WHY: Record<string, string> = {
   locked: __t('locked'), worn: __t('worn'), 'no rules': 'no rules yet', 'no rule matched': 'no rule matches',
   rarity: 'protected rarity', enchanted: __t('enchanted'), tempered: __t('tempered'), hearted: 'has a heart', better: 'possible upgrade', 'empty slot': 'fills an empty slot',
-  'bonus lines': 'many bonus lines', 'bonus kind': 'has a bonus you keep', spikes: 'has Spikes', 'cannot be dismantled': "can't be dismantled",
+  'bonus lines': 'many bonus lines', 'bonus kind': 'has a bonus you keep', spikes: 'has Spikes', 'cannot be dismantled': "can't be dismantled", tool: __t('a tool'),
 };
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));

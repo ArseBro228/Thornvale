@@ -2177,9 +2177,11 @@ export interface SalvageRule {
   max_bonuses?: number | null;
   unusable?: boolean;
   name_has?: string;
+  /** v0.43.8: tools of this tier or lower (tools have no item level). */
+  tool_tier_max?: number | null;
 }
 export interface AutoSalvage {
   on: boolean;
-  keep: { enchanted?: boolean; min_rarity?: string | null; better?: boolean; min_bonuses?: number | null; bonus_keys?: string[]; spikes?: boolean };
+  keep: { enchanted?: boolean; /* v0.43.8, the first two on unless false */ tempered?: boolean; hearted?: boolean; tools?: boolean; min_rarity?: string | null; better?: boolean; min_bonuses?: number | null; bonus_keys?: string[]; spikes?: boolean };
   rules: SalvageRule[];
 }

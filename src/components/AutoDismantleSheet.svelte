@@ -46,6 +46,9 @@
     return saveSalvage(n, !c.rules.length && s.upto && !c.on ? 'Auto-dismantle is on' : 'Saved');
   }
   const sIx = $derived(simple?.upto ? LADDER.indexOf(simple.upto) : -1);
+  // v0.43.8: a rarity protection at or below the picked level wins over it; say so instead of promising more.
+  const guard = $derived(c.keep.min_rarity ? RARS.indexOf(c.keep.min_rarity) : -1);
+  const held = $derived(sIx >= 0 && guard >= 0 && guard <= sIx);
 
   // --- Rules ------------------------------------------------------------------
   const PRESETS: { label: string; rule: SalvageRule }[] = [
@@ -54,6 +57,7 @@
     { label: `Low level (${SIMPLE_BELOW}+ below me)`, rule: { name: 'Low level', on: true, rarities: ['trash', 'common', 'uncommon'], below: SIMPLE_BELOW } },
     { label: "Gear I can't wear yet", rule: { name: "Can't use", on: true, rarities: ['trash', 'common', 'uncommon', 'rare'], unusable: true } },
     { label: 'Crude quality', rule: { name: 'Crude', on: true, rarities: ['trash', 'common', 'uncommon'], qualities: ['crude'] } },
+    { label: 'Tools up to Rare', rule: { name: 'Tools', on: true, rarities: ['trash', 'common', 'uncommon', 'rare'], slots: ['tool'] } },
   ];
   async function saveRule(rule: SalvageRule) {
     if (!editing) return;
@@ -132,7 +136,7 @@
     {:else}
       <div class="body">
         {#if !c.on}
-          <p class="intro">{c.rules.length ? 'Auto-dismantle is off: every drop goes to your bag (or is left behind when the bag is full). Switch it on above.' : 'Pick what to dismantle and it is taken apart the moment it drops, even with a full bag, and the materials go to your Resource Bag. Locked, worn and enchanted gear is never touched.'}</p>
+          <p class="intro">{c.rules.length ? 'Auto-dismantle is off: every drop goes to your bag (or is left behind when the bag is full). Switch it on above.' : 'Pick what to dismantle and it is taken apart the moment it drops, even with a full bag, and the materials go to your Resource Bag. Locked and worn gear is never touched.'}</p>
         {/if}
 
         <div class="tabs" role="tablist" aria-label="Kind of settings" use:tabKeys>
@@ -150,7 +154,12 @@
                   <button role="radio" aria-checked={simple.upto === r} style="color: var(--{r})" class:sel={simple.upto === r} class:inc={sIx >= i} disabled={salv.saving} onclick={() => pickSimple({ ...simple, upto: r })}>{RARITY_LABEL[r]}</button>
                 {/each}
               </div>
-              {#if simple.upto}
+              {#if held}
+                <div class="held">
+                  <p class="small">Your rarity protection below keeps {RARITY_LABEL[RARS[guard]]} and better, so {guard === 1 ? 'only Junk is dismantled.' : `only Junk to ${RARITY_LABEL[RARS[guard - 1]]} is dismantled.`}</p>
+                  <button disabled={salv.saving} onclick={() => edit((n) => (n.keep.min_rarity = RARS[sIx + 1]))}>Let {RARITY_LABEL[simple.upto!]} go too</button>
+                </div>
+              {:else if simple.upto}
                 <p class="small muted">{simple.upto === 'trash' ? 'Only Junk is dismantled.' : `Junk to ${RARITY_LABEL[simple.upto]} is dismantled.`}
                   {RARITY_LABEL[RARS[sIx + 1]]} and better always stay.</p>
               {/if}
@@ -201,8 +210,14 @@
           <h3>Never dismantle</h3>
           <label class="row-opt"><input type="checkbox" checked={c.keep.enchanted ?? true} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.enchanted = e.currentTarget.checked))} />
             <span><strong>Enchanted items</strong></span></label>
+          <label class="row-opt"><input type="checkbox" checked={c.keep.tempered ?? true} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.tempered = e.currentTarget.checked))} />
+            <span><strong>Tempered items</strong> <span class="muted small">many tools are tempered: untick to take them apart too, and half of the temper's material comes back</span></span></label>
+          <label class="row-opt"><input type="checkbox" checked={c.keep.hearted ?? true} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.hearted = e.currentTarget.checked))} />
+            <span><strong>Items with a heart</strong> <span class="muted small">taken apart, a heart is saved one time in two</span></span></label>
+          <label class="row-opt"><input type="checkbox" checked={c.keep.tools ?? false} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.tools = e.currentTarget.checked))} />
+            <span><strong>Tools</strong> <span class="muted small">keeps every pickaxe, rod, needle and other tool</span></span></label>
           <label class="row-opt"><input type="checkbox" checked={c.keep.better ?? false} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.better = e.currentTarget.checked))} />
-            <span><strong>Possible upgrades</strong> <span class="muted small">gear you can wear now that is better than what you wear, or may be: when in doubt it stays (also what fills an empty slot); weapons only of the kind you fight with; only the best copy</span></span></label>
+            <span><strong>Possible upgrades</strong> <span class="muted small">gear you can wear now that is better than what you wear, or may be: when in doubt it stays (also what fills an empty slot); weapons only of the kind you fight with; only the best copy. A tool stays unless the one you work with, or a copy in your bag, is at least as good in every way</span></span></label>
           <label class="row-opt"><input type="checkbox" checked={c.keep.spikes ?? false} disabled={salv.saving} onchange={(e) => edit((n) => (n.keep.spikes = e.currentTarget.checked))} />
             <span><strong>Shields with Spikes</strong></span></label>
           <label class="row-opt sel-opt"><span><strong>Rarity</strong></span>
@@ -296,6 +311,9 @@
   .warnsel { border-color: var(--bad); color: var(--bad-text); }
   .warnc { color: var(--accent); }
   .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .held { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; padding: 0.6rem 0.8rem; border-radius: 10px; border: 1px solid var(--accent); }
+  .held p { margin: 0; }
+  .held button { min-height: 44px; }
   .custom { padding: 0.7rem 0.8rem; border: 1px dashed var(--line); border-radius: 10px; }
   .custom p { margin: 0; }
   .rule { display: flex; align-items: center; gap: 0.6rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 0.4rem 0.6rem; }
