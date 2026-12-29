@@ -161,7 +161,8 @@
   .wide { flex: 1 1 100%; }
   .tips { margin: 0.2rem 0 0; padding-left: 1.1rem; }
   .do { align-items: center; flex-wrap: wrap; }
-  .next.strip { grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 0 0 0.75rem; }
+  /* v0.43.5 fix: the buttons' side takes half at most. As `auto` a hurt hero's long warning took it all, and the title wrapped letter by letter. */
+  .next.strip { grid-template-columns: minmax(0, 1fr) fit-content(50%); align-items: center; margin: 0 0 0.75rem; }
   .one { margin: 0.4rem 0 0.2rem; }
   .one.strip { margin: 0 0 0.75rem; }
   .next.foot, .one.foot { margin: 0; }

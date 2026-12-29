@@ -97,6 +97,20 @@ async function views(page) {
   }
 }
 
+test('a hurt hero can read the next-step card under the Hero screen, and it leaves the screen to be seen', async ({ page }) => {
+  const bad = guard(page);
+  const name = await newHero(page);
+  await arrange('update public.characters set hp = 20, hp_updated_at = now() where name = $1', [name]);
+  await page.reload();
+  await page.locator('nav button:visible', { hasText: 'Hero' }).first().click();
+  const card = page.locator('.step-dock .next');
+  await expect(card).toContainText('You are hurt');
+  // v0.43.5 on a PC: the warning took the whole width, the title wrapped letter by letter, and the card, stuck to the bottom, hid the screen.
+  expect((await card.locator('.what .tx').boundingBox()).width).toBeGreaterThan(100);
+  expect((await card.boundingBox()).height).toBeLessThan(page.viewportSize().height / 3);
+  expect(bad).toEqual([]);
+});
+
 test('every screen and every view in it opens', async ({ page, isMobile }) => {
   const bad = guard(page);
   await newHero(page);

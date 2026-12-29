@@ -664,7 +664,8 @@
      where the chat itself opens, and on the other screens it floats above the card. */
   .layout.mapmode .chat-open:not(.inrow) { right: auto; left: calc(var(--rail, 5.4rem) + 0.6rem); }
   .layout:has(.step-dock > :global(*)) .chat-open:not(.inrow) { bottom: 4.6rem; }
-  .step-dock { position: sticky; bottom: -1rem; z-index: 3; margin-top: 0.75rem; margin-bottom: -1rem; padding: 0.45rem 0 1rem; background: var(--bg); }
+  /* Never more than a part of the screen: stuck to the bottom, a taller card would hide the screen at every scroll position. */
+  .step-dock { position: sticky; bottom: -1rem; z-index: 3; margin-top: 0.75rem; margin-bottom: -1rem; padding: 0.45rem 0 1rem; background: var(--bg); max-height: 45vh; overflow-y: auto; }
   .step-dock:empty { display: none; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
   .layout.mapmode aside:not(.folded) { position: fixed; left: calc(var(--rail, 5.4rem) + 0.6rem); bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
