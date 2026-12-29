@@ -14,7 +14,7 @@
   import { __t, trData } from '../lib/i18n/index.svelte';
   import { num } from '../lib/num';
   import { collectOff, fillTo, goldUp, hireOff, waiting, workOff, type StlOff } from '../lib/settleview';
-  import { collect, demolish, guardMult, improve, maxSoldiers, raid, resting, setGarrison, settle, typeOf, upgrade, type Settlement } from '../lib/settlement.svelte';
+  import { collect, demolish, guardMult, improve, loadSettlements, maxSoldiers, raid, resting, setGarrison, settle, typeOf, upgrade, type Settlement } from '../lib/settlement.svelte';
 
   let { s, main = false, children }: { s: Settlement; /** the page of the building itself: its Collect may be the gold button */ main?: boolean; /** what stands before "Tear it down", which is always last */ children?: Snippet } = $props();
   const c = $derived(game.me!.character);
@@ -23,6 +23,9 @@
   const myGuild = $derived(guild.mine?.guild?.id ?? null);
   const ours = $derived(!!myGuild && s.guild_id === myGuild);
   const officer = $derived(guild.mine?.rank === 'leader' || guild.mine?.rank === 'officer');
+  // Prices come to the owning guild only (0356). A list that is older than the membership is asked for again, once for each building.
+  let asked: number | null = null;
+  $effect(() => { if (ours && !s.improve_costs && asked !== s.id) { asked = s.id; void loadSettlements(); } });
   const here = $derived(!!s.zone && c.location === s.zone);
   const treasury = $derived(d?.treasury ?? 0), upkeep = $derived(d?.upkeep ?? 60), hire = $derived(d?.hire ?? upkeep);
   const held = $derived(heldBy());
@@ -116,7 +119,7 @@
           {@const off = cost == null ? null : workOff({ here, attack: s.raided_now, treasury, cost })}
           <div class="track">
             <span class="grow"><strong>{tr.name}</strong> {s.upgrades?.[k] ?? 0}<span class="small muted">{tr.blurb} each</span></span>
-            {#if cost == null}<span class="small good">finished</span>
+            {#if cost == null}{#if s.improve_costs}<span class="small good">finished</span>{/if}
             {:else if officer}<Price n={cost} short={off === 'treasury'} /><button disabled={game.busy || !!off} onclick={() => doImprove(k, tr.name)} aria-label="{tr.name} +1">+1</button>{/if}
           </div>
         {/each}

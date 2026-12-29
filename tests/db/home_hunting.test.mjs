@@ -26,10 +26,10 @@ test('the steward asks for the field at the gate first and for the land next doo
   const qs = await sql(`select q.*, (select min(m.level) from public.monsters m join public.zones z on z.id = m.zone_id
       where m.kind = 'normal' and case q.kind when 'zone' then z.id = q.target when 'land' then z.region = q.target else m.id = q.target end) easiest
     from public.quests q where q.id like 'first\\_%\\_3' or q.id like 'first\\_%\\_4'`);
-  assert.equal(qs.length, 14);
+  assert.equal(qs.length, 16);   // seven sides and the kingdoms of players (0357)
   for (const q of qs) assert.ok(q.easiest <= q.min_level + 2, `${q.id}: level ${q.min_level} against ${q.easiest}`);
   const [{ n }] = await sql(`select count(*)::int n from public.quests where id like 'first\\_%\\_2' and requires = replace(id, '_2', '_3')`);
-  assert.equal(n, 7);
+  assert.equal(n, 8);
 });
 
 test('wins at the wells count, and the steward pays for them', async () => {

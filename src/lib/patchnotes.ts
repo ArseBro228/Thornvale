@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.0',
+    date: '2026-12-29',
+    title: 'Finishing Touches',
+    changes: [
+      "Deathless, Tidecaller and Unwritten heroes have portraits of their own, and their six paths have their own pictures behind the skill tree.",
+      "In a kingdom of players the steward now has the first part of the story too, for levels 1 to 15, with the same pay as in the other kingdoms.",
+      "The Settlements page loads faster, above all where buildings are many.",
+      "A ship no longer sails or is towed while a guest aboard is in a fight.",
+      "A hero who is banned now leaves a Group Auto-Battle, and it goes on for the others.",
+      "Fights your group wins before you first open the game in a week now count on the weekly ladder.",
+      "When gold comes back to you while you owe the bank, the journal says how much of it the bank keeps.",
+      "If the treasury is too small to hire soldiers, the game now always says what they cost.",
+    ],
+  },
+  {
     version: '0.42.9',
     date: '2026-12-29',
     title: 'One Thing at a Time',

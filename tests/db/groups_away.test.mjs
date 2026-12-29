@@ -149,7 +149,7 @@ test('whoever comes back has everything with the first request, and the second o
   assert.ok(new Date(s.character.action_ends_at) > new Date(s.server_time));
   const mine = (await g.ps[1].call('auto_sessions_mine', { p_limit: 1 }))[0];
   assert.deepEqual([mine.fights, mine.group_run, mine.est], [r1.fights, g.id, (await sessions(g))[1].est]);
-  const box = (await g.ps[0].call('party_auto_state')).run;
+  const box = (await g.ps[0].call('party_state')).auto.run;
   assert.deepEqual([box.fights, box.won, box.members.map((m) => m.fights)], [r1.fights, r1.won, [r1.fights, r1.fights]]);
   assert.equal(box.last_status, 'won');
   assert.ok(box.last_log.length > 1);
@@ -699,6 +699,21 @@ test('the leader leaves the party while hours are open, and deletes his account 
   await nobodyStuck();
 });
 
+test('a leader who is banned while hours are open goes out of the run, which goes on for the others', async () => {
+  const g = await behind('Banned', 3, 200, async () => {});
+  const boss = await Player.create('Bannedboss');
+  await sql('insert into public.admins (user_id) values ($1)', [boss.userId]);
+  await slow(() => boss.call('admin_mod_sanction', { p_char: g.ids[0], p_kind: 'ban', p_minutes: 60, p_reason: 'x' }), { wait: 0 });
+  await settle(g);
+  await pass(g, 1);   // a minute later the job has been there again
+  await settle(g);
+  const r = await run(g), [his, ...others] = await sessions(g);
+  assert.equal(his.end_reason, 'left');
+  for (const x of others) assert.equal(x.fights, r.fights);
+  assert.deepEqual([r.status, r.leader_id === g.ids[0], (await heroes(g)).map((h) => h.group_auto)], ['active', false, [null, String(g.id), String(g.id)]]);
+  await nobodyStuck();
+});
+
 test('a leader who is called away, or banned, holds nobody: the others go on, and each of them can go', async () => {
   const g = await away('Holder', 4);
   await sql(`select public.party_auto_release($1, $2, 'called to the battle for the land')`, [g.ids[0], g.id]);
@@ -730,10 +745,8 @@ test('whoever left the party while hours are open sees the run on his page until
   await sql(`insert into public.party_members (party_id, character_id) values ($1, $2)`, [own, g.ids[2]]);
   await sql('savepoint busy');
   await sql(`create or replace function public.party_auto_run(rid bigint, p_wait boolean default false, p_job boolean default false) returns void language plpgsql as $$ begin end $$`);   // somebody else is at it
-  for (const [fn, auto] of [['party_state', (r) => r.auto], ['party_auto_state', (r) => r]]) {
-    const { run: r } = auto(await g.ps[2].call(fn));
-    assert.deepEqual([r?.id, r?.status, r?.members.find((m) => m.id === g.ids[2])?.active], [g.id, 'active', true], fn);
-  }
+  const { run: r } = (await g.ps[2].call('party_state')).auto;
+  assert.deepEqual([r?.id, r?.status, r?.members.find((m) => m.id === g.ids[2])?.active], [g.id, 'active', true]);
   await sql('rollback to savepoint busy');
   await pass(g, 1);
   await g.ps[2].call('party_auto_stop');

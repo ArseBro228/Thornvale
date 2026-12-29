@@ -274,6 +274,11 @@ Migration 0307. The rule everywhere: closed, until a migration opens it by name.
   calls needs `grant execute on function public.x(...) to authenticated;` in its migration. **So does a plain helper (not `security definer`)
   that `play()` or another plain function calls**: it runs with the player's rights. Helpers of `security definer` functions need nothing.
   `create or replace` keeps the rights, `drop` and `create` loses them. `tests/db/client_calls.test.mjs` and `house_rules.test.mjs` notice.
+- **Only what the game calls can be run (0358).** A player keeps the right to run a function only when something asks for it in the player's name: the
+  client (also the Test lab, the admin screens and `/watch`), `play()` and `play_rules`, a plain function, a row rule, Realtime, `lab_try()`. So grant
+  nothing "just in case", and when the last caller goes, revoke. `tests/db/open_calls.test.mjs` checks both directions; a word of the client that is
+  spelt like a function and is no call stands in its `NOT_CALLS`. Run it with `CLIENT_SRC` against the released source before a release, as
+  `client_calls`. What 0358 took back is listed in `closed_calls`, and its head has the one statement that gives it back.
 - **Visitors** (no account) may call what `visitor_functions()` lists, seven functions, and the test holds the same list. One more is a decision:
   its cost is paid for everybody on the internet. The list is applied by the migration that changes it (revoke and grant), not by itself. They read no table:
   `world_page()` gives them the world, a page of 1,000 rows at a time (the tables of `content_changes`, with their row rules). The build of the site reads it so.
@@ -901,6 +906,9 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 
 ## The surveyor's story and the Hall of Names (migration 0338)
 
+- **A kingdom of players has the steward's fifteen as well** (0357): `first_crown_1` to `_15`, one set for all of them, with the places, goals and pay of Ashcross. `accept_quest_core()`,
+  `get_city_state_core()`, `quest_afar()` and `stewardSide()` in `nextstep.svelte.ts` read `crown_<n>` as `crown`. Whoever has finished a steward's fifteen elsewhere is not offered them.
+  A change to Ashcross's first fifteen (a goal, a reward) belongs to these rows too: `tests/db/kingdom_story.test.mjs` compares them.
 - **"The Unfinished"** goes on where the steward stops: `first_<side>_16` to `_30`, levels 31 to 70, giver `surveyor` (Perpetua Thwaite). The name does most of the work: the offer in
   `get_city_state_core()`, the card "Next step", the scene when a quest is taken and the Chronicle look for `first_<side>_`. By whose name a hero has them says `story_side(hero, side)`: their own side's, and in
   a kingdom of players, which has no quests of that kind, those they carry already (Ashcross for somebody who has not begun). No. 16 follows the fifteenth of any steward. No. 16 to 19 lie at home and differ by side, the others are the
@@ -912,7 +920,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - `story_ends` (hero, when) has a row for everybody who handed in no. 30. The end scene is `UNFINISHED` in `city.svelte.ts`.
 - **Experience past the last level** goes into `characters.xp_over`. It is counted and nothing is paid for it. `hero_days` keeps `level` and `xp` (the experience in the level, and `xp_over`)
   of the start of a day: together they say where a hero stood, also after `xp_to_next()` has changed. The first visit of the day opens the line (`hero_visit()`), `hero_day_start()` fills it before the first
-  fight of this week is worked out, or when nothing is left to catch up: what was won on Sunday night belongs to the old week, also when it is booked on Monday.
+  fight of this week is worked out, or when nothing is left to catch up: what was won on Sunday night belongs to the old week, also when it is booked on Monday. A fight booked for somebody who has not come that week opens the line itself (`seen` false: not counted among those who came that day; `hero_visit()` sets it).
 - **`ladder('week' | 'level' | 'duels' | 'guilds')`** is one question per tab, asked when the tab opens (`ladders.svelte.ts`). `ladder_fill()` works a list out when it is older than ten
   minutes and writes only the lines that changed; `ladder_rank()` says who stands where, `ladder_places` keeps all of them, not only the fifty that are shown, for the caller's own place.
   Names, classes and banners are read when somebody looks. Test heroes and banned ones are on no list.
@@ -1063,6 +1071,7 @@ They name how long things are kept. Whoever changes `retention_sweep`, the lengt
 - **Orders.** `guild_orders_on_leave()` locks the hero, then the orders, and only then adds up what goes back.
 - **Land economy.** `economy_tick(land)` may run as often as you like: what is less than a coin or a unit waits in `land_economy.tax_rest` and in the part of the hour that `stash_at` has not used yet. One long tick and many short ones pay the same (within 1%). Do not round a running amount.
 - **Lists only read.** `settlement_state()` and `siege_state()` are asked for by everybody. They bring only the land of the hero up to date (`economy_tick_here()`, `siege_tick_here()`); all others move with the parts `lands`, `garrisons` and `sieges` of `minute_run()`. An action works out its own land first (`siege_settle(id)`, `economy_tick(land)`).
+- **A building's numbers are worked out once** (`lighter_lands.test.mjs`). `stl_numbers()` goes over a building's improvements in one pass, and `economy_tick()` keeps what it got and shares out the people from the housing it added up, so it never asks `settlement_pop_mult()` (which adds up the whole land) for each building. `settlement_state()` sends the prices of a building (`upgrade_cost`, `improve_costs`, `governor`) to the guild that owns it only: a screen that wants another field of it sends it on purpose, it is not there by habit.
 - **Sieges** are saved one by one: `siege_due()` lists the ones whose clock has run out, `siege_settle(id)` moves one on, and the minute commits after each. **Lands** the same way (0345): `lands_due()` lists at most 80, the oldest first, `land_turn(land)` works one out and gives way after half a second when somebody is busy with it, and the minute commits after each. Whoever acts on a land waits for that land at most. `lands_tick()` does them in one go, for `minute_tick()`.
 - **News.** A change of the walls alone goes out as `wall` (`{id, hp, sfx}`) on `tv:sieges` and the client writes it into the siege it has. `news` means: load the list again. Takings and stores of a building are no news.
 - **Before the gold is paid**: `siege_quote(land)` says how thick the walls are, how hard this hero strikes, how often, and how many strikes there is time for. It must follow `siege_strike()`; `siege_walls()` is used by both the quote and the declaration.

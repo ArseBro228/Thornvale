@@ -190,6 +190,25 @@ test('without rations it takes longer, without sailors twice as long', async () 
   assert.equal((await ship(h)).hungry, true);
 });
 
+test('a ship neither sails nor is towed while a guest aboard is in a fight', async () => {
+  await still();
+  const p = await captain('Patienta'), g = await hero('Guesta'), from = await portWater('mosshithe');
+  await sql(`update public.ships set state = 'anchored', city = null, water = $2 where id = $1`, [p.ship, from]);
+  for (const x of [p, g]) {
+    await sql(`insert into public.ship_aboard (character_id, ship_id) values ($1, $2)`, [x.heroId, p.ship]);
+    await sql(`update public.characters set location = 'sea_' || $2::int, city_spot = null where id = $1`, [x.heroId, from]);
+  }
+  await sql(`update public.characters set action = 'pvp' where id = $1`, [g.heroId]);
+  const to = await nextTo(from);
+  await fails(p.call('ship_sail', { p_ship: p.ship, p_route: [to] }), 'e_sea_busy');
+  await sql(`update public.ships set hp = 0, hp_at = now() where id = $1`, [p.ship]);
+  await fails(p.call('ship_tow', { p_ship: p.ship }), 'e_sea_busy');
+  assert.equal((await g.hero()).action, 'pvp');
+  await sql(`update public.characters set action = null where id = $1`, [g.heroId]);
+  await p.call('ship_tow', { p_ship: p.ship });
+  assert.equal((await ship(p)).state, 'docked');
+});
+
 test('rough water turns a poor ship back', async () => {
   await still();
   const p = await captain('Timida'), w = await one(`select w.id, (select n.id from unnest(w.near) x(id) join public.sea_waters n on n.id = x.id where n.kind = 2 limit 1) far from public.sea_waters w

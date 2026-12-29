@@ -242,6 +242,8 @@ export function noteMet(id: string) {
   store.setJson(metKey(), met.ids);
 }
 
+/** The name the steward's quests of a side go by: every kingdom of players shares first_crown_*, whose places are those of Ashcross. */
+const stewardSide = (side: string | null | undefined) => (side?.startsWith('crown_') ? 'crown' : side);
 const folk = (npc: string): Townsperson | undefined => TOWNSFOLK.find((p) => (p.gives ?? []).includes(npc));
 const cityWith = (spot: string) => city.spots.find((s) => s.id === spot)?.city ?? 'hearthmoor';
 
@@ -256,7 +258,7 @@ export function giverTarget(q: { id: string; npc: string }): Target | undefined 
     const s = nearestSpot((x) => x.npc === q.npc && x.city !== 'hearthmoor');
     if (s) return { zone: s.city, spot: s.id };
   }
-  const home = q.npc === 'steward' ? capitalId(sideOf(game.me?.character.side)) : 'hearthmoor';
+  const home = q.npc === 'steward' ? capitalId(sideOf(stewardSide(game.me?.character.side) === 'crown' ? 'ashcross' : game.me?.character.side)) : 'hearthmoor';
   const s = city.spots.find((x) => x.npc === q.npc && x.city === home);
   return s && { zone: s.city, spot: s.id };
 }
@@ -790,7 +792,7 @@ export function storyStep(): Step | null {
   if (!me || !st || !me.character.race || !city.spots.length) return null;
   const c = me.character;
   // The surveyor's part goes on in a kingdom of players too, by the name of the side the hero came from (story_side() on the server).
-  const line = (q: Quest) => (c.side ? q.id.startsWith(`first_${c.side}_`) || q.npc === 'surveyor' : !!STORY[q.id]?.main);
+  const line = (q: Quest) => (c.side ? q.id.startsWith(`first_${stewardSide(c.side)}_`) || q.npc === 'surveyor' : !!STORY[q.id]?.main);
   // Whoever went past Auto-Battle before it was a part of the story is not sent back for it.
   const past = (q: Quest) => q.id === 'story_auto' && !q.status && !!st.story_done?.includes('story_teller');
   const qs = st.quests.filter((q) => line(q) && !past(q)).sort((a, b) => order(a.id) - order(b.id));

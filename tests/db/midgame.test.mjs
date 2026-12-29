@@ -105,7 +105,7 @@ test('Proctor Varian does not outheal the hero any more', async () => {
 
 test('the crown pays three gifts to every class', async () => {
   const rows = await sql(`select id, reward_item from public.quests where id like 'first\\_%' and reward_item like 'crown\\_%'`);
-  assert.equal(rows.length, 21);
+  assert.equal(rows.length, 24);   // seven sides and the kingdoms of players (0357)
   const p = await hero('Vassal', "class = 'arcanist', level = 15, side = 'ashcross'");
   await sql(`insert into public.character_quests (character_id, quest_id, status, progress, times_done, accepted_at)
     select $1, id, 'claimed', need, 1, now() from public.quests where id ~ '^first_ashcross_[1-7]$'`, [p.heroId]);
