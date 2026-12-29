@@ -1,10 +1,11 @@
 // v0.39.0: which piece goes where on the hero, what fits a place, and what the mannequin wears (also while you only try a piece on).
 import type { Outfit } from './dollart';
+import { ammoKind, ammoOf, type AmmoKind } from './ammo';
 import { game } from './game.svelte';
 import { dressed, isDrawn, lookKey, OVER_FACE } from './gearlook';
 import { __t, trObj } from './i18n/index.svelte';
 import { allBetter, itemNums, linesWorth, sumNums } from './itemnums';
-import { equipPlaces, GRIP_TEXT, handGrip, missingReqs, TOOL_INFO, TOOL_KINDS, wearLevel, type EquipSlot, type InventoryEntry } from './types';
+import { AMMO_TEXT, equipPlaces, GRIP_TEXT, pickOf, handGrip, missingReqs, TOOL_INFO, TOOL_KINDS, wearLevel, type EquipSlot, type InventoryEntry } from './types';
 
 export const PLACE_LABEL: Record<EquipSlot, string> = trObj({
   head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', belt: 'Belt', legs: 'Legs', feet: 'Feet',
@@ -14,7 +15,7 @@ export const PLACE_LABEL: Record<EquipSlot, string> = trObj({
 export const TOOL_PLACES = TOOL_KINDS.map((k) => `tool_${k}` as EquipSlot);
 export const HANDS: EquipSlot[] = ['hand1', 'hand2'];
 
-/** Every place a piece can be worn in. Arrows live in the quiver, camp gear in the camp kit. */
+/** Every place a piece can be worn in. Ammunition lives in its pouch, camp gear in the camp kit. */
 export const placesOf = (e: InventoryEntry): EquipSlot[] => (e.item.slot === 'tool' ? [`tool_${e.item.tool_kind}` as EquipSlot] : equipPlaces(e.item.slot));
 export const placeOf = (e: InventoryEntry): EquipSlot | undefined => e.equip_slot ?? placesOf(e)[0];
 export type Worn = Partial<Record<EquipSlot, InventoryEntry>>;
@@ -26,14 +27,27 @@ export const oneHanded = (e: InventoryEntry): boolean => e.item.slot === 'shield
 const other = (s: EquipSlot): EquipSlot => (s === 'hand1' ? 'hand2' : 'hand1');
 /** A two-hander in one hand also fills the other one. */
 export const heldBy = (w: Worn, s: EquipSlot): InventoryEntry | undefined => (HANDS.includes(s) && !w[s] && both(w[other(s)]) ? w[other(s)] : undefined);
+/** Mirrors hands_clash(): may these two not be held together? A pistol goes with a pistol, a shield or a grimoire; two weapons that shoot take one kind of ammunition. */
+function clash(a: InventoryEntry, b: InventoryEntry): boolean {
+  if (both(a) || both(b)) return true;
+  const pistol = (x: InventoryEntry) => x.item.wtype === 'pistol', beside = (x: InventoryEntry) => pistol(x) || x.item.slot === 'shield' || x.item.wtype === 'grimoire';
+  if ((pistol(a) && !beside(b)) || (pistol(b) && !beside(a))) return true;
+  const ka = ammoOf(a.item.wtype), kb = ammoOf(b.item.wtype);
+  return !!ka && !!kb && ka !== kb;
+}
+/** An empty hand that a piece cannot take, for what the other one holds. */
+const blocked = (w: Worn, e: InventoryEntry, s: EquipSlot): boolean => HANDS.includes(s) && !!w[other(s)] && clash(e, w[other(s)]!);
 /** What else has to come off when a piece goes into this hand. */
-export const alsoOff = (w: Worn, e: InventoryEntry, s: EquipSlot): InventoryEntry | undefined => (HANDS.includes(s) && (both(e) || both(w[other(s)])) ? w[other(s)] : undefined);
+export const alsoOff = (w: Worn, e: InventoryEntry, s: EquipSlot): InventoryEntry | undefined => {
+  const o = HANDS.includes(s) ? w[other(s)] : undefined;
+  return o && (both(e) || clash(e, o)) ? o : undefined;
+};
 /**
  * Where a piece goes when nothing else is said: a free place first, else the place of the one it is measured with (of two rings the weaker). A second
  * weapon takes the free hand only when that gives more than the place of the first one: both strike as one.
  */
 export function bestPlace(w: Worn, e: InventoryEntry): EquipSlot | undefined {
-  const s = swapOf(w, e), open = both(e) ? undefined : placesOf(e).find((p) => !w[p] && !heldBy(w, p));
+  const s = swapOf(w, e), open = both(e) ? undefined : placesOf(e).find((p) => !w[p] && !heldBy(w, p) && !blocked(w, e, p));
   if (!open || open === s.at) return s.at;
   const worth = (x: Swap) => linesWorth(swapDiff(w, e, x), game.me!.character.level);
   return worth(swapOf(w, e, open)) < worth(s) ? s.at : open;
@@ -73,7 +87,7 @@ export function swapOf(w: Worn, e: InventoryEntry, place?: EquipSlot | null): Sw
   let at = place && all.includes(place) ? place : undefined;
   if (!at && both(e)) at = 'hand1';
   if (!at) {
-    const o = against(w, e), open = all.find((s) => !w[s] && !heldBy(w, s));
+    const o = against(w, e), open = all.find((s) => !w[s] && !heldBy(w, s) && !blocked(w, e, s));
     at = o && (HANDS.includes(all[0]) || !open) ? o.at : open ?? all.find((s) => heldBy(w, s)) ?? (kindOf(e) === 'grimoire' ? 'hand2' : all[0]);
   }
   const [on, also] = [...new Set([w[at] ?? heldBy(w, at), alsoOff(w, e, at)])].filter((x) => !!x);
@@ -85,24 +99,37 @@ export function freeWords(w: Worn, s: Swap): string {
   return s.at === 'hand1' ? __t('Your main hand is free') : s.at === 'hand2' ? __t('Your off hand is free') : __t('You wear nothing there');
 }
 
-/** The strongest arrows the hero could shoot now, or the picked ones: arrow_current() on the server. */
-function arrows(): number {
-  const me = game.me!, all = (me.quiver ?? []).filter((a) => a.qty > 0 && game.arrowTypes[a.id] && wearLevel(game.arrowTypes[a.id].min_level) <= me.character.level);
-  return (all.some((a) => a.id === me.arrow_pick) ? [game.arrowTypes[me.arrow_pick!]] : all.map((a) => game.arrowTypes[a.id])).reduce((n, t) => Math.max(n, t.atk), 0);
+/** The attack of the ammunition of a kind the hero would shoot now (the pick, or the strongest usable): arrow_current() on the server. Null: none. */
+function shotAtk(kind: AmmoKind): number | null {
+  const me = game.me!, all = (me.quiver ?? []).filter((a) => a.qty > 0 && ammoKind(a.id) === kind && game.arrowTypes[a.id] && wearLevel(game.arrowTypes[a.id].min_level) <= me.character.level);
+  const pick = pickOf(me, kind);
+  if (!all.length) return null;
+  return all.some((a) => a.id === pick) ? game.arrowTypes[pick!].atk : Math.max(...all.map((a) => game.arrowTypes[a.id].atk));
+}
+/** What the weapons of a pair of hands shoot, and which of them do. */
+function shooting(held: InventoryEntry[]): { kind: AmmoKind; atk: number | null; shooters: InventoryEntry[] } | null {
+  const shooters = held.filter((x) => ammoOf(x.item.wtype));
+  if (!shooters.length) return null;
+  const kind = ammoOf(shooters[0].item.wtype)!;
+  return { kind, atk: shotAtk(kind), shooters };
 }
 /** Two in the hands that do not simply add up, as gear_info_v0110() knows them. */
-function pairOf(held: InventoryEntry[]): 'dual' | 'titan' | 'grimoires' | 'bow' | 'bow_empty' | null {
-  if (held.some((x) => x.item.wtype === 'bow')) return arrows() ? 'bow' : 'bow_empty';
+function pairOf(held: InventoryEntry[]): 'dual' | 'titan' | 'grimoires' | null {
   if (held.length < 2) return null;
   if (held.every((x) => kindOf(x) === 'grimoire')) return 'grimoires';
   return held.every((x) => kindOf(x) === 'weapon') ? (held.every((x) => game.weaponTypes[x.item.wtype!]?.hands === 2) ? 'titan' : 'dual') : null;
 }
-/** v0.42.5: what pieces give together. The server adds up what is worn, except in the hands: two weapons strike as one with half of both, and a bow with its arrows. */
+/** v0.42.5: what pieces give together. The server adds up what is worn, except in the hands: two weapons strike as one with half of both, and a weapon that shoots with its ammunition. */
 export function together(...all: (InventoryEntry | null | undefined)[]): Record<string, number> {
-  const held = all.filter((x): x is InventoryEntry => !!x), o = sumNums(held.map(itemNums)), pair = pairOf(held), atk = o.atk ?? 0;
-  if (pair === 'dual' || pair === 'titan') o.atk = (atk / 2) * (pair === 'titan' ? 1.35 : 1.05);
-  if (pair === 'bow') o.atk = atk + arrows();
-  if (pair === 'bow_empty') o.atk = Math.round(atk * 0.6);
+  const held = all.filter((x): x is InventoryEntry => !!x), o = sumNums(held.map(itemNums)), pair = pairOf(held), shot = shooting(held);
+  let atk = o.atk ?? 0;
+  if (shot) {
+    atk += shot.atk === null
+      ? -0.4 * shot.shooters.reduce((n, x) => n + (itemNums(x).atk ?? 0), 0)
+      : shot.atk * shot.shooters.reduce((n, x) => n + (x.quality_mult ?? 1), 0);
+  }
+  if (pair === 'dual' || pair === 'titan') atk = (atk / 2) * (pair === 'titan' ? 1.35 : 1.05);
+  if (shot || pair === 'dual' || pair === 'titan') o.atk = Math.round(atk * 100) / 100;
   if (pair === 'grimoires') o.spell_power = ((o.spell_power ?? 0) / 2) * 1.3;
   return o;
 }
@@ -120,7 +147,13 @@ export function swapDiff(w: Worn, e: InventoryEntry, s: Swap): Record<string, nu
   return Object.fromEntries(Object.keys({ ...now, ...then }).map((k) => [k, (then[k] ?? 0) - (now[k] ?? 0)]));
 }
 /** Why the attack changes by something else than the numbers of two weapons: how the hands of a swap strike, in the words of the Hero page. */
-export const swapWords = (w: Worn, e: InventoryEntry, s: Swap): string[] => [...new Set((handsOf(w, e, s) ?? []).map(pairOf))].flatMap((p) => (p === 'bow' ? __t('Your arrows add {0} attack', [arrows()]) : p ? GRIP_TEXT[p] : []));
+export const swapWords = (w: Worn, e: InventoryEntry, s: Swap): string[] => [...new Set((handsOf(w, e, s) ?? []).flatMap(handWords))];
+function handWords(held: InventoryEntry[]): string[] {
+  const shot = shooting(held), pair = pairOf(held);
+  if (!shot) return pair ? [GRIP_TEXT[pair]] : [];
+  if (shot.atk === null) return [AMMO_TEXT[shot.kind].empty];
+  return [shot.kind === 'bolt' ? __t('Your bolts add {0} attack', [shot.atk]) : shot.kind === 'shot' ? __t('Your shot adds {0} attack', [shot.atk]) : __t('Your arrows add {0} attack', [shot.atk])];
+}
 /** Better than what it replaces in at least one number, and worse in none. An empty place counts too, unless the hands together get weaker. */
 export function isBetter(w: Worn, e: InventoryEntry, place?: EquipSlot | null): boolean {
   if (!placesOf(e).length || !canWear(e) || (e.durability !== null && e.durability <= 0)) return false;

@@ -23,7 +23,7 @@
   const SidePicker = lazy('SidePicker');
   const Deeds = lazy('Deeds');
   import { trData } from '../lib/i18n/index.svelte';
-  import { CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, gripKey, gearSpikes, STAT_NAMES, STAT_BLURB, type StatId } from '../lib/types';
+  import { CLASSES, DMG_INFO, elWord, className, DMG_TYPES, ammoCount, gripText, gearSpikes, STAT_NAMES, STAT_BLURB, type StatId } from '../lib/types';
   import { CLASS_DMG, pointDamage } from '../lib/classdmg';
 
   const me = $derived(game.me!);
@@ -230,7 +230,7 @@
     {/if}
     {#if me.gear}
       <p class="small grip">
-        <strong>{GRIP_TEXT[gripKey(me)] ?? me.gear.grip}</strong>{me.gear.atk_type !== 'physical' ? ` · ${elWord(me.gear.atk_type)} attacks` : ''}{me.gear.spell_bonus ? ` · spells +${Math.round(me.gear.spell_bonus * 100)}% from gear` : ''}{me.gear.pierce ? ` · ignores ${Math.round(me.gear.pierce * 100)}% of physical resistance` : ''}{me.gear.stun ? ` · ${Math.round(me.gear.stun * 100)}% stun` : ''}{me.gear.arrows !== null && me.gear.arrows !== undefined ? ` · ${me.gear.arrows} arrows` : ''}
+        <strong>{gripText(me)}</strong>{me.gear.atk_type !== 'physical' ? ` · ${elWord(me.gear.atk_type)} attacks` : ''}{me.gear.spell_bonus ? ` · spells +${Math.round(me.gear.spell_bonus * 100)}% from gear` : ''}{me.gear.pierce ? ` · ignores ${Math.round(me.gear.pierce * 100)}% of physical resistance` : ''}{me.gear.stun ? ` · ${Math.round(me.gear.stun * 100)}% stun` : ''}{me.gear.arrows !== null && me.gear.arrows !== undefined ? ` · ${ammoCount(me.gear.ammo_kind ?? 'arrow', me.gear.arrows)}` : ''}
       </p>
     {/if}
     {#if (me.perk_effects?.thorns ?? 0) > 0 || gearSpikes(me) > 0}

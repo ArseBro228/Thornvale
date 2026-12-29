@@ -112,7 +112,7 @@
       {#if !e}<p class="muted small">{#if holds}Your {nameOf(holds)} needs both hands.{:else}Nothing here.{/if}</p>{/if}
       <h4>From your bag</h4>
       {#if !fits.length}
-        <p class="muted small">Nothing in your bag fits here.{place === 'hand1' || place === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow takes both hands; its arrows sit in your quiver.' : ''} The shops of every city sell plain gear.</p>
+        <p class="muted small">Nothing in your bag fits here.{place === 'hand1' || place === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow, a crossbow, a musket or a blunderbuss takes both hands; its ammunition sits in your ammunition slot.' : ''} The shops of every city sell plain gear.</p>
       {/if}
       <ul>
         {#each fits as x (x.id)}

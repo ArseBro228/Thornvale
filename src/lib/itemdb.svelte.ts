@@ -4,13 +4,15 @@
 // true when content changes. Rules that live in server functions (dismantling,
 // enchanting and rune costs) are mirrored here: keep them in step with the migrations
 // named beside each one.
-import { __t } from './i18n/index.svelte';
+import { ammoKind, type AmmoKind } from './ammo';
+import { __t, trObj } from './i18n/index.svelte';
 import { supabase } from './supabase';
 import { game } from './game.svelte';
 import { itemGlyph } from './icons';
 import { HEART_LANDS, HEART_WEATHER, heartOf } from './hearts';
 import { foeTier, KIN_MANY, leaves } from './spoils';
 import {
+  ammoCount,
   CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, plainValue, rarityName,
   type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
   elWord, modsText, tierName, tierBulk, TIER_LEVEL, matId, foodTier, wearLevel,
@@ -136,6 +138,12 @@ function salvage(t: ItemTemplate): { mats: string[]; n: number } | null {
   return { mats, n: Math.max(1, Math.round(x)) };
 }
 /** Which kinds of gear give this material when dismantled. */
+/** What a piece of each kind of ammunition is for. */
+const AMMO_USE: Record<AmmoKind, string> = trObj({
+  arrow: 'Goes to your ammunition slot (Hero tab), not your bag. A bow uses one arrow per hit; with no arrows it hits for 60%.',
+  bolt: 'Goes to your ammunition slot (Hero tab), not your bag. A crossbow uses one bolt per hit; with no bolts it hits for 60%.',
+  shot: 'Goes to your ammunition slot (Hero tab), not your bag. A pistol, a musket or a blunderbuss uses one shot per hit; with none it hits for 60%.',
+});
 const SALVAGE_FROM: Record<string, string> = {
   ingot: 'metal weapons, shields, tools, heavy and medium armor',
   plank: 'bows, quarterstaves, staves and wands',
@@ -239,7 +247,7 @@ function build(
     if (t.res_capacity) facts.push(`+${n(t.res_capacity)} resource capacity`);
     if (t.mount_speed) facts.push(`+${pct(Number(t.mount_speed))} travel speed`);
     if (t.belt_uses) facts.push(`${t.belt_uses} consumable uses per fight, carries ${t.belt_carry} of each`);
-    if (t.ammo) facts.push(`${t.ammo} arrows${t.atk_type ? __t(', {0} damage', [elWord(t.atk_type)]) : ''}`);
+    if (t.ammo) facts.push(`${ammoCount(ammoKind(t.id), t.ammo)}${t.atk_type ? __t(', {0} damage', [elWord(t.atk_type)]) : ''}`);
     const req: string[] = [];
     if (t.min_level > 1) req.push(`level ${wearLevel(t.min_level)}`);
     if (t.req_str) req.push(`${t.req_str} Strength`);
@@ -304,7 +312,7 @@ function build(
     } else if (t.slot === 'tome') {
       uses.push({ icon: '📖', head: 'Learn a tome skill', text: `Spent when you learn one of the strongest skills (it also costs 2 skill points and gold). ${tomeSkills.length} skills need one.`, more: tomeSkills.map((s) => `${s.name} (level ${s.min_level})`) });
     } else if (t.slot === 'arrows') {
-      uses.push({ icon: '🏹', head: 'Ammunition', text: 'Goes to your quiver (Hero tab), not your bag. A bow uses one arrow per hit; with an empty quiver it hits for 60% and reaches 1 step.' });
+      uses.push({ icon: '🏹', head: 'Ammunition', text: AMMO_USE[ammoKind(t.id)] });
     } else if (t.slot === 'mount') {
       uses.push({ icon: '🐎', head: 'Ride it', text: 'Worn in the Mount slot: faster walks, paths and long roads (five times the bonus on long roads), more bag slots and more Resource Bag room. Hobb trains Gait, Saddlebags and Barding.' });
     } else if (t.slot === 'backpack') {

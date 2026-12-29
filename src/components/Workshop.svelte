@@ -46,7 +46,7 @@
   const resName = (id: string) => game.resources[id]?.name ?? id;
 
   type Kind = Recipe['kind'];
-  const KIND_LABEL: Record<Kind, string> = trObj({ material: 'Materials', tool: 'Tools', medicine: 'Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Arrows', gear: 'Belts and backpacks', jewelry: 'Jewelry' });
+  const KIND_LABEL: Record<Kind, string> = trObj({ material: 'Materials', tool: 'Tools', medicine: 'Alchemy', weapon: 'Weapons', armor: 'Armor', ammo: 'Ammunition', gear: 'Belts and backpacks', jewelry: 'Jewelry' });
   const KIND_BLURB: Record<string, string> = {
     'general:material': 'Smelt ore into ingots, saw logs into planks, tan hides into leather, cut gems.',
     'alchemy:material': 'Transmute three herbs of a tier into one of the next.',

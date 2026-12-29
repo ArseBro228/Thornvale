@@ -8,7 +8,7 @@ const at = (f: string) => fileURLToPath(new URL(`../../src/lib/${f}`, import.met
 let G: any, N: any;
 const game = {
   me: { character: { level: 30 }, stats: { str: 99, agi: 99, dex: 99, intellect: 99 }, profs: {}, gear: {} as { titan?: boolean }, quiver: [] as { id: string; qty: number }[], arrow_pick: null as string | null },
-  weaponTypes: { sword: { hands: 1 }, wand: { hands: 1 }, grimoire: { hands: 1 }, maul: { hands: 2 }, staff: { hands: 2 }, bow: { hands: 2 } }, arrowTypes: { bodkin: { atk: 14, min_level: 24 }, rough: { atk: 1, min_level: 1 }, later: { atk: 40, min_level: 60 } },
+  weaponTypes: { sword: { hands: 1 }, wand: { hands: 1 }, grimoire: { hands: 1 }, maul: { hands: 2 }, staff: { hands: 2 }, bow: { hands: 2 } }, arrowTypes: { bodkin: { atk: 14, min_level: 24 }, rough: { atk: 1, min_level: 1 }, later: { atk: 40, min_level: 60 }, bolts_rough: { atk: 1, min_level: 1 }, shot_rough: { atk: 1, min_level: 1 } },
 };
 before(async () => {
   (globalThis as any).__game = game;
@@ -120,8 +120,13 @@ test('what two hands give together is what the server says', () => {
   assert.deepEqual(gives(wand(51, 0.166), wand(51, 0.166, 1.1)), [56, 0.349]);
   assert.deepEqual(gives(piece({ slot: 'weapon', wtype: 'staff', atk: 70, spell_power: 0.288 }, { quality_mult: 1.1 })), [77, 0.317]);
   assert.deepEqual(gives(bow(85)), [51, 0], 'without arrows');
-  with_({ quiver: [{ id: 'rough', qty: 9 }, { id: 'bodkin', qty: 50 }, { id: 'later', qty: 5 }] }, () => assert.deepEqual(gives(bow(85, 1.1)), [108, 0], 'with the strongest arrows of its level'));
+  with_({ quiver: [{ id: 'rough', qty: 9 }, { id: 'bodkin', qty: 50 }, { id: 'later', qty: 5 }] }, () => assert.deepEqual(gives(bow(85, 1.1)), [109, 0], 'with the strongest arrows of its level, which a better made bow gets more out of'));
   with_({ quiver: [{ id: 'rough', qty: 9 }, { id: 'bodkin', qty: 50 }], arrow_pick: 'rough' }, () => assert.deepEqual(gives(bow(85, 1.1)), [95, 0], 'with the picked ones'));
+  // v0.43.6: bolts and shot, by the kind each weapon shoots.
+  const gun = (wtype: string, atk: number) => piece({ slot: 'weapon', wtype, atk });
+  with_({ quiver: [{ id: 'bodkin', qty: 50 }] }, () => assert.deepEqual(gives(gun('crossbow', 60)), [36, 0], 'arrows are no bolts'));
+  with_({ quiver: [{ id: 'bolts_rough', qty: 9 }] }, () => assert.deepEqual(gives(gun('crossbow', 60)), [61, 0], 'a crossbow and its bolts'));
+  with_({ quiver: [{ id: 'shot_rough', qty: 9 }] }, () => assert.deepEqual(gives(gun('pistol', 30), gun('pistol', 30)), [33, 0], 'two pistols: the shot counts once for each'));
   with_({ gear: { titan: true } }, () => { assert.deepEqual(gives(maul(146), maul(152, { quality_mult: 1.1 })), [211, 0], "Titan's Grip"); assert.deepEqual(gives(maul(146), sword(94)), [126, 0]); });
 });
 

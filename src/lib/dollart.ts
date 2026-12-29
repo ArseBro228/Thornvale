@@ -99,13 +99,13 @@ interface Hold { y: number; x?: number; s: number; turn?: number; /** swings awa
 const GRIP: Record<string, Hold> = {
   slash1: { y: 305, s: 0.7, turn: -12 }, slash2: { y: 318, s: 0.92, turn: -10 }, pierce1: { y: 294, s: 0.6, turn: -14 }, pierce2: { y: 300, s: 0.82, turn: -9 }, blunt1: { y: 318, s: 0.68, turn: -12 }, blunt2: { y: 320, s: 0.92, turn: -9 },
   pole1: { y: 262, s: 1.28, turn: -7 }, pole2: { y: 280, s: 1.28, turn: -7 }, chain: { y: 300, x: 140, s: 0.7, flip: true }, clockhand: { y: 316, s: 0.8, turn: -8 }, gravespade: { y: 150, s: 0.9, turn: -3 }, trident: { y: 270, s: 1.25, turn: -7 }, twinblade: { y: 200, s: 1, turn: -8 },
-  vowblade: { y: 318, s: 0.92, turn: -10 }, bannerspear: { y: 270, x: 170, s: 1.25, turn: -7 }, scythe: { y: 239, x: 240, s: 1.08, turn: -5 }, quill: { y: 330, s: 0.7, turn: -14 }, bow: { y: 200, x: 248, s: 0.98, turn: 3 }, crossbow: { y: 290, s: 0.72, turn: -6 },
+  vowblade: { y: 318, s: 0.92, turn: -10 }, bannerspear: { y: 270, x: 170, s: 1.25, turn: -7 }, scythe: { y: 239, x: 240, s: 1.08, turn: -5 }, quill: { y: 330, s: 0.7, turn: -14 }, bow: { y: 200, x: 248, s: 0.98, turn: 3 }, crossbow: { y: 290, s: 0.72, turn: -6 }, pistol: { y: 328, s: 0.44, turn: -30 }, musket: { y: 320, s: 0.98, turn: -4 }, blunderbuss: { y: 318, s: 0.74, turn: -10 },
   qstaff: { y: 210, s: 1.25, turn: -6 }, staff: { y: 262, s: 1.12, turn: -8 }, wand: { y: 292, s: 0.56, turn: -16 }, totem: { y: 330, s: 0.72, turn: -9 }, deck: { y: 300, s: 0.27, turn: -6 }, grimoire: { y: 210, s: 0.3, turn: -8 }, lute: { y: 250, s: 0.62, turn: 0 },
 };
 /** Drawings that are held in another way than the rest of their kind. */
 const GRIP_OF: Record<string, Partial<Hold>> = { flail: { flip: true }, greatflail: { flip: true, s: 0.8 }, threestaff: { x: 200, y: 212, s: 0.72, turn: 30 }, pennonlance: { s: 0.95, flip: true }, horsetail: { flip: true }, bannerspear: { flip: true }, warstandard: { s: 1.05 }, bardiche: { flip: true }, pole2: { flip: true }, axe: { flip: true } };
 /** Long weapons stand behind the hero, so that they hide neither face nor gear; the hand closes around them in front. */
-const LONG_ONES = ['slash2', 'blunt2', 'pierce2', 'pole1', 'pole2', 'gravespade', 'trident', 'twinblade', 'vowblade', 'bannerspear', 'scythe', 'qstaff', 'staff', 'totem', 'bow'];
+const LONG_ONES = ['slash2', 'blunt2', 'pierce2', 'pole1', 'pole2', 'gravespade', 'trident', 'twinblade', 'vowblade', 'bannerspear', 'scythe', 'qstaff', 'staff', 'totem', 'bow', 'musket'];
 /** The grip of a drawing: the middle of its wrapping, if it has one. */
 function gripOf(p: Picture, d: { x?: number; y: number }): [number, number] {
   const at = p.shapes.filter((s) => !s.turn && s.line === 't' && s.width === 4).map((s) => /^M(-?[\d.]+) (-?[\d.]+)l(\d+(?:\.\d+)?) -8$/.exec(s.d)).filter(Boolean).map((m) => [+m![1] + +m![3] / 2, +m![2] - 4]);
