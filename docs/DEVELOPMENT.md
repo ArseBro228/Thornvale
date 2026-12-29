@@ -986,6 +986,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - Bolts and shot mirror the 19 arrows one for one (same attack, element and level) and are only crafted, at the ranged station, at half the arrows' skill. They have no shapes; arrows do.
 - Guns are the families `pistol`, `musket` and `blunderbuss` in `scripts/shapes/data.mjs`, their plain drawings in `src/lib/gunart.ts`.
 - What may be held together is `hands_clash()` on the server and `clash()` in `src/lib/gearslots.ts`.
+- v0.44.1 (migration 0376): a quiver, bolt pouch or shot bag is gear of the slot `holder`; its `ammo_kind` says which of the places `holder_arrow`, `holder_bolt`, `holder_shot` it takes. Without one a hero carries 500 of a kind (`ammo_holds()`, `NO_HOLDER` in `src/lib/ammo.ts`), with one `item_templates.holds`; `perk` is crit, armor pierce or stun by kind and counts only while that kind is shot. `ammo_room_check()` stops buying and crafting at the limit, the last bundle may go over, and ammunition already owned is never removed. Holders are crafted only (ranged station, Leatherworking), priced from their materials, and cannot be improved by the Smith.
 
 ## Brews and extra herbs (v0.38.7)
 

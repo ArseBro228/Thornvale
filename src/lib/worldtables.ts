@@ -19,7 +19,7 @@ export const WORLD = {
   subclasses: { table: 'subclasses', order: ['sort'] },
   perks: { table: 'perks' },
   // v0.18.3: more than 1,000 items now, and the server sends at most 1,000 rows at a time.
-  item_briefs_2: { table: 'item_templates', order: ['id'], columns: 'id, name, slot, wtype, armor_type, atk_type, tool_kind, camp_kind, tool_tier, spikes, min_level, rarity, made_value' },
+  item_briefs_3: { table: 'item_templates', order: ['id'], columns: 'id, name, slot, wtype, armor_type, atk_type, tool_kind, camp_kind, tool_tier, spikes, min_level, rarity, made_value, ammo_kind, holds, perk' },
   zone_paths: { table: 'zone_paths', order: ['a', 'b'] },
   skills: { table: 'skills' },
   // World map (v0.4.1).

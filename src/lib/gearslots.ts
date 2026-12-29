@@ -1,6 +1,6 @@
 // v0.39.0: which piece goes where on the hero, what fits a place, and what the mannequin wears (also while you only try a piece on).
 import type { Outfit } from './dollart';
-import { ammoKind, ammoOf, type AmmoKind } from './ammo';
+import { ammoKind, ammoOf, bundlesThatFit, holderPlace, NO_HOLDER, type AmmoKind } from './ammo';
 import { game } from './game.svelte';
 import { dressed, isDrawn, lookKey, OVER_FACE } from './gearlook';
 import { __t, trObj } from './i18n/index.svelte';
@@ -10,16 +10,31 @@ import { AMMO_TEXT, equipPlaces, GRIP_TEXT, pickOf, handGrip, missingReqs, TOOL_
 export const PLACE_LABEL: Record<EquipSlot, string> = trObj({
   head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', belt: 'Belt', legs: 'Legs', feet: 'Feet',
   ring1: 'Ring', ring2: 'Ring', necklace: 'Necklace', artifact: 'Artifact', hand1: 'Main hand', hand2: 'Off hand', backpack: 'Backpack', mount: 'Mount',
+  holder_arrow: 'Quiver', holder_bolt: 'Bolt pouch', holder_shot: 'Shot bag',
   ...Object.fromEntries(TOOL_KINDS.map((k) => [`tool_${k}`, TOOL_INFO[k].name])),
 } as Record<EquipSlot, string>);
 export const TOOL_PLACES = TOOL_KINDS.map((k) => `tool_${k}` as EquipSlot);
 export const HANDS: EquipSlot[] = ['hand1', 'hand2'];
 
-/** Every place a piece can be worn in. Ammunition lives in its pouch, camp gear in the camp kit. */
-export const placesOf = (e: InventoryEntry): EquipSlot[] => (e.item.slot === 'tool' ? [`tool_${e.item.tool_kind}` as EquipSlot] : equipPlaces(e.item.slot));
+/** Every place a piece can be worn in. Ammunition lives in its slot, camp gear in the camp kit; a quiver, bolt pouch or shot bag goes to the place of its kind. */
+export const placesOf = (e: InventoryEntry): EquipSlot[] =>
+  e.item.slot === 'tool' ? [`tool_${e.item.tool_kind}` as EquipSlot] : e.item.slot === 'holder' ? [holderPlace(e.item.ammo_kind ?? 'arrow')] : equipPlaces(e.item.slot);
 export const placeOf = (e: InventoryEntry): EquipSlot | undefined => e.equip_slot ?? placesOf(e)[0];
 export type Worn = Partial<Record<EquipSlot, InventoryEntry>>;
 export const wornOf = (inv: InventoryEntry[]): Worn => Object.fromEntries(inv.filter((i) => i.equipped && placeOf(i)).map((i) => [placeOf(i), i]));
+
+/** v0.44.1: how much of a kind of ammunition the hero carries and can carry (ammo_holds() on the server), and in what. */
+export function ammoStore(kind: AmmoKind): { carried: number; holds: number; worn?: InventoryEntry } {
+  const me = game.me!, worn = me.inventory.find((e) => e.equipped && e.equip_slot === holderPlace(kind));
+  return { carried: (me.quiver ?? []).reduce((n, a) => (ammoKind(a.id) === kind ? n + a.qty : n), 0), holds: worn?.item.holds ?? NO_HOLDER, worn };
+}
+/** How many more bundles of this ammunition may be bought or made; Infinity for anything else. */
+export function bundleRoom(id: string): number {
+  const t = game.arrowTypes[id];
+  if (!t) return Infinity;
+  const s = ammoStore(t.ammo_kind ?? ammoKind(id));
+  return bundlesThatFit(s.holds, s.carried, t.ammo ?? 1);
+}
 
 const grip = (e?: InventoryEntry) => (e ? handGrip(e.item, game.weaponTypes, Boolean(game.me?.gear?.titan)) : null);
 const both = (e?: InventoryEntry) => ['two', 'bow'].includes(grip(e) ?? '');
@@ -158,6 +173,7 @@ function handWords(held: InventoryEntry[]): string[] {
 export function isBetter(w: Worn, e: InventoryEntry, place?: EquipSlot | null): boolean {
   if (!placesOf(e).length || !canWear(e) || (e.durability !== null && e.durability <= 0)) return false;
   const s = swapOf(w, e, place), diff = swapDiff(w, e, s);
+  if (e.item.slot === 'holder') return (e.item.holds ?? 0) > (s.on?.item.holds ?? 0);
   if (s.free) return linesWorth(diff, game.me!.character.level) >= 0;
   if (!s.on || (HANDS.includes(s.at!) && both(e) !== both(s.on))) return false;   // another grip is another way to fight, not simply better
   return allBetter(diff, {});
@@ -170,5 +186,5 @@ export const faceHidden = (inv: InventoryEntry[]): boolean => inv.some((i) => i.
 export function outfit(w: Worn, tried?: { e: InventoryEntry; at: EquipSlot } | null): Outfit {
   const now: Worn = { ...w };
   if (tried) { const off = alsoOff(w, tried.e, tried.at); if (off) delete now[other(tried.at)]; now[tried.at] = tried.e; }
-  return Object.fromEntries((Object.entries(now) as [EquipSlot, InventoryEntry][]).filter(([s, e]) => !s.startsWith('tool_') && !s.startsWith('camp_') && isDrawn(e.item)).map(([s, e]) => [s, dressed(e)])) as Outfit;
+  return Object.fromEntries((Object.entries(now) as [EquipSlot, InventoryEntry][]).filter(([s, e]) => !s.startsWith('tool_') && !s.startsWith('camp_') && !s.startsWith('holder_') && isDrawn(e.item)).map(([s, e]) => [s, dressed(e)])) as Outfit;
 }

@@ -171,6 +171,7 @@ export function bodyFamily(t: Pick<ItemTemplate, 'id' | 'slot'> & Partial<Pick<I
   if (t.slot === 'tool') return t.tool_kind === 'fishrod' || t.tool_kind === 'rod' ? 'plank' : 'ingot';
   if (t.slot === 'camp') return t.camp_kind === 'wards' ? 'plank' : t.camp_kind === 'bedroll' || t.camp_kind === 'tent' ? 'leather' : 'ingot';
   if (t.slot === 'arrows') return 'ingot';
+  if (t.slot === 'holder') return 'leather';
   return temperFamily(t) ?? 'cloth';
 }
 /** Made in a workshop (or bought as such), so that its look and its name follow its material. Finds and the gear of monsters have names of their own. */
@@ -184,7 +185,7 @@ export function artColors(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor
   if (t.slot === 'tool') return { body, wood: trim ?? matColor('plank', 2), trim: trim ? mixed(trim, '#ffd27a', 0.55) : '#cf9b48' };
   if (t.slot === 'camp') return { body, wood: matColor('plank', 2), trim: '#e0833a' };   // the fire of a camp
   if (t.slot === 'arrows') return { body, wood, trim: FLETCHING[t.atk_type ?? ''] ?? '#c25b45' };
-  if (isKit(t)) return { body, wood, trim: trim ?? '#d2a856' };
+  if (isKit(t) || t.slot === 'holder') return { body, wood, trim: trim ?? '#d2a856' };
   return { body, wood, trim };
 }
 const big = (slot: string) => ['weapon', 'shield', 'chest', 'legs'].includes(slot);

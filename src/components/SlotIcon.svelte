@@ -48,6 +48,12 @@
     <path d="M6 30L24 6" /><path d="M28 1.500l-1.500 7-5-3.700z" /><path d="M20.500 10.500c3 2 5 1 8 3-1 3-2 5-5 8-2-3-5-2-7.500-5z" fill="currentColor" fill-opacity="0.35" />
   {:else if kind === 'arrows'}
     <path d="M7 27L24 6M11 28L27 10M5 22L20 4" /><path d="M24 6l-4 0M24 6l0 4M27 10l-4 0M27 10l0 4M20 4l-4 0M20 4l0 4" />
+  {:else if kind === 'holder_arrow' || kind === 'holder'}
+    <path d="M9 13l10-4 6 16-8 3z" /><path d="M11 12L8 4M15 10.500L13 3M19 9l1-6" />
+  {:else if kind === 'holder_bolt'}
+    <path d="M8 13h16v14H8z" /><path d="M8 17l8 4 8-4M11 13V6M16 13V4M21 13V6" />
+  {:else if kind === 'holder_shot'}
+    <path d="M12 9h8l-2 4c5 2 7 7 7 10 0 4-4 5-9 5s-9-1-9-5c0-3 2-8 7-10z" /><path d="M11 13h10" /><circle cx="13" cy="21" r="1.600" /><circle cx="18" cy="23" r="1.600" />
   {:else if kind === 'heart'}
     <path d="M16 6l7 7-7 15-7-15z" fill="currentColor" fill-opacity="0.35" /><path d="M9 13h14M16 6l-2.500 7L16 28l2.500-15z" /><path d="M16 1v2M6 5l1.500 1.500M26 5l-1.500 1.500M3 13h2M27 13h2" />
   {:else if kind === 'wand'}

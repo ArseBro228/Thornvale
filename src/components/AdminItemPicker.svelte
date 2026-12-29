@@ -21,7 +21,8 @@
     { id: 'artifact', label: 'Artifacts', icon: 'artifact', slots: ['artifact'] },
     { id: 'belt', label: 'Belts & bags', icon: 'belt', slots: ['belt', 'backpack'] },
     { id: 'tool', label: 'Tools', icon: 'axe', slots: ['tool'] },
-    { id: 'arrows', label: 'Arrows', icon: 'arrows', slots: ['arrows'] },
+    { id: 'arrows', label: 'Ammunition', icon: 'arrows', slots: ['arrows'] },
+    { id: 'holder', label: 'Quivers and pouches', icon: 'holder', slots: ['holder'] },
     { id: 'mount', label: 'Horses', icon: 'mount', slots: ['mount'] },
     { id: 'tome', label: 'Tomes', icon: 'grimoire', slots: ['tome'] },
   ];

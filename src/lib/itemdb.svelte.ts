@@ -15,7 +15,7 @@ import {
   ammoCount,
   CAMP_INFO, GATHER_INFO, PROF_LABEL, RESOURCE_KIND, SLOT_LABEL, STAT_NAMES, TIER_LEVELS, consumableText, levelTier, plainValue, rarityName,
   type CampKind, type ItemTemplate, type Monster, type Recipe, type Resource, type StatId, type Zone,
-  elWord, modsText, tierName, tierBulk, TIER_LEVEL, matId, foodTier, wearLevel,
+  elWord, modsText, tierName, tierBulk, TIER_LEVEL, matId, foodTier, wearLevel, holderHoldsText, holderPerkText,
 } from './types';
 
 export type DbKind = 'item' | 'resource' | 'consumable';
@@ -105,7 +105,7 @@ async function all<T>(table: string, order: string): Promise<T[]> {
 
 function groupOf(t: ItemTemplate): DbGroup {
   if (t.slot === 'weapon' || t.slot === 'shield') return 'weapon';
-  if (t.slot === 'arrows') return 'ammo';
+  if (t.slot === 'arrows' || t.slot === 'holder') return 'ammo';
   if (t.slot === 'ring' || t.slot === 'necklace' || t.slot === 'artifact') return 'jewelry';
   if (t.slot === 'backpack' || t.slot === 'mount') return 'bag';
   if (t.slot === 'tool' || t.slot === 'tome' || t.slot === 'camp') return 'tool';
@@ -115,6 +115,7 @@ function groupOf(t: ItemTemplate): DbGroup {
 /** What an unrolled, plain copy breaks down into. Mirrors dismantle_yield() of 0073, with the amounts of 0274. */
 function salvage(t: ItemTemplate): { mats: string[]; n: number } | null {
   if (t.slot === 'mount' || t.slot === 'tome' || t.slot === 'arrows') return null;
+  if (t.slot === 'holder') return { mats: ['leather'], n: 2 };   // v0.44.1: always two, whatever it is
   const hands = game.weaponTypes[t.wtype ?? '']?.hands ?? 1;
   const big = t.slot === 'chest' || t.slot === 'legs' || (t.slot === 'weapon' && hands === 2);
   const rr = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'].indexOf(t.rarity);
@@ -301,7 +302,8 @@ function build(
     if (['kingsthorn_blade', 'briar_crown', 'heartwood_charm'].includes(t.id)) sources.push({ icon: '👑', head: 'World boss', text: 'When the Briar King falls, the hero who dealt the most damage gets one of his three relics, and everyone else who hurt him has a 25% chance of one.' });
     const starter: Record<string, string> = { oak_cudgel: 'Every new hero starts with one.', worn_belt: 'Every new hero starts with one.', rusty_sword: 'Given when you join the Wardens.', ash_wand: 'Given when you join the Arcanists.', hunting_bow: 'Given when you join the Rangers.', chapel_mace: 'Given when you join the Priests.', training_staff: 'Given when you join the Monks.' };
     if (starter[t.id]) sources.push({ icon: '🎁', head: 'Starting gear', text: starter[t.id] });
-    if (t.slot !== 'tome') sources.push({ icon: '⚖', head: 'Other players', text: 'The auction house (from level 5) when someone lists one, a direct trade with a hero standing beside you, or the Junk Dealer\'s hourly cart of pawned finds.' });
+    if (t.slot === 'holder') sources.push({ icon: '⚖', head: 'Other players', text: 'The auction house (from level 5) when someone lists one, or a direct trade with a hero standing beside you.' });
+    else if (t.slot !== 'tome') sources.push({ icon: '⚖', head: 'Other players', text: 'The auction house (from level 5) when someone lists one, a direct trade with a hero standing beside you, or the Junk Dealer\'s hourly cart of pawned finds.' });
 
     const uses: DbLine[] = [];
     if (t.slot === 'tool') {
@@ -313,6 +315,8 @@ function build(
       uses.push({ icon: '📖', head: 'Learn a tome skill', text: `Spent when you learn one of the strongest skills (it also costs 2 skill points and gold). ${tomeSkills.length} skills need one.`, more: tomeSkills.map((s) => `${s.name} (level ${s.min_level})`) });
     } else if (t.slot === 'arrows') {
       uses.push({ icon: '🏹', head: 'Ammunition', text: AMMO_USE[ammoKind(t.id)] });
+    } else if (t.slot === 'holder' && t.ammo_kind) {
+      uses.push({ icon: '🎯', head: 'Wear it', text: `${holderHoldsText(t.ammo_kind, t.holds ?? 0)}. ${holderPerkText(t.ammo_kind, Number(t.perk ?? 0))}.` });
     } else if (t.slot === 'mount') {
       uses.push({ icon: '🐎', head: 'Ride it', text: 'Worn in the Mount slot: faster walks, paths and long roads (five times the bonus on long roads), more bag slots and more Resource Bag room. Hobb trains Gait, Saddlebags and Barding.' });
     } else if (t.slot === 'backpack') {
@@ -320,7 +324,7 @@ function build(
     } else {
       uses.push({ icon: '🛡', head: 'Wear it', text: `${SLOT_LABEL[t.slot] ?? t.slot} slot${wt ? ` (${wt.name}, ${wt.hands === 2 ? __t('two hands') : __t('one hand')})` : ''}.${req.length ? ` Needs ${req.join(', ')}.` : ' No requirements.'}` });
     }
-    if (!['tome', 'arrows', 'mount', 'tool', 'camp'].includes(t.slot)) {
+    if (!['tome', 'arrows', 'mount', 'tool', 'camp', 'holder'].includes(t.slot)) {
       uses.push({ icon: '⬆', head: 'Improve it', text: `Enhancement Center: Smith upgrades (+8% base stats a level, no cap)${t.slot === 'backpack' ? '' : __t(', enchanting and rune sockets (1 for common and uncommon, 2 for rare, 3 for epic and better)')}.` });
     }
     const sv = salvage(t);
@@ -330,11 +334,12 @@ function build(
       const amt = sv.mats.length === 2 && sv.n > 1 ? [Math.max(1, Math.floor((sv.n + 1) / 2)), Math.max(1, Math.floor(sv.n / 2))] : [sv.n];
       uses.push({
         icon: '🔨', head: 'Dismantle',
-        text: `A plain one gives ${ids.map((id, i) => `${amt[i]} × ${game.resources[id]?.name ?? id}`).join(' and ')}. Rarer, better-made and upgraded copies give more; rare or better and enchanted ones add essence, epic or better add cut gems.`,
+        text: t.slot === 'holder' ? `Gives ${amt[0]} × ${game.resources[ids[0]]?.name ?? ids[0]}.` : `A plain one gives ${ids.map((id, i) => `${amt[i]} × ${game.resources[id]?.name ?? id}`).join(' and ')}. Rarer, better-made and upgraded copies give more; rare or better and enchanted ones add essence, epic or better add cut gems.`,
         refs: ids.map((id) => ref('resource:' + id)).filter((x): x is { key: string; label: string } => !!x),
       });
     }
-    if (t.slot !== 'tome') uses.push({ icon: '💰', head: 'Sell it', text: t.made_value ? `The Junk Dealer pays about ${n(t.made_value)} gold for one that a hero made, and ${n(plainValue(t))} for one from a shop or a monster. Rarity and quality change it. Or list it at the auction house.` : `The Junk Dealer pays about ${n(plainValue(t))} gold for a plain one (rarity and quality change it). Or list it at the auction house.` });
+    if (t.slot === 'holder') uses.push({ icon: '💰', head: 'Sell it', text: `The Junk Dealer pays about ${n(t.made_value ?? 0)} gold for one that a hero made. Or list it at the auction house.` });
+    else if (t.slot !== 'tome') uses.push({ icon: '💰', head: 'Sell it', text: t.made_value ? `The Junk Dealer pays about ${n(t.made_value)} gold for one that a hero made, and ${n(plainValue(t))} for one from a shop or a monster. Rarity and quality change it. Or list it at the auction house.` : `The Junk Dealer pays about ${n(plainValue(t))} gold for a plain one (rarity and quality change it). Or list it at the auction house.` });
 
     const sub = [wt ? wt.name : t.slot === 'tool' ? 'Tool' : (SLOT_LABEL[t.slot] ?? t.slot), t.armor_type ? { robe: 'robe', light: 'light armor', medium: 'medium armor', heavy: 'heavy armor' }[t.armor_type] : '', t.tool_tier ? tierName(t.tool_tier) : `${tierName(levelTier(t.min_level))} · lv ${t.min_level}`, rarityName(t.rarity)].filter(Boolean).join(' · ');
     entries.push({

@@ -10,9 +10,9 @@ export type Slot =
   | 'weapon' | 'shield' | 'arrows'
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
   | 'ring' | 'necklace' | 'artifact'
-  | 'backpack' | 'belt' | 'mount' | 'tome' | 'tool' | 'camp';
+  | 'backpack' | 'belt' | 'mount' | 'tome' | 'tool' | 'camp' | 'holder';
 /** Template slots in display order (v0.5.6: armor split by body part, trinkets became accessories). */
-export const SLOTS: Slot[] = ['weapon', 'shield', 'arrows', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'mount'];
+export const SLOTS: Slot[] = ['weapon', 'shield', 'arrows', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet', 'ring', 'necklace', 'artifact', 'belt', 'backpack', 'mount', 'holder'];
 /** Where an item is worn on the paper doll (inventory.equip_slot, v0.5.6). */
 export type EquipSlot =
   | 'head' | 'shoulders' | 'chest' | 'hands' | 'legs' | 'feet'
@@ -20,7 +20,8 @@ export type EquipSlot =
   | 'hand1' | 'hand2' | 'belt' | 'backpack' | 'mount'
   | 'tool_pick' | 'tool_axe' | 'tool_sickle' | 'tool_skinknife' | 'tool_hammer' | 'tool_saw' | 'tool_knife'
   | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod' | 'tool_fishrod' | 'tool_cookpot'
-  | 'camp_bedroll' | 'camp_tent' | 'camp_spit' | 'camp_cauldron' | 'camp_oven' | 'camp_wards' | 'camp_hearth';
+  | 'camp_bedroll' | 'camp_tent' | 'camp_spit' | 'camp_cauldron' | 'camp_oven' | 'camp_wards' | 'camp_hearth'
+  | 'holder_arrow' | 'holder_bolt' | 'holder_shot';
 /** v0.12.2: one slot per tool kind (0080). */
 export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod', 'fishrod', 'cookpot'] as const;
 export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
@@ -61,13 +62,14 @@ export function equipPlaces(s: Slot): EquipSlot[] {
     case 'tome': return [];
     case 'tool': return [];
     case 'camp': return [];
+    case 'holder': return [];
     default: return [s as EquipSlot];
   }
 }
 export const SLOT_LABEL: Record<Slot, string> = trObj({
   weapon: 'Weapon', shield: 'Shield', arrows: 'Ammunition', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
   legs: 'Legs', feet: 'Feet', ring: 'Ring', necklace: 'Necklace', artifact: 'Artifact', backpack: 'Backpack',
-  belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool', camp: 'Camp gear',
+  belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool', camp: 'Camp gear', holder: 'Ammunition storage',
 });
 export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
 /** v0.10.1: tier names (the lowest tier's id stays 'trash'; players see Junk). */
@@ -244,6 +246,9 @@ export interface ItemTemplate {
   ammo?: number;
   /** v0.43.6: what a piece of ammunition is (arrow, bolt or shot). */
   ammo_kind?: AmmoKind | null;
+  /** v0.44.1: quivers, bolt pouches and shot bags: how many of their kind the hero can carry, and the bonus while it is shot. */
+  holds?: number | null;
+  perk?: number | null;
   /** Horses only: travel speed bonus (since v0.6.7; 4 = +400%). */
   mount_speed?: number;
   /** Tools only (v0.6.2): pick, axe or sickle. */
@@ -2087,7 +2092,7 @@ export const GRIP_TEXT: Record<Grip, string> = trObj({
 });
 /** v0.43.6: the words for what a weapon shoots. */
 export const AMMO_TEXT: Record<AmmoKind, { name: string; grip: string; empty: string; where: string }> = trObj({
-  arrow: { name: 'Arrows', grip: 'Bow and arrows', empty: 'Bow without arrows: 60% damage', where: 'The Fletcher of any city sells arrows by the quiver, and the Ranged Workshop makes them.' },
+  arrow: { name: 'Arrows', grip: 'Bow and arrows', empty: 'Bow without arrows: 60% damage', where: 'The Fletcher of any city sells arrows by the bundle, and the Ranged Workshop makes them.' },
   bolt: { name: 'Bolts', grip: 'Crossbow and bolts', empty: 'Crossbow without bolts: 60% damage', where: 'No shop sells bolts: make them at the Ranged Workshop (Woodworking).' },
   shot: { name: 'Shot', grip: 'Gun and shot', empty: 'Gun without shot: 60% damage', where: 'No shop sells shot: make it at the Ranged Workshop (Smithing).' },
 });
@@ -2111,6 +2116,12 @@ export function gripKey(me: MyState): Grip {
 export const ammoCount = (kind: AmmoKind, n: number): string => (kind === 'bolt' ? __t('{0} bolts', [num(n)]) : kind === 'shot' ? __t('{0} shot', [num(n)]) : __t('{0} arrows', [num(n)]));
 /** v0.43.6: the ammunition of a kind the hero has picked to shoot. */
 export const pickOf = (me: MyState, kind: AmmoKind): string | null => (kind === 'bolt' ? me.character.bolt_pick : kind === 'shot' ? me.character.shot_pick : me.arrow_pick) ?? null;
+/** v0.44.1: what a quiver, bolt pouch or shot bag is good for: how much of its kind it lets you carry, and its bonus while that kind is shot. */
+export const holderHoldsText = (kind: AmmoKind, n: number): string => (kind === 'bolt' ? __t('Holds {0} bolts', [num(n)]) : kind === 'shot' ? __t('Holds {0} shot', [num(n)]) : __t('Holds {0} arrows', [num(n)]));
+export const holderPerkText = (kind: AmmoKind, perk: number): string => {
+  const n = Math.round(perk * 1000) / 10;
+  return kind === 'bolt' ? __t('+{0}% armor ignored with bolts', [n]) : kind === 'shot' ? __t('+{0}% stun chance with shot', [n]) : __t('+{0}% critical chance with arrows', [n]);
+};
 /** How the hands strike, in words; a weapon that shoots is named by what it shoots. */
 export function gripText(me: MyState): string {
   const key = gripKey(me), kind = me.gear?.ammo_kind ?? 'arrow';

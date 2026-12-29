@@ -166,7 +166,7 @@
       </div>
       {#if current.facts.length}<p class="small">{current.facts.join(' · ')}</p>{/if}
       {#if current.flavor}<p class="small muted"><em>{current.flavor}</em></p>{/if}
-      {#if current.kind === 'item'}<p class="small muted">These are the base numbers. A drop or a crafted piece rolls its own quality, rarity and bonus attributes.</p>{/if}
+      {#if current.kind === 'item' && game.itemBrief[current.id]?.slot !== 'holder'}<p class="small muted">These are the base numbers. A drop or a crafted piece rolls its own quality, rarity and bonus attributes.</p>{/if}
       {#if asks.id === current.id && asks.list.length}
         {@const o = asks.list[0]}
         <p class="small wanted"><strong>{__t('Wanted: {0} at {1} gold in {2}.', [num(o.left), num(o.price), o.city_name])}</strong>{#if asks.list.length > 1}{' '}<span class="muted">{__t('Orders for it: {0}.', [asks.list.length])}</span>{/if}{' '}<span class="muted">{__t('Any auction house and any village board takes it.')}</span></p>

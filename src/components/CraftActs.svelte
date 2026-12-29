@@ -6,6 +6,9 @@
   import { aimChoices, aimCost, aimP, bagBound, baseRar, canAim, bench, canMake, failP, goldOf, have, maxOf, missP, needs, pct as pc, pouchFree, resBound, secsOf } from '../lib/bench.svelte';
   import { screen } from '../lib/screen.svelte';
   import { rarityName, type Recipe } from '../lib/types';
+  import { ammoKind } from '../lib/ammo';
+  import { ammoStore, bundleRoom } from '../lib/gearslots';
+  import { num } from '../lib/num';
   import NavIcon from './NavIcon.svelte';
   import PhoneBar from './PhoneBar.svelte';
   let { r, aim, onaim, temper = null, heart = null, shape = null, name = null, working, blocked = null, onstart }: {
@@ -28,6 +31,8 @@
     const gold = goldOf(r, aim) - game.me!.character.gold;
     if (gold > 0) short.push(__t('{0} gold', [gold.toLocaleString()]));
     if (short.length) return __t('Still missing: {0}', [short.join(', ')]);
+    const room = r.out_kind === 'item' && bundleRoom(r.out_id) < 1 ? ammoStore(ammoKind(r.out_id)) : null;
+    if (room) return __t('No room: you carry {0} of {1}', [num(room.carried), num(room.holds)]);
     if (pouchFree(r) < r.out_qty) return __t('Your pouch holds {0} of those (you have {1})', [city.state!.pouch_max.toLocaleString(), (city.state!.pouch[r.out_id] ?? 0).toLocaleString()]);
     return n > 0 ? __t('No room for what this makes') : null;
   });

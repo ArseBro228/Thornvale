@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { useDb, Player, GameError, sql } from './helpers.mjs';
-import { forgeLine } from '../../src/lib/ammo.ts';
+import { bundlesThatFit, forgeLine, isHolderId, NO_HOLDER } from '../../src/lib/ammo.ts';
 
 useDb();
 
@@ -186,4 +186,89 @@ test('no line of the forge has two recipes of one tier: its list of bodies is ke
     seen.set(k, r.id);
   }
   for (const kind of ['arrow', 'bolt', 'shot']) assert.ok(rows.some((r) => r.kind === 'ammo' && forgeLine('ammo', r, r.atk_type) === `${kind}:plain`), kind);
+});
+
+// v0.44.1: a quiver for arrows, a bolt pouch and a shot bag. Without one a hero carries 500 of a kind.
+const worn = async (p) => Object.fromEntries((await sql(`select equip_slot, item_id from public.inventory where character_id = $1 and equip_slot like 'holder%'`, [p.heroId])).map((x) => [x.equip_slot, x.item_id]));
+const at = async (p, npcOrStation, column) => {
+  const [s] = await sql(`select id from public.city_spots where ${column} = $1 and city = 'hearthmoor' limit 1`, [npcOrStation]);
+  await set(p, `city_spot = $2, gold = 10000000`, s.id);
+};
+const held = async (p, id) => Number(await one(`select coalesce(sum(qty), 0) from public.character_arrows where character_id = $1 and item_id = $2`, [p.heroId, id]) ?? 0);
+
+test('eighteen quivers, bolt pouches and shot bags, made at the Ranged Workshop and priced by what goes in', async () => {
+  const rows = await sql(`select t.id, t.name, t.ammo_kind, t.holds, t.perk::float perk, t.made_value, r.prof, r.station, public.recipe_station(r) where_, r.gold,
+      (select sum(y.value * e.v::int)::int from jsonb_each_text(r.inputs) e(k, v) join public.resources y on y.id = e.k) mats
+      from public.item_templates t join public.recipes r on r.out_id = t.id where t.slot = 'holder' order by t.ammo_kind, t.holds`);
+  assert.equal(rows.length, 54);
+  for (const kind of ['arrow', 'bolt', 'shot']) {
+    const k = rows.filter((r) => r.ammo_kind === kind);
+    assert.deepEqual([k.length, k[0].holds, k.at(-1).holds], [18, 1000, 10000], kind);
+    assert.ok(k.every((r, i) => !i || r.perk >= k[i - 1].perk), `${kind}: a better one gives no less`);
+  }
+  for (const r of rows) {
+    assert.deepEqual([r.prof, r.station, r.where_], ['leatherworking', 'ranged', 'ranged'], r.id);
+    assert.equal(r.made_value, Math.round(r.mats / 0.78), `${r.id}: made for ${r.mats + r.gold}, sold for ${r.made_value}`);
+  }
+  assert.equal(await one(`select count(*)::int from public.item_templates where slot = 'arrows' and name ~ ' of '  and name ~ '^(Quiver|Case|Pouch)'`), 0);
+  assert.equal((await tpl('arrows_rough')).name, 'Rough Arrows');
+});
+
+test('without a quiver a hero carries 500 arrows; with one, what it holds', async () => {
+  const p = await shooter('Carrier');
+  await at(p, 'fletcher', 'npc');
+  await p.call('buy_item', { p_item: 'arrows_rough', p_count: 2 });   // the last bundle may go over
+  assert.equal(await held(p, 'arrows_rough'), 800);
+  await fails(p.call('buy_item', { p_item: 'arrows_rough', p_count: 1 }), 'e_arrows_full');
+  await wear(p, 'quiver_1');
+  assert.deepEqual(await worn(p), { holder_arrow: 'quiver_1' });
+  await fails(p.call('buy_item', { p_item: 'arrows_rough', p_count: 2 }), 'e_ammo_room');
+  await p.call('buy_item', { p_item: 'arrows_rough', p_count: 1 });
+  assert.equal(await held(p, 'arrows_rough'), 1200);
+  // Taken off, nothing is lost: there is only no room for more.
+  await sql(`update public.inventory set equipped = false where character_id = $1 and equip_slot = 'holder_arrow'`, [p.heroId]);
+  assert.equal(await held(p, 'arrows_rough'), 1200);
+  await fails(p.call('buy_item', { p_item: 'arrows_rough', p_count: 1 }), 'e_arrows_full');
+});
+
+test('bolts and shot stop at the workbench too, each by its own storage', async () => {
+  const p = await shooter('Loader');
+  await at(p, 'ranged', 'station');
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) select $1, id, 1000 from public.resources on conflict (character_id, resource_id) do update set qty = 1000`, [p.heroId]);
+  await load(p, 'bolts_rough', 500);
+  await fails(p.call('craft_start', { p_recipe: 'r_bolts_rough', p_times: 1, p_aim: null }), 'e_bolts_full');
+  await load(p, 'shot_rough', 200);
+  await fails(p.call('craft_start', { p_recipe: 'r_shot_rough', p_times: 2, p_aim: null }), 'e_ammo_room');
+  await wear(p, 'shotbag_1');   // a shot bag does nothing for bolts
+  await fails(p.call('craft_start', { p_recipe: 'r_bolts_rough', p_times: 1, p_aim: null }), 'e_bolts_full');
+  await p.call('craft_start', { p_recipe: 'r_shot_rough', p_times: 2, p_aim: null });
+});
+
+test('each storage has its own place, and helps only while its kind is shot', async () => {
+  const p = await shooter('Marksman', 70);
+  await wear(p, 'shop_crossbow_7'); await load(p, 'bolts_bodkin');
+  const before = await gear(p);
+  const quiver = await wear(p, 'quiver_18');
+  assert.equal((await gear(p)).crit, before.crit, 'a quiver does nothing for bolts');
+  await wear(p, 'boltpouch_18'); await wear(p, 'shotbag_1');
+  assert.deepEqual(await worn(p), { holder_arrow: 'quiver_18', holder_bolt: 'boltpouch_18', holder_shot: 'shotbag_1' });
+  near(Number((await gear(p)).pierce) * 100, (Number(before.pierce) + 0.1) * 100, 'the best bolt pouch');
+  await wear(p, 'boltpouch_2');
+  assert.equal((await worn(p)).holder_bolt, 'boltpouch_2', 'another one takes its place');
+  await at(p, 'smith', 'kind');
+  await fails(p.call('upgrade_item', { p_inventory_id: quiver }), 'e_holder_no_upgrade');
+  const [y] = await sql(`select public.dismantle_yield(i, t) y from public.inventory i join public.item_templates t on t.id = i.item_id where i.id = $1`, [quiver]);
+  assert.deepEqual(y.y, { leather_18: 2 }, 'less than went in');
+});
+
+test('an Artificer begins with a bolt pouch', async () => {
+  const p = await Player.create('Tinker2');
+  await sql(`select public.initiate_class($1, 'artificer')`, [p.heroId]);
+  assert.deepEqual(await worn(p), { holder_bolt: 'boltpouch_1' });
+});
+
+test('the client counts room for bundles as the server does', () => {
+  for (const [holds, carried, bundle, fits] of [[500, 0, 400, 2], [500, 400, 400, 1], [500, 500, 400, 0], [1000, 800, 400, 1], [500, 1200, 400, 0]]) assert.equal(bundlesThatFit(holds, carried, bundle), fits, `${holds} ${carried}`);
+  assert.equal(NO_HOLDER, 500);
+  assert.ok(['quiver_1', 'boltpouch_18', 'shotbag_3'].every(isHolderId) && !isHolderId('arrows_rough'));
 });

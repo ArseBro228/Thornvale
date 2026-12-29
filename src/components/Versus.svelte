@@ -25,7 +25,7 @@
   const yours = $derived(swap.also ? __t('Against your {0} and {1} together', [swap.on!.name ?? swap.on!.item.name, swap.also.name ?? swap.also.item.name]) : swap.on ? __t('Against your {0}', [swap.on.name ?? swap.on.item.name]) : '');
 </script>
 
-{#if !['tool', 'camp', 'tome', 'arrows'].includes(x.item.slot) && swap.at}
+{#if !['tool', 'camp', 'tome', 'arrows', 'holder'].includes(x.item.slot) && swap.at}
   <span class="vs" title={[yours, ...swapWords(on, x, swap)].filter(Boolean).join('. ') || undefined}>
     {#if better}<span class="good" role="img" aria-label={__t('Better than what you wear')}>▲</span>{/if}
     {#if swap.free}<span class="good">{freeWords(on, swap)}</span>

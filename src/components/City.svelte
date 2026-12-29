@@ -230,7 +230,7 @@
   // ---- smith ----
   const gear = $derived(
     me.inventory
-      .filter((e) => e.item.slot !== 'tome')
+      .filter((e) => e.item.slot !== 'tome' && e.item.slot !== 'holder')
       .sort((a, b) => Number(b.equipped) - Number(a.equipped) || SLOTS.indexOf(a.item.slot) - SLOTS.indexOf(b.item.slot) || b.id - a.id),
   );
   // v0.9.9: worn gear first, then sorted and grouped like the bag.

@@ -66,7 +66,7 @@ test('every item of the game has a drawing, and the hero can wear every piece', 
     if (seen.has(d.key)) continue;
     seen.add(d.key);
     assert.match(L.gearUrl(d), /^data:image\/svg\+xml,/);
-    if (['tool', 'camp', 'arrows'].includes(t.slot)) continue;
+    if (['tool', 'camp', 'arrows', 'holder'].includes(t.slot)) continue;   // a quiver stands in the ammunition slot, not on the figure
     const place = PLACE[t.slot] ?? t.slot, bare = L.figureArt({ race: 'human', look: 'f' }, {}, 'x'), worn = L.figureArt({ race: 'human', look: 'f' }, { [place]: d }, 'x');
     assert.ok(worn.includes(`data-slot="${place}"`) && worn.length > bare.length, `${t.id} is not on the figure`);
     assert.ok(!/NaN|undefined/.test(worn), `${t.id}: ${d.key}`);

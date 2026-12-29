@@ -105,6 +105,10 @@
    "kind": "err",
    "text": "You also owe {0} gold in city tax ({1} %)"
   },
+  "e_ammo_room": {
+   "kind": "err",
+   "text": "There is room for only {0} more bundles"
+  },
   "e_amount_must_be_1": {
    "kind": "err",
    "text": "Amount must be ±1 to 1,000,000"
@@ -212,6 +216,10 @@
   "e_are_too_wounded_rest_2": {
    "kind": "err",
    "text": "You are too wounded. Rest a moment"
+  },
+  "e_arrows_full": {
+   "kind": "err",
+   "text": "You can carry {0} arrows. A better quiver holds more"
   },
   "e_arrows_go_next_bow": {
    "kind": "err",
@@ -416,6 +424,10 @@
   "e_board_has_nothing_new": {
    "kind": "err",
    "text": "The board has nothing new yet. Come back later"
+  },
+  "e_bolts_full": {
+   "kind": "err",
+   "text": "You can carry {0} bolts. A better bolt pouch holds more"
   },
   "e_bonus_must_be_between": {
    "kind": "err",
@@ -1580,6 +1592,10 @@
   "e_hobb_does_not_know": {
    "kind": "err",
    "text": "Hobb does not know that kind of training"
+  },
+  "e_holder_no_upgrade": {
+   "kind": "err",
+   "text": "Quivers and pouches cannot be upgraded"
   },
   "e_holds_0_soldiers": {
    "kind": "err",
@@ -3228,6 +3244,10 @@
   "e_shop_unknown": {
    "kind": "err",
    "text": "No such workshop"
+  },
+  "e_shot_full": {
+   "kind": "err",
+   "text": "You can carry {0} shot. A better shot bag holds more"
   },
   "e_show_only_yours": {
    "kind": "err",

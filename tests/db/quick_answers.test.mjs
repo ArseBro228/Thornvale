@@ -61,7 +61,8 @@ test('the look of the gear is what gear_info() says of it, and the sheet made fr
 
 test('dismantling gives what it always gave, for every template and all sorts of pieces', { timeout: 300_000 }, async () => {
   await sql(reference);
-  const [r] = await sql(`with t as (select t.*, row_number() over (order by t.id) n from public.item_templates t),
+  // v0.44.1: a quiver, bolt pouch or shot bag is newer than the old way and has a rule of its own: always two leathers.
+  const [r] = await sql(`with t as (select t.*, row_number() over (order by t.id) n from public.item_templates t where t.slot <> 'holder'),
       i as (select t.id, jsonb_populate_record(null::public.inventory, jsonb_build_object('id', t.n, 'item_id', t.id, 'quality_mult', 1, 'enchanted', (t.n + v) % 3 = 0,
               'quality', (array['crude', 'normal', 'fine', 'superior', 'masterwork'])[1 + (t.n + v) % 5], 'upgrade', (t.n * 3 + v * 5) % 13,
               'rarity', (array[null, 'trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'])[1 + (t.n + v * 3) % 8],
@@ -72,7 +73,10 @@ test('dismantling gives what it always gave, for every template and all sorts of
   assert.equal(r.off, 0);
   assert.ok(r.n > 10000 && r.kinds > 1000, `${r.n} pieces, ${r.kinds} answers`);
   // a piece that is asked for without being one (what the shop shows)
-  assert.equal(await one(`select count(*)::int from public.item_templates t where public.dismantle_yield(null::public.inventory, t) is distinct from pg_temp.ref_dismantle_yield(null::public.inventory, t)`), 0);
+  assert.equal(await one(`select count(*)::int from public.item_templates t where t.slot <> 'holder' and public.dismantle_yield(null::public.inventory, t) is distinct from pg_temp.ref_dismantle_yield(null::public.inventory, t)`), 0);
+  const storages = await sql(`select t.id, public.dismantle_yield(null::public.inventory, t) y from public.item_templates t where t.slot = 'holder'`);
+  assert.equal(storages.length, 54);
+  for (const s of storages) assert.deepEqual([Object.keys(s.y).length, Object.keys(s.y)[0].startsWith('leather_'), Object.values(s.y)[0]], [1, true, 2], `${s.id}: ${JSON.stringify(s.y)}`);
 });
 
 test('the connections of the Data API plan once for everybody', async () => {
