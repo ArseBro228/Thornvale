@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.42.9 — One Thing at a Time (2026-12-29)
+
+- The admin panel now asks the server for far less, and its own requests go one after another, so players wait less while an admin works in it.
+- The admin panel opens sooner, and its Localization tab keeps what it has loaded until you close the page.
+- (Developers) Migration `0355_steady_panel.sql`: the two lists of the Localization tab are read in pages that start where the one before ended. The answers are the same.
+
 ## v0.42.8 — Lost Letters (2026-12-29)
 
 - Creating an account with an email that already has one now says so. The game used to say a letter was on its way, but none was sent.

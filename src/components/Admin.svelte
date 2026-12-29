@@ -10,6 +10,8 @@
   import { trObj, dateLocale } from '../lib/i18n/index.svelte';
   import { onMount } from 'svelte';
   import { supabase } from '../lib/supabase';
+  import { keptRows } from '../lib/contentcache';
+  import { allRows } from '../lib/worldtables';
   import { adminCall, game } from '../lib/game.svelte';
   import AdminHeroMore from './AdminHeroMore.svelte';
   import AdminWorld from './AdminWorld.svelte';
@@ -112,18 +114,20 @@
   let bonusValue = $state(1);
   let bonus = $state<Partial<Record<BonusKey, number>>>({});
 
-  onMount(async () => {
-    // v0.18.3: over 1,000 items, read in pages of 1,000 (the server's limit per request).
-    const all: ItemTemplate[] = [];
-    for (let from = 0; ; from += 1000) {
-      const { data } = await supabase.from('item_templates').select('*').not('id', 'like', '%~%').order('min_level').order('name').order('id').range(from, from + 999);
-      all.push(...((data ?? []) as ItemTemplate[]));
-      if (!data || data.length < 1000) break;
-    }
-    items = all;
-    itemId = items[0]?.id ?? '';
-    await Promise.all([search(), loadHistory()]);
-  });
+  onMount(() => void search());
+
+  // v0.42.9: every item is some 3.6 MB. It used to be read from the server at each opening of this panel, before anything
+  // else; now only when an item is to be given, and the device keeps it until the items change.
+  let itemsAsked = false;
+  async function loadItems() {
+    if (itemsAsked) return;
+    itemsAsked = true;
+    const rows = await keptRows<ItemTemplate>('admin_items', 'item_templates', (en) => allRows<ItemTemplate>(supabase, { table: 'item_templates', order: ['id'] }, en));
+    if (!rows) { itemsAsked = false; return; }   // the next visit to Give tries again
+    items = [...rows].sort((a, b) => a.min_level - b.min_level || a.name.localeCompare(b.name));
+    itemId ||= items[0]?.id ?? '';
+  }
+  $effect(() => { if (section === 'heroes' && hero && part === 'give') void loadItems(); });
 
   async function search() {
     found = (await adminCall<Found[]>('admin_find2', { p_query: query.trim(), p_filter: filter })) ?? [];
@@ -138,11 +142,11 @@
     history = (await adminCall<AdminAction[]>('admin_history', { p_limit: 50 })) ?? [];
   }
 
-  /** Runs an admin action on the open hero, then reloads it and the history. */
+  /** Runs an admin action on the open hero, then reloads it. (The history is read when its tab is opened.) */
   async function run(fn: string, args: Record<string, unknown>, okText: string) {
     if (!selectedId) return;
     const r = await adminCall(fn, { p_char: selectedId, ...args }, okText);
-    if (r !== null) await Promise.all([open(selectedId), loadHistory(), search()]);
+    if (r !== null) await Promise.all([open(selectedId), search()]);
   }
 
   function addBonus() {
@@ -313,7 +317,11 @@
       </div>
       <div class="tool stack">
         <h3>Give item</h3>
-        <AdminItemPicker {items} bind:value={itemId} />
+        {#if items.length}
+          <AdminItemPicker {items} bind:value={itemId} />
+        {:else}
+          <p class="muted small">Loading…</p>
+        {/if}
         <div class="row">
           <label class="row small">Count <input type="number" min="1" max="20" bind:value={count} style="width:5rem" /></label>
         </div>
@@ -351,7 +359,7 @@
         {/if}
         <div><button class="primary" disabled={game.busy || !itemId} onclick={giveItem}>Give item</button></div>
       </div>
-      <AdminHeroMore charId={c.id} part="give" onchange={() => void loadHistory()} />
+      <AdminHeroMore charId={c.id} part="give" />
       {:else if part === 'hero'}
       <div class="grid">
         <div class="tool">
@@ -379,7 +387,7 @@
           <button disabled={game.busy} onclick={() => run('admin_heal', {}, 'Healed to full.')}>Heal to full</button>
         </div>
       </div>
-      <AdminHeroMore charId={c.id} part="hero" onchange={() => void loadHistory()} />
+      <AdminHeroMore charId={c.id} part="hero" />
       {:else if part === 'items'}
       <div class="tool stack">
         <div class="spread"><h3>Items ({hero.inventory.length})</h3>{#if hero.inventory.length > 8}<input type="search" placeholder="Search their items" bind:value={invQ} style="max-width:14rem" />{/if}</div>

@@ -201,6 +201,11 @@ compares the two. Since v0.41.6 everything else that `perk_bonus()` adds (traini
 a source that `perk_bonus_calc()` gets goes into `perk_bonus_sheet()` as well, and `tests/db/light_travel.test.mjs` compares them.
 Small helpers that run thousands of times are written in plpgsql: an SQL function with a `search_path` of its own is planned anew at every call.
 
+**The tools of the admins ask little (v0.42.9).** The live server works on two requests at once, for everybody, so `net.ts`
+sends `admin_*` and `lab_*` calls one at a time, and nothing holds them back on the server: keep it that way in a new screen.
+What a screen can take from the game (`game.zones`, `game.monsters`, `game.resources`, `game.roles`) or keep on the device
+(`keptRows`, `keptQuery`) it does not read again at every visit, and a big list is fetched when it is needed, not when the panel opens.
+
 **Load tests** live in `tests/load/` (see its README). They only run against a local stack.
 
 ## One thing at a time (v0.39.6)
