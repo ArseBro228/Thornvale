@@ -7,8 +7,7 @@
   import Info from './Info.svelte';
   import { onMount } from 'svelte';
   import { whileSeen } from '../lib/seen';
-  import { supabase } from '../lib/supabase';
-  import { game } from '../lib/game.svelte';
+  import { game, worldRows } from '../lib/game.svelte';
   import { confirm } from '../lib/ask.svelte';
   import { className } from '../lib/types';
   import { races, loadRaces, raceName } from '../lib/races.svelte';
@@ -29,8 +28,6 @@
   // lists for the pickers
   let classes = $state<string[]>([]);
   let spots = $state<{ id: string; city: string; name: string }[]>([]);
-  let monsters = $state<{ id: string; name: string; level: number; zone_id: string }[]>([]);
-  let monstersFor = '';
 
   // the list follows what the heroes do while something moves on its own
   onMount(() => { void begin(); return whileSeen(() => { if (!lab.busy && (lab.autos.length || lab.running)) return loadBots().catch(() => {}); }, 6000); });
@@ -39,15 +36,10 @@
     void loadSides();
     await loadBots().catch(() => {});
     void loadSaved().catch(() => {});
-    const { data } = await supabase.from('class_roles').select('class');
-    classes = [...new Set(((data ?? []) as { class: string }[]).map((r) => r.class))].sort();
-    const all: typeof spots = [];
-    for (let from = 0; ; from += 1000) {
-      const { data: page } = await supabase.from('city_spots').select('id, city, name').order('city').order('sort').range(from, from + 999);
-      all.push(...((page ?? []) as typeof spots));
-      if (!page || page.length < 1000) break;
-    }
-    spots = all;
+    // v0.42.9: the classes are in the game already, and the places of the cities are kept on the device.
+    classes = [...new Set(game.roles.map((r) => r.class))].sort();
+    const all = (await worldRows<{ id: string; city: string; name: string; sort: number }>('city_spots')) ?? [];
+    spots = [...all].sort((a, b) => a.city.localeCompare(b.city) || a.sort - b.sort);
   }
 
   const ticked = $derived(lab.bots.filter((b) => selected.has(b.id)));
@@ -56,14 +48,9 @@
   const zoneName = (id: string | null | undefined) => game.zones.find((z) => z.id === id)?.name ?? id ?? '';
 
   // monsters of the places the ticked heroes (and you) stand in, for the monster pickers
-  $effect(() => {
-    const zones = [...new Set([lab.me?.location, ...ticked.map((b) => b.location)].filter(Boolean) as string[])].sort();
-    const key = zones.join(',');
-    if (key === monstersFor || !zones.length) return;
-    monstersFor = key;
-    void supabase.from('monsters').select('id, name, level, zone_id').in('zone_id', zones.slice(0, 40)).order('level').then(({ data }) => {
-      monsters = (data ?? []) as typeof monsters;
-    });
+  const monsters = $derived.by(() => {
+    const zones = new Set([lab.me?.location, ...ticked.map((b) => b.location)].filter(Boolean) as string[]);
+    return game.monsters.filter((m) => zones.has(m.zone_id)).sort((a, b) => a.level - b.level);
   });
 
   function toggle(b: Bot) {

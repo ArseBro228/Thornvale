@@ -466,6 +466,35 @@ test('a silent server does not make the waiting ones wait one after another, and
   assert.deepEqual((await Promise.allSettled(['a', 'b', 'c'].map((t) => table(cut, t)))).map((x) => x.status), ['rejected', 'fulfilled', 'fulfilled']);
 });
 
+const single = (net: ReturnType<typeof makeNet>, fn: string) => net.fetch(URL0 + fn, { method: 'POST', body: '{}' });
+
+test('the admin panel and the Test lab ask one thing at a time, and nobody else waits for them', async () => {
+  const srv = gate();
+  const net = makeNet({ fetch: srv.fetch });
+  const all = ['admin_tr_content_page', 'admin_tr_rows_page', 'lab_list', 'nearby'].map((f) => single(net, f));
+  all.push(table(net, 'zones'));
+  await tick();
+  assert.deepEqual(srv.open.map((r) => r.url), ['rpc/admin_tr_content_page', 'rpc/nearby', 'zones']);
+  srv.open[0].answer();
+  await tick(5);
+  assert.deepEqual(srv.open.slice(3).map((r) => r.url), ['rpc/admin_tr_rows_page']);
+  srv.open[3].answer();
+  await tick(5);
+  assert.deepEqual(srv.open.slice(4).map((r) => r.url), ['rpc/lab_list']);
+  for (const r of srv.open) r.answer();
+  assert.equal((await Promise.all(all)).length, 5);
+});
+
+test('a silent server drops the admin calls that wait their turn, and a refusal does not stop them', async () => {
+  let sent = 0;
+  const silent = makeNet({ directTimeout: 40, fetch: async () => { sent++; return stalled(); } });
+  const r = await Promise.allSettled(['admin_a', 'admin_b', 'admin_c'].map((f) => single(silent, f)));
+  assert.ok(r.every((x) => x.status === 'rejected' && /no-answer-in-time/.test(String(x.reason))));
+  assert.equal(sent, 1);
+  const cut = makeNet({ fetch: async (i) => { if (String(i).endsWith('admin_a')) throw new TypeError('Failed to fetch'); return Response.json([]); } });
+  assert.deepEqual((await Promise.allSettled(['admin_a', 'admin_b', 'admin_c'].map((f) => single(cut, f)))).map((x) => x.status), ['rejected', 'fulfilled', 'fulfilled']);
+});
+
 // ---- v0.41.6: answers in parts ---------------------------------------------------------------------------------
 
 const h7 = (v: unknown) => { let h = 7; for (const c of JSON.stringify(v)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return ('0000000' + h.toString(36)).slice(-7); };

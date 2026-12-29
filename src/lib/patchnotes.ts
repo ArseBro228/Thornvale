@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.42.9',
+    date: '2026-12-29',
+    title: 'One Thing at a Time',
+    changes: [
+      "The admin panel now asks the server for far less, and its own requests go one after another, so players wait less while an admin works in it.",
+      "The admin panel opens sooner, and its Localization tab keeps what it has loaded until you close the page.",
+    ],
+  },
+  {
     version: '0.42.8',
     date: '2026-12-29',
     title: 'Lost Letters',

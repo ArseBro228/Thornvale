@@ -5,11 +5,12 @@
   import { onMount } from 'svelte';
   import { dateLocale } from '../lib/i18n/index.svelte';
   import { supabase } from '../lib/supabase';
+  import { keptQuery } from '../lib/contentcache';
   import { adminCall, game } from '../lib/game.svelte';
   import { className, type ClassId } from '../lib/types';
 
   // v0.34.0: `part` picks what to show: things to give, or what to change on the hero.
-  let { charId, onchange, part }: { charId: string; onchange: () => void ; part: 'give' | 'hero' } = $props();
+  let { charId, part }: { charId: string; part: 'give' | 'hero' } = $props();
 
   interface Named { id: string; name: string; kind?: string; tier?: number; city?: boolean }
   interface More {
@@ -29,10 +30,12 @@
   }
 
   let more = $state<More | null>(null);
-  let resources = $state<Named[]>([]);
+  // v0.42.9: resources and places are in the game already, and the other two lists are kept on the device: all four used to
+  // be read from the server again with every hero and every switch between Give and Change.
+  const resources = $derived<Named[]>(Object.values(game.resources).sort((a, b) => a.kind.localeCompare(b.kind) || a.tier - b.tier || a.sort - b.sort));
+  const zones = $derived<Named[]>([...game.zones].sort((a, b) => a.name.localeCompare(b.name)));
   let consumables = $state<Named[]>([]);
   let runeKinds = $state<Named[]>([]);
-  let zones = $state<Named[]>([]);
 
   let resId = $state('');
   let resQty = $state(10);
@@ -63,17 +66,12 @@
   );
 
   onMount(async () => {
-    const [r, c, k, z] = await Promise.all([
-      supabase.from('resources').select('id,name,kind,tier').order('kind').order('tier').order('sort'),
-      supabase.from('consumables').select('id,name').not('id', 'like', '%~%').order('sort'),
-      supabase.from('rune_kinds').select('id,name').order('sort'),
-      supabase.from('zones').select('id,name,city').order('name'),
+    const [c, k] = await Promise.all([
+      keptQuery<Named>('admin_consumables', 'consumables', () => supabase.from('consumables').select('id,name').not('id', 'like', '%~%').order('sort')),
+      keptQuery<Named>('admin_rune_kinds', 'rune_kinds', () => supabase.from('rune_kinds').select('id,name').order('sort')),
     ]);
-    resources = (r.data ?? []) as Named[];
-    consumables = (c.data ?? []) as Named[];
-    runeKinds = (k.data ?? []) as Named[];
-    zones = (z.data ?? []) as Named[];
-    resId ||= resources[0]?.id ?? '';
+    consumables = c ?? [];
+    runeKinds = k ?? [];
     conId ||= consumables[0]?.id ?? '';
     runeKind ||= runeKinds[0]?.id ?? '';
   });
@@ -93,10 +91,7 @@
 
   async function run(fn: string, args: Record<string, unknown>, ok: string) {
     const r = await adminCall(fn, { p_char: charId, ...args }, ok);
-    if (r !== null) {
-      await load();
-      onchange();
-    }
+    if (r !== null) await load();
   }
   const nameOf = (list: Named[], id: string) => list.find((x) => x.id === id)?.name ?? id;
 </script>
