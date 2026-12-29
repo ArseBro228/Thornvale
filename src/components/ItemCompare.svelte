@@ -80,7 +80,7 @@
         {/each}
       </div>
       {#if swap.on && swap.also}<p class="small muted">{__t('It takes both hands: instead of {0} and {1}.', [nameOf(swap.on), nameOf(swap.also)])}</p>
-      {:else if swap.on}<p class="small muted">Worn: {rarityName(swap.on.rarity ?? swap.on.item.rarity)} {SLOT_LABEL[swap.on.item.slot] ?? swap.on.item.slot}{swap.on.max_durability ? `, durability ${swap.on.durability}/${swap.on.max_durability}` : ''}.{#if picked && swapOf(on, e, place).free}{' '}<button class="link small" onclick={() => (picked = null)}>{__t('Put it on the free place instead')}</button>{/if}</p>{/if}
+      {:else if swap.on}<p class="small muted">Worn: {rarityName(swap.on.rarity ?? swap.on.item.rarity)} · {SLOT_LABEL[swap.on.item.slot] ?? swap.on.item.slot}{swap.on.max_durability ? `, durability ${swap.on.durability}/${swap.on.max_durability}` : ''}.{#if picked && swapOf(on, e, place).free}{' '}<button class="link small" onclick={() => (picked = null)}>{__t('Put it on the free place instead')}</button>{/if}</p>{/if}
       {#each swapWords(on, e, swap) as w}<p class="small muted">{w}.</p>{/each}
     {/if}
     {#if swap.free}{#each worn as w (w.id)}<button class="link small inst" onclick={() => (picked = placeOf(w)!)}>{__t('Instead of {0}', [nameOf(w)])} ▾</button>{/each}{/if}
