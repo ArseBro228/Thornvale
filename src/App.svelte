@@ -285,6 +285,16 @@
   let moreOpen = $state(false);
   let navH = $state(56);
   let headH = $state(0);
+  // v0.43.1: phones: once a screen is scrolled the top block folds to what you are doing and your health and mana, so more of the
+  // screen is the screen. It opens again at the very top. Only a screen with enough to scroll, or it would fold and open in turns.
+  let tucked = $state(false);
+  function onScreenScroll() {
+    const el = mainEl;
+    if (!narrow || !el) return;
+    if (!tucked && el.scrollTop > 48 && el.scrollHeight - el.clientHeight > 96) tucked = true;
+    else if (tucked && el.scrollTop < 8) tucked = false;
+  }
+  $effect(() => { void tab; tucked = false; });
   $effect(() => document.documentElement.style.setProperty('--head', `${headH}px`));   // v0.42.0: for what hangs under the hero bar (Invitation)
   const tabDot = (id: Tab) =>
     (id === 'quests' && (questsReady || !!game.me?.embers?.waits)) || (id === 'boss' && kingWaits()) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
@@ -434,9 +444,9 @@
   <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView} {@attach keepFrame(() => narrow, () => i18n.lang, () => kept()?.id === game.session?.user.id)}>
     <a class="skip" href="#game" onclick={skip}>{tab === 'adventure' ? 'Skip to the place' : 'Skip to the screen'}</a>
     <header bind:offsetHeight={headH}>
-      <Safe what="Hero bar"><HeroBar phone={narrow} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)}>{#snippet extra()}{#if !notesOpen}{@render cards(true)}{/if}{/snippet}</HeroBar></Safe>
+      <Safe what="Hero bar"><HeroBar phone={narrow} tucked={narrow && tucked} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)}>{#snippet extra()}{#if !notesOpen}{@render cards(true)}{/if}{/snippet}</HeroBar></Safe>
       <!-- v0.42.5: on a phone under the hero bar, where they cover no button (not in the chat, and not while you type). v0.42.3: on a PC they are a line in it. -->
-      {#if narrow && !notesOpen && tab !== 'chat'}<div class="cards">{@render cards(false)}</div>{/if}
+      {#if narrow && !notesOpen && tab !== 'chat' && !tucked}<div class="cards">{@render cards(false)}</div>{/if}
     </header>
     {#if narrow}
       <nav class="tabbar" bind:clientHeight={navH}>
@@ -474,7 +484,7 @@
       </div>
     </nav>
     {/if}
-    <main id="game" bind:this={mainEl} class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
+    <main id="game" bind:this={mainEl} onscroll={onScreenScroll} class:hide-on-mobile={tab === 'chat'} class:mapmain={tab === 'adventure'} class:treemain={treeView}>
       <h1 class="sr">{tabs.find((t) => t.id === tab)?.label}</h1>
       <Safe what="The {tab} screen">
       <!-- v0.26.4: the map is built once and kept: other tabs only hide it, so coming back to Adventure is instant

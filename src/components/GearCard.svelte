@@ -12,6 +12,7 @@
   import { __t } from '../lib/i18n/index.svelte';
   import { precious } from '../lib/precious';
   import { prefs } from '../lib/prefs.svelte';
+  import { screen } from '../lib/screen.svelte';
   import { showPiece } from '../lib/showpiece.svelte';
   import { type EquipSlot, type InventoryEntry } from '../lib/types';
   import GearTile from './GearTile.svelte';
@@ -92,9 +93,9 @@
 </script>
 
 <aside class="gearcard" {@attach onBack} bind:this={el} style:left="{pos.x}px" style:top="{pos.y}px" aria-label={e ? nameOf(e) : place ? PLACE_LABEL[place] : undefined}>
-  <header>
+  <header class:trying={!!look && !!e && !e.equipped}>
     {#if e}
-      <ItemIcon {e} size={72} />
+      <ItemIcon {e} size={screen.phone && !e.equipped && look ? 48 : 72} />
       <div class="ti">
         {#if place && !e.equipped}<button class="link small" onclick={() => onpick(null)}>‹ {PLACE_LABEL[place]}</button>{/if}
         <strong class={rar(e)}>{e.enchanted ? '✦ ' : ''}{nameOf(e)}</strong>
@@ -178,6 +179,12 @@
     .scroll { padding-left: calc(0.75rem + var(--notch-l)); padding-right: calc(0.75rem + var(--notch-r)); }
     footer { padding: 0.6rem calc(0.75rem + var(--notch-r)) calc(0.6rem + env(safe-area-inset-bottom)) calc(0.75rem + var(--notch-l)); }
     .mini { display: block; width: 92px; flex: none; margin: -0.4rem 0 -0.3rem; }
+    /* Beside the hero trying it on, the icon sits over the name: next to it the name had about 100px, and long words broke in two. */
+    header.trying { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto 1fr; row-gap: 0.25rem; }
+    header.trying > :global(:first-child) { grid-area: 1 / 1; justify-self: start; }
+    header.trying > .ti { grid-area: 2 / 1; align-self: start; }
+    header.trying > .mini { grid-area: 1 / 2 / 3; }
+    header.trying > .x { grid-area: 1 / 3 / 3; }
   }
   @keyframes up { from { transform: translateY(30%); } }
   @media (prefers-reduced-motion: reduce) { .gearcard { animation: none; } }

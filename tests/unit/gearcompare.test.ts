@@ -180,3 +180,38 @@ test('the face is hidden by a closed helmet on the head, not by one in the bag a
   assert.equal(G.faceHidden([piece({ slot: 'shoulders', look: 'cowl' }, { equipped: true })]), false);
   assert.equal(G.faceHidden([]), false);
 });
+
+// v0.43.1: a tool gives more than its lines. tool_work(): the tier it is made for, its power (make and +N), its lines and those of its shape.
+const tool = (tier: number, over: object = {}, t: object = {}) => piece({ slot: 'tool', tool_kind: 'hammer', tool_tier: tier, ...t }, { quality: 'normal', upgrade: 0, ...over });
+
+test('a crude tool with one work line is no upgrade over a better tool without lines', () => {
+  const worn = { tool_hammer: tool(1) };
+  assert.equal(G.isBetter(worn, tool(1, { quality: 'crude', bonus: { w_speed: 0.05 } })), false, 'weaker make');
+  assert.equal(G.isBetter({ tool_hammer: tool(3) }, tool(1, { bonus: { w_speed: 0.05 } })), false, 'lower tier');
+  assert.equal(G.isBetter({ tool_hammer: tool(1, { upgrade: 3 }) }, tool(1, { bonus: { w_speed: 0.05 } })), false, 'the worn one is upgraded');
+});
+
+test('a tool is better by its tier, its make, its +N or its lines, when nothing of it is worse', () => {
+  const worn = { tool_hammer: tool(2, { quality: 'fine', bonus: { w_thrift: 0.03 } }) };
+  const same = { quality: 'fine', bonus: { w_thrift: 0.03 } };
+  assert.equal(G.isBetter(worn, tool(2, same)), false, 'the same');
+  assert.equal(G.isBetter(worn, tool(3, same)), true, 'tier');
+  assert.equal(G.isBetter(worn, tool(2, { ...same, quality: 'superior' })), true, 'make');
+  assert.equal(G.isBetter(worn, tool(2, { ...same, upgrade: 1 })), true, '+1');
+  assert.equal(G.isBetter(worn, tool(2, { ...same, bonus: { w_thrift: 0.03, w_learn: 0.02 } })), true, 'a line more');
+  assert.equal(G.isBetter(worn, tool(3, { quality: 'normal', bonus: { w_thrift: 0.03 } })), false, 'a higher tier of a weaker make is a trade');
+  assert.equal(G.isBetter(worn, tool(3, { ...same, durability: 0 })), false, 'broken');
+  assert.equal(G.isBetter({}, tool(1, { quality: 'crude' })), true, 'bare hands');
+});
+
+test('the shape of a tool counts as the server counts it: a gain grows with the make, a loss does not', () => {
+  const shaped = (quality: string) => tool(2, { quality, upgrade: 5 }, { mods: { w_yield: 0.1, w_speed: -0.05 } });
+  assert.equal(Math.round(N.itemNums(shaped('masterwork')).w_yield * 1000), 130);
+  assert.equal(Math.round(N.itemNums(shaped('masterwork')).w_speed * 1000), -50);
+  assert.equal(G.isBetter({ tool_hammer: tool(2, { quality: 'normal' }) }, shaped('normal')), false, 'slower is a loss');
+});
+
+test('the comparison of a tool says why: tier, power and lines', () => {
+  const c = card({ tool_hammer: tool(3) }, tool(1, { quality: 'crude', bonus: { w_speed: 0.05 } }));
+  assert.deepEqual(c.diff, { tool_tier: -2, tool_power: -0.15, w_speed: 0.05 });
+});

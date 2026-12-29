@@ -48,6 +48,12 @@
   const bag = $derived(me.inventory.filter((i) => !i.equipped));
   const bagInfo = $derived(me.bag ?? { used: bag.length, capacity: 0, from_str: 0 });
   const bagFull = $derived(bagInfo.capacity > 0 && bagInfo.used >= bagInfo.capacity);
+  // v0.43.1: what did not fit, the same things counted together.
+  const waiting = $derived.by(() => {
+    const by = new Map<string, number>();
+    for (const w of me.bag?.waiting ?? []) by.set(w.name, (by.get(w.name) ?? 0) + w.qty);
+    return [...by].map(([name, n]) => (n > 1 ? `${n.toLocaleString()} × ${name}` : name));
+  });
   let usableOnly = $state(false);
   const usable = (e: InventoryEntry) => canWear(e);
   // v0.9.9: shared toolbar: category, type, search and sort ('By category' groups the list).
@@ -183,7 +189,7 @@
     onpick={(el) => openPlace(s, el)} onquick={() => quick(worn[s])} ondrag={held ? undefined : (on) => (dragId = on && e ? e.id : null)} ondropin={() => { if (drag) void equip(drag.id, s); dragId = null; close(); }} />
 {/snippet}
 
-{#snippet about()}<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info>{/snippet}
+{#snippet about()}<Info>{#if bagInfo.capacity}<p>20 slots, +{bagInfo.from_str} from Strength (1 per 5){worn.backpack ? ', plus your backpack' : ', and a backpack adds more'}{me.mount ? `, plus +${me.mount.bag} from your ${me.mount.name}'s saddlebags` : ', and a horse in the Mount slot adds more'}. Equipped gear does not count.</p><p>Reserved: slots that the job at a workbench and the Junk Dealer lots you lead in will need.</p>{/if}<p>Tap a piece to see everything about it, compare it with what you wear and see it on your hero. Two quick taps put it on or take it off. With a mouse you can also drag it.</p><p><span class="good">▲</span> is better than what you wear and worse in nothing. The number is the level a piece needs; red means you cannot wear it yet.</p><p>🦝 Selling: only the <strong>Junk Dealer</strong> buys items, at the market of Hearthmoor or any guild city. Walk to him and sell from his stall or from here.</p></Info>{/snippet}
 
 {#snippet usableBox()}<label class="small usable"><input type="checkbox" bind:checked={usableOnly} /> Usable now</label>{/snippet}
 
@@ -234,6 +240,13 @@
         {#if part === 'bag'}{@render about()}{/if}
       </div>
     </div>{/if}
+    {#if bagInfo.capacity}<p class="small muted slots"><span>Free: {Math.max(0, bagInfo.capacity - bagInfo.used)} · Taken: {bagInfo.used}</span>{#if me.bag?.reserved}{' · '}<span>Reserved: {me.bag.reserved}</span>{/if}</p>{/if}
+    {#if waiting.length}
+      <div class="waiting small" role="status">
+        <p><strong>Waiting for room</strong> <span class="muted">It arrives by itself as soon as there is room.</span></p>
+        <p>{waiting.join(', ')}</p>
+      </div>
+    {/if}
     {#if part !== 'bag'}<AutoDismantle />{/if}
     {#if bagFull}<p class="small bad full">{#if me.auto_salvage?.on}Your bag is full: drops your auto-dismantle rules don't take are left behind.{:else}Your bag is full: new loot is left behind. With auto-dismantle on, junk never needs a slot.{/if}</p>{/if}
     {#if selecting}
@@ -336,6 +349,9 @@
   .bag.over { border-color: var(--good); }
   .bag .on { border-color: var(--accent); color: var(--accent); }
   .bad { color: var(--bad-text); } .full { margin: 0.35rem 0 0; }
+  .slots { margin: 0.2rem 0 0; }
+  .waiting { margin: 0.4rem 0; padding: 0.45rem 0.6rem; border: 1px solid var(--accent); border-radius: 8px; background: var(--panel-2); overflow-wrap: anywhere; }
+  .waiting p { margin: 0; }
   .bag > .spread { margin-bottom: 0.5rem; }
   .after { margin-top: 0.75rem; }
   .bag :global(.tools) { margin: 0.5rem 0 0.6rem; }

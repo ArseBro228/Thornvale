@@ -31,6 +31,9 @@
     if (pouchFree(r) < r.out_qty) return __t('Your pouch holds {0} of those (you have {1})', [city.state!.pouch_max.toLocaleString(), (city.state!.pouch[r.out_id] ?? 0).toLocaleString()]);
     return n > 0 ? __t('No room for what this makes') : null;
   });
+  // v0.43.1: room for what comes out. While a job runs its own slots are counted in `reserved`, so nothing is said then.
+  const free = $derived(bagBound(r) && game.me!.bag ? Math.max(0, game.me!.bag.capacity - game.me!.bag.used) : null);
+  const bids = $derived(working ? 0 : game.me!.bag?.reserved ?? 0);
   function start() { onstart?.(); void craft(r.id, q, aim || null, temper, heart, shape); }
   const step = (d: number) => (want = Math.max(1, Math.min(Math.max(1, cap), q + d)));
 </script>
@@ -43,11 +46,17 @@
         <button aria-label="One more" disabled={q >= cap || off} onclick={() => step(1)}>+</button>
       </div>
 {/snippet}
+{#snippet room()}
+  {#if free != null && !working}
+    <p class={['small', q > free - bids ? 'bad' : 'muted']}><span>Free bag slots: {free.toLocaleString()}</span>{#if bids}{' · '}<span>Held for your Junk Dealer bids: {bids}</span>{#if q > free - bids}{' · '}<span>What does not fit will wait for room.</span>{/if}{/if}</p>
+  {/if}
+{/snippet}
 {#if screen.phone}
   <!-- v0.39.3: phones: one bar under the thumb. The rarity is a line of its own above it (Forge.svelte). While the work runs, its own bar stands here (Workshop.svelte). -->
   {#if !working}
   <PhoneBar>
     {#if lack}<p class="small bad">{lack}</p>{/if}
+    {@render room()}
     <div class="line">
       {@render amount(false)}
       <button class="max" disabled={cap < 1 || q === cap} onclick={() => (want = cap)}>Max<span class="small muted">{cap.toLocaleString()}</span></button>
@@ -71,6 +80,7 @@
     <button class="max" disabled={cap < 1 || q === cap || working} title={cap > 0 ? `Everything your materials, gold${bagBound(r) ? ' and bag space' : ''}${resBound(r, aim) ? ' and Resource Bag room' : ''} allow: ${cap.toLocaleString()} · about ${fmtDur(secsOf(r) * cap)}` : undefined} onclick={() => (want = cap)}>Max <span class="small muted">{cap.toLocaleString()}</span></button>
     <button class="primary go" disabled={game.busy || cap < 1 || working} aria-describedby={lack ? uid : undefined} onclick={start}><span>{missP(r, aim) > 0 ? 'Attempt' : 'Craft'}{q > 1 ? ` ${q.toLocaleString()}` : ''}</span><span class="small time"><NavIcon name="clock" size={14} />{fmtDur(secsOf(r) * q)}</span></button>
   </div>
+  {@render room()}
   {#if lack}<p class="small bad" id={uid}>{lack}</p>{/if}
 </div>
 {/if}

@@ -3,6 +3,7 @@
   import Window from './Window.svelte';
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
+  import JobXp from './JobXp.svelte';
   import AutoDrops from './AutoDrops.svelte';
   // v0.18.2: tap the status line and this window opens on what your hero is doing right now: the journey
   // road by road, the gathering run and its haul, the crafting job, Auto-Battle with its tally, the Group
@@ -215,6 +216,7 @@
           {:else}
           <dt>Making<Info>Materials are used and every piece is rolled when the job ends, also while you are away. Stop makes the pieces already finished and costs nothing for the rest.</Info></dt><dd>{job.name}{job.aim ? ` · aiming for ${rarityName(job.aim)}` : ''}</dd>
           <dt>Pieces</dt><dd>{Math.min(job.n, jobDone)} of {job.n} done · {fmt(job.secs)} each</dd>
+          {#if job.xp_due}<dt>XP</dt><dd><JobXp {job} /></dd>{/if}
           {/if}
           {#if craftSpot}<dt>Bench</dt><dd>{craftSpot.name}</dd>{/if}
         </dl>

@@ -57,18 +57,22 @@
       <p class="small"><span class="good">▲</span> <strong>{freeWords(on, swap)}:</strong>{' '}everything it gives is a gain.</p>
     {:else}
       <div class="cols">
+        <!-- The worn piece has a line of its own: in the head of its column a long name was cut off after a few letters. -->
+        {#if swap.on && !swap.also}
+          <span class="who">
+            {#if worn.length > 1}
+              <select value={placeOf(swap.on)} onchange={(ev) => (picked = ev.currentTarget.value as EquipSlot)} aria-label="Compare with">
+                {#each worn as w (w.id)}<option value={placeOf(w)}>{nameOf(w)}</option>{/each}
+              </select>
+            {:else}<ItemIcon e={swap.on} size={18} /> <span>{nameOf(swap.on)}</span>{/if}
+          </span>
+        {/if}
         <span></span>
         <span class="hd">This</span>
         <span class="hd">
           {#if !swap.on}{PLACE_LABEL[swap.at!]}
           {:else if swap.also}<span class="wn"><ItemIcon e={swap.on} size={18} /><ItemIcon e={swap.also} size={18} /> {__t('Both hands')}</span>
-          {:else if worn.length > 1}
-            <select value={placeOf(swap.on)} onchange={(ev) => (picked = ev.currentTarget.value as EquipSlot)} aria-label="Compare with">
-              {#each worn as w (w.id)}<option value={placeOf(w)}>{nameOf(w)}</option>{/each}
-            </select>
-          {:else}
-            <span class="wn"><ItemIcon e={swap.on} size={18} /> {nameOf(swap.on)}</span>
-          {/if}
+          {:else}Worn{/if}
         </span>
         <span class="hd">±</span>
         {#each rows as r (r.key)}
@@ -80,7 +84,7 @@
         {/each}
       </div>
       {#if swap.on && swap.also}<p class="small muted">{__t('It takes both hands: instead of {0} and {1}.', [nameOf(swap.on), nameOf(swap.also)])}</p>
-      {:else if swap.on}<p class="small muted">Worn: {rarityName(swap.on.rarity ?? swap.on.item.rarity)} {SLOT_LABEL[swap.on.item.slot] ?? swap.on.item.slot}{swap.on.max_durability ? `, durability ${swap.on.durability}/${swap.on.max_durability}` : ''}.{#if picked && swapOf(on, e, place).free}{' '}<button class="link small" onclick={() => (picked = null)}>{__t('Put it on the free place instead')}</button>{/if}</p>{/if}
+      {:else if swap.on}<p class="small muted">Worn: {rarityName(swap.on.rarity ?? swap.on.item.rarity)} · {SLOT_LABEL[swap.on.item.slot] ?? swap.on.item.slot}{swap.on.max_durability ? `, durability ${swap.on.durability}/${swap.on.max_durability}` : ''}.{#if picked && swapOf(on, e, place).free}{' '}<button class="link small" onclick={() => (picked = null)}>{__t('Put it on the free place instead')}</button>{/if}</p>{/if}
       {#each swapWords(on, e, swap) as w}<p class="small muted">{w}.</p>{/each}
     {/if}
     {#if swap.free}{#each worn as w (w.id)}<button class="link small inst" onclick={() => (picked = placeOf(w)!)}>{__t('Instead of {0}', [nameOf(w)])} ▾</button>{/each}{/if}
@@ -93,9 +97,11 @@
   .req.ok { color: var(--good, #7fbf6a); border-color: color-mix(in srgb, #7fbf6a 40%, transparent); }
   .req.no { color: var(--bad-text); border-color: color-mix(in srgb, #e06a5a 50%, transparent); }
   .cmp { border-top: 1px dashed var(--line); padding-top: 0.35rem; margin-top: 0.2rem; }
-  .cols { display: grid; grid-template-columns: auto 1fr 1fr auto; gap: 0.15rem 0.6rem; font-size: 0.82rem; align-items: center; }
+  .cols { display: grid; grid-template-columns: auto 1fr minmax(min-content, 1fr) auto; gap: 0.15rem 0.6rem; font-size: 0.82rem; align-items: center; }
   .hd { font-size: max(0.72rem, var(--fs-min)); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; min-width: 0; }
-  .hd select { font-size: max(0.75rem, var(--fs-min)); max-width: 100%; padding: 0.1rem; }
+  .who { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.3rem; min-width: 0; line-height: 1.25; }
+  .who > span { min-width: 0; overflow-wrap: anywhere; }
+  .who select { font-size: max(0.75rem, var(--fs-min)); max-width: 100%; min-width: 0; padding: 0.1rem; }
   .wn { display: inline-flex; gap: 0.25rem; align-items: center; text-transform: none; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .lb { color: var(--muted); }
   .inst { display: block; min-height: 32px; text-align: left; }

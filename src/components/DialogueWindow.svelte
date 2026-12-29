@@ -50,6 +50,8 @@
   const fq = $derived(focus ? (quests.find((q) => q.id === focus) ?? null) : null);
   /** A quest was handed in during this talk: the way to the next step is offered. */
   let handed = $state(false);
+  /** v0.43.1: phones: the words about the person are folded to one line, to leave the room to the talk. */
+  let told = $state(false);
   const onward = $derived.by(() => { const t = handed ? nextStep()?.target : undefined; return t && !atTarget(t) ? t : null; });
   let box = $state<HTMLDivElement | null>(null);
   let shownFor = '';
@@ -70,6 +72,7 @@
     shownFor = id;
     focus = null;
     handed = false;
+    told = false;
     lines = [{ who: 'them', text: greetingFor(p, c.class) }];
     if (!city.state) void loadCity();
     // v0.34.2: opened from the next-step card: straight to that quest.
@@ -152,7 +155,7 @@
         </div>
         <button class="x" onclick={close} aria-label="Close" title="Goodbye">✕</button>
       </header>
-      <p class="look small"><em>{p.look}</em></p>
+      <button type="button" class="look small" class:told aria-expanded={told} onclick={() => (told = !told)}><em>{p.look}</em><span class="turn" aria-hidden="true">{told ? '▴' : '▾'}</span></button>
 
       <div class="lines" bind:this={box}>
         {#each lines as l, i (i)}
@@ -267,7 +270,10 @@
   .name { font-size: 1.15rem; font-weight: 700; color: var(--accent); overflow-wrap: anywhere; }
   .role { color: var(--muted); overflow-wrap: anywhere; }
   .x { background: none; border: 1px solid var(--line); border-radius: 50%; width: 2.1rem; height: 2.1rem; min-height: 0; padding: 0; }
-  .look { margin: 0 0.9rem 0.4rem; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 0.55rem; }
+  .look { display: flex; gap: 0.4rem; align-items: baseline; margin: 0 0.9rem 0.4rem; padding: 0 0 0.55rem; min-height: 0; color: var(--muted); text-align: left; white-space: normal; line-height: 1.4;
+    background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; cursor: default; }
+  .look em { min-width: 0; overflow-wrap: anywhere; }
+  .turn { display: none; }
   .lines { flex: 1 1 auto; min-height: 7rem; overflow-y: auto; overflow-x: hidden; padding: 0.3rem 0.9rem 0.6rem; display: flex; flex-direction: column; gap: 0.5rem; }
   /* Nothing in the talk may be squeezed: the quest card used to shrink to a line when the talk grew long. */
   .lines > :global(*) { flex: none; }
@@ -313,10 +319,22 @@
   @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @media (max-width: 560px) {
     .backdrop { padding: 0; place-items: end stretch; }
-    .dlg { width: 100%; max-height: 92vh; border-radius: 14px 14px 0 0; }
-    .portrait { width: 52px; height: 52px; font-size: 1.6rem; }
-    .choices { max-height: 46vh; }
-    .choices.tight { max-height: 25vh; }
+    /* v0.43.1: the window keeps one height, so the talk does not jump, and the talk never gets less than room for a few lines of it:
+       the answers give way and scroll. */
+    .dlg { width: 100%; height: 94dvh; max-height: 94dvh; border-radius: 14px 14px 0 0; }
+    .head { gap: 0.6rem; padding: 0.5rem 0.7rem 0.2rem; }
+    .portrait { width: 40px; height: 40px; font-size: 1.3rem; }
+    .name { font-size: 1.05rem; line-height: 1.2; }
+    .role { line-height: 1.25; }
+    .look { margin: 0 0.7rem; padding: 0.15rem 0 0.35rem; cursor: pointer; }
+    .look:not(.told) em { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
+    .look .turn { display: inline; margin-left: auto; }
+    .lines { flex: 1 1 0; min-height: 44dvh; padding: 0.4rem 0.7rem; gap: 0.4rem; }
+    .lines p { line-height: 1.4; font-size: 0.93rem; }
+    .them { max-width: 96%; }
+    .choices { flex: 0 1 auto; min-height: 7rem; max-height: none; padding: 0.4rem 0.6rem 0.55rem; gap: 0.25rem; }
+    .choices.tight { max-height: 22dvh; min-height: 0; }
+    .opt { padding: 0.3rem 0.5rem; min-height: 2.5rem; }
   }
   .portrait img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 </style>

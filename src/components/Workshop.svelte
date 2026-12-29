@@ -9,6 +9,7 @@
   import Metal from './Metal.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
+  import JobXp from './JobXp.svelte';
   import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -81,7 +82,7 @@
   type View = Kind | 'temper' | 'reforge';
   let picked = $state<View | null>(null);
   /** v0.37.8: what else a workshop does with gear you already have. */
-  const extra = $derived([...(gearShop ? [{ id: 'temper', label: 'Temper and heart' }] : []), ...(station === 'jewelry' ? [{ id: 'temper', label: 'Stone and heart' }] : []), ...(station === 'general' ? [{ id: 'temper', label: 'Handle and lining' }] : []), ...(gearShop || station === 'jewelry' ? [{ id: 'reforge', label: 'Reforge' }] : [])]);
+  const extra = $derived([...(gearShop ? [{ id: 'temper', label: 'Temper and heart' }] : []), ...(station === 'jewelry' ? [{ id: 'temper', label: 'Stone and heart' }] : []), ...(station === 'general' ? [{ id: 'temper', label: 'Handle and lining' }] : []), ...(gearShop || station === 'jewelry' || station === 'general' ? [{ id: 'reforge', label: 'Reforge' }] : [])]);
   const tab = $derived<View>(picked && (extra.some((x) => x.id === picked) || kinds.includes(picked as Kind)) ? picked : (kinds[0] ?? 'material'));
   $effect(() => {
     const saved = store.get(`tv-workshop-${station}`) as View | null;
@@ -176,6 +177,7 @@
       <div class="jl"><strong>Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span class="jt">{jobLeft > 0 ? __t('{0} left', [fmtDur(jobLeft)]) : 'finishing…'}{#if !screen.phone}{@render stop()}{/if}</span></div>
       <RunBar from={jobStart} to={jobEnd} high={9} />
       <div class="jl small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {fmtDur(job.secs)} each. Materials are used and results rolled when the work ends.</span>{#if screen.phone}{@render stop()}{/if}</div>
+      <JobXp {job} />
       {#if job.prof && screen.phone}<ProfProgress prof={job.prof} />{/if}
     </div>
 {/if}{/snippet}
@@ -183,7 +185,7 @@
     <div class="last">
       <OneLine tone={lost ? 'bad' : 'good'} onclose={putAway}>
         {#if last.error}<strong>{last.name}</strong>: the work came to nothing. <span class="muted">{last.error}</span>
-        {:else}<strong>{last.name}</strong>{#if last.aim}{' '}<span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart}{' '}<span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk}{' '}<span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}.{/if}
+        {:else}<strong>{last.name}</strong>{#if last.aim}{' '}<span class="muted">(aimed for {rarityName(last.aim)})</span>{/if}{#if temperOf(last.temper) || last.heart}{' '}<span class="small"><TemperMark e={{ temper: last.temper, heart: last.heart }} /></span>{/if}: {last.ok} of {last.n} came out{#if last.up}, <span class="good">◆ {last.up} rarer than the aim</span>{/if}{#if last.exc}, <span class="good">★ {last.exc} exceptional</span>{/if}{#if last.failed}, <span class="bad">{last.failed} failed</span>{#if last.junk}{' '}<span class="muted">({last.junk} left as junk in your bag)</span>{/if}{/if}{#if last.saved}, <span class="good">materials kept for {last.saved}</span>{/if}{#if last.waiting}, <span class="bad">{last.waiting} waiting for room</span>{/if}.{/if}
         {#if last.prof}{@const lv = profLevel(me.profs?.[last.prof])}{' '}<span class="muted small">{PROF_LABEL[last.prof] ?? last.prof} {lv}{#if lv < 100}{' '}· {((me.profs?.[last.prof] ?? 0) - profXpFor(lv)).toLocaleString()} / {(profXpFor(lv + 1) - profXpFor(lv)).toLocaleString()} XP{/if}</span>{/if}
         {#snippet act()}{#if last.made?.length}<button aria-expanded={showMade} onclick={() => (made = { ...made, [last.at ?? '']: !showMade })}>{showMade ? 'Hide' : 'Show'}</button>{/if}{/snippet}
       </OneLine>
