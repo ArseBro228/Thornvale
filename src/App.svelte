@@ -6,7 +6,7 @@
   import Safe from './components/Safe.svelte';
   import { ahead, lazy } from './lib/lazy';
   import { loadArt } from './lib/gearart.svelte';
-  import { onMount, tick, untrack } from 'svelte';
+  import { flushSync, onMount, tick, untrack } from 'svelte';
   import { startTicker } from './lib/ticker.svelte';
   import { dismiss, notices } from './lib/notify.svelte';
   import { hasNews } from './lib/versions';
@@ -286,15 +286,31 @@
   let navH = $state(56);
   let headH = $state(0);
   // v0.43.1: phones: once a screen is scrolled the top block folds to what you are doing and your health and mana, so more of the
-  // screen is the screen. It opens again at the very top. Only a screen with enough to scroll, or it would fold and open in turns.
-  let tucked = $state(false);
+  // screen is the screen. v0.43.2: nothing moves under the finger when it does: the screen grows upward by what the block gives
+  // up, and the same room (--tuck) is put above what the screen holds. So it folds only once about that much is scrolled past,
+  // and opens again before the empty room would show.
+  let tucked = $state(false), gave = 0;
+  let headEl = $state<HTMLElement>();
   function onScreenScroll() {
-    const el = mainEl;
-    if (!narrow || !el) return;
-    if (!tucked && el.scrollTop > 48 && el.scrollHeight - el.clientHeight > 96) tucked = true;
-    else if (tucked && el.scrollTop < 8) tucked = false;
+    const el = mainEl, head = headEl;
+    if (!narrow || !el || !head) return;
+    // (the bar of health and mana never folds away: what the block gives up is always over 32px less than all of it)
+    const on = tucked ? el.scrollTop > gave : el.scrollTop > head.offsetHeight - 32;
+    if (on === tucked) return;
+    el.style.overflowAnchor = 'none';   // the browser must not keep the place by itself here
+    if (on) {
+      const full = head.offsetHeight;
+      el.style.setProperty('--tuck', `${full}px`);   // room to spare while the block is measured, or the page is pulled back
+      flushSync(() => (tucked = true));
+      gave = full - head.offsetHeight;
+      el.style.setProperty('--tuck', `${gave}px`);
+    } else {
+      flushSync(() => (tucked = false));   // first the block, then its room: the other way the page would be pulled back
+      el.style.removeProperty('--tuck');
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => (el.style.overflowAnchor = '')));
   }
-  $effect(() => { void tab; tucked = false; });
+  $effect(() => { void tab; void narrow; tucked = false; mainEl?.style.removeProperty('--tuck'); });
   $effect(() => document.documentElement.style.setProperty('--head', `${headH}px`));   // v0.42.0: for what hangs under the hero bar (Invitation)
   const tabDot = (id: Tab) =>
     (id === 'quests' && (questsReady || !!game.me?.embers?.waits)) || (id === 'boss' && kingWaits()) || (id === 'guild' && guildAsks) || (id === 'friends' && (friends.incoming.length > 0 || mail.unread > 0)) ||
@@ -443,7 +459,7 @@
   {#key i18n.turn}<!-- (words that came after the game: everything here says itself anew) -->
   <div class="layout" style:--rail={railW ? `${railW}px` : undefined} class:wide={prefs.chatHidden} class:mapmode={tab === 'adventure' || treeView} {@attach keepFrame(() => narrow, () => i18n.lang, () => kept()?.id === game.session?.user.id)}>
     <a class="skip" href="#game" onclick={skip}>{tab === 'adventure' ? 'Skip to the place' : 'Skip to the screen'}</a>
-    <header bind:offsetHeight={headH}>
+    <header bind:this={headEl} bind:offsetHeight={headH}>
       <Safe what="Hero bar"><HeroBar phone={narrow} tucked={narrow && tucked} {unsaved} onsettings={() => openSettings()} onnav={(t) => openTab(t)}>{#snippet extra()}{#if !notesOpen}{@render cards(true)}{/if}{/snippet}</HeroBar></Safe>
       <!-- v0.42.5: on a phone under the hero bar, where they cover no button (not in the chat, and not while you type). v0.42.3: on a PC they are a line in it. -->
       {#if narrow && !notesOpen && tab !== 'chat' && !tucked}<div class="cards">{@render cards(false)}</div>{/if}
@@ -648,6 +664,7 @@
   main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }
   main.mapmain > :global(*) { flex: 1; min-height: 0; }
   main > .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  main::before { content: ''; display: block; flex: none; height: var(--tuck, 0px); }   /* v0.43.2: the room of the folded top block */
   .advhost { display: flex; flex-direction: column; min-height: 0; }
   .advhost > :global(*) { flex: 1; min-height: 0; }
   .advhost.off { display: none; }

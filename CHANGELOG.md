@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.2 — Smooth Scrolling (2026-12-29)
+
+- On phones a swipe that starts on your character scrolls the Hero screen again, and the page no longer jumps when the top block folds away.
+- (Developers) Migration `0367_notes_0432.sql` holds only the Ukrainian of this note. A box with `overscroll-behavior` that scrolls inside a page traps the swipe even when it has nothing to scroll (Chrome 144 and later).
+
 ## v0.43.1 — Nothing Lost (2026-12-29)
 
 - What you craft, win at the Junk Dealer or earn from a Royal task is no longer lost when there is no room for it. It waits, and arrives by itself once you have room. Your bag shows what is waiting, and the workbench shows how many places are free.

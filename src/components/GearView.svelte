@@ -331,7 +331,7 @@
 <style>
   .room { container-type: inline-size; }
   .gear { display: grid; grid-template-columns: minmax(330px, 400px) minmax(0, 1fr); gap: 0.75rem; align-items: start; }
-  .hero { position: sticky; top: 3.4rem; padding: 0.7rem; max-height: calc(100dvh - 4rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .hero { position: sticky; top: 3.4rem; padding: 0.7rem; max-height: calc(100dvh - 4rem); overflow-y: auto; scrollbar-width: thin; }
   .stage { position: relative; display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; border-radius: 14px; padding: 0.5rem; overflow: hidden;
     background: radial-gradient(ellipse 62% 48% at 50% 42%, #6b553466, transparent 72%), radial-gradient(ellipse 60% 14% at 50% 93%, #00000099, transparent 75%), linear-gradient(180deg, #211a14, #120e0b); border: 1px solid var(--line); }
   .col { display: flex; flex-direction: column; justify-content: space-between; gap: 0.35rem; z-index: 1; }
@@ -384,7 +384,7 @@
   /* Side by side only where both have the room: the chat may take a part of a small screen. */
   @container (max-width: 700px) {
     .gear { grid-template-columns: minmax(0, 1fr); }
-    .hero { position: static; max-height: none; display: flex; flex-direction: column; }
+    .hero { position: static; max-height: none; overflow: visible; display: flex; flex-direction: column; }
     .stage { width: 100%; max-width: 420px; margin: 0 auto; }
     /* the numbers first, then the figure with every place on the first page of a small phone */
     .hero > :global(.sets), .hero > :global(.left) { order: -2; }
