@@ -78,20 +78,20 @@ async function agree(g) {
 const lines = async (p, like) => (await sql(`select body from public.adventure_log where character_id = $1 and body like $2 order by id`, [p.heroId, like])).map((r) => r.body);
 const errors = () => one(`select coalesce(current_setting('tv.tick_err', true), '')`);
 
-test('nobody is looking: a look every twelve minutes, one real fight each', async () => {
+test('nobody is looking: a look every six minutes, one real fight each', async () => {
   const g = await away('Lonely', 2);
   let [r, n, s] = [await agree(g), await real(g), await sessions(g)];
-  assert.ok(r.look_at > new Date(Date.now() + 11 * 60_000));
+  assert.ok(r.look_at > new Date(Date.now() + 5 * 60_000) && r.look_at < new Date(Date.now() + 7 * 60_000));
   assert.equal(await minute(), 0, 'nothing to do');
-  await pass(g, 6);
+  await pass(g, 3);
   assert.equal(await minute(), 0, 'fights are due, but nobody waits for them');
   assert.equal((await run(g)).fights, r.fights);
   for (let i = 0; i < 3; i++) {
-    await pass(g, i ? 12 : 6);
+    await pass(g, i ? 6 : 3);
     assert.equal(await minute(), 1);
     const [r1, s1] = [await agree(g), await sessions(g)];
     assert.equal(await real(g), n + 1);
-    assert.ok(r1.fights - r.fights > 8, `${r1.fights - r.fights} fights in twelve minutes`);
+    assert.ok(r1.fights - r.fights > 4, `${r1.fights - r.fights} fights in six minutes`);
     assert.ok(r1.ahead && r1.next_at < new Date(Date.now() + 3 * 60_000), 'and no further than that');
     assert.deepEqual(s1.map((x, h) => x.est - s[h].est), g.ids.map(() => r1.fights - r.fights - 1));
     [r, n, s] = [r1, n + 1, s1];
@@ -696,6 +696,21 @@ test('the leader leaves the party while hours are open, and deletes his account 
   await settle(g);
   await agree(g);
   assert.ok(Math.abs(await minutes(g) / 200 - 1) < 0.15, `${await minutes(g)} of 200 minutes`);
+  await nobodyStuck();
+});
+
+test('a leader who is banned while hours are open goes out of the run, which goes on for the others', async () => {
+  const g = await behind('Banned', 3, 200, async () => {});
+  const boss = await Player.create('Bannedboss');
+  await sql('insert into public.admins (user_id) values ($1)', [boss.userId]);
+  await slow(() => boss.call('admin_mod_sanction', { p_char: g.ids[0], p_kind: 'ban', p_minutes: 60, p_reason: 'x' }), { wait: 0 });
+  await settle(g);
+  await pass(g, 1);   // a minute later the job has been there again
+  await settle(g);
+  const r = await run(g), [his, ...others] = await sessions(g);
+  assert.equal(his.end_reason, 'left');
+  for (const x of others) assert.equal(x.fights, r.fights);
+  assert.deepEqual([r.status, r.leader_id === g.ids[0], (await heroes(g)).map((h) => h.group_auto)], ['active', false, [null, String(g.id), String(g.id)]]);
   await nobodyStuck();
 });
 

@@ -465,3 +465,15 @@ test('a page far beyond the last is empty, and a search takes 400 names', async 
   assert.ok(n < 400);
   assert.equal(await one(`select cardinality(public.name_marks($1))`, [list]), n);
 });
+
+test('whoever owes the bank reads what it keeps of the gold that comes back from an order', async () => {
+  const a = await hero('Debtora');
+  const o = await post(a, 40, 50);
+  await sql(`insert into public.bank_accounts (owner_id, gold, loan, loan_rate, loan_days, loan_at, loan_due, loan_paid, late, credit) values ($1, 0, 5000, 0.1, 7, now() - interval '9 days', now() - interval '2 days', 0, 5000, 0)
+    on conflict (owner_id) do update set loan = 5000, late = 5000, loan_paid = 0, loan_rate = 0.1, loan_days = 7, loan_at = excluded.loan_at, loan_due = excluded.loan_due`, [a.heroId]);
+  const before = await gold(a);
+  await sql(`select public.want_close($1, 'expired')`, [o.id]);
+  const half = await one(`select ceil(2000 * public.ct('bank_late_keep'))::int`);
+  assert.equal(await gold(a) - before, 2000 - half);
+  assert.deepEqual(await says(a, 2), [`Your order for ${await one(`select name from public.resources where id = $1`, [ORE])} has run out: 0 of 40 came. 2000 gold is back in your purse.`, `The bank keeps ${half} gold of it for your loan.`]);
+});
