@@ -103,7 +103,7 @@ test('a piece leaves the bag once, whichever two ways it is sent', async () => {
   const ways = {
     junk: [['sell_item', (i) => ({ p_inventory_id: i })], ['sell_items', (i) => ({ p_ids: [i] })], ['junk_sell_bulk', (i) => ({ p_items: [i] })], ['mail_send', parcel], ['drop_item', (i) => ({ p_inv: i })]],
     auction: [['auction_list', (i) => ({ p_inventory_id: i, p_price: 10 })], ['mail_send', parcel], ['drop_item', (i) => ({ p_inv: i })]],
-    smith: [['dismantle_item', (i) => ({ p_inv: i })], ['disenchant', (i) => ({ p_inv: i })], ['mail_send', parcel]],
+    smith: [['dismantle_items', (i) => ({ p_ids: [i] })], ['disenchant', (i) => ({ p_inv: i })], ['mail_send', parcel]],
     bank: [['bank_store', (i) => ({ p_items: [i] })], ['mail_send', parcel]],
   };
   for (const [spot, fns] of Object.entries(ways)) {

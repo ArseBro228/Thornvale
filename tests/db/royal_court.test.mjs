@@ -213,7 +213,7 @@ test('a heap taken apart in one press counts every piece, an empty one counts no
   assert.equal((await taskRow(p, 'd_scrap')).progress, 0);
   await p.call('dismantle_items', { p_ids: [await piece(), await piece(), await piece()] });
   assert.equal((await taskRow(p, 'd_scrap')).progress, 3);
-  await p.call('dismantle_item', { p_inv: await piece() });
+  await p.call('dismantle_items', { p_ids: [await piece()] });
   assert.equal((await taskRow(p, 'd_scrap')).progress, 4, 'one piece counts once');
   await p.call('dismantle_items', { p_ids: [await piece(), await piece()] });
   assert.deepEqual(await taskRow(p, 'd_scrap'), { status: 'ready', progress: 5, need: 5 });

@@ -206,13 +206,13 @@ test('a Group Auto-Battle of more than six is not fought in the call of a player
   const b = await band('Clock', 7);
   const [{ id }] = await sql(`insert into public.party_autos (party_id, leader_id, monster_id, monster_name, zone_id, next_at) values ($1, $2, $3, 'Bramble Wolf', $4, now() - interval '5 seconds') returning id`, [b.id, b.ids[0], WOLF, PLACE]);
   await sql(`update public.characters set group_auto = $1, action = 'group', seen_at = now() where id = any($2)`, [id, b.ids]);
-  await b.ps[0].call('party_auto_state');
+  await b.ps[0].call('sync');
   assert.equal(await one('select fights from public.party_autos where id = $1', [id]), 0);
   await sql('select public.party_auto_tick()');
   assert.ok((await one('select fights from public.party_autos where id = $1', [id])) >= 1, 'the clock of the server does it');
   await sql(`update public.characters set group_auto = null where id = $1`, [b.ids[6]]);
   const n = await one('select fights from public.party_autos where id = $1', [id]);
   await sql(`update public.party_autos set next_at = now() - interval '1 second', status = 'active' where id = $1`, [id]);
-  await b.ps[0].call('party_auto_state');
+  await b.ps[0].call('sync');
   assert.ok((await one('select fights from public.party_autos where id = $1', [id])) > n, 'six are fought when somebody looks');
 });
