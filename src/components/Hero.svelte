@@ -24,6 +24,7 @@
   const Deeds = lazy('Deeds');
   import { trData } from '../lib/i18n/index.svelte';
   import { CLASSES, DMG_INFO, elWord, className, DMG_TYPES, GRIP_TEXT, gripKey, gearSpikes, STAT_NAMES, STAT_BLURB, type StatId } from '../lib/types';
+  import { CLASS_DMG, pointDamage } from '../lib/classdmg';
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -140,7 +141,7 @@
     {/if}
     {#if sideOpen}<SidePicker mode="change" onclose={() => (sideOpen = false)} />{/if}
     {#if wars.open}<WarBoard />{/if}
-    <h3>Attributes<Info><p>⚔ marks the attribute your weapon in hand strikes with{c.class ? ", ★ your class's usual main attribute" : ''}. The big number is your own points; <span class="gb">(+N bonus)</span> is what worn gear, the skill tree, your race and your side add (broken gear adds nothing). Past <strong>{cap}</strong> (20 + 4 per level) a point counts half for everything but health, mana and bag slots, so spreading points pays.</p>{#if newSheet}{#each statIds as s (s)}<p><strong>{STAT_NAMES[s]}</strong>: {STAT_BLURB[s]}</p>{/each}{/if}<p>You get 5 more with every level.</p></Info></h3>
+    <h3>Attributes<Info><p>⚔ marks the attribute your weapon in hand strikes with{c.class ? ", ★ your class's usual main attribute" : ''}. The big number is your own points; <span class="gb">(+N bonus)</span> is what worn gear, the skill tree, your race and your side add (broken gear adds nothing). Past <strong>{cap}</strong> (20 + 4 per level) a point counts half for everything but health, mana and bag slots, so spreading points pays.</p>{#if newSheet}{#if c.class && CLASS_DMG[c.class] !== 1}<p>The attack numbers below are before your class. Yours multiplies them by {CLASS_DMG[c.class].toLocaleString()}, so a point of {STAT_NAMES[CLASSES[c.class].primary]} adds {pointDamage(c.class).toLocaleString(undefined, { maximumFractionDigits: 1 })} damage.</p>{/if}{#each statIds as s (s)}<p><strong>{STAT_NAMES[s]}</strong>: {STAT_BLURB[s]}</p>{/each}{/if}<p>You get 5 more with every level.</p></Info></h3>
     <div class="attrs" class:spend={c.stat_points > 0}>
       {#each statIds.filter((x) => newSheet || !['dex', 'spirit', 'resolve'].includes(x)) as s (s)}
         {@const own = c[s] ?? 0}

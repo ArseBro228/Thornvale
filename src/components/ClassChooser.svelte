@@ -12,6 +12,7 @@
   import { __t, fmtDur, plural, trData } from '../lib/i18n/index.svelte';
   import type { Choice } from '../lib/choice';
   import Chooser from './Chooser.svelte';
+  import ClassDamage from './ClassDamage.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
 
@@ -64,6 +65,7 @@
       </div>
       <dl class="facts">
         <dt>Strikes with</dt><dd>{ATTR[k.primary]}</dd>
+        <dt>Damage</dt><dd><ClassDamage {cls} note /></dd>
         <dt>Gear</dt><dd>{CLASS_INFO[cls].gear}</dd>
         {#if firstSkill}<dt>First skill</dt><dd>{__t(firstSkill.name)}: {__t(firstSkill.description)}</dd>{/if}
         {#if paths}<dt>At level 10</dt><dd>You choose a path: {paths}.</dd>{/if}

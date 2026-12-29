@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.4 — What a Point Is Worth (2026-12-29)
+
+- When you compare classes, and at a class trainer, you now see how much damage one point of the class's main attribute adds.
+- The guide shows the same number for every class, and the Hero screen says by how much your class multiplies attack.
+- (Developers) Migration `0369_point_worth.sql` holds only the Ukrainian of these texts. The numbers are in `src/lib/classdmg.ts`; `tests/db/class_damage.test.mjs` asks the server's stat sheet, so a change of `class_balance.dmg` or of the 1.5 fails there.
+
 ## v0.43.3 — Aim and See (2026-12-29)
 
 - In a workshop, picking a rarity to aim for now changes the card of the piece: it shows that rarity, the numbers the piece gets at it and how many random bonuses come with it.
