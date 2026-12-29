@@ -1,5 +1,6 @@
 <script lang="ts">
-  // v0.37.8: a piece you love goes one tier up and keeps everything on it. Weapons, shields and armor at the three gear workshops, jewelry at the Jewelry Workshop.
+  // v0.37.8: a piece you love goes one tier up and keeps everything on it. Weapons, shields and armor at the three gear workshops, jewelry at the Jewelry Workshop,
+  // tools at the General Workshop (v0.43.1).
   import { supabase } from '../lib/supabase';
   import { game, reforgeItem, toast } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
@@ -27,15 +28,17 @@
   const me = $derived(game.me!);
   const GEAR = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'], JEWELS = ['ring', 'necklace', 'artifact'];
   const LAST = 18;
-  const fits = $derived(me.inventory.filter((e) => (station === 'jewelry' ? JEWELS : GEAR).includes(e.item.slot)));
+  const fits = $derived(me.inventory.filter((e) => (station === 'jewelry' ? JEWELS : station === 'general' ? ['tool'] : GEAR).includes(e.item.slot)));
   const wornN = $derived(fits.filter((e) => e.equipped).length);
-  const pieces = $derived(fits.filter((e) => !e.equipped && itemTier(e.item) < LAST).sort((a, b) => b.item.min_level - a.item.min_level || a.id - b.id));
+  const pieces = $derived(fits.filter((e) => !e.equipped && itemTier(e.item) < LAST).sort((a, b) => itemTier(b.item) - itemTier(a.item) || b.item.min_level - a.item.min_level || a.id - b.id));
   let pickedId = $state<number | null>(null);
   const e = $derived(pieces.find((x) => x.id === pickedId) ?? pieces[0]);
   let keep = $state(true);
   /** v0.39.3: phones: the sheet with the pieces is open. */
   let choosing = $state(false);
   const up = $derived(e?.upgrade ?? 0);
+  /** A tool has no item level to speak of: it goes by its tier. */
+  const rank = (x: InventoryEntry) => (x.item.slot === 'tool' ? __t('tier {0}', [itemTier(x.item)]) : __t('level {0}', [x.item.min_level]));
   const uid = $props.id();
 
   interface Look {
@@ -78,7 +81,7 @@
     return out;
   });
   // v0.42.1: a PC: the new piece, its price and the button on the desk (BenchDesk.svelte), beside it the line of the piece with its list, and what changes under it.
-  const steps = $derived<BenchStep[]>(!e ? [] : [{ id: 'piece', label: __t('Piece'), value: e.name ?? '', sub: __t('level {0}', [e.item.min_level]), right: __t('{0} in the bag', [pieces.length]) }]);
+  const steps = $derived<BenchStep[]>(!e ? [] : [{ id: 'piece', label: __t('Piece'), value: e.name ?? '', sub: rank(e), right: __t('{0} in the bag', [pieces.length]) }]);
   // svelte-ignore state_referenced_locally
   let at = $state<string | null>(pieces.length > 1 ? 'piece' : null);
   /** Why the button is off, when it is not the price: that stands in red above it. */
@@ -113,7 +116,7 @@
           {#if screen.phone}<h5><span class={after.rarity ?? after.item.rarity}>{after.name}</span></h5>{/if}
           <div class="cols" role="table" aria-label="Before and after">
             <span class="hd"></span><span class="hd">Now</span><span class="hd">After</span><span class="hd">±</span>
-            <span class="lb">Item level</span><span class="muted">{e.item.min_level}</span><span>{after.item.min_level}</span><span class="good">▲ {after.item.min_level - e.item.min_level}</span>
+            {#if e.item.slot !== 'tool'}<span class="lb">Item level</span><span class="muted">{e.item.min_level}</span><span>{after.item.min_level}</span><span class="good">▲ {after.item.min_level - e.item.min_level}</span>{/if}
             {#each grown as r (r.key)}
               {@const d = (b[r.key] ?? 0) - (a[r.key] ?? 0)}
               <span class="lb">{r.label}</span><span class="muted">{numText(r, a[r.key] ?? 0)}</span><span>{numText(r, b[r.key] ?? 0)}</span>
@@ -137,7 +140,7 @@
     {#each pieces as x (x.id)}
       <button class:on={x.id === e?.id} aria-pressed={x.id === e?.id} onclick={() => { pickedId = x.id; choosing = false; at = null; }}>
         <ItemIcon e={x} size={36} />
-        <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted"><Metal t={itemTier(x.item)} of={x.item} /> · lv {x.item.min_level}</span></span>
+        <span class="w"><span class={x.rarity ?? x.item.rarity}>{x.name}</span><span class="small muted"><Metal t={itemTier(x.item)} of={x.item} />{#if x.item.slot !== 'tool'}{' '}· lv {x.item.min_level}{/if}</span></span>
       </button>
     {/each}
   </div>
@@ -149,7 +152,7 @@
 {:else}
   {#if wornN && !screen.phone}<p class="small muted">What you wear is not listed. Take a piece off to reforge it.</p>{/if}
   {#if screen.phone && e}
-    <PickRow label={__t('Piece')} value={e.name} sub={__t('level {0}', [e.item.min_level])} right={__t('{0} in the bag', [pieces.length])} onclick={() => (choosing = true)}>
+    <PickRow label={__t('Piece')} value={e.name} sub={rank(e)} right={__t('{0} in the bag', [pieces.length])} onclick={() => (choosing = true)}>
       {#snippet icon()}<ItemIcon {e} size={38} />{/snippet}
     </PickRow>
     {#if choosing}

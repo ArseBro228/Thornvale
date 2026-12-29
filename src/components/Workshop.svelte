@@ -81,7 +81,7 @@
   type View = Kind | 'temper' | 'reforge';
   let picked = $state<View | null>(null);
   /** v0.37.8: what else a workshop does with gear you already have. */
-  const extra = $derived([...(gearShop ? [{ id: 'temper', label: 'Temper and heart' }] : []), ...(station === 'jewelry' ? [{ id: 'temper', label: 'Stone and heart' }] : []), ...(station === 'general' ? [{ id: 'temper', label: 'Handle and lining' }] : []), ...(gearShop || station === 'jewelry' ? [{ id: 'reforge', label: 'Reforge' }] : [])]);
+  const extra = $derived([...(gearShop ? [{ id: 'temper', label: 'Temper and heart' }] : []), ...(station === 'jewelry' ? [{ id: 'temper', label: 'Stone and heart' }] : []), ...(station === 'general' ? [{ id: 'temper', label: 'Handle and lining' }] : []), ...(gearShop || station === 'jewelry' || station === 'general' ? [{ id: 'reforge', label: 'Reforge' }] : [])]);
   const tab = $derived<View>(picked && (extra.some((x) => x.id === picked) || kinds.includes(picked as Kind)) ? picked : (kinds[0] ?? 'material'));
   $effect(() => {
     const saved = store.get(`tv-workshop-${station}`) as View | null;

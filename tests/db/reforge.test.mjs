@@ -137,7 +137,7 @@ test('what is refused, and nothing is taken then', async () => {
   const top = await piece(p, await one(`select out_id from public.recipes where tier = 18 and kind = 'weapon' limit 1`));
   const go = (id, re, station = 'melee') => no(p, 'reforge_item', { p_inv: id, p_station: station }, re);
   const look = await p.call('reforge_look', { p_inv: sword }), gold = await one(`select gold from public.characters where id = $1`, [p.heroId]);
-  await go(tool, /No workshop can reforge/); await go(top, /last tier/); await go(ring, /pattern/); await go(sword, /Walk to/, 'jewelry'); await go(sword, /pattern/, 'general');
+  await go(tool, /pattern/); await go(top, /last tier/); await go(ring, /pattern/); await go(sword, /Walk to/, 'jewelry'); await go(sword, /Walk to/, 'general');
   await sql(`update public.inventory set equipped = false, equip_slot = null where character_id = $1`, [p.heroId]);
   await sql(`update public.inventory set equipped = true, equip_slot = 'hand1' where id = $1`, [sword]);
   await go(sword, /Take .* off first/);
@@ -197,4 +197,52 @@ test('reforged pieces are nobody\'s loot: not in the Junk Dealer\'s crates, not 
   // an ordinary change of an ordinary piece still counts
   await sql(`update public.item_templates set value = value + 1 where id = 'briar_crown'`);
   assert.equal(Number(await one(`select count(*) from public.content_changes`)), n + 1);
+});
+
+test('v0.43.1: a tool goes one tier up at the General Workshop and keeps everything on it', async () => {
+  const p = await smith('Toolsmith', { station: 'general' });
+  for (const { id } of await sql(`select distinct prof id from public.recipes where kind = 'tool'`)) await prof(p, id, 100);
+  for (const { id } of await sql(`select distinct k id from public.recipes r, jsonb_object_keys(r.inputs) k where r.kind = 'tool'`)) await stock(p, id, 1000);
+  const id = await piece(p, 'tool_hammer_1', { rarity: 'epic', quality: 1.3, upgrade: 2, bonus: { w_speed: 0.05, w_thrift: 0.03 }, maker: 'Toolsmith', temper: 'plank_3' });
+  const a = await row(id);
+  const look = await p.call('reforge_look', { p_inv: id });
+  const r = (await sql(`select * from public.recipes where id = 'r_tool_hammer_2'`))[0];
+  assert.equal(look.item.id, r.out_id);
+  assert.equal(look.item.tool_tier, 2);
+  assert.equal(look.tier, 2);
+  assert.deepEqual(look.inputs, Object.fromEntries(Object.entries(r.inputs).map(([k, n]) => [k, n * 2])));
+  assert.equal(look.gold, r.gold * 2);
+  await p.call('reforge_item', { p_inv: id, p_station: 'general' });
+  const b = await row(id);
+  assert.equal(b.item_id, r.out_id);
+  assert.equal(b.reforged, 'tool_hammer_1');
+  for (const k of ['rarity', 'quality', 'quality_mult', 'upgrade', 'maker', 'maker_id', 'temper', 'locked']) assert.deepEqual(b[k], a[k], k);
+  // A line grows as the best a tool of the tier can roll grows.
+  const f = Number(await one(`select public.work_base('w_speed', 2) / public.work_base('w_speed', 1)`));
+  const own = (i, k) => Number(i.bonus[k]) - Number(i.temper_bonus?.[k] ?? 0);
+  assert.ok(f > 1);
+  assert.ok(Math.abs(own(b, 'w_speed') - own(a, 'w_speed') * f) < 2e-4, `${own(b, 'w_speed')} from ${own(a, 'w_speed')}`);
+  for (const k of Object.keys(a.bonus)) assert.ok(Number(b.bonus[k]) >= Number(a.bonus[k]) - 1e-9, `${k} does not go down`);
+});
+
+test('v0.43.1: every kind of tool climbs all the tiers, and the last is the end', async () => {
+  const kinds = await sql(`select distinct tool_kind k from public.item_templates where slot = 'tool'`);
+  assert.equal(kinds.length, 13);
+  const bad = await sql(`select t.id from public.item_templates t where t.slot = 'tool' and t.base_id is null and t.tool_tier < 18
+      and (public.reforge_recipe(t)).tier is distinct from t.tool_tier + 1`);
+  assert.deepEqual(bad, []);
+  const p = await smith('Topper', { station: 'general' });
+  const top = await piece(p, await one(`select id from public.item_templates where slot = 'tool' and tool_kind = 'pick' and tool_tier = 18 limit 1`));
+  await no(p, 'reforge_look', { p_inv: top }, /last tier/);
+});
+
+test('v0.43.1: a shaped tool keeps its shape when it is reforged', async () => {
+  const p = await smith('Shaper', { station: 'general' });
+  for (const { id } of await sql(`select distinct prof id from public.recipes where kind = 'tool'`)) await prof(p, id, 100);
+  for (const { id } of await sql(`select distinct k id from public.recipes r, jsonb_object_keys(r.inputs) k where r.kind = 'tool'`)) await stock(p, id, 1000);
+  const shaped = await one(`select public.shape_template('tool_pick_3', 'mattock')`);
+  const id = await piece(p, shaped);
+  await p.call('reforge_item', { p_inv: id, p_station: 'general' });
+  const next = await one(`select out_id from public.recipes where id = 'r_tool_pick_4'`);
+  assert.equal((await row(id)).item_id, `${next}~mattock`);
 });
