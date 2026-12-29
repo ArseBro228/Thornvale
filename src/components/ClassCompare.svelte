@@ -31,7 +31,7 @@
 </script>
 
 {#snippet head(k: Key, label: string)}
-  <th class="n" aria-sort={by === k ? 'descending' : undefined}><button class="sort" class:on={by === k} onclick={() => sorts(k)}>{label}<span aria-hidden="true">{by === k ? ' ▾' : ' ↕'}</span></button></th>
+  <th class="n" aria-sort={by === k ? 'descending' : undefined}><button class="sort" class:on={by === k} onclick={() => sorts(k)}>{label}<span aria-hidden="true">{by === k ? '\u00a0▾' : '\u00a0↕'}</span></button></th>
 {/snippet}
 
 {#if game.me}
@@ -59,7 +59,7 @@
         <th scope="row"><button class="name" onclick={() => look(cls)}><span class="ic" aria-hidden="true">{CLASS_INFO[cls].icon}</span> {k.name}</button></th>
         <td class="n">
           <strong>+{Math.round(10 * pointDamage(cls)).toLocaleString()}</strong>
-          <span class="muted">{cls === 'priest' ? __t('spell damage dealt') : __t('damage dealt')}</span>
+          <span class="muted">{cls === 'priest' ? __t('spell dmg') : __t('dmg')}</span>
           <span class="stat">{ATTR[k.primary]}{#if half}, ½ {ATTR[half]}{/if}</span>
         </td>
         <td class="n">{CLASS_INFO[cls].hp}</td>
@@ -83,7 +83,7 @@
   tr.mine { background: var(--chosen); }
   .sort { min-height: 0; padding: 0.2rem 0; border: 0; background: none; font: inherit; color: inherit; text-align: right; }
   .sort.on { color: var(--accent); }
-  .name { min-height: var(--h-4); padding: 0.2rem 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--accent); text-align: left; }
+  .name { min-height: var(--h-4); padding: 0.2rem 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--accent); text-align: left; white-space: nowrap; }
   .name:hover { text-decoration: underline; }
   td strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
   .stat { display: block; color: var(--muted); font-size: max(0.78rem, var(--fs-min)); }
