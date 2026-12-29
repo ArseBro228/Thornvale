@@ -114,6 +114,7 @@ export interface Character {
   gather_run?: GatherRun | null;
   /** v0.16.0: the job at the bench, and how the last one came out. */
   craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null; /** v0.36.4 */ temper?: string | null; /** v0.37.6 */ heart?: string | null; /** v0.36.5: the grade of the hero's own workshop it is made in */ shop?: number;
+    /** v0.43.1: the XP the whole job will give when it ends; `xp_sure`: nothing about it is left to luck. */ xp_due?: number; xp_sure?: boolean;
     /** v0.31.9: a cooking job: the pot, and the dish name in parts for other languages. */
     cook?: { items: Record<string, number>; method: string; kitchen?: boolean }; name_parts?: { adj: string; ing: string; noun: string } } | null;
   craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null; heart?: string | null; /** v0.40.7: the pieces, by the id they have in the bag (at most twenty) */ made?: number[]; /** v0.43.1: how much of it waits for room */ waiting?: number } | null;

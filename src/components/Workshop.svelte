@@ -9,6 +9,7 @@
   import Metal from './Metal.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
+  import JobXp from './JobXp.svelte';
   import ItemDetails from './ItemDetails.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
@@ -176,6 +177,7 @@
       <div class="jl"><strong>Making {job.name}{#if job.aim}{' '}<span class="aimed small">◆ aiming for {rarityName(job.aim)}</span>{/if}{#if temperOf(job.temper) || job.heart}{' '}<span class="small"><TemperMark e={{ temper: job.temper, heart: job.heart }} /></span>{/if}</strong><span class="jt">{jobLeft > 0 ? __t('{0} left', [fmtDur(jobLeft)]) : 'finishing…'}{#if !screen.phone}{@render stop()}{/if}</span></div>
       <RunBar from={jobStart} to={jobEnd} high={9} />
       <div class="jl small"><span class="muted">Piece {Math.min(job.n, jobDone + 1)} of {job.n} · {fmtDur(job.secs)} each. Materials are used and results rolled when the work ends.</span>{#if screen.phone}{@render stop()}{/if}</div>
+      <JobXp {job} />
       {#if job.prof && screen.phone}<ProfProgress prof={job.prof} />{/if}
     </div>
 {/if}{/snippet}
