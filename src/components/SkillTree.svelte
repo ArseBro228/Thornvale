@@ -8,6 +8,10 @@
 <script lang="ts">
   import { num } from '../lib/num';
   import { tick, untrack } from 'svelte';
+  import { screen } from '../lib/screen.svelte';
+  import { holdFocus } from '../lib/modal';
+  import NavIcon from './NavIcon.svelte';
+  import PhoneSheet from './PhoneSheet.svelte';
   import Tabs from './Tabs.svelte';
   import Info from './Info.svelte';
   import TreeCanvas from './TreeCanvas.svelte';
@@ -299,9 +303,37 @@
   let big = $state(false);
   let canvas = $state<ReturnType<typeof TreeCanvas>>();
   let field = $state<HTMLElement>();
-  function go(id: string) { selected = id; canvas?.centreOn(id, view === 'web' ? 0.5 : 0.7); field?.scrollIntoView({ block: 'nearest' }); }
+  async function go(id: string) {
+    selected = id;
+    if (hand) { findOpen = false; await tick(); settle(); }   // the card is there first: then the node is put in what it leaves free
+    canvas?.centreOn(id, view === 'web' ? 0.5 : 0.7);
+    field?.scrollIntoView({ block: 'nearest' });
+  }
+
+  // ------------------------------------------------------------------ the phone
+  // v0.43.5: on a phone the tree was a small window in a long page, and the text of a chosen node pushed it away. Now the tree is the
+  // whole screen: a row on top (back, which tree), the chosen node in a card at the bottom, find and effects in a sheet.
+  const hand = $derived(screen.hand && !!webStart);
+  let card = $state<HTMLElement>(), cardH = $state(0), cardW = $state(0), findOpen = $state(false);
+  let chooser = $state<ReturnType<typeof SpecChooser>>();
+  const found = $derived(lit?.size ?? 0);
+  function settle() {
+    const el = card?.isConnected ? card : null;
+    canvas?.cover(el && !screen.flat ? el.offsetHeight : 0, el && screen.flat ? el.offsetWidth : 0, selected);   // on its side the card stands at the right
+  }
+  $effect(() => { if (hand) { void [selected, card, cardH, cardW, screen.flat, canvas]; void tick().then(settle); } });
+  const clearFind = () => { query = ''; tagOn = new Set(); kindOn = new Set(); hl = null; };
+  const leave = () => { game.perksView = 'skills'; };
+  /** Escape, and the phone's Back button: first the card, then the tree. */
+  function onBackKey(e: KeyboardEvent) {
+    if (e.key !== 'Escape' || e.defaultPrevented) return;
+    e.preventDefault(); e.stopPropagation();
+    if (selected) selected = null; else leave();
+  }
   // v0.18.8: the subclass (level 10) and specialization (level 20) pickers sit on top of the tree until both are chosen.
   const specChoice = $derived(!!c.class && !mine);
+  /** A subclass or a specialization can be chosen now and is not yet. */
+  const pathNow = $derived(specChoice && c.level >= ((c.role ? me.spec_level : me.role_level) ?? 10));
   /** Settled when the page opens: the tree does not jump down with the last point. */
   const toSpend = untrack(() => me.perk_points > 0);
   const freeWeek = $derived(!!me.free_respec_until && new Date(me.free_respec_until).getTime() > serverNow());
@@ -314,6 +346,202 @@
   </ul>
 {/snippet}
 
+{#snippet howTo()}
+  <Info label="How it works">
+    <p><strong>The Thornweb</strong> is one great tree for every class. You start at your class crest and grow outward: any node that touches one you own can be learned. You get 1 passive point a level and 1 more every 5 levels. Tap a far node to see the cheapest route and learn it in one go.</p>
+    <p><strong>Circles.</strong> Own a whole circle and it wakes one more power.</p>
+    <p><strong>Gates</strong> stand in pairs on opposite sides of the tree. Opening a pair costs 3 points and puts you on the other side. You can keep one pair open.</p>
+    <p><strong>Forks</strong> give you one of two powers, never both. <strong>Growing</strong> nodes get stronger with what you do. <strong>Cursed</strong> nodes give a lot and take something. <strong>Combo and answer</strong> nodes change how those work.</p>
+    <p><strong>Keystones</strong> on the outer ring change how you fight. Diamond nodes unlock Sigils. The far edge lies in fog until you own a node near it.</p>
+    <p><strong>Your subclass branch</strong> is a tree of its own with points of its own: 1 at level 10, then 2 every 5 levels. The trunk is for everyone of your subclass, each crown belongs to one specialization, and the roots hold the late levels. With the <strong>Graft</strong> you take one named node from another crown.</p>
+    <p>Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${num(me.node_refund_cost)} gold` : 'free now'}), or reset everything there.</p>
+  </Info>
+{/snippet}
+
+{#snippet summary()}
+  <div class="small muted">
+    {webSpent} on the web · {branchSpent} on the branch{#if mine}{' · ★ '}{mine.name}{/if}
+  </div>
+  {#if freeWeek}<p class="small good">Resets and single-node refunds are free until {new Date(me.free_respec_until!).toLocaleDateString(dateLocale())}.</p>{/if}
+{/snippet}
+
+{#snippet kindLine(p: Perk)}
+  <div class="small muted">{kindName(p)}{(p.kind === 'minor' || p.kind === 'notable' || p.kind === 'sigil') && p.branch && p.branch !== p.name ? ` · ${p.branch}` : ''}{p.req_level > 1 ? ' · ' + __t('level {0}', [p.req_level]) : ''}</div>
+{/snippet}
+
+<!-- Everything a node says about itself, under its name. -->
+{#snippet nodeText(p: Perk)}
+  {@const half = otherHalf(p)}
+  {@const circle = circleOf(p)}
+  {#if p.tags?.length}
+    <div class="tags">{#each p.tags as t (t)}<span class="tag" style="--t:{WEB_TAGS[t]?.color ?? 'var(--muted)'}">{tagName(t)}</span>{/each}</div>
+  {/if}
+  {#if perkFx(p).length}{@render effects(perkFx(p))}{/if}
+  {#if p.rule}<p class="small rule">{p.rule}</p>{/if}
+  {#if p.grow}
+    {@const part = grownPart(p)}
+    <div class="small growth">
+      <div>{deedText(p)}: <strong>{Math.min(deed(p), p.grow.goal)} of {p.grow.goal}</strong></div>
+      <div class="bar"><i style="width:{Math.min(100, (deed(p) / p.grow.goal) * 100)}%"></i></div>
+      <div class="muted">{part >= 1 ? 'Full grown.' : part > 0 ? `Gives ${Math.round(part * 100)}% of this now and grows in ${p.grow.steps} steps.` : `Gives nothing yet and grows in ${p.grow.steps} steps.`} What you did before you learn it counts too.</div>
+    </div>
+  {/if}
+  {#if half}
+    <button class="half" style="--c:{color(half)}" onclick={() => (selected = half.id)}><span class="small muted">The other half</span><b>{half.name}</b>{@render effects(perkFx(half))}</button>
+  {/if}
+  {#if p.kind === 'gate' && p.gate}
+    <p class="small">Opens a way to the far side of the tree: <strong>{landsAt(p.gate)}</strong>. Both gates count as one node, and each side is a place to grow from.</p>
+  {/if}
+  {#if circle && (p.ring_n || p.ring)}
+    <div class="ringbox small" class:full={circle.n >= circle.need}>
+      <b>{circle.n >= circle.need ? __t('The circle is full') : __t('Full circle: {0} of {1}', [circle.n, circle.need])}</b>
+      {@render effects(Object.entries(circle.m.ring_fx!) as [PerkEffect, number][])}
+    </div>
+  {/if}
+  {#if sealed(p)}<CrestSeal cls={p.start_class!} door={doorTo(p)} {points} busy={game.busy || !!c.action || me.battle?.status === 'active'} ongo={go} ontake={() => take(p)} />
+  {:else if p.kind === 'start' && view === 'web'}<p class="small">{p.id === myStart ? 'Every node you learn grows from here.' : closed(p) ? 'This crest stays closed until the update that brings the class. Its land is open to everyone already.' : 'The start of another class. You can reach its land, but not walk through its crest.'}</p>{/if}
+  {#if p.flavor}<p class="small muted"><em>{p.flavor}</em></p>{/if}
+{/snippet}
+
+<!-- What can be done with it. `brief`: the button says the price of a road already (the card of a phone). -->
+{#snippet nodeDo(p: Perk, brief = false)}
+  {@const why = blocker(p)}
+  {@const far = !!why && !!selRoad && !owns(p) && selRoad.learn.length > 1}
+  {#if why && !owns(p) && p.kind !== 'start' && !(brief && far)}<p class="small warn">{why}.</p>{/if}
+  {#if !why}
+    <button class="primary wide" disabled={game.busy} onclick={() => learnPerk(p.id)}>{learnText(p)}</button>
+  {:else if far && selRoad}
+    {#if !brief || selRoad.price > points}<p class="small">Cheapest route from your path: <strong>{plural(selRoad.price, 'point', 'points')}</strong>{selRoad.price > points ? ` (you have ${points})` : ''}.</p>{/if}
+    {#if passes.length}<p class="small">On the way: {#each passes as q, i (q.id)}{i ? ', ' : ''}<span class:bad={q.kind === 'curse'}>{q.name}</span>{/each}.</p>{/if}
+    <button class="primary wide" disabled={game.busy || selRoad.price > points} onclick={() => learnRoute(selRoad.learn.map((p) => p.id))}>
+      Learn the route ({selRoad.price} points)
+    </button>
+  {:else if owns(p) && p.kind !== 'start'}
+    <button class="wide" disabled={game.busy || !atTrainer} onclick={() => refundPerk(p.id)}
+      title="At your class trainer in the class hall">{p.kind === 'gate' ? 'Close the gates' : 'Refund'} ({(me.node_refund_cost ?? 0) > 0 ? `${num(me.node_refund_cost)} gold` : 'free'}, at your trainer)</button>
+  {/if}
+{/snippet}
+
+<!-- `brief` (a phone): while words are typed, what they find comes right under them, not under all the chips. -->
+{#snippet findBody(brief = false)}
+  <input class="find" type="search" placeholder="Search names and effects" bind:value={query} aria-label="Search nodes" />
+  {#if !(brief && query.trim())}
+    <div class="fx-g small muted">Kind of node</div>
+    <div class="chips">
+      {#each KINDS.filter((k) => nodes.some((p) => p.kind === k.kind)) as k (k.kind)}<button class="chip small" style="--t:#c9a14a" aria-pressed={kindOn.has(k.kind)} onclick={() => (kindOn = flip(kindOn, k.kind))}>{k.name}</button>{/each}
+    </div>
+  {#each Object.entries(FAMILY) as [fam, name] (fam)}
+    <div class="fx-g small muted">{name}</div>
+    <div class="chips">
+      {#each Object.entries(WEB_TAGS).filter(([, t]) => t.family === fam) as [t, info] (t)}
+        <button class="chip small" style="--t:{info.color}" aria-pressed={tagOn.has(t)} onclick={() => (tagOn = flip(tagOn, t))}><i></i>{tagName(t)}</button>
+      {/each}
+    </div>
+  {/each}
+  {/if}
+  {#if filtering}
+    <button class="link small" onclick={() => { query = ''; tagOn = new Set(); kindOn = new Set(); hl = null; }}>Clear filters</button>
+    <ul class="hits small">
+      {#each hits.slice(0, 14) as h (h.p.id)}
+        <li><button class="fx" onclick={() => go(h.p.id)}><span class="dot" style="background:{color(h.p)}"></span><span class="grow">{h.p.name}</span><span class="src muted">{owns(h.p) ? 'owned' : h.price === null ? 'closed for you' : plural(h.price, 'point', 'points')}</span></button></li>
+      {/each}
+    </ul>
+    {#if hits.length > 14}<p class="small muted">And {hits.length - 14} more, lit on the tree.</p>{/if}
+    {#if inFog}<p class="small muted">{plural(inFog, 'match lies', 'matches lie')} in the fog.</p>{/if}
+  {/if}
+{/snippet}
+
+{#snippet effectsBox()}
+  <div class="sec">
+    <button class="sec-h" onclick={() => (openFx = !openFx)} aria-expanded={openFx}>
+      <span>Your effects</span><span class="small muted">{totals.size || 'none yet'} {openFx ? '▾' : '▸'}</span>
+    </button>
+    {#if openFx}
+      {#if !totals.size}<p class="small muted">Everything your web and branch give you adds up here.</p>{/if}
+      {#each grouped as g, i (i)}
+        <div class="fx-g small muted">{g.title}</div>
+        <ul class="totals small">
+          {#each g.rows as [eff, t] (eff)}
+            <li>
+              <button class="fx" class:on={hl === eff} class:bad={effectBad(eff, t.v)} onclick={() => (hl = hl === eff ? null : eff)} title="Light these nodes in the tree">
+                <span class="g">{effectGlyph(eff)}</span>
+                <span class="grow">{describeEffect(eff, t.v, c.class)}</span>
+                <span class="src muted">{t.n} node{t.n === 1 ? '' : 's'}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/each}
+      {#if rules.length}
+        <div class="fx-g small muted">Rules you live by</div>
+        <ul class="totals small plain">{#each rules as r (r.id)}<li><span class="g">✦</span> <span><b>{r.name}.</b> {r.rule}</span></li>{/each}</ul>
+      {/if}
+      {#if myRole}
+        <div class="fx-g small muted">From your subclass ({myRole.name})</div>
+        <ul class="totals small plain">
+          {#each roleEffects(myRole) as e}<li class:bad={!e.good}><span class="g">◇</span> {e.text}</li>{/each}
+        </ul>
+      {/if}
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet whichTree()}
+  <Tabs label="Which tree" value={view} onpick={(v) => { view = v as typeof view; selected = null; }} tabs={[
+    { id: 'web', label: __t('The Thornweb'), points: me.perk_points || undefined },
+    { id: 'branch', label: hand ? __t(myRole?.name ?? 'Subclass') : myRole ? __t('{0} branch', [myRole.name]) : __t('Subclass branch'), points: me.branch_points || undefined }]} />
+{/snippet}
+
+{#snippet paint(phone: boolean)}
+  <TreeCanvas bind:this={canvas} hand={phone} {map} {picture} {wood} graft={grafted ? [graft!.id, grafted.id] : null} {own} {open} {off} {lit} {grown} {backdrop} {selected} route={new Set(selRoad?.all ?? [])} startId={myStart} bind:big onpick={(id) => (selected = id)}>
+    {#snippet tools()}
+      <button class="ik" class:on={filtering} onclick={() => (findOpen = true)} aria-label="Find and filter" title="Find and filter" aria-haspopup="dialog"><NavIcon name="search" size={22} /></button>
+    {/snippet}
+  </TreeCanvas>
+{/snippet}
+
+{#if hand}
+  <!-- v0.43.5: the whole screen. Above the tab bar, under the windows, fights and calls. -->
+  <div class="hand" role="dialog" aria-label={__t('Skill tree')} tabindex="-1" {@attach holdFocus} onkeydown={onBackKey}>
+    <div class="hbar">
+      <button class="back" onclick={leave} aria-label="Back" title="Back"><NavIcon name="left" /></button>
+      {@render whichTree()}
+    </div>
+    <div class="hbody">
+      {#if view === 'branch' && !branchStart}
+        <div class="hmsg">
+          <p class="muted">Your subclass branch opens at level {me.role_level ?? 10}, when you choose a subclass at your class trainer.</p>
+          <SpecChooser />
+        </div>
+      {:else}
+        {@render paint(true)}
+        <div class="chips-on">
+          {#if pathNow}<button class="chip primary" onclick={() => chooser?.show()}>{c.role ? __t('Choose a specialization') : __t('Choose your subclass')}</button>{/if}
+          {#if filtering}<button class="chip on" onclick={clearFind}>✕ {__t('Clear filters')} ({found})</button>{/if}
+        </div>
+        {#if sel}
+          <div class="ncard" style="--c:{color(sel)}" bind:this={card} bind:offsetHeight={cardH} bind:offsetWidth={cardW}>
+            <div class="nhead">
+              <div class="grow"><strong class="name">{nameOf(sel)}</strong>{@render kindLine(sel)}</div>
+              <button class="x" onclick={() => (selected = null)} aria-label="Close">✕</button>
+            </div>
+            {#key sel.id}<div class="nbody said">{@render nodeText(sel)}</div>{/key}
+            <div class="nfoot said">{@render nodeDo(sel, true)}</div>
+          </div>
+        {/if}
+      {/if}
+    </div>
+    {#if pathNow}<SpecChooser quiet bind:this={chooser} />{/if}
+  </div>
+  {#if findOpen}
+    <PhoneSheet title={__t('Skill tree')} info={howTo} onclose={() => (findOpen = false)}>
+      {@render summary()}
+      {@render findBody(true)}
+      <div class="in-sheet">{@render effectsBox()}</div>
+      {#snippet foot()}{#if filtering}<button class="primary wide" onclick={() => (findOpen = false)}>{__t('Show on the tree')} ({found})</button>{/if}{/snippet}
+    </PhoneSheet>
+  {/if}
+{:else}
 <div class="tree-root">
   <!-- v0.40.9: whoever comes to spend points sees the tree at once; the choice of a path waits below it. -->
   {#if specChoice && !toSpend}<SpecChooser />{/if}
@@ -321,9 +549,7 @@
   <div class="ws panel" class:big>
     <div class="canvas" bind:this={field}>
       <div class="tb">
-        <Tabs label="Which tree" value={view} onpick={(v) => { view = v as typeof view; selected = null; }} tabs={[
-          { id: 'web', label: __t('The Thornweb'), points: me.perk_points || undefined },
-          { id: 'branch', label: myRole ? __t('{0} branch', [myRole.name]) : __t('Subclass branch'), points: me.branch_points || undefined }]} />
+        {@render whichTree()}
         <!-- v0.22.20: the points you can still spend on the tree in front of you, big and always on screen. -->
         <span class="left" class:have={points > 0} role="status"><b>{points}</b> {plural(points, 'point to spend', 'points to spend').slice(String(points).length + 1)}</span>
       </div>
@@ -332,89 +558,22 @@
       {:else if view === 'branch' && !branchStart}
         <p class="muted pad">Your subclass branch opens at level {me.role_level ?? 10}, when you choose a subclass at your class trainer.</p>
       {:else}
-        <TreeCanvas bind:this={canvas} {map} {picture} {wood} graft={grafted ? [graft!.id, grafted.id] : null} {own} {open} {off} {lit} {grown} {backdrop} {selected} route={new Set(selRoad?.all ?? [])} startId={myStart} bind:big onpick={(id) => (selected = id)} />
-        {#if sel}
-          {@const why = blocker(sel)}
-          <div class="quick" style="--c:{color(sel)}">
-            <div class="grow">
-              <strong class="name">{nameOf(sel)}</strong>
-              <div class="small">{(sel.rule ? [sel.rule] : perkFx(sel).map(([k, v]) => describeEffect(k, v, c.class))).concat(sel.grow ? [__t('grown {0}%', [Math.round(grownPart(sel) * 100)])] : []).concat(why && (!owns(sel) || sel.kind === 'start') ? [why] : []).join(' · ')}</div>
-            </div>
-            {#if !why}
-              <button class="primary" disabled={game.busy} onclick={() => learnPerk(sel.id)}>{sel.kind === 'gate' ? 'Open' : 'Learn'}</button>
-            {:else if selRoad && selRoad.learn.length > 1 && selRoad.price <= points}
-              <button class="primary" disabled={game.busy} onclick={() => learnRoute(selRoad.learn.map((p) => p.id))}>Route ({selRoad.price})</button>
-            {/if}
-          </div>
-        {/if}
+        {@render paint(false)}
       {/if}
     </div>
 
     <aside class="side">
       <div class="head">
-        <h2>Skill tree<Info label="How it works">
-          <p><strong>The Thornweb</strong> is one great tree for every class. You start at your class crest and grow outward: any node that touches one you own can be learned. You get 1 passive point a level and 1 more every 5 levels. Tap a far node to see the cheapest route and learn it in one go.</p>
-          <p><strong>Circles.</strong> Own a whole circle and it wakes one more power.</p>
-          <p><strong>Gates</strong> stand in pairs on opposite sides of the tree. Opening a pair costs 3 points and puts you on the other side. You can keep one pair open.</p>
-          <p><strong>Forks</strong> give you one of two powers, never both. <strong>Growing</strong> nodes get stronger with what you do. <strong>Cursed</strong> nodes give a lot and take something. <strong>Combo and answer</strong> nodes change how those work.</p>
-          <p><strong>Keystones</strong> on the outer ring change how you fight. Diamond nodes unlock Sigils. The far edge lies in fog until you own a node near it.</p>
-          <p><strong>Your subclass branch</strong> is a tree of its own with points of its own: 1 at level 10, then 2 every 5 levels. The trunk is for everyone of your subclass, each crown belongs to one specialization, and the roots hold the late levels. With the <strong>Graft</strong> you take one named node from another crown.</p>
-          <p>Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${num(me.node_refund_cost)} gold` : 'free now'}), or reset everything there.</p>
-        </Info></h2>
-        <div class="small muted">
-          {webSpent} on the web · {branchSpent} on the branch{#if mine}{' · ★ '}{mine.name}{/if}
-        </div>
-        {#if freeWeek}<p class="small good">Resets and single-node refunds are free until {new Date(me.free_respec_until!).toLocaleDateString(dateLocale())}.</p>{/if}
+        <h2>Skill tree{@render howTo()}</h2>
+        {@render summary()}
       </div>
 
       {#if sel}
-        {@const why = blocker(sel)}
-        {@const half = otherHalf(sel)}
-        {@const circle = circleOf(sel)}
-        <div class="detail" style="--c:{color(sel)}">
+        <div class="detail said" style="--c:{color(sel)}">
           <strong class="name">{nameOf(sel)}</strong>
-          <div class="small muted">{kindName(sel)}{(sel.kind === 'minor' || sel.kind === 'notable' || sel.kind === 'sigil') && sel.branch && sel.branch !== sel.name ? ` · ${sel.branch}` : ''}{sel.req_level > 1 ? ' · ' + __t('level {0}', [sel.req_level]) : ''}</div>
-          {#if sel.tags?.length}
-            <div class="tags">{#each sel.tags as t (t)}<span class="tag" style="--t:{WEB_TAGS[t]?.color ?? 'var(--muted)'}">{tagName(t)}</span>{/each}</div>
-          {/if}
-          {#if perkFx(sel).length}{@render effects(perkFx(sel))}{/if}
-          {#if sel.rule}<p class="small rule">{sel.rule}</p>{/if}
-          {#if sel.grow}
-            {@const part = grownPart(sel)}
-            <div class="small growth">
-              <div>{deedText(sel)}: <strong>{Math.min(deed(sel), sel.grow.goal)} of {sel.grow.goal}</strong></div>
-              <div class="bar"><i style="width:{Math.min(100, (deed(sel) / sel.grow.goal) * 100)}%"></i></div>
-              <div class="muted">{part >= 1 ? 'Full grown.' : part > 0 ? `Gives ${Math.round(part * 100)}% of this now and grows in ${sel.grow.steps} steps.` : `Gives nothing yet and grows in ${sel.grow.steps} steps.`} What you did before you learn it counts too.</div>
-            </div>
-          {/if}
-          {#if half}
-            <button class="half" style="--c:{color(half)}" onclick={() => (selected = half.id)}><span class="small muted">The other half</span><b>{half.name}</b>{@render effects(perkFx(half))}</button>
-          {/if}
-          {#if sel.kind === 'gate' && sel.gate}
-            <p class="small">Opens a way to the far side of the tree: <strong>{landsAt(sel.gate)}</strong>. Both gates count as one node, and each side is a place to grow from.</p>
-          {/if}
-          {#if circle && (sel.ring_n || sel.ring)}
-            <div class="ringbox small" class:full={circle.n >= circle.need}>
-              <b>{circle.n >= circle.need ? __t('The circle is full') : __t('Full circle: {0} of {1}', [circle.n, circle.need])}</b>
-              {@render effects(Object.entries(circle.m.ring_fx!) as [PerkEffect, number][])}
-            </div>
-          {/if}
-          {#if sealed(sel)}<CrestSeal cls={sel.start_class!} door={doorTo(sel)} {points} busy={game.busy || !!c.action || me.battle?.status === 'active'} ongo={go} ontake={() => take(sel)} />
-          {:else if sel.kind === 'start' && view === 'web'}<p class="small">{sel.id === myStart ? 'Every node you learn grows from here.' : closed(sel) ? 'This crest stays closed until the update that brings the class. Its land is open to everyone already.' : 'The start of another class. You can reach its land, but not walk through its crest.'}</p>{/if}
-          {#if sel.flavor}<p class="small muted"><em>{sel.flavor}</em></p>{/if}
-          {#if why && !owns(sel) && sel.kind !== 'start'}<p class="small warn">{why}.</p>{/if}
-          {#if !why}
-            <button class="primary wide" disabled={game.busy} onclick={() => learnPerk(sel.id)}>{learnText(sel)}</button>
-          {:else if selRoad && !owns(sel) && selRoad.learn.length > 1}
-            <p class="small">Cheapest route from your path: <strong>{plural(selRoad.price, 'point', 'points')}</strong>{selRoad.price > points ? ` (you have ${points})` : ''}.</p>
-            {#if passes.length}<p class="small">On the way: {#each passes as p, i (p.id)}{i ? ', ' : ''}<span class:bad={p.kind === 'curse'}>{p.name}</span>{/each}.</p>{/if}
-            <button class="primary wide" disabled={game.busy || selRoad.price > points} onclick={() => learnRoute(selRoad.learn.map((p) => p.id))}>
-              Learn the route ({selRoad.price} points)
-            </button>
-          {:else if owns(sel) && sel.kind !== 'start'}
-            <button class="wide" disabled={game.busy || !atTrainer} onclick={() => refundPerk(sel.id)}
-              title="At your class trainer in the class hall">{sel.kind === 'gate' ? 'Close the gates' : 'Refund'} ({(me.node_refund_cost ?? 0) > 0 ? `${num(me.node_refund_cost)} gold` : 'free'}, at your trainer)</button>
-          {/if}
+          {@render kindLine(sel)}
+          {@render nodeText(sel)}
+          {@render nodeDo(sel)}
         </div>
       {:else}
         <p class="small muted pad">Pick a node to read it, see its route and learn it here.</p>
@@ -424,69 +583,15 @@
         <button class="sec-h" onclick={() => (openFind = !openFind)} aria-expanded={openFind}>
           <span>Find and filter</span><span class="small muted">{#if filtering}<span class="fon">{tagOn.size + kindOn.size + (query.trim() ? 1 : 0) + (hl ? 1 : 0)} on</span>{/if} {openFind ? '▾' : '▸'}</span>
         </button>
-        {#if openFind}
-          <input class="find" type="search" placeholder="Search names and effects" bind:value={query} aria-label="Search nodes" />
-            <div class="fx-g small muted">Kind of node</div>
-            <div class="chips">
-              {#each KINDS.filter((k) => nodes.some((p) => p.kind === k.kind)) as k (k.kind)}<button class="chip small" style="--t:#c9a14a" aria-pressed={kindOn.has(k.kind)} onclick={() => (kindOn = flip(kindOn, k.kind))}>{k.name}</button>{/each}
-            </div>
-          {#each Object.entries(FAMILY) as [fam, name] (fam)}
-            <div class="fx-g small muted">{name}</div>
-            <div class="chips">
-              {#each Object.entries(WEB_TAGS).filter(([, t]) => t.family === fam) as [t, info] (t)}
-                <button class="chip small" style="--t:{info.color}" aria-pressed={tagOn.has(t)} onclick={() => (tagOn = flip(tagOn, t))}><i></i>{tagName(t)}</button>
-              {/each}
-            </div>
-          {/each}
-          {#if filtering}
-            <button class="link small" onclick={() => { query = ''; tagOn = new Set(); kindOn = new Set(); hl = null; }}>Clear filters</button>
-            <ul class="hits small">
-              {#each hits.slice(0, 14) as h (h.p.id)}
-                <li><button class="fx" onclick={() => go(h.p.id)}><span class="dot" style="background:{color(h.p)}"></span><span class="grow">{h.p.name}</span><span class="src muted">{owns(h.p) ? 'owned' : h.price === null ? 'closed for you' : plural(h.price, 'point', 'points')}</span></button></li>
-              {/each}
-            </ul>
-            {#if hits.length > 14}<p class="small muted">And {hits.length - 14} more, lit on the tree.</p>{/if}
-            {#if inFog}<p class="small muted">{plural(inFog, 'match lies', 'matches lie')} in the fog.</p>{/if}
-          {/if}
-        {/if}
+        {#if openFind}{@render findBody()}{/if}
       </div>
 
-      <div class="sec">
-        <button class="sec-h" onclick={() => (openFx = !openFx)} aria-expanded={openFx}>
-          <span>Your effects</span><span class="small muted">{totals.size || 'none yet'} {openFx ? '▾' : '▸'}</span>
-        </button>
-        {#if openFx}
-          {#if !totals.size}<p class="small muted">Everything your web and branch give you adds up here.</p>{/if}
-          {#each grouped as g, i (i)}
-            <div class="fx-g small muted">{g.title}</div>
-            <ul class="totals small">
-              {#each g.rows as [eff, t] (eff)}
-                <li>
-                  <button class="fx" class:on={hl === eff} class:bad={effectBad(eff, t.v)} onclick={() => (hl = hl === eff ? null : eff)} title="Light these nodes in the tree">
-                    <span class="g">{effectGlyph(eff)}</span>
-                    <span class="grow">{describeEffect(eff, t.v, c.class)}</span>
-                    <span class="src muted">{t.n} node{t.n === 1 ? '' : 's'}</span>
-                  </button>
-                </li>
-              {/each}
-            </ul>
-          {/each}
-          {#if rules.length}
-            <div class="fx-g small muted">Rules you live by</div>
-            <ul class="totals small plain">{#each rules as r (r.id)}<li><span class="g">✦</span> <span><b>{r.name}.</b> {r.rule}</span></li>{/each}</ul>
-          {/if}
-          {#if myRole}
-            <div class="fx-g small muted">From your subclass ({myRole.name})</div>
-            <ul class="totals small plain">
-              {#each roleEffects(myRole) as e}<li class:bad={!e.good}><span class="g">◇</span> {e.text}</li>{/each}
-            </ul>
-          {/if}
-        {/if}
-      </div>
+      {@render effectsBox()}
     </aside>
   </div>
   {#if specChoice && toSpend}<SpecChooser />{/if}
 </div>
+{/if}
 
 <style>
   .tree-root { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; }
@@ -521,15 +626,14 @@
   .left b { display: inline-grid; place-items: center; min-width: 1.7rem; height: 1.7rem; padding: 0 0.35rem; border-radius: 999px; border: 2px solid var(--line); font-family: var(--font-body); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
   .left.have { border-color: var(--good); color: var(--good); background: color-mix(in srgb, var(--good) 16%, var(--panel)); font-weight: 600; }
   .left.have b { background: var(--good); border-color: var(--good); color: #10200c; }
-  .quick { display: none; }
   .ws.big { position: fixed; inset: 0.5rem; z-index: 60; height: auto; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6); }
 
 
 
   .detail { border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 0.6rem 0.7rem; background: var(--panel); }
-  .detail p { margin: 0.35rem 0; }
-  .detail .wide { width: 100%; margin-top: 0.3rem; }
-  .detail .rule { border-left: 2px solid var(--c); padding-left: 0.5rem; }
+  .said p { margin: 0.35rem 0; }
+  .said .wide, .wide { width: 100%; margin-top: 0.3rem; }
+  .said .rule { border-left: 2px solid var(--c); padding-left: 0.5rem; }
   .detail .name { font-size: 1.1rem; color: var(--c); }
   .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.35rem 0 0.1rem; }
   .tag { font-size: max(0.75rem, var(--fs-min)); padding: 0 0.45rem; border-radius: 10px; border: 1px solid var(--t); color: var(--t); }
@@ -562,9 +666,40 @@
     .ws.big { overflow-y: auto; }
     .canvas { height: 66dvh; min-height: 24rem; }
     .side { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
-    .quick { display: flex; gap: 0.5rem; align-items: center; border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; padding: 0.4rem 0.55rem; margin-top: 0.35rem; background: var(--panel-2); }
-    .quick .name { color: var(--c); }
     /* The tabs carry the same number in their green badge. */
     .tb .left { display: none; }
+  }
+
+  /* v0.43.5: the tree on a phone. */
+  .hand { position: fixed; inset: 0; z-index: var(--z-place); display: flex; flex-direction: column; background: #100e0b; outline: none;
+    padding: env(safe-area-inset-top) var(--notch-r) 0 var(--notch-l); }
+  .hbar { display: flex; align-items: center; gap: 0.15rem; padding: 0.2rem 0.4rem 0 0.15rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .hbar :global(.vt) { flex: 1; border-bottom: 0; }
+  /* The two names stay side by side also with the largest text. */
+  .hbar :global(.vt button) { padding-inline: 0.45rem; font-size: calc(0.95rem / var(--fs-scale) * min(var(--fs-scale), 1.1)); }
+  .back { flex: none; display: grid; place-items: center; width: 2.9rem; height: 2.9rem; min-height: 0; padding: 0; background: none; border: 0; color: var(--text); }
+  .hbody { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .hmsg { overflow-y: auto; padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom)); }
+  .chips-on { position: absolute; top: 0.5rem; left: 0.5rem; right: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem; pointer-events: none; }
+  .chips-on button { pointer-events: auto; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+  .chips-on .chip.on { background: var(--panel-2); }
+  .ncard { position: absolute; left: 0; right: 0; bottom: 0; max-height: 55%; display: flex; flex-direction: column; background: var(--panel); border-top: 3px solid var(--c);
+    border-radius: 14px 14px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55); padding-bottom: env(safe-area-inset-bottom); }
+  .nhead { flex: none; display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.45rem 0.2rem 0.25rem 0.75rem; }
+  .nhead .name { display: block; font-size: 1.1rem; line-height: 1.25; color: var(--c); }
+  .x { flex: none; width: 2.9rem; height: 2.6rem; min-height: 0; padding: 0; background: none; border: 0; font-size: 1.15rem; color: var(--muted); }
+  /* A shade at the lower edge while there is more to read (it hides itself at the end). */
+  .nbody { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 0.75rem 0.4rem;
+    background: linear-gradient(var(--panel), var(--panel)) bottom / 100% 1.4rem no-repeat local, linear-gradient(transparent, rgba(0, 0, 0, 0.6)) bottom / 100% 1.4rem no-repeat; }
+  .nbody > :global(:first-child) { margin-top: 0; }
+  .nfoot { flex: none; padding: 0.35rem 0.75rem 0.55rem; border-top: 1px solid var(--line); background: var(--panel-2); }
+  .nfoot:not(:has(*)) { display: none; }
+  .nfoot p { margin: 0.1rem 0 0.25rem; }
+  .nfoot .wide { margin-top: 0; min-height: var(--h-4); }
+  .in-sheet { margin-top: 0.75rem; }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .ncard { left: auto; top: 0; width: min(22rem, 50%); max-height: none; border-top: 0; border-left: 3px solid var(--c); border-radius: 14px 0 0 14px; }
+    .nbody { flex: 1; }
+    .chips-on { right: min(22rem, 50%); }
   }
 </style>

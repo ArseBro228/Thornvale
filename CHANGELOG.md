@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.7 — The Tree in Your Hand (2026-12-29)
+
+- On phones the skill tree now fills the whole screen. The arrow at the top takes you back to your skills.
+- A node you tap opens in a card at the bottom. Its button is always in sight and the tree stays visible above it. Tap an empty spot to close the card.
+- Search, filters and your effects open from the magnifier button.
+- The explanations behind the small i no longer run off the side of a phone screen.
+- (Developers) Migration `0372_tree_in_hand.sql` holds only the Ukrainian of these texts. The phone view is in `SkillTree.svelte` (`screen.hand`); a PC is unchanged. A text the tree shows must be in one of its snippets, so that both layouts have it.
+
 ## v0.43.5 — Out From Underfoot (2026-12-29)
 
 - The card with the next step of the story now stands at the bottom of the screen, so you no longer press its button by accident right after walking somewhere. While you look at another place, Walk here is the gold button.

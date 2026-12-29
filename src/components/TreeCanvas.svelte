@@ -2,14 +2,15 @@
   // v0.34.7: the skill tree itself: a painted sheet inside a scroller. Drag to move, wheel or pinch to zoom, tap a node.
   // The picture is one string (treeart.ts); what changes while you play is a class on a node or the layer of gold vines.
   // While you zoom, the sheet is only stretched (cheap, also on phones); it is drawn anew when you stop.
-  import { flushSync, tick, untrack } from 'svelte';
+  import { flushSync, tick, untrack, type Snippet } from 'svelte';
+  import NavIcon from './NavIcon.svelte';
   import { CREST_DEFS } from '../lib/crests';
   import { GROW_RING, gateLink, goldVine, lightOf, nodeColor, openFog, type Bit, type TreeMap, type TreePicture } from '../lib/treeart';
   import { paintWood, type Wood } from '../lib/crowns';
   import { WIDE } from '../lib/treespace';
 
   let {
-    map, picture, wood = null, graft = null, own, open, route, off, lit, grown, selected, startId, backdrop, big = $bindable(false), onpick,
+    map, picture, wood = null, graft = null, own, open, route, off, lit, grown, selected, startId, backdrop, big = $bindable(false), hand = false, tools, onpick,
   }: {
     map: TreeMap; picture: TreePicture;
     /** A subclass tree has a trunk and leaves under its nodes. */
@@ -23,7 +24,11 @@
     /** Growing nodes: how far each is (0 to 1). */
     grown: Record<string, number>;
     selected: string | null; startId: string | null; backdrop: string | null; big?: boolean;
-    onpick: (id: string) => void;
+    /** v0.43.5: on a phone the tree is the whole screen: a column of small buttons, and a tap on nothing lets the chosen node go. */
+    hand?: boolean;
+    /** More buttons for that column. */
+    tools?: Snippet;
+    onpick: (id: string | null) => void;
   } = $props();
 
   let scroller = $state<HTMLDivElement>();
@@ -172,13 +177,30 @@
   // ------------------------------------------------------------------ move and zoom
   let live: { x: number; y: number; s: number } | null = null;
   let settle: ReturnType<typeof setTimeout> | undefined;
+  // v0.43.5: on a phone a card lies over the lower part of the window (on its side: the right part). The rest is the free part: what is
+  // shown "in the middle" is shown in the middle of that.
+  let under = 0, beside = 0;
+  let keys = $state<HTMLDivElement>();
+  const freeW = () => scroller!.clientWidth - beside, freeH = () => scroller!.clientHeight - under;
+  /** How much the card covers. The sheet gets as much room to be moved out from under it, and the chosen node is brought out if it is there. */
+  export function cover(bottom: number, right: number, id: string | null) {
+    if (!scroller || !sheet) return;
+    under = bottom; beside = right;
+    scroller.style.paddingBottom = `${bottom}px`; scroller.style.paddingRight = `${right}px`;
+    if (keys) { keys.style.marginBottom = `${bottom}px`; keys.style.marginRight = `${right}px`; }
+    const p = id ? map.at[id] : null;
+    if (!p || live || !(bottom || right)) return;
+    const x = (p.x - box.x) * zoom + sheet.offsetLeft - scroller.scrollLeft, y = (p.y - box.y) * zoom + sheet.offsetTop - scroller.scrollTop, m = 36;
+    if (x > m && x < freeW() - m && y > m && y < freeH() - m) return;
+    look(p.x, p.y, zoom, true);
+  }
   /** Zoom by k around a point of the window; the sheet is stretched now and drawn anew a moment later. */
   function zoomBy(k: number, vx?: number, vy?: number, wait = 140) {
     if (!scroller || !sheet) return;
     live ??= { x: 0, y: 0, s: 1 };
     const to = Math.max(ZMIN, Math.min(ZMAX, zoom * live.s * k));
     k = to / (zoom * live.s);
-    const u = scroller.scrollLeft + (vx ?? scroller.clientWidth / 2) - sheet.offsetLeft, v = scroller.scrollTop + (vy ?? scroller.clientHeight / 2) - sheet.offsetTop;
+    const u = scroller.scrollLeft + (vx ?? freeW() / 2) - sheet.offsetLeft, v = scroller.scrollTop + (vy ?? freeH() / 2) - sheet.offsetTop;
     live = { x: u - (u - live.x) * k, y: v - (v - live.y) * k, s: live.s * k };
     sheet.style.willChange = 'transform';
     sheet.style.transform = `translate(${live.x}px, ${live.y}px) scale(${live.s})`;
@@ -205,13 +227,13 @@
     for (const p of map.nodes) if (map.sec[p.id] < 0 || fogOpen.has(map.sec[p.id])) { const { x, y } = map.at[p.id]; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
     return { x: l - 160, y: t - 160, w: r - l + 320, h: b - t + 320 };
   });
-  const fitZoom = () => (scroller ? Math.max(ZMIN, Math.min(1.1, Math.min(scroller.clientWidth / inView.w, scroller.clientHeight / inView.h) * 0.99)) : 0.3);
+  const fitZoom = () => (scroller ? Math.max(ZMIN, Math.min(1.1, Math.min(freeW() / inView.w, freeH() / inView.h) * 0.99)) : 0.3);
   function look(x: number, y: number, z: number, smooth = false) {
     draw();
     const same = Math.abs(z - zoom) < 0.001;
     flushSync(() => (zoom = z));
     if (!scroller || !sheet) return;
-    scroller.scrollTo({ left: (x - box.x) * z + sheet.offsetLeft - scroller.clientWidth / 2, top: (y - box.y) * z + sheet.offsetTop - scroller.clientHeight / 2,
+    scroller.scrollTo({ left: (x - box.x) * z + sheet.offsetLeft - freeW() / 2, top: (y - box.y) * z + sheet.offsetTop - freeH() / 2,
       behavior: smooth && same && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
     fill();
   }
@@ -294,7 +316,10 @@
   function onClick(e: MouseEvent) {
     if (dragged) return;
     const id = (finger && e.detail && touched(finger)) || (e.target as Element).closest<SVGGElement>('.n[data-i]')?.dataset.i;
-    if (id) onpick(id);
+    if (!id) { if (hand) onpick(null); return; }
+    const small = hand && zoom < 0.2;   // seen from far away a finger can hardly tell the nodes apart: go there
+    onpick(id);
+    if (small) void tick().then(() => centreOn(id, near));
   }
   function onKey(e: KeyboardEvent) {
     if (!scroller) return;
@@ -320,7 +345,7 @@
   });
 </script>
 
-<div class="stage" class:art={!!backdrop} class:branch={!web} style={backdrop ? `--bg:url("${backdrop}")` : undefined}>
+<div class="stage" class:hand class:art={!!backdrop} class:branch={!web} style={backdrop ? `--bg:url("${backdrop}")` : undefined}>
   <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions, a11y_click_events_have_key_events -->
   <div class="scroller" class:grabbing bind:this={scroller} bind:clientWidth={wide} tabindex="0" role="region" aria-label="Skill tree: drag to move, wheel or pinch to zoom, + and − keys"
     onpointerdown={onDown} onpointermove={onMove} onpointerup={onUp} onpointercancel={onUp} onkeydown={onKey} onclick={onClick} onscroll={scrolled}>
@@ -336,18 +361,25 @@
       </svg>
     </div>
   </div>
-  <div class="keys">
-    <button class="z" onclick={() => zoomBy(1 / 1.4, undefined, undefined, 0)} aria-label="Zoom out" title="Zoom out (−)">−</button>
-    <button class="z" onclick={() => zoomBy(1.4, undefined, undefined, 0)} aria-label="Zoom in" title="Zoom in (+)">+</button>
-    <button onclick={whole} title="See the whole tree (0)">Whole tree</button>
-    <button onclick={() => centreOn(startId, web ? near : 0.55)} title="Back to your start">My start</button>
-    {#if selected && map.at[selected]}<button class="z wide" onclick={() => centreOn(selected)}>Selected</button>{/if}
-    <button onclick={() => (big = !big)} title={big ? 'Back to the page (Esc)' : 'Full screen'}>{big ? 'Close' : 'Full screen'}</button>
+  <div class="keys" class:hand bind:this={keys}>
+    {#if hand}
+      {@render tools?.()}
+      <button class="ik" onclick={whole} aria-label="Whole tree" title="Whole tree"><NavIcon name="fit" size={22} /></button>
+      <button class="ik" onclick={() => centreOn(startId, web ? near : 0.55)} aria-label="My start" title="My start"><NavIcon name="aim" size={22} /></button>
+    {:else}
+      <button class="z" onclick={() => zoomBy(1 / 1.4, undefined, undefined, 0)} aria-label="Zoom out" title="Zoom out (−)">−</button>
+      <button class="z" onclick={() => zoomBy(1.4, undefined, undefined, 0)} aria-label="Zoom in" title="Zoom in (+)">+</button>
+      <button onclick={whole} title="See the whole tree (0)">Whole tree</button>
+      <button onclick={() => centreOn(startId, web ? near : 0.55)} title="Back to your start">My start</button>
+      {#if selected && map.at[selected]}<button class="z wide" onclick={() => centreOn(selected)}>Selected</button>{/if}
+      <button onclick={() => (big = !big)} title={big ? 'Back to the page (Esc)' : 'Full screen'}>{big ? 'Close' : 'Full screen'}</button>
+    {/if}
   </div>
 </div>
 
 <style>
   .stage { position: relative; flex: 1; min-height: 0; display: flex; border-radius: 8px; overflow: hidden; background: #0b0a0c; }
+  .stage.hand { border-radius: 0; }
   .stage.art { background: radial-gradient(circle, rgba(10, 8, 12, 0.79), rgba(10, 8, 12, 0.56) 60%, rgba(10, 8, 12, 0.44)), var(--bg) center / cover no-repeat; }
   .stage.art.branch { background: linear-gradient(rgba(10, 8, 16, 0.62), rgba(10, 8, 16, 0.5) 60%, rgba(10, 8, 16, 0.7)), var(--bg) center / cover no-repeat; }
   .scroller { position: relative; overflow: auto; flex: 1; min-width: 0; min-height: 0; display: grid; overscroll-behavior: contain; cursor: grab; touch-action: none; outline: none; scrollbar-width: none; }
@@ -443,9 +475,9 @@
   @keyframes -global-tree-turn { to { transform: rotate(360deg); } }
   @keyframes -global-tree-breathe { 50% { stroke-opacity: 0.25; } }
 
-  @media (max-width: 860px) {
-    .keys { left: 0.4rem; right: 0.4rem; bottom: 0.4rem; flex-wrap: nowrap; }
-    .keys .z { display: none; }
-    .keys button { min-height: 2.5rem; padding: 0 0.3rem; font-size: 0.8rem; white-space: nowrap; }
-  }
+  /* v0.43.5: on a phone: round buttons in a column under the right thumb, above the card when one is open. */
+  .keys.hand { left: auto; right: 0.55rem; bottom: 0.55rem; flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 0.5rem; }
+  .keys.hand :global(button) { pointer-events: auto; position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; min-height: 0; padding: 0; border-radius: 50%;
+    border: 1px solid var(--line); background: rgba(29, 26, 22, 0.94); color: var(--text); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+  .keys.hand :global(button.on) { border-color: var(--accent); color: var(--accent); }
 </style>

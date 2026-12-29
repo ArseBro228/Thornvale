@@ -46,6 +46,9 @@
     clock: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM12 6v6l4 2',
     up: 'm18 15-6-6-6 6',
     down: 'm6 9 6 6 6-6',
+    // v0.43.5: the skill tree on a phone: back to your own crest, and the whole of it.
+    aim: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
+    fit: 'M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3',
   } as const;
   export type NavIconName = keyof typeof ICONS;
 </script>

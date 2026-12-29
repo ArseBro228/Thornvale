@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.7',
+    date: '2026-12-29',
+    title: 'The Tree in Your Hand',
+    changes: [
+      "On phones the skill tree now fills the whole screen. The arrow at the top takes you back to your skills.",
+      "A node you tap opens in a card at the bottom. Its button is always in sight and the tree stays visible above it. Tap an empty spot to close the card.",
+      "Search, filters and your effects open from the magnifier button.",
+      "The explanations behind the small i no longer run off the side of a phone screen.",
+    ],
+  },
+  {
     version: '0.43.5',
     date: '2026-12-29',
     title: 'Out From Underfoot',

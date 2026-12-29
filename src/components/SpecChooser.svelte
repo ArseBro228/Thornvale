@@ -14,6 +14,9 @@
   import Info from './Info.svelte';
   import SkillFacts from './SkillFacts.svelte';
 
+  /** v0.43.5: `quiet`: only the window, opened from outside with show() (the skill tree on a phone). */
+  let { quiet = false }: { quiet?: boolean } = $props();
+
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const ladder = $derived(me.spec_level !== undefined);
@@ -48,7 +51,7 @@
     : __t('Your class trainer in the city can switch it later ({0} gold); skills you learned stay yours.', [cost]));
 
   /** With a name its page; without one the first on a PC and the names on a phone. */
-  function show(id?: string) { pick = id ?? (screen.phone ? null : rows[0]?.id ?? null); open = true; }
+  export function show(id?: string) { pick = id ?? (screen.phone ? null : rows[0]?.id ?? null); open = true; }
   async function take() {
     const id = pick;
     if (!id) return;
@@ -58,6 +61,7 @@
   }
 </script>
 
+{#if !quiet}
 <div class="panel stack">
   <h3>{title}{#if asRole}<Info>Every {className(c.class)} takes one of two paths at level {at}. A subclass is a role: it changes your stat sheet for good or ill, opens four skills of its own, and decides which specializations you can pick at level {me.spec_level}. {ready ? `Your class trainer can change it later (${cost} gold).` : `You are level ${c.level}.`}</Info>
     {:else}<Info>{#if ladder && myRole}As a <strong>{myRole.name}</strong> you can specialize in one of these families of skills.{:else}Every {className(c.class)} can specialize in a family of skills.{/if} Pick the one you want to learn: it opens its 8 skills on the Skills tab (you still buy and equip each one), and its own crown on your subclass branch, with its masteries and two keystones. The Thornweb stays open to everyone. {ready ? `Your class trainer in the city can switch it later (${cost} gold); skills you learned stay yours.` : `You are level ${c.level}.`}</Info>{/if}</h3>
@@ -68,6 +72,7 @@
   </div>
   <button class="cmp" class:primary={ready} onclick={() => show()}>{ready ? 'Compare and choose' : 'Compare them'}</button>
 </div>
+{/if}
 
 {#if open}
   <Chooser kind="way" {title} {rows} bind:pick {yes} {note} busy={game.busy || !ready} z="var(--z-over)" onclose={() => (open = false)} onyes={take}
