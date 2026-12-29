@@ -373,7 +373,7 @@ export const BONUS_INFO: Record<BonusKey, { label: string; group: BonusGroup; te
   ally_dmg: { label: 'Companion damage', group: 'Summons', text: '+{0} damage dealt by all your companions and summons' },
   ally_hp: { label: 'Companion health', group: 'Summons', text: '+{0} health for all your companions and summons' },
   w_speed: { label: 'Work speed', group: 'Work', text: '+{0} work speed in this tool\'s profession' },
-  w_yield: { label: 'Yield', group: 'Work', text: '+{0} chance of one more unit or piece in this tool\'s profession' },
+  w_yield: { label: 'Work yield', group: 'Work', text: '+{0} chance of one more unit or piece in this tool\'s profession' },
   w_finesse: { label: 'Finesse', group: 'Work', text: '+{0} finesse (rarer finds, better crafting quality)' },
   w_steady: { label: 'Steady hand', group: 'Work', text: '+{0} steady hand (fewer ambushes at wild sites, fewer failed crafts)' },
   w_thrift: { label: 'Thrift', group: 'Work', text: '+{0} chance to keep the materials of a piece' },

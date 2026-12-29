@@ -1,6 +1,7 @@
 -- Two Ukrainian texts seen in the playtest screenshots.
 --
 -- "Вдягнене: Незвичайний Зброя" put a rarity's adjective in front of a noun it does not agree with; the two now stand apart.
+-- The work line "Yield" shared its key with the button that yields a duel, so it read "Здатися". It has its own words now.
 --
 -- Texts only. It may be run again.
 -- ---- Ukrainian (written by npm run l10n -- 0365) ----
@@ -20,9 +21,10 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (1)
+-- Interface, patch notes and journal lines (2)
 with t(k, uk, src) as (values
-  ('Worn: {0} · {1}{2}.', 'Вдягнене: {0} · {1}{2}.', 'Worn: {0} · {1}{2}.')
+  ('Worn: {0} · {1}{2}.', 'Вдягнене: {0} · {1}{2}.', 'Worn: {0} · {1}{2}.'),
+  ('Work yield', 'Вихід', 'Work yield')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
