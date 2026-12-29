@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.8',
+    date: '2026-12-29',
+    title: 'Spare Tools',
+    changes: [
+      "Auto-dismantle can now take your tools apart. It always kept tempered pieces, which many tools are. There is now a Tempered items tick under Never dismantle: it is on as before, so untick it to let them go.",
+      "Two more ticks there: Items with a heart, on as before, and Tools, which keeps every tool. Possible upgrades now looks at tools too: a tool stays unless one at hand is at least as good in every way.",
+      "Tools you find while gathering or in a dungeon chest are now dismantled like other loot, when your rules take them.",
+      "A rule can now ask for a tool's tier, and there is a ready-made rule for tools up to Rare.",
+      "When your rarity protection keeps something the Simple level would dismantle, the window now says so, with a button that lets it go.",
+    ],
+  },
+  {
     version: '0.43.7',
     date: '2026-12-29',
     title: 'The Tree in Your Hand',
