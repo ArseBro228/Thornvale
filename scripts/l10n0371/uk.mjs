@@ -1,4 +1,4 @@
-// v0.43.5: bolts, shot, pistols, muskets, blunderbusses and the ammunition slot.
+// v0.43.6: bolts, shot, pistols, muskets, blunderbusses and the ammunition slot.
 import { WEAPONS, WORDS } from '../shapes/data.mjs';
 
 export const UI = [

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.5: what lies in the ammunition slot: arrows, bolts and shot (before: Quiver.svelte, arrows only). Buy or craft them,
+  // v0.43.6: what lies in the ammunition slot: arrows, bolts and shot (before: Quiver.svelte, arrows only). Buy or craft them,
   // then pick which to shoot of each kind, or let the game use the strongest.
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';

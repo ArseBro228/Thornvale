@@ -78,7 +78,7 @@ export const rarityName = (r: string | null | undefined) => (r ? (RARITY_LABEL[r
 export type StatId = 'str' | 'dex' | 'agi' | 'intellect' | 'spirit' | 'vit' | 'resolve';
 
 export interface Character {
-  /** v0.43.5: the bolts and the shot picked from the ammunition slot (the pick of arrows comes as arrow_pick). */
+  /** v0.43.6: the bolts and the shot picked from the ammunition slot (the pick of arrows comes as arrow_pick). */
   bolt_pick?: string | null;
   shot_pick?: string | null;
   /** v0.27.7: when a skill ('item' for the pouch) is ready again outside a fight; the gloom takes nothing until ward_until. */
@@ -242,7 +242,7 @@ export interface ItemTemplate {
   atk_type?: string | null;
   /** Arrows in a new quiver. */
   ammo?: number;
-  /** v0.43.5: what a piece of ammunition is (arrow, bolt or shot). */
+  /** v0.43.6: what a piece of ammunition is (arrow, bolt or shot). */
   ammo_kind?: AmmoKind | null;
   /** Horses only: travel speed bonus (since v0.6.7; 4 = +400%). */
   mount_speed?: number;
@@ -2038,7 +2038,7 @@ export interface WeaponType {
   brace?: number;
   opening?: number;
   parting?: number;
-  /** v0.43.5: what it shoots from the ammunition slot. */
+  /** v0.43.6: what it shoots from the ammunition slot. */
   ammo_kind?: AmmoKind | null;
   blurb: string | null;
   sort: number;
@@ -2066,7 +2066,7 @@ export interface GearInfo {
   arrows: number | null;
   /** v0.9.8: the arrow kind nocked from the quiver. */
   arrow_id?: string | null;
-  /** v0.43.5: what the weapon in hand shoots (the grips 'bow' and 'bow_empty' stand for all three). */
+  /** v0.43.6: what the weapon in hand shoots (the grips 'bow' and 'bow_empty' stand for all three). */
   ammo_kind?: AmmoKind | null;
   armor: Record<ArmorType, number>;
 }
@@ -2085,7 +2085,7 @@ export const GRIP_TEXT: Record<Grip, string> = trObj({
   one_grimoire: 'Weapon and grimoire',
   none_grimoire: 'Grimoire: no weapon',
 });
-/** v0.43.5: the words for what a weapon shoots. */
+/** v0.43.6: the words for what a weapon shoots. */
 export const AMMO_TEXT: Record<AmmoKind, { name: string; grip: string; empty: string; where: string }> = trObj({
   arrow: { name: 'Arrows', grip: 'Bow and arrows', empty: 'Bow without arrows: 60% damage', where: 'The Fletcher of any city sells arrows by the quiver, and the Ranged Workshop makes them.' },
   bolt: { name: 'Bolts', grip: 'Crossbow and bolts', empty: 'Crossbow without bolts: 60% damage', where: 'No shop sells bolts: make them at the Ranged Workshop (Woodworking) or buy them from other players.' },
@@ -2109,7 +2109,7 @@ export function gripKey(me: MyState): Grip {
 }
 /** "400 bolts": a number of one kind of ammunition. */
 export const ammoCount = (kind: AmmoKind, n: number): string => (kind === 'bolt' ? __t('{0} bolts', [num(n)]) : kind === 'shot' ? __t('{0} shot', [num(n)]) : __t('{0} arrows', [num(n)]));
-/** v0.43.5: the ammunition of a kind the hero has picked to shoot. */
+/** v0.43.6: the ammunition of a kind the hero has picked to shoot. */
 export const pickOf = (me: MyState, kind: AmmoKind): string | null => (kind === 'bolt' ? me.character.bolt_pick : kind === 'shot' ? me.character.shot_pick : me.arrow_pick) ?? null;
 /** How the hands strike, in words; a weapon that shoots is named by what it shoots. */
 export function gripText(me: MyState): string {

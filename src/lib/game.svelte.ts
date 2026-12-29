@@ -1142,7 +1142,7 @@ export async function sellMany(ids: number[]) {
   if (r) toast(`Sold ${r.count} item${r.count === 1 ? '' : 's'} for ${r.gold} gold.`);
   return r;
 }
-/** v0.9.8: which arrows to shoot (null = the strongest usable); v0.43.5: `kind` says of what the pick is cleared. */
+/** v0.9.8: which arrows to shoot (null = the strongest usable); v0.43.6: `kind` says of what the pick is cleared. */
 export const setArrows = (id: string | null, kind: 'arrow' | 'bolt' | 'shot' = 'arrow') => act('set_arrows', { p_item: id, p_kind: kind });
 /** v0.10.0: burn a known curse out of an item at the Smith. */
 export const liftCurse = (id: number) => act('lift_curse', { p_inv: id });

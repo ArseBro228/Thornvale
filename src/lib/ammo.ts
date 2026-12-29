@@ -1,4 +1,4 @@
-// v0.43.5: what a weapon shoots. Every kind of ammunition is an item of the slot 'arrows' and lies in the hero's ammunition slot
+// v0.43.6: what a weapon shoots. Every kind of ammunition is an item of the slot 'arrows' and lies in the hero's ammunition slot
 // (character_arrows), never in the bag. The server has the same in weapon_types.ammo_kind and plain_ammo_atk(); a test compares both.
 export type AmmoKind = 'arrow' | 'bolt' | 'shot';
 export const AMMO_KINDS: readonly AmmoKind[] = ['arrow', 'bolt', 'shot'];

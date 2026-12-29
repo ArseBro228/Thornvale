@@ -1,4 +1,4 @@
-// v0.43.5: pistols, muskets and blunderbusses: the plain drawing of each and one for every shape (lib/artkit.ts has the tools).
+// v0.43.6: pistols, muskets and blunderbusses: the plain drawing of each and one for every shape (lib/artkit.ts has the tools).
 // Each stands with its muzzle up; the stock is wood (w), the metal is b, the temper t.
 import { band, box, disc, f, gem, l, wrap, type Picture, type Stroke } from './artkit';
 

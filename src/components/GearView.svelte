@@ -45,7 +45,7 @@
   const sign = (s: EquipSlot) => SIGN[s] ?? (s.startsWith('tool_') ? 'tool' : s);
   const totalRepair = $derived(me.inventory.reduce((a, e) => a + (e.repair_cost ?? 0), 0));
 
-  // v0.43.5: the ammunition slot. Its list stands open while the weapon in hand shoots; a tap on the slot shows or hides it.
+  // v0.43.6: the ammunition slot. Its list stands open while the weapon in hand shoots; a tap on the slot shows or hides it.
   let ammoTapped = $state<boolean | null>(null);
   const ammoOpen = $derived(ammoTapped ?? !!me.gear?.ammo_kind);
 

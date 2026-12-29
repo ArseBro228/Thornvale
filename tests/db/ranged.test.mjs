@@ -1,4 +1,4 @@
-// v0.43.5: crossbows shoot bolts, three guns shoot shot, and ammunition counts in the attack (before, an arrow's attack cancelled out).
+// v0.43.6: crossbows shoot bolts, three guns shoot shot, and ammunition counts in the attack (before, an arrow's attack cancelled out).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -157,7 +157,7 @@ test('an Artificer begins with bolts, and whoever had a crossbow was given some'
   await sql(`insert into public.inventory (character_id, item_id) values ($1, 'shop_crossbow_7')`, [q.heroId]);
   await sql(`insert into public.bank_items (id, owner_id, item) values (990001, $1, jsonb_build_object('item_id', 'shop_crossbow_7'))`, [r.heroId]);
   await sql(`insert into public.inventory (character_id, item_id) values ($1, 'shop_bow_7')`, [s.heroId]);
-  const text = readFileSync(new URL('../../supabase/migrations/0370_bolts_and_shot.sql', import.meta.url), 'utf8');
+  const text = readFileSync(new URL('../../supabase/migrations/0371_bolts_and_shot.sql', import.meta.url), 'utf8');
   const gift = /\nwith held as \([\s\S]*?where \(select first from ranged_first\);/.exec(text)[0].replace('(select first from ranged_first)', 'true');
   await sql(gift);
   const got = async (x) => sql(`select item_id, qty from public.character_arrows where character_id = $1`, [x.heroId]);

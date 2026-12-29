@@ -978,7 +978,7 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - Handles and linings are tempers: a tool takes a wood (`tempers.work`, parts of a rolled line of `work_base()`), a belt and a backpack a leather (0.35 of a chest). The General Workshop fits them (`temper_item()` with the station `general`). None of them takes a heart: ask `takes_heart()`, not `temper_family()`.
 - Drawings: `src/lib/toolart.ts`. The plain ones are there too, by `tool_<kind>`, `belt`, `pack`, `camp_<kind>` and `arrows`.
 
-## Ammunition and guns (v0.43.5, migration 0370)
+## Ammunition and guns (v0.43.6, migration 0371)
 
 - Ammunition is an item of the slot `arrows` with an `ammo_kind` (arrow, bolt, shot) and lies in `character_arrows`, the hero's ammunition slot. `weapon_types.ammo_kind` says what a weapon shoots: a bow arrows, a crossbow bolts, a pistol, a musket and a blunderbuss shot. `src/lib/ammo.ts` mirrors it for the client.
 - The ammunition's attack is added once for every weapon that shoots, times that weapon's quality, and is no part of `raw_atk`. With none, the weapon hits for 60%.

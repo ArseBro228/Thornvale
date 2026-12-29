@@ -122,7 +122,7 @@ test('what two hands give together is what the server says', () => {
   assert.deepEqual(gives(bow(85)), [51, 0], 'without arrows');
   with_({ quiver: [{ id: 'rough', qty: 9 }, { id: 'bodkin', qty: 50 }, { id: 'later', qty: 5 }] }, () => assert.deepEqual(gives(bow(85, 1.1)), [109, 0], 'with the strongest arrows of its level, which a better made bow gets more out of'));
   with_({ quiver: [{ id: 'rough', qty: 9 }, { id: 'bodkin', qty: 50 }], arrow_pick: 'rough' }, () => assert.deepEqual(gives(bow(85, 1.1)), [95, 0], 'with the picked ones'));
-  // v0.43.5: bolts and shot, by the kind each weapon shoots.
+  // v0.43.6: bolts and shot, by the kind each weapon shoots.
   const gun = (wtype: string, atk: number) => piece({ slot: 'weapon', wtype, atk });
   with_({ quiver: [{ id: 'bodkin', qty: 50 }] }, () => assert.deepEqual(gives(gun('crossbow', 60)), [36, 0], 'arrows are no bolts'));
   with_({ quiver: [{ id: 'bolts_rough', qty: 9 }] }, () => assert.deepEqual(gives(gun('crossbow', 60)), [61, 0], 'a crossbow and its bolts'));

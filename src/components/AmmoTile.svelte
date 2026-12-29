@@ -1,5 +1,5 @@
 <script lang="ts">
-  // v0.43.5: the ammunition slot beside the other places of the hero. It shows what is loaded (or, without a weapon that shoots,
+  // v0.43.6: the ammunition slot beside the other places of the hero. It shows what is loaded (or, without a weapon that shoots,
   // the strongest held) and how many; a tap opens the list.
   import { dressed, gearUrl, isDrawn } from '../lib/gearlook';
   import { game } from '../lib/game.svelte';

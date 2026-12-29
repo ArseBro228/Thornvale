@@ -11,7 +11,7 @@ const TWO = ['shoulders', 'hands', 'legs', 'feet'];
 /** The key of the plain drawing for a kind of piece. */
 export function plainKey(t: Drawn): string {
   if (FOUND[t.slot]) return /^craft_([a-z]+)_\d/.exec(t.id)?.[1] ?? FOUND[t.slot];   // v0.38.3: jewelry (lib/jewelart.ts)
-  // v0.43.5: ammunition goes by what it is, which its id says (bolts_x, shot_x).
+  // v0.43.6: ammunition goes by what it is, which its id says (bolts_x, shot_x).
   const kit = t.slot === 'tool' ? `tool_${t.tool_kind}` : t.slot === 'camp' ? `camp_${t.camp_kind}` : t.slot === 'arrows' ? /^(bolts|shot)_/.exec(t.id)?.[1] ?? 'arrows' : ({ belt: 'belt', backpack: 'pack' } as Record<string, string>)[t.slot];
   if (kit) return kit;   // v0.38.5: lib/toolart.ts
   let key = 'piece';

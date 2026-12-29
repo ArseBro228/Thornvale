@@ -61,7 +61,7 @@ export function shaped(t: ItemTemplate, s: Shape | null): ItemTemplate {
   if (!s) return t;
   const body = (v: number | undefined) => (s.k > 1 ? Math.ceil(Number(((v ?? 0) * s.k).toFixed(6))) : Math.round((v ?? 0) * s.k));
   const mods: Record<string, number> = { ...(t.mods as Record<string, number> | undefined) };
-  // v0.43.5: a weapon that shoots has its share taken of the loaded shot, so that the ammunition's part counts too
+  // v0.43.6: a weapon that shoots has its share taken of the loaded shot, so that the ammunition's part counts too
   const shot = t.slot === 'weapon' && ammoOf(t.wtype) ? plainAmmoAtk(t.min_level) : 0;
   const atk = shot ? Math.max(1, body((t.atk ?? 0) + shot) - shot) : body(t.atk);
   const attrs = isJewel(t) ? Object.fromEntries((['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'] as const).map((a) => [a, body(t[a])])) : {};   // jewelry has no attack to give up
