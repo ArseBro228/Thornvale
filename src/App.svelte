@@ -506,8 +506,6 @@
       <!-- v0.26.4: the map is built once and kept: other tabs only hide it, so coming back to Adventure is instant
            instead of rebuilding the whole map (it took 1-2 s). -->
       {#if advSeen}<div class="advhost" class:off={tab !== 'adventure' && tab !== 'chat'}><Adventure /></div>{/if}
-      <!-- v0.34.2: the next step of a new hero's story, on the tabs it may send you to. -->
-      {#if tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<NextStep strip {tab} brief />{/if}
       {#if tab === 'quests'}<QuestLog />{/if}
       {#if tab === 'hero'}<Hero />{/if}
       {#if tab === 'perks'}
@@ -517,6 +515,9 @@
       {/if}
       {#if tab === 'guild'}<Guild />{/if}
       {#if tab === 'friends'}<Social />{/if}
+      <!-- v0.34.2: the next step of a new hero's story, on the tabs it may send you to.
+           v0.43.5: under the screen and stuck to its bottom edge. On top, it pushed the screen's own buttons down under the finger. -->
+      {#if tab === 'hero' || tab === 'friends' || (tab === 'perks' && !treeView)}<div class="step-dock"><NextStep strip foot {tab} brief /></div>{/if}
       {#if tab === 'boss'}<Boss />{/if}
       {#if tab === 'admin' && game.isAdmin}<Admin />{/if}
       </Safe>
@@ -659,6 +660,12 @@
     background: var(--panel-2); border-color: var(--accent); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); }
   .chat-open .cn { margin-left: 0.4rem; background: var(--accent); color: #1a1408; border-radius: 8px; padding: 0 0.4rem; font-size: max(0.75rem, var(--fs-min)); font-weight: 700; }
   .chat-open.inrow { position: static; flex: none; padding: 0.3rem 0.9rem; box-shadow: none; }
+  /* v0.43.5: the story card stands at the bottom now, so the chat's button keeps clear of it: on the map it is on the left,
+     where the chat itself opens, and on the other screens it floats above the card. */
+  .layout.mapmode .chat-open:not(.inrow) { right: auto; left: calc(var(--rail, 5.4rem) + 0.6rem); }
+  .layout:has(.step-dock > :global(*)) .chat-open:not(.inrow) { bottom: 4.6rem; }
+  .step-dock { position: sticky; bottom: -1rem; z-index: 3; margin-top: 0.75rem; margin-bottom: -1rem; padding: 0.45rem 0 1rem; background: var(--bg); }
+  .step-dock:empty { display: none; }
   /* v0.12.6: on the Adventure tab the map takes the whole width and height; the chat floats over it. */
   .layout.mapmode aside:not(.folded) { position: fixed; left: calc(var(--rail, 5.4rem) + 0.6rem); bottom: 1rem; width: 340px; height: clamp(16rem, 34vh, 20rem); z-index: 15; padding: 0; }
   main.mapmain { overflow: hidden; padding: 0.6rem; display: flex; flex-direction: column; }

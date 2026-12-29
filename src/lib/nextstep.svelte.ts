@@ -38,7 +38,7 @@ export interface Step {
   target?: Target;
   /** What to press once you are there (or anywhere, when there is no target). */
   act?: StepAct;
-  /** Instead of `act`: the button stands in the list below the card, and this sentence says which. */
+  /** Instead of `act`: the button stands in the list of the building, and this sentence says which. */
   inList?: string;
   /** Another way to do the same. */
   alts?: StepAct[];
@@ -517,8 +517,8 @@ function doing(q: Quest): Step {
       return { ...base, text: __t('{0} is one of them. The People tab of every place lists who stands there.', [p.name]), target: { zone: 'hearthmoor', spot: p.spot, talk: { who: p.id } },
         act: { label: __t('💬 Talk to {0}', [p.name]), run: () => { dialogue.quest = null; dialogue.with = p.id; } } };
     }
-    case 'sell': return { ...at('hm_junk', __t('Something you no longer need: your old weapon, for example.')), inList: __t('Tick it in the list below, then press Sell.') };
-    case 'buy': return { ...at('hm_apothecary', __t('Bandages heal you in a fight, so they are a good first buy. Any other shop counts too.')), inList: __t('Press Buy in the list below.') };
+    case 'sell': return { ...at('hm_junk', __t('Something you no longer need: your old weapon, for example.')), inList: __t('Tick it in the sale list, then press Sell.') };
+    case 'buy': return { ...at('hm_apothecary', __t('Bandages heal you in a fight, so they are a good first buy. Any other shop counts too.')), inList: __t('Press Buy in the shop list.') };
     case 'gather': case 'gather_herbs': return gatherStep(base);
     case 'craft': return craftStep(base);
     case 'level': return growStep(base.key, base.title, __t('Every win gives experience. So does every quest: people with a ❗ have work for you.'));
