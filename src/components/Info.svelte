@@ -20,7 +20,8 @@
   }
   function onToggle(e: Event) {
     open = (e as ToggleEvent).newState === 'open';
-    if (open) place();
+    // v0.43.5: placed once its words are in it: measured before that it had no width, and a long card ran off the right of a phone.
+    if (open) void tick().then(place);
   }
   /** Closed by its own event where the browser knows popovers, by hand where it does not. */
   function shut() { if (card?.hidePopover) card.hidePopover(); else open = false; }
