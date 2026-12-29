@@ -2,6 +2,18 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.1 — Nothing Lost (2026-12-29)
+
+- What you craft, win at the Junk Dealer or earn from a Royal task is no longer lost when there is no room for it. It waits, and arrives by itself once you have room. Your bag shows what is waiting, and the workbench shows how many places are free.
+- Tools can be reforged at the General Workshop, by the same rules as other gear.
+- The upgrade arrow of a tool now counts its tier and power, and a tool's card compares it with the one in your tool slot.
+- On phones a conversation shows more of the talk, the top of the Hero screen tucks away as you scroll, and long item names no longer break in the middle of a word.
+- The workbench shows the experience a running job will give you when it ends.
+- Towns now order only what you can get in the lands you have reached. An order that could not be filled is swapped, at no cost to you.
+- An item's card shows in numbers what its rarity changes.
+- In Ukrainian, a work line of tools no longer reads as giving up, and the line about what you are wearing under a comparison is worded correctly.
+- (Developers) Migrations `0359_nothing_lost.sql` to `0366_notes_0431.sql`. Run them before the site: the new screens read what they add.
+
 ## v0.43.0 — Finishing Touches (2026-12-29)
 
 - Deathless, Tidecaller and Unwritten heroes have portraits of their own, and their six paths have their own pictures behind the skill tree.

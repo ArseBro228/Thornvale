@@ -10,6 +10,21 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.1',
+    date: '2026-12-29',
+    title: 'Nothing Lost',
+    changes: [
+      "What you craft, win at the Junk Dealer or earn from a Royal task is no longer lost when there is no room for it. It waits, and arrives by itself once you have room. Your bag shows what is waiting, and the workbench shows how many places are free.",
+      "Tools can be reforged at the General Workshop, by the same rules as other gear.",
+      "The upgrade arrow of a tool now counts its tier and power, and a tool's card compares it with the one in your tool slot.",
+      "On phones a conversation shows more of the talk, the top of the Hero screen tucks away as you scroll, and long item names no longer break in the middle of a word.",
+      "The workbench shows the experience a running job will give you when it ends.",
+      "Towns now order only what you can get in the lands you have reached. An order that could not be filled is swapped, at no cost to you.",
+      "An item's card shows in numbers what its rarity changes.",
+      "In Ukrainian, a work line of tools no longer reads as giving up, and the line about what you are wearing under a comparison is worded correctly.",
+    ],
+  },
+  {
     version: '0.43.0',
     date: '2026-12-29',
     title: 'Finishing Touches',
