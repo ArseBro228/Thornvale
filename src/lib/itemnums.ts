@@ -1,13 +1,13 @@
 // v0.37.8: the numbers of a piece, side by side with those of another one: what you wear (ItemCompare), or what the piece is before it is reforged (ReforgeBench).
-import { BONUS_INFO, type BonusKey, type InventoryEntry } from './types';
+import { BONUS_INFO, QUALITY_POWER, toolPower, type BonusKey, type InventoryEntry } from './types';
 
-export type Numbered = Pick<InventoryEntry, 'item' | 'quality_mult' | 'bonus'> & Partial<Pick<InventoryEntry, 'name' | 'rarity' | 'upgrade'>>;
+export type Numbered = Pick<InventoryEntry, 'item' | 'quality_mult' | 'bonus'> & Partial<Pick<InventoryEntry, 'name' | 'rarity' | 'upgrade' | 'quality'>>;
 export interface NumRow { key: string; label: string; /** less is better (damage taken) */ low: boolean }
 
 const PLAIN = ['atk', 'def', 'str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve', 'capacity', 'res_capacity'];
 const BELT = ['belt_uses', 'belt_carry'];
-const LABEL: Record<string, string> = { spell_power: 'Spell power', capacity: 'Bag slots', res_capacity: 'Resource capacity', belt_uses: 'Uses per fight', belt_carry: 'Carries of each', mount_speed: 'Travel speed' };
-const FIRST = ['atk', 'def', 'spell_power', ...BELT, 'mount_speed'];
+const LABEL: Record<string, string> = { spell_power: 'Spell power', capacity: 'Bag slots', res_capacity: 'Resource capacity', tool_tier: 'Tier', tool_power: 'Tool power', belt_uses: 'Uses per fight', belt_carry: 'Carries of each', mount_speed: 'Travel speed' };
+const FIRST = ['atk', 'def', 'spell_power', ...BELT, 'mount_speed', 'tool_tier', 'tool_power'];
 const ROWS: NumRow[] = [...FIRST, ...Object.keys(BONUS_INFO).filter((k) => !FIRST.includes(k)), 'capacity', 'res_capacity']
   .map((key) => ({ key, label: LABEL[key] ?? BONUS_INFO[key as BonusKey]?.label ?? key, low: key.endsWith(':taken') }));
 
@@ -28,7 +28,13 @@ export function itemNums(e: Numbered): Record<string, number> {
   if (t.spell_power) o.spell_power = Number(t.spell_power) * q;
   if (t.mount_speed) o.mount_speed = Number(t.mount_speed);
   if (e.item.slot === 'belt') { const b = beltNums(e); o.belt_uses = b.uses; o.belt_carry = b.carry; }
-  for (const [k, v] of Object.entries((e.item.mods ?? {}) as Record<string, number>)) o[k] = (o[k] ?? 0) + Number(v) * q;
+  // v0.43.1: a tool gives more than its lines: the tier it is made for and its power (make and +N). Mirrors tool_work().
+  if (e.item.slot === 'tool') { o.tool_tier = e.item.tool_tier ?? 1; o.tool_power = toolPower(e.quality, e.upgrade ?? 0); }
+  // The lines of a shape grow with the +N; on a tool they grow with the make, and what a shape takes away stays as it is (shape_work()).
+  for (const [k, v] of Object.entries((e.item.mods ?? {}) as Record<string, number>)) {
+    const f = e.item.slot !== 'tool' ? q : Number(v) > 0 ? QUALITY_POWER[e.quality ?? 'normal'] ?? 1 : 1;
+    o[k] = (o[k] ?? 0) + Number(v) * f;
+  }
   if (t.spikes) o.spikes = (o.spikes ?? 0) + Number(t.spikes) * q;
   for (const [k, v] of Object.entries(e.bonus ?? {})) o[k] = (o[k] ?? 0) + Number(v);
   return o;
@@ -40,7 +46,8 @@ export function numText(r: NumRow, v: number): string {
   if (Math.abs(v) < 1e-6) return '–';
   const info = BONUS_INFO[r.key as BonusKey];
   if (r.key === 'speed') return String(Math.round(v * 100) / 100);
-  if (PLAIN.includes(r.key) || BELT.includes(r.key) || info?.int) return Math.round(v).toLocaleString();
+  if (r.key === 'tool_power') return v.toFixed(2);
+  if (PLAIN.includes(r.key) || BELT.includes(r.key) || r.key === 'tool_tier' || info?.int) return Math.round(v).toLocaleString();
   return `${Math.round(v * (Math.abs(v) < 0.01 ? 10000 : 1000)) / (Math.abs(v) < 0.01 ? 100 : 10)}%`;
 }
 
