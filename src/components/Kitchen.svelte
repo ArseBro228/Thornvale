@@ -323,7 +323,7 @@
   .wide { width: 100%; }
   /* The bag has a height of its own, so the pot below it stays close. On a phone it shows the first twelve instead (v0.41.0): a box
      that scrolls inside a window that scrolls caught the finger. */
-  .ings { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(8.2rem, 30%), 1fr)); gap: 0.35rem; max-height: 16.5rem; overflow-y: auto; overscroll-behavior: contain; padding: 1px; }
+  .ings { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(8.2rem, 30%), 1fr)); gap: 0.35rem; max-height: 16.5rem; overflow-y: auto; padding: 1px; }
   @media (max-width: 860px) { .ings { max-height: none; overflow: visible; } }
   .ings > p { grid-column: 1 / -1; }
   .ing { display: flex; align-items: center; gap: 0.5rem; min-width: 0; padding: 0.3rem 0.5rem; font-size: 0.88rem; line-height: 1.2; text-align: left; }
