@@ -65,7 +65,7 @@ async function asked() {
     heroes: (await list('select id from public.races')).flatMap((r) => FIRST.concat(SECOND).flatMap((c) => [`hero-${r}-${c}-m`, `hero-${r}-${c}-f`])), hidden: all('hero-any', SECOND),
   };
 }
-const FIRST = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard'], SECOND = ['artificer', 'mimic', 'oathsworn', 'twinsoul', 'marshal', 'hourkeeper', 'augur'];
+const FIRST = ['warden', 'arcanist', 'ranger', 'priest', 'monk', 'necromancer', 'druid', 'bard'], SECOND = ['artificer', 'mimic', 'oathsworn', 'twinsoul', 'marshal', 'hourkeeper', 'augur', 'deathless', 'tidecaller', 'unwritten'];
 
 test('cities, companions, mounts, crests, houses, quarters and dungeons have a painting each', async () => {
   for (const [what, slots] of Object.entries(await asked())) {
