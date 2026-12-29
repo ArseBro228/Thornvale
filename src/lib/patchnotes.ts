@@ -10,6 +10,17 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.44.2',
+    date: '2026-12-30',
+    title: 'The Fletcher Stocks Up',
+    changes: [
+      "The Fletcher of every city now sells bolts and shot, at the same prices as arrows. Making them at the Ranged Workshop still costs less.",
+      "The Fletcher also sells quivers, bolt pouches and shot bags up to level 70. The three highest tiers are still only made by hand.",
+      "You now wear one ammunition storage at a time: a quiver, a bolt pouch or a shot bag. It raises the limit of its own kind; without it a kind holds 500.",
+      "If you wore more than one, you keep the one that fits your weapon and the others are in your bag. No ammunition is lost.",
+    ],
+  },
+  {
     version: '0.44.1',
     date: '2026-12-29',
     title: 'Quivers and Pouches',

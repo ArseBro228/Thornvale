@@ -112,7 +112,7 @@
       {#if !e}<p class="muted small">{#if holds}Your {nameOf(holds)} needs both hands.{:else}Nothing here.{/if}</p>{/if}
       <h4>From your bag</h4>
       {#if !fits.length}
-        {#if place.startsWith('holder_')}<p class="muted small">Nothing in your bag fits here. The Ranged Workshop makes them with Leatherworking, and other players sell them.</p>
+        {#if place === 'holder'}<p class="muted small">Nothing in your bag fits here. The Fletcher sells them, the Ranged Workshop makes them with Leatherworking, and other players sell them too.</p>
         {:else}<p class="muted small">Nothing in your bag fits here.{place === 'hand1' || place === 'hand2' ? ' Either hand takes a one-handed weapon, a shield or a grimoire. A bow, a crossbow, a musket or a blunderbuss takes both hands; its ammunition sits in your ammunition slot.' : ''} The shops of every city sell plain gear.</p>{/if}
       {/if}
       <ul>

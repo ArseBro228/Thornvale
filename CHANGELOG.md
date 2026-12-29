@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.44.2 — The Fletcher Stocks Up (2026-12-30)
+
+- The Fletcher of every city now sells bolts and shot, at the same prices as arrows. Making them at the Ranged Workshop still costs less.
+- The Fletcher also sells quivers, bolt pouches and shot bags up to level 70. The three highest tiers are still only made by hand.
+- You now wear one ammunition storage at a time: a quiver, a bolt pouch or a shot bag. It raises the limit of its own kind; without it a kind holds 500.
+- If you wore more than one, you keep the one that fits your weapon and the others are in your bag. No ammunition is lost.
+- (Developers) Migration `0377_fletcher_ammo.sql`: the three storage places are the one place `holder`, and `shop_stock` gets bolts, shot and storages. It goes to the database before the site.
+
 ## v0.44.1 — Quivers and Pouches (2026-12-29)
 
 - Quivers, bolt pouches and shot bags: a storage for each kind of ammunition, each with its own place in the ammunition slot. They come in all 18 tiers. You make them at the Ranged Workshop with Leatherworking, or buy them from other players at the auction house.

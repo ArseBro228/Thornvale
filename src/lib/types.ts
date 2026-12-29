@@ -21,7 +21,7 @@ export type EquipSlot =
   | 'tool_pick' | 'tool_axe' | 'tool_sickle' | 'tool_skinknife' | 'tool_hammer' | 'tool_saw' | 'tool_knife'
   | 'tool_needle' | 'tool_mortar' | 'tool_chisel' | 'tool_rod' | 'tool_fishrod' | 'tool_cookpot'
   | 'camp_bedroll' | 'camp_tent' | 'camp_spit' | 'camp_cauldron' | 'camp_oven' | 'camp_wards' | 'camp_hearth'
-  | 'holder_arrow' | 'holder_bolt' | 'holder_shot';
+  | 'holder';   // one storage for ammunition at a time: a quiver, a bolt pouch or a shot bag
 /** v0.12.2: one slot per tool kind (0080). */
 export const TOOL_KINDS = ['pick', 'axe', 'sickle', 'skinknife', 'hammer', 'saw', 'knife', 'needle', 'mortar', 'chisel', 'rod', 'fishrod', 'cookpot'] as const;
 export const TOOL_INFO: Record<string, { name: string; prof: string; does: string }> = {
@@ -62,7 +62,6 @@ export function equipPlaces(s: Slot): EquipSlot[] {
     case 'tome': return [];
     case 'tool': return [];
     case 'camp': return [];
-    case 'holder': return [];
     default: return [s as EquipSlot];
   }
 }
@@ -2093,8 +2092,8 @@ export const GRIP_TEXT: Record<Grip, string> = trObj({
 /** v0.43.6: the words for what a weapon shoots. */
 export const AMMO_TEXT: Record<AmmoKind, { name: string; grip: string; empty: string; where: string }> = trObj({
   arrow: { name: 'Arrows', grip: 'Bow and arrows', empty: 'Bow without arrows: 60% damage', where: 'The Fletcher of any city sells arrows by the bundle, and the Ranged Workshop makes them.' },
-  bolt: { name: 'Bolts', grip: 'Crossbow and bolts', empty: 'Crossbow without bolts: 60% damage', where: 'No shop sells bolts: make them at the Ranged Workshop (Woodworking).' },
-  shot: { name: 'Shot', grip: 'Gun and shot', empty: 'Gun without shot: 60% damage', where: 'No shop sells shot: make it at the Ranged Workshop (Smithing).' },
+  bolt: { name: 'Bolts', grip: 'Crossbow and bolts', empty: 'Crossbow without bolts: 60% damage', where: 'The Fletcher of any city sells bolts by the bundle, and the Ranged Workshop makes them (Woodworking).' },
+  shot: { name: 'Shot', grip: 'Gun and shot', empty: 'Gun without shot: 60% damage', where: 'The Fletcher of any city sells shot by the bundle, and the Ranged Workshop makes it (Smithing).' },
 });
 export interface ShopItem {
   npc: string;
