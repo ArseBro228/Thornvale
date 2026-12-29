@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.9',
+    date: '2026-12-29',
+    title: 'Class by Class',
+    changes: [
+      "The guide's Classes page now begins with all the classes side by side: what 10 more points of the main stat add in damage, extra HP and mana, weapons and the starting weapon. It fits a phone without sliding sideways, and a tap on a column sorts it.",
+      "The story card's Compare the classes window now opens from there too: press the button above the table, or tap a class to see that one.",
+      "That window now shows extra HP, extra mana and the starting weapon. If you already have a class, it marks yours, says what changing costs and leads you to the nearest trainer.",
+    ],
+  },
+  {
     version: '0.43.8',
     date: '2026-12-29',
     title: 'Spare Tools',

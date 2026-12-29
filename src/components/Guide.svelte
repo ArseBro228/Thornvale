@@ -13,8 +13,8 @@
   import LeavesTable from './LeavesTable.svelte';
   import TemperTable from './TemperTable.svelte';
   import Metal from './Metal.svelte';
-  import { ATTR, CLASS_INFO, CLASS_ORDER, CLASS_START } from '../lib/classinfo';
-  import { pointDamage } from '../lib/classdmg';
+  import { ATTR, CLASS_INFO, CLASS_ORDER } from '../lib/classinfo';
+  import ClassCompare from './ClassCompare.svelte';
   import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, TIERS as ALL_TIERS, matId, tierPow, DMG_INFO, POST_LEVEL, TRADE_LOAD, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { className } from '../lib/types';
@@ -119,7 +119,7 @@
         b.append(...h.childNodes);
         h.append(b);
         // Everything starts closed, but for the welcome and the categories that are one page.
-        setOpen(sec, opened.has(h.id) || i === 0 || modal!.querySelectorAll(`section[data-tab="${sec.dataset.tab}"]`).length === 1);
+        setOpen(sec, opened.has(h.id) || i === 0 || (sec as HTMLElement).dataset.open !== undefined || modal!.querySelectorAll(`section[data-tab="${sec.dataset.tab}"]`).length === 1);
       }
       if (h && (words.length ? hit : !sec.classList.contains('off'))) {
         out.push({ id: h.id, label: h.textContent?.trim() ?? '', tab: tabInfo(sec.dataset.tab ?? '').label });
@@ -163,7 +163,6 @@
   const rolesOf = (cls: ClassId) => game.roles.filter((r) => r.class === cls).sort((a, b) => a.sort - b.sort);
   const specsOf = (role: string) => game.subclasses.filter((s) => s.role === role).sort((a, b) => a.sort - b.sort);
   const mechOf = (role: string) => ROLE_MECH[role] ?? NEW_ROLE_MECH[role];
-  const startName = (id: string) => game.itemBrief[id]?.name ?? '';
   function jumpClass(cls: ClassId) {
     jump(`guide-class-${cls}`);
   }
@@ -484,6 +483,12 @@
       </ul>
     </section>
 
+    <!-- v0.43.9: open from the start: it is what a player comes to this chapter for. -->
+    <section data-tab="classes" data-open class:off={tab !== 'classes'}>
+      <h2>⚖ The classes side by side</h2>
+      <ClassCompare onread={jumpClass} />
+    </section>
+
     <section data-tab="classes" class:off={tab !== 'classes'}>
       <h2>🎭 The classes</h2>
       <p>Every hero starts <strong>classless</strong>. From level 1 a trainer in the <strong>Class Masters</strong> district of any city gives an initiation quest; finish it to join the class. Tap a class for its subclasses, mechanics and specializations.</p>
@@ -529,16 +534,6 @@
         <li><strong>Switching class</strong> later is possible but expensive: do the other trainer's initiation quest and pay <strong>1,000 gold per level</strong> when you hand it in. Your stats, skill tree and specialization are reset (points refunded), and your old class skills are forgotten (skill points back, gold not).</li>
         <li><strong>Resets and switches</strong> happen only at your own class trainer: attributes for 25 gold per level; the skill tree, masteries and specialization for 25 gold per level (your subclass stays); a different subclass or specialization for 10 gold per level each. Changing subclass drops your specialization. A classless hero can have stats reset by any trainer.</li>
       </ul>
-      <div class="scroll"><table class="grid wrapc">
-        <thead><tr><th>Class</th><th>Strikes with</th><th>Weapons and armor</th><th>Starts with</th><th class="n">Extra HP</th><th class="n">Extra mana</th></tr></thead>
-        <tbody>
-          {#each knownClasses() as cls (cls)}
-            <tr><th>{CLASS_INFO[cls].icon} {CLASSES[cls].name}</th><td>{ATTR[CLASSES[cls].primary] ?? ''}<div class="muted">+{pointDamage(cls).toLocaleString(undefined, { maximumFractionDigits: 1 })}</div></td><td>{CLASS_INFO[cls].gear}</td><td>{startName(CLASS_START[cls])}</td><td class="n">{CLASS_INFO[cls].hp}</td><td class="n">{CLASS_INFO[cls].mana ? `+${CLASS_INFO[cls].mana}`: '-'}</td></tr>
-          {/each}
-        </tbody>
-      </table></div>
-      <p class="note">The number under the attribute is the damage that one point of it adds to a hit on a monster with no armor, before bonuses. A Priest's point of Intellect adds it to spells.</p>
-      <p class="note">Extra HP and mana come on top of everyone's 40 + 8 per level + 10 per Vitality HP and 30 + 2 per level + 4 per Spirit mana.</p>
     </section>
 
     <section data-tab="classes" class:off={tab !== 'classes'}>
@@ -964,11 +959,11 @@
       </table>
       <ul>
         <li><strong>One damage rule for everyone:</strong> attack = weapon + 1.5 × the weapon's attribute + your level. Spell attack = weapon (in full for a staff, wand or grimoire, half otherwise) + 1.5 × Intellect + level. A skill hits for its percentage of the matching attack.</li>
-        <li><strong>Your class multiplies it.</strong> Attack and spell attack are then multiplied by your class's own factor, so a point of your main attribute adds more or less than 1.5 damage. The table under Classes, Joining a class, shows how much.</li>
+        <li><strong>Your class multiplies it.</strong> Attack and spell attack are then multiplied by your class's own factor, so a point of your main attribute adds more or less than 1.5 damage. The comparison in the Classes chapter shows how much.</li>
         <li><strong>Skill tree bonuses</strong> to skill and spell damage keep adding up; past +100% each extra point counts for less.</li>
         <li><strong>Soft cap:</strong> an attribute above 20 + 4 per level (132 at level 28, gear included) counts at half value past that point. Spreading points pays better than stacking one.</li>
         <li><strong>No hard caps.</strong> No stat stops at a limit. Every stat works exactly as listed up to its <em>knee</em> and keeps growing past it, just more slowly. See <em>Stats past their knee</em> in the Combat tab.</li>
-        <li>Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (the table under Classes, Joining a class).</li>
+        <li>Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (see the comparison in the Classes chapter).</li>
       </ul>
     </section>
 
@@ -1064,7 +1059,7 @@
         <li>On your turn you get <strong>attacks</strong> from your <strong>attack speed</strong>. Speed 1.0 means one attack a turn; 1.5 means an extra attack every other turn. Agility (+0.006 per point), some gear and "attack speed" perks raise it; past 2.5 it keeps rising more slowly.</li>
         <li><strong>Attack</strong> uses one attack. When you run out, the monster strikes.</li>
         <li><strong>Double strike:</strong> each Attack has a chance to hit twice. 2% plus 0.25% per Agility plus gear bonuses; past 35% each point counts half, and past 100% the rest is a chance of a <strong>triple strike</strong> (and more).</li>
-        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus a class bonus (the table under Classes, Joining a class). Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 4% each turn (more with Spirit and gear), counted on your bar only up to 100 + 5 per level (150 at level 10, 450 at 70): a bigger bar is a reserve to spend, not a faster spring. A blow that lands on you gives 4% of the same. Between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
+        <li><strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus a class bonus (see the comparison in the Classes chapter). Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 4% each turn (more with Spirit and gear), counted on your bar only up to 100 + 5 per level (150 at level 10, 450 at 70): a bigger bar is a reserve to spend, not a faster spring. A blow that lands on you gives 4% of the same. Between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.</li>
         <li><strong>Defend</strong> ends your turn and halves the next hit. <strong>Items</strong> (key I) opens your consumables, grouped as Medical supplies, Healing potions, Mana and Other. Using one ends your turn. Your belt decides how many you may use per fight, from each of three pools: healing (medical and potions), mana, and other (3 each with the starting belt). Keys B and M use the medicine and mana potion in your belt's quick slots, and auto-combat uses those too. <strong>Skip turn</strong> ends your turn without acting. <strong>Flee</strong> ends the fight with no reward and no penalty, about half the time.</li>
         <li>Your skills stand as one row of pictures above Attack: tap one to use it (keys 1 to 0). The small number is its mana, a big one the turns until it is ready, and a glow with 🔗 or 💥 means it would close a combo or meet the monster's move now. On a phone the row slides sideways.</li>
         <li>Buttons with a dashed outline and a <strong>▾</strong> (Skills, Items) only open a list: they never use your turn. <strong>Skills ▾</strong> tells what each of them does. The list <strong>stays open</strong> between turns, and between fights, until you close it (key S).</li>

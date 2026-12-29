@@ -1,0 +1,25 @@
+// v0.43.9: the classes side by side in the guide, the chooser for a hero who has a class, and the patch note.
+export const UI = [
+  ["⚖ The classes side by side", "⚖ Класи поруч"],
+  ["Tap a class to see it with your own hero in its gear. Tap a column to sort by it.", "Торкнися класу, щоб побачити свого героя в його спорядженні. Торкнися заголовка стовпця, щоб відсортувати за ним."],
+  ["Tap a class to read about it. Tap a column to sort by it.", "Торкнися класу, щоб прочитати про нього. Торкнися заголовка стовпця, щоб відсортувати за ним."],
+  ["+10 to main stat", "+10 до атрибута"],
+  ["dmg", "шкоди"],
+  ["spell dmg", "шкоди заклять"],
+  ["The first number is what 10 more points of the class's main stat add: before the monster's armor and your bonuses. Above 20 + 4 per level a point counts half. Classes also differ in skills and speed. ½ marks a second stat that adds half as much.", "Перше число: скільки додають ще 10 очок головної характеристики класу, без урахування броні монстра та твоїх бонусів. Понад 20 + 4 за рівень очко рахується наполовину. Класи відрізняються ще й уміннями та швидкістю. Знак ½ позначає другу характеристику, яка додає вдвічі менше."],
+  ["Compare the classes", "Порівняння класів"],
+  ["Look at them side by side. A class trainer can take you into another one.", "Подивися на них поруч. Наставник класу може прийняти тебе в інший."],
+  ["This is your class", "Це твій клас"],
+  ["Your class", "Твій клас"],
+  ["Changing your class costs {0} gold, paid when you hand in the trial.", "Зміна класу коштує {0} золота: платиш, коли здаєш випробування."],
+  ["Changing your class costs a lot of gold.", "Зміна класу коштує багато золота."],
+  ["<strong>Your class multiplies it.</strong> Attack and spell attack are then multiplied by your class's own factor, so a point of your main attribute adds more or less than 1.5 damage. The comparison in the Classes chapter shows how much.", "<strong>Твій клас це множить.</strong> Атаку й магічну атаку потім множить власний коефіцієнт класу, тож очко головного атрибута додає більше чи менше ніж 1,5 шкоди. Скільки саме, показує порівняння в розділі «Класи»."],
+  ["Max HP is 40 + 8 per level + 10 per Vitality, plus a class bonus (see the comparison in the Classes chapter).", "Найбільше ОЗ: 40 + 8 за рівень + 10 за кожне очко Живучості, плюс класовий бонус (дивись порівняння в розділі «Класи»)."],
+  ["<strong>Mana</strong> (the right half of your bar) pays for skills. Max mana is 30, plus 2 per level, plus 4 per Spirit, plus a class bonus (see the comparison in the Classes chapter). Mana is <strong>not</strong> refilled when a fight ends: you start the next fight with what you had left. In a fight it recovers 4% each turn (more with Spirit and gear), counted on your bar only up to 100 + 5 per level (150 at level 10, 450 at 70): a bigger bar is a reserve to spend, not a faster spring. A blow that lands on you gives 4% of the same. Between fights it refills slowly, from empty to full in 5 minutes (HP takes 2). Mana potions, Focus, Meditation and belt tonics restore mana, and leveling up refills it.", "<strong>Мана</strong> (права половина вашої смуги) оплачує вміння. Найбільше мани: 30, плюс 2 за рівень, плюс 4 за кожне очко Духу, плюс класовий бонус (дивись порівняння в розділі «Класи»). Мана <strong>не</strong> поповнюється після бою: наступний бій ви починаєте з тим, що лишилося. У бою вона відновлюється на 4% щоходу (більше з Духом і спорядженням), рахуючи смугу лише до 100 + 5 за рівень (150 на 10 рівні, 450 на 70): більша смуга це запас, який можна витратити, а не швидше джерело. Удар, що влучає у вас, дає 4% тієї самої смуги. Між боями мана повільно відновлюється, від нуля до повної за 5 хвилин (здоров'я за 2). Зілля мани, Зосередження, Медитація й тоніки з пояса відновлюють ману, а новий рівень заповнює її."],
+];
+export const NOTES = [
+  ["Class by Class", "Клас за класом"],
+  ["The guide's Classes page now begins with all the classes side by side: what 10 more points of the main stat add in damage, extra HP and mana, weapons and the starting weapon. It fits a phone without sliding sideways, and a tap on a column sorts it.", "Сторінка «Класи» в посібнику тепер починається з усіх класів поруч: скільки шкоди додають ще 10 очок головної характеристики, додаткові ОЗ та мана, зброя й початкова зброя. На телефоні все вміщується без прокручування вбік, а дотик до заголовка стовпця сортує таблицю."],
+  ["The story card's Compare the classes window now opens from there too: press the button above the table, or tap a class to see that one.", "Вікно порівняння класів із картки сюжету тепер відкривається й звідти: натисни кнопку над таблицею або торкнися класу, щоб побачити саме його."],
+  ["That window now shows extra HP, extra mana and the starting weapon. If you already have a class, it marks yours, says what changing costs and leads you to the nearest trainer.", "У цьому вікні тепер видно додаткові ОЗ, додаткову ману та початкову зброю. Якщо клас у тебе вже є, вікно позначає його, каже, скільки коштує зміна, і веде до найближчого наставника."],
+];
