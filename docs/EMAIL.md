@@ -54,3 +54,16 @@ Then play as a guest and save that hero in Settings, Account: the letter comes, 
 password. Until it is set, the account remembers that it has none (`no_password`) and Settings keeps its red dot.
 Last, change the address of that account in Settings, Account. With **Secure email change** on (Sign In / Providers > Email) a letter goes to
 both addresses and both links have to be opened; leave it on, so that somebody at a borrowed device cannot take an account away with one click.
+
+## 4. When a letter does not arrive
+
+Both databases send through Brevo (since v0.30.8), from the game's Gmail address. Look in this order:
+
+1. **Supabase, Logs, Auth.** `user_repeated_signup` means the address already has an account. No letter is sent then; the game
+   says so (v0.42.8).
+2. **Brevo, Transactional, Email, Logs.** "Delivered" means the letter reached the mailbox. Look in the spam folder: with a
+   Gmail sender Brevo sends from an address of its own (`...@<number>.brevosend.com`), and it rewrites the button's link to its
+   own tracking domain, which some blockers stop. Brevo cannot switch that tracking off (checked 2026-12-28).
+3. **Too late.** The link works as long as "Email OTP Expiration" says (Sign In / Providers > Email; 3600 seconds is one hour).
+   Whoever is late logs in with email and password and has the letter sent again.
+

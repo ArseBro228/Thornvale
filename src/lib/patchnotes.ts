@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.42.8',
+    date: '2026-12-29',
+    title: 'Lost Letters',
+    changes: [
+      "Creating an account with an email that already has one now says so. The game used to say a letter was on its way, but none was sent.",
+      "A link from a letter that no longer works now says so on the log-in screen and stays there, with how to get a new one.",
+    ],
+  },
+  {
     version: '0.42.7',
     date: '2026-12-29',
     title: 'One Voice',
