@@ -4,7 +4,7 @@
   // Nothing is live until "Save rule". A rule with no rarity needs the deliberate "Any rarity" pick.
   import { game } from '../lib/game.svelte';
   import { ARMOR, explain, QUALS, RARS, ruleName, ruleSentence, SLOTS } from '../lib/autosalv.svelte';
-  import { QUALITY_LABEL, RARITY_LABEL, SLOT_LABEL, type AutoSalvage, type SalvageRule } from '../lib/types';
+  import { QUALITY_LABEL, RARITY_LABEL, SLOT_LABEL, TIER_LEVELS, tierName, type AutoSalvage, type SalvageRule } from '../lib/types';
 
   let { rule, isNew, keep, onsave, ondelete, onback }: {
     rule: SalvageRule; isNew: boolean; keep: AutoSalvage['keep'];
@@ -22,9 +22,9 @@
   const wname = (id: string) => game.weaponTypes[id]?.name ?? id;
   const level = $derived(game.me?.character.level ?? 1);
 
-  type Cond = 'qualities' | 'slots' | 'armor' | 'wtypes' | 'level' | 'below' | 'bonuses' | 'unusable' | 'name';
+  type Cond = 'qualities' | 'slots' | 'armor' | 'wtypes' | 'level' | 'below' | 'tier' | 'bonuses' | 'unusable' | 'name';
   const COND_LABEL: Record<Cond, string> = {
-    below: 'Levels below mine', bonuses: 'Bonus lines', qualities: 'Quality', slots: 'Slot', wtypes: 'Weapon type', armor: 'Armor type',
+    below: 'Levels below mine', tier: 'Tool tier', bonuses: 'Bonus lines', qualities: 'Quality', slots: 'Slot', wtypes: 'Weapon type', armor: 'Armor type',
     level: 'Item level range', unusable: "Gear I can't wear yet", name: 'Name contains',
   };
   const has = (k: Cond): boolean => {
@@ -32,6 +32,7 @@
       case 'qualities': case 'slots': case 'armor': case 'wtypes': return r[k] !== undefined;
       case 'level': return r.lvl_min != null || r.lvl_max != null;
       case 'below': return r.below != null;
+      case 'tier': return r.tool_tier_max != null;
       case 'bonuses': return r.max_bonuses != null;
       case 'unusable': return !!r.unusable;
       case 'name': return r.name_has !== undefined;
@@ -44,6 +45,7 @@
       case 'qualities': case 'slots': case 'armor': case 'wtypes': r[k] = []; break;
       case 'level': r.lvl_min = 1; r.lvl_max = Math.max(1, level - 5); break;
       case 'below': r.below = 5; break;
+      case 'tier': r.tool_tier_max = 1; break;
       case 'bonuses': r.max_bonuses = 0; break;
       case 'unusable': r.unusable = true; break;
       case 'name': r.name_has = ''; break;
@@ -54,6 +56,7 @@
       case 'qualities': case 'slots': case 'armor': case 'wtypes': delete r[k]; break;
       case 'level': delete r.lvl_min; delete r.lvl_max; break;
       case 'below': delete r.below; break;
+      case 'tier': delete r.tool_tier_max; break;
       case 'bonuses': delete r.max_bonuses; break;
       case 'unusable': delete r.unusable; break;
       case 'name': delete r.name_has; break;
@@ -151,6 +154,10 @@
         {:else if k === 'below'}
           <div class="nums"><label>At least <input type="number" min="1" max="39" value={r.below ?? ''} oninput={(e) => (r.below = num(e.currentTarget.value, 1, 39) ?? 1)} /> levels below me</label>
             <span class="small muted">today: item level {Math.max(0, level - (r.below ?? 0))} or lower</span></div>
+        {:else if k === 'tier'}
+          <div class="nums"><label>Up to <select value={r.tool_tier_max ?? 1} onchange={(e) => (r.tool_tier_max = Number(e.currentTarget.value))}>
+            {#each TIER_LEVELS as _, i (i)}<option value={i + 1}>{i + 1}: {tierName(i + 1)}</option>{/each}</select></label></div>
+          <p class="small muted">Only tools of this tier or lower. Tools have no item level, so this is how a rule tells old tools from new ones.</p>
         {:else if k === 'bonuses'}
           <div class="nums"><label>At most <select value={r.max_bonuses ?? 0} onchange={(e) => (r.max_bonuses = Number(e.currentTarget.value))}>
             {#each [0, 1, 2, 3, 4] as n (n)}<option value={n}>{n === 0 ? 'none (plain items)' : n}</option>{/each}</select> bonus lines</label></div>

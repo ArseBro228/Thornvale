@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.8 — Spare Tools (2026-12-29)
+
+- Auto-dismantle can now take your tools apart. It always kept tempered pieces, which many tools are. There is now a Tempered items tick under Never dismantle: it is on as before, so untick it to let them go.
+- Two more ticks there: Items with a heart, on as before, and Tools, which keeps every tool. Possible upgrades now looks at tools too: a tool stays unless one at hand is at least as good in every way.
+- Tools you find while gathering or in a dungeon chest are now dismantled like other loot, when your rules take them.
+- A rule can now ask for a tool's tier, and there is a ready-made rule for tools up to Rare.
+- When your rarity protection keeps something the Simple level would dismantle, the window now says so, with a button that lets it go.
+- (Developers) Migration `0373_dismantle_choices.sql`. New settings in `auto_salvage.keep`: `tempered` and `hearted` (on unless false), `tools`; new rule condition `tool_tier_max`; `auto_salvage_found()` for found tools. It goes to the database before the site.
+
 ## v0.43.7 — The Tree in Your Hand (2026-12-29)
 
 - On phones the skill tree now fills the whole screen. The arrow at the top takes you back to your skills.

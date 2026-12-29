@@ -2,7 +2,7 @@
 // imports from the app, so the unit tests can load it.
 export interface SalvageRule {
   name?: string; on?: boolean; rarities?: string[]; qualities?: string[]; slots?: string[]; armor?: string[]; wtypes?: string[];
-  lvl_min?: number | null; lvl_max?: number | null; below?: number | null; max_bonuses?: number | null; unusable?: boolean; name_has?: string;
+  lvl_min?: number | null; lvl_max?: number | null; below?: number | null; max_bonuses?: number | null; unusable?: boolean; name_has?: string; tool_tier_max?: number | null;
 }
 export interface SalvageCfg { on: boolean; keep: Record<string, unknown>; rules: SalvageRule[] }
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -80,6 +80,10 @@ export function ruleSentence(r: SalvageRule, wtypeName = same, slotName = same):
   let noun = 'items';
   if (r.slots?.length) noun = list(r.slots.map((s) => pl(slotName(s).toLowerCase())));
   if (r.wtypes?.length) noun = list(r.wtypes.map((w) => pl(wtypeName(w).toLowerCase())));
+  if (r.tool_tier_max != null) {
+    if (noun === 'items') noun = 'tools';
+    that.unshift(`of tier ${r.tool_tier_max} or lower`);
+  }
   if (r.armor?.length) noun = `${list(r.armor.map((a) => (a === '-' ? 'no-armor-type' : ARMOR[a].toLowerCase())))} ${noun === 'items' ? 'armor' : noun}`;
   const head = r.rarities?.length ? `Dismantle ${rarity}${noun === 'items' ? '' : ` ${noun}`}` : `Dismantle ${q}${noun} of any rarity`;
   const more = that.length <= 1 ? that.join('') : `${that.slice(0, -1).join(', ')} and ${that[that.length - 1]}`;
@@ -92,5 +96,6 @@ export function ruleParts(r: SalvageRule, wtypeName = same, slotName = same): st
   if (r.slots?.length) out.push(list(r.slots.map(slotName)));
   if (r.wtypes?.length) out.push(list(r.wtypes.map(wtypeName)));
   if (r.armor?.length) out.push(`Armor type: ${list(r.armor.map((a) => ARMOR[a] ?? a))}`);
+  if (r.tool_tier_max != null) out.push(`Tool tier ${r.tool_tier_max} or lower`);
   return [...out, ...conditions(r)];
 }
