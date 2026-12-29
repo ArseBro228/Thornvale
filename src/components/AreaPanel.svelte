@@ -112,17 +112,17 @@
     if (!el) return;
     el.scrollTo({ top: 0 });
     // v0.40.9: the same where monsters are: the first of them with its Fight button, and above it the rest of the painting.
-    // v0.42.5: the step card scrolls with the place. It is never pushed out above, and in the building it is about it stands at the top, the counter right below.
+    // v0.43.5: the step card stands under the scroll (the foot of the panel). In the building it is about, the counter goes to the top.
     const hunt = huntHere;
     if (!screen.phone || !here || c.action) return;
     let top = 0;
     const show = () => {
-      const card = el.querySelector('.step-of-place > *'), first = (hunt && el.querySelector('.mon.next')) || el.querySelector(hunt ? '.mon' : '.strip') || card;
+      const first = (hunt && el.querySelector('.mon.next')) || el.querySelector(hunt ? '.mon' : '.strip');
       if (!first || Math.abs(el.scrollTop - top) > 2) return;   // the player scrolls by hand
       const box = el.getBoundingClientRect(), at = (e: Element) => e.getBoundingClientRect().top - box.top + el.scrollTop;
       const end = at(first) + first.getBoundingClientRect().height, target = nextStep()?.target;
-      const low = !hunt && first !== card ? end - box.height * (card && target && atTarget(target) ? 0 : 0.45) : end + 8 - box.height;
-      el.scrollTo({ top: Math.max(0, Math.min(at(card ?? first) - 8, low)) });
+      const low = !hunt ? end - box.height * (target && atTarget(target) ? 0 : 0.45) : end + 8 - box.height;
+      el.scrollTo({ top: Math.max(0, Math.min(at(first) - 8, low)) });
       top = el.scrollTop;
     };
     const waits = [60, 400, 1000].map((ms) => setTimeout(show, ms));   // the picture, the sheet that grows and the shop itself come one after the other
@@ -401,8 +401,6 @@
         </div>
 {/snippet}
 
-{#snippet step()}{#if area.type !== 'sea'}<div class="step-of-place"><NextStep brief={here} line={phone && !here} /></div>{/if}{/snippet}
-
 <div class="area-panel" class:phone class:room>
   <!-- v0.34.0: name and one short line; the long description is under ⓘ. In a city the name is the building you stand
        in, not its district. v0.42.1: on a PC the painting stands small beside the name, so what you came for begins at once. -->
@@ -443,7 +441,6 @@
     </div>
     {/if}
     {#if danger}<p class="small bad">⚠ Meant for level {z.min_level}+, and you are level {c.level}. You may go, at your own risk.</p>{/if}
-    {#if !phone}{@render step()}{/if}
     <!-- Tabs with nothing behind them are not shown: People when nobody here talks, Ground when nothing lies there. -->
     <Tabs label="This place" value={tab} onpick={(v) => (tab = v as Tab)} tabs={[
       ...(board && village ? [{ id: 'board', label: 'Board', dot: boardReady }] : []),
@@ -459,9 +456,7 @@
   </div>
 
   <div class="pb stack" bind:this={body}>
-    {#if phone && !here}{@render step()}{/if}
     {#if phone && pic && (!z.city || (here && tab === 'main'))}<div class:sunless={dark}><ArtSlot slot={pic} /></div>{/if}
-    {#if phone && here}{@render step()}{/if}
     <Safe what="The place panel">
     {#if tab === 'main'}
       {#if here && land?.continent === 'sunless' && !z.city && !z.dungeon}<LampCard />{/if}
@@ -588,6 +583,10 @@
     {/if}
     </Safe>
   </div>
+  <!-- v0.43.5: the story card stands at the foot of the panel, outside what scrolls. It stood under "Walk here" and on top of
+       the monsters, where its gold button was pressed by accident, above all right after a walk. It stays put there. In a
+       fight there is nothing to press on it, and the button back to the fight needs the room. -->
+  {#if area.type !== 'sea' && !me.battle}<div class="step-of-place"><NextStep foot quiet={!here} brief /></div>{/if}
 </div>
 
 {#if setup}<AutoSetup monster={setup} onclose={() => (setup = null)} />{/if}
@@ -613,7 +612,10 @@
   .room > .pic > .hd { display: flex; flex-direction: column; gap: var(--s-2); }
   .room > .pic > .hd > :global(.vt) { margin-top: auto; }
   @media (max-height: 900px) { .room > .ph.pic { --art: 196px; } }
+  /* v0.43.5: the foot of the panel. It never scrolls away, and an opened card takes most of the panel at most. */
+  .step-of-place { flex: none; max-height: 62%; overflow-y: auto; overscroll-behavior: contain; padding: 0.45rem 0.7rem; border-top: 1px solid var(--line); background: var(--panel); }
   .step-of-place:empty { display: none; }
+  :global(.umap.narrow .side:not(.open)) .step-of-place { display: none; }   /* a folded sheet shows the name and no more */
   .top { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
   .tt { flex: 1; min-width: 0; }
   .top h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }

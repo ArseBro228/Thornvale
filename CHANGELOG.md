@@ -12,6 +12,12 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Arrows add their attack again: since the quiver arrived they had added nothing. Bows and crossbows were lowered to match, so with plain ammunition of their level they hit exactly as hard as before. Better ammunition now hits harder, and cheaper ammunition softer.
 - (Developers) Migration `0371_bolts_and_shot.sql`. Ammunition is an item of the slot `arrows` with an `ammo_kind` (arrow, bolt or shot), and `weapon_types.ammo_kind` says what a weapon shoots. `plain_ammo_atk()` on the server and `plainAmmoAtk()` in `src/lib/ammo.ts` hold the same ladder; `tests/db/ranged.test.mjs` compares them.
 
+## v0.43.5 — Out From Underfoot (2026-12-29)
+
+- The card with the next step of the story now stands at the bottom of the screen, so you no longer press its button by accident right after walking somewhere. While you look at another place, Walk here is the gold button.
+- On phones the card is a single line there. Tap ▾ to read the whole step.
+- (Developers) Migration `0370_notes_0435.sql` holds only the Ukrainian of these texts. `NextStep.svelte` has two new props: `foot` (stands under what scrolls; one line on a phone) and `quiet` (no gold button).
+
 ## v0.43.4 — What a Point Is Worth (2026-12-29)
 
 - When you compare classes, and at a class trainer, you now see how much damage one point of the class's main attribute adds.
