@@ -978,6 +978,15 @@ server answers are translated as they arrive (`translateData` in `src/lib/i18n/i
 - Handles and linings are tempers: a tool takes a wood (`tempers.work`, parts of a rolled line of `work_base()`), a belt and a backpack a leather (0.35 of a chest). The General Workshop fits them (`temper_item()` with the station `general`). None of them takes a heart: ask `takes_heart()`, not `temper_family()`.
 - Drawings: `src/lib/toolart.ts`. The plain ones are there too, by `tool_<kind>`, `belt`, `pack`, `camp_<kind>` and `arrows`.
 
+## Ammunition and guns (v0.43.5, migration 0370)
+
+- Ammunition is an item of the slot `arrows` with an `ammo_kind` (arrow, bolt, shot) and lies in `character_arrows`, the hero's ammunition slot. `weapon_types.ammo_kind` says what a weapon shoots: a bow arrows, a crossbow bolts, a pistol, a musket and a blunderbuss shot. `src/lib/ammo.ts` mirrors it for the client.
+- The ammunition's attack is added once for every weapon that shoots, times that weapon's quality, and is no part of `raw_atk`. With none, the weapon hits for 60%.
+- So a weapon that shoots is weaker on paper than one that strikes: its pattern's `atk` is the whole blow minus `plain_ammo_atk(min_level)`, the plain ammunition of its level. A new bow, crossbow or gun must be made the same way, and `shape_numbers()` and `shaped()` give a shape its share of the whole blow. `tests/db/ranged.test.mjs` checks the ladder in `plain_ammo_atk()` against `plainAmmoAtk()` in `src/lib/ammo.ts`.
+- Bolts and shot mirror the 19 arrows one for one (same attack, element and level) and are only crafted, at the ranged station, at half the arrows' skill. They have no shapes; arrows do.
+- Guns are the families `pistol`, `musket` and `blunderbuss` in `scripts/shapes/data.mjs`, their plain drawings in `src/lib/gunart.ts`.
+- What may be held together is `hands_clash()` on the server and `clash()` in `src/lib/gearslots.ts`.
+
 ## Brews and extra herbs (v0.38.7)
 
 - A remedy, potion, oil or flask has a family (`brew_family()`: salve, draught, vial, oil, flask) with four forms each, and takes one of 18 extra herbs. One source for both: `scripts/brews/data.mjs`; `node scripts/brews/gen.mjs` writes the tables `brew_forms` and `herbs`, `consumables.stem` and `src/lib/brewsdata.ts`. Every form gives something and takes something: keep it so.

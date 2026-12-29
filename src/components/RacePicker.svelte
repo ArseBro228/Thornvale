@@ -42,7 +42,7 @@
   // v0.22.8: a short stats guide right where the race bonuses are read (Arsen's ask).
   const STATS = [
     { name: 'Strength', does: 'Attack with swords, axes, maces, hammers, polearms and banner spears. Some armor, armor piercing and shield block.', who: 'Warden, Marshal' },
-    { name: 'Dexterity', does: 'Attack with bows, crossbows, daggers, fists, quarterstaves and lutes. Critical hit chance and accuracy.', who: 'Ranger, Monk, Bard, Artificer' },
+    { name: 'Dexterity', does: 'Attack with bows, crossbows, guns, daggers, fists, quarterstaves and lutes. Critical hit chance and accuracy.', who: 'Ranger, Monk, Bard, Artificer' },
     { name: 'Agility', does: 'Dodge, attack speed and double strikes. A chain blade and a trident also strike with it.', who: 'Mimic, Ranger, Monk' },
     { name: 'Intellect', does: 'Spell attack: magic skills, staves, wands, grimoires, scythes, totems, clock hands and quills. An Hourkeeper is faster with it.', who: 'Arcanist, Priest, Necromancer, Druid, Hourkeeper' },
     { name: 'Spirit', does: 'Max mana, mana back each turn in a fight, and stronger heals and shields. Attack with a twinblade or a deck of cards.', who: 'Priest, Bard, Twinsoul, Augur, casters' },

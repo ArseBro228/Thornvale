@@ -174,7 +174,7 @@ export function bodyFamily(t: Pick<ItemTemplate, 'id' | 'slot'> & Partial<Pick<I
   return temperFamily(t) ?? 'cloth';
 }
 /** Made in a workshop (or bought as such), so that its look and its name follow its material. Finds and the gear of monsters have names of their own. */
-export const isMade = (t: Pick<ItemTemplate, 'id'>): boolean => /^(craft|shop|camp|arrows|tool)_/.test(t.id);
+export const isMade = (t: Pick<ItemTemplate, 'id'>): boolean => /^(craft|shop|camp|arrows|bolts|shot|tool)_/.test(t.id);
 const FLETCHING: Record<string, string> = { fire: '#e0662e', frost: '#7fc4e8', lightning: '#e8d04a' };
 /** The colors of a drawing (ForgeArt): the body, what the rest is made of (the shaft of an axe, the metal of a ring) and the trim, which shows the temper. */
 export function artColors(t: Pick<ItemTemplate, 'id' | 'slot' | 'wtype' | 'armor_type' | 'tool_kind' | 'camp_kind' | 'atk_type'>, tier: number, m: Temper | null = null): { body: string; wood: string; trim: string | null } {

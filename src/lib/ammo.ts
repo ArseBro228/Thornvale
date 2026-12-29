@@ -1,0 +1,15 @@
+// v0.43.5: what a weapon shoots. Every kind of ammunition is an item of the slot 'arrows' and lies in the hero's ammunition slot
+// (character_arrows), never in the bag. The server has the same in weapon_types.ammo_kind and plain_ammo_atk(); a test compares both.
+export type AmmoKind = 'arrow' | 'bolt' | 'shot';
+export const AMMO_KINDS: readonly AmmoKind[] = ['arrow', 'bolt', 'shot'];
+
+export const WEAPON_AMMO: Record<string, AmmoKind> = { bow: 'arrow', crossbow: 'bolt', pistol: 'shot', musket: 'shot', blunderbuss: 'shot' };
+/** The kind a weapon of this type shoots; null for one that shoots nothing from the ammunition slot. */
+export const ammoOf = (wtype?: string | null): AmmoKind | null => WEAPON_AMMO[wtype ?? ''] ?? null;
+/** The kind of a piece of ammunition, which its id says (bolts_x, shot_x; everything else is an arrow). */
+export const ammoKind = (id: string): AmmoKind => (id.startsWith('bolts_') ? 'bolt' : id.startsWith('shot_') ? 'shot' : 'arrow');
+
+/** The attack of the plain ammunition by the level of its pattern. */
+const LADDER: [number, number][] = [[1, 1], [8, 4], [16, 9], [24, 14], [32, 20], [35, 23], [40, 26], [45, 29], [50, 32], [55, 35], [60, 38], [65, 41], [70, 44], [75, 47], [80, 50], [90, 56]];
+/** What the plain ammunition of a level adds to a shot. */
+export const plainAmmoAtk = (level: number): number => LADDER.reduce((best, [lv, atk]) => (lv <= level ? Math.max(best, atk) : best), 0);

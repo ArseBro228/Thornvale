@@ -592,6 +592,10 @@
    "beach_take_p"
   ],
   [
+   "{0} fires at",
+   "pvp_do_v0170"
+  ],
+  [
    "{0} for {1} turns",
    "pvp_use_item"
   ],
@@ -1150,6 +1154,10 @@
    "cm_pre_skill"
   ],
   [
+   "{0} shoots a bolt at",
+   "pvp_do_v0170"
+  ],
+  [
    "{0} should be down. Something they wear says no.",
    "pvp_hit_v0345"
   ],
@@ -1664,6 +1672,10 @@
   ],
   [
    "A parting bolt strikes",
+   "battle_act_core_v0170"
+  ],
+  [
+   "A parting shot strikes",
    "battle_act_core_v0170"
   ],
   [
@@ -2672,6 +2684,14 @@
   ],
   [
    "Out of arrows, you jab with your bow",
+   "attack_label"
+  ],
+  [
+   "Out of bolts, you swing your crossbow",
+   "attack_label"
+  ],
+  [
+   "Out of shot, you swing your gun",
    "attack_label"
   ],
   [
@@ -4252,6 +4272,10 @@
    "battle_oath_drop"
   ],
   [
+   "You fire",
+   "attack_label"
+  ],
+  [
    "you for",
    "party_text"
   ],
@@ -4558,6 +4582,10 @@
   [
    "You shift into a wolf.",
    "cm_pre_skill"
+  ],
+  [
+   "You shoot a bolt",
+   "attack_label"
   ],
   [
    "You sign the Embassy's ledger and pay {0} gold. You are now a Peddler of the merchants' league.",

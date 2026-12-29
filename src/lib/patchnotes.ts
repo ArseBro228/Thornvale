@@ -10,6 +10,19 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.5',
+    date: '2026-12-29',
+    title: 'Bolts and Shot',
+    changes: [
+      "Crossbows now need bolts, one for each hit. No shop sells them: you make them at the Ranged Workshop with Woodworking, or buy them from other players.",
+      "Everyone who owns a crossbow, and every Artificer, has been given 5,000 bolts, so no crossbow is left unable to shoot. A new Artificer starts with 1,000.",
+      "New ranged weapons in all 18 tiers: the one-handed pistol, the long musket and the blunderbuss, each with three shapes of its own. The Fletcher sells them, and you can cast them at the Ranged Workshop.",
+      "Guns shoot shot, made at the Ranged Workshop with Smithing, and train the new Firearms skill.",
+      "The quiver is now an ammunition slot beside your mount on the Hero screen. It holds arrows, bolts and shot, and you pick which of each to shoot.",
+      "Arrows add their attack again: since the quiver arrived they had added nothing. Bows and crossbows were lowered to match, so with plain ammunition of their level they hit exactly as hard as before. Better ammunition now hits harder, and cheaper ammunition softer.",
+    ],
+  },
+  {
     version: '0.43.4',
     date: '2026-12-29',
     title: 'What a Point Is Worth',

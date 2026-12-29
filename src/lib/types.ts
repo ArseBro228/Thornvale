@@ -1,3 +1,5 @@
+import { num } from './num';
+import { ammoKind, type AmmoKind } from './ammo';
 import { softLog, softUp } from './softcap';
 import { __t, trObj } from './i18n/index.svelte';
 import { opens, stateOf } from './combos';
@@ -63,7 +65,7 @@ export function equipPlaces(s: Slot): EquipSlot[] {
   }
 }
 export const SLOT_LABEL: Record<Slot, string> = trObj({
-  weapon: 'Weapon', shield: 'Shield', arrows: 'Arrows', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
+  weapon: 'Weapon', shield: 'Shield', arrows: 'Ammunition', head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands',
   legs: 'Legs', feet: 'Feet', ring: 'Ring', necklace: 'Necklace', artifact: 'Artifact', backpack: 'Backpack',
   belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool', camp: 'Camp gear',
 });
@@ -76,6 +78,9 @@ export const rarityName = (r: string | null | undefined) => (r ? (RARITY_LABEL[r
 export type StatId = 'str' | 'dex' | 'agi' | 'intellect' | 'spirit' | 'vit' | 'resolve';
 
 export interface Character {
+  /** v0.43.5: the bolts and the shot picked from the ammunition slot (the pick of arrows comes as arrow_pick). */
+  bolt_pick?: string | null;
+  shot_pick?: string | null;
   /** v0.27.7: when a skill ('item' for the pouch) is ready again outside a fight; the gloom takes nothing until ward_until. */
   field_cd?: Record<string, string>;
   ward_until?: string | null;
@@ -237,6 +242,8 @@ export interface ItemTemplate {
   atk_type?: string | null;
   /** Arrows in a new quiver. */
   ammo?: number;
+  /** v0.43.5: what a piece of ammunition is (arrow, bolt or shot). */
+  ammo_kind?: AmmoKind | null;
   /** Horses only: travel speed bonus (since v0.6.7; 4 = +400%). */
   mount_speed?: number;
   /** Tools only (v0.6.2): pick, axe or sickle. */
@@ -829,7 +836,7 @@ export const PROF_LABEL: Record<string, string> = trObj({
   mining: 'Mining', woodcutting: 'Woodcutting', herbalism: 'Herbalism', skinning: 'Skinning', fishing: 'Fishing', cooking: 'Cooking',
   smithing: 'Smithing', woodworking: 'Woodworking', leatherworking: 'Leatherworking', tailoring: 'Tailoring', alchemy: 'Alchemy', gemcutting: 'Gemcutting', enchanting: 'Enchanting', runecrafting: 'Runecrafting',
   blades: 'Blades', blunt: 'Blunt weapons', polearms: 'Polearms', bows: 'Bows', quarterstaves: 'Quarterstaves', magic_staves: 'Magic staves', wands: 'Wands', grimoires: 'Grimoires', unarmed: 'Unarmed combat',
-  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades', twinblades: 'Twinblades', bannerspears: 'Banner spears', clockhands: 'Clock hands', decks: 'Decks of cards', gravespades: 'Grave spades', tridents: 'Tridents', quills: 'Quills',
+  scythes: 'Scythes', totems: 'Totems', lutes: 'Lutes', chains: 'Chain blades', crossbows: 'Crossbows', vowblades: 'Vowblades', twinblades: 'Twinblades', bannerspears: 'Banner spears', clockhands: 'Clock hands', decks: 'Decks of cards', gravespades: 'Grave spades', tridents: 'Tridents', quills: 'Quills', firearms: 'Firearms',
   robes: 'Robes', light_armor: 'Light armor', medium_armor: 'Medium armor', heavy_armor: 'Heavy armor',
 });
 /** Mirrors prof_level_of() in 0045: 5 x level^2 XP, up to 100. */
@@ -1498,7 +1505,7 @@ export const CLASSES: Record<ClassId, { name: string; blurb: string; primary: St
   },
   artificer: {
     name: 'Artificer',
-    blurb: 'Builds things that hit for you. Dexterity and a crossbow; machines that grow part by part, or bottles of whatever was left over, and a boiler that is always one skill away from too much.',
+    blurb: 'Builds things that hit for you. Dexterity, a crossbow or a gun; machines that grow part by part, or bottles of whatever was left over, and a boiler that is always one skill away from too much.',
     primary: 'dex',
   },
 });
@@ -1519,7 +1526,7 @@ export const STAT_NAMES: Record<StatId, string> = trObj({
 export const STAT_BLURB: Record<StatId, string> = {
   // v0.22.20: what a point gives today, with its numbers (kept in step with char_stats_calc on the server).
   str: 'Each point: +1.5 attack with swords, axes, maces, hammers, polearms and banner spears (half of that with a vowblade), +0.1% armor penetration, and +0.1% block with a shield in hand. Every 4 points: +1 armor. Every 5 points: +1 bag slot.',
-  dex: "Each point: +1.5 attack with bows, crossbows, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
+  dex: "Each point: +1.5 attack with bows, crossbows, guns, daggers, knuckles, lutes and quarterstaves (and a Monk's bare fists), +0.25% critical chance and +0.1% accuracy.",
   agi: 'Each point: +0.3% dodge, +0.6% attack speed and +0.25% chance to strike twice. With a chain blade or a trident in hand it is your attack too: +1.5 a point, with a twinblade half of that.',
   intellect: 'Each point: +1.5 spell attack. Magic skills strike with it, and so do staves, wands, grimoires, scythes, totems, clock hands and quills. An Hourkeeper also gets +0.3% attack speed for each point.',
   spirit: 'Each point: +4 mana, +0.05% of your mana back each turn of a fight, and healing and shields of your own that are 0.4% stronger. With a twinblade or a deck of cards in hand it is your attack too: +1.5 a point, with a quill half of that.',
@@ -2031,6 +2038,8 @@ export interface WeaponType {
   brace?: number;
   opening?: number;
   parting?: number;
+  /** v0.43.5: what it shoots from the ammunition slot. */
+  ammo_kind?: AmmoKind | null;
   blurb: string | null;
   sort: number;
 }
@@ -2057,6 +2066,8 @@ export interface GearInfo {
   arrows: number | null;
   /** v0.9.8: the arrow kind nocked from the quiver. */
   arrow_id?: string | null;
+  /** v0.43.5: what the weapon in hand shoots (the grips 'bow' and 'bow_empty' stand for all three). */
+  ammo_kind?: AmmoKind | null;
   armor: Record<ArmorType, number>;
 }
 export const GRIP_TEXT: Record<Grip, string> = trObj({
@@ -2074,6 +2085,12 @@ export const GRIP_TEXT: Record<Grip, string> = trObj({
   one_grimoire: 'Weapon and grimoire',
   none_grimoire: 'Grimoire: no weapon',
 });
+/** v0.43.5: the words for what a weapon shoots. */
+export const AMMO_TEXT: Record<AmmoKind, { name: string; grip: string; empty: string; where: string }> = trObj({
+  arrow: { name: 'Arrows', grip: 'Bow and arrows', empty: 'Bow without arrows: 60% damage', where: 'The Fletcher of any city sells arrows by the quiver, and the Ranged Workshop makes them.' },
+  bolt: { name: 'Bolts', grip: 'Crossbow and bolts', empty: 'Crossbow without bolts: 60% damage', where: 'No shop sells bolts: make them at the Ranged Workshop (Woodworking) or buy them from other players.' },
+  shot: { name: 'Shot', grip: 'Gun and shot', empty: 'Gun without shot: 60% damage', where: 'No shop sells shot: make it at the Ranged Workshop (Smithing) or buy it from other players.' },
+});
 export interface ShopItem {
   npc: string;
   item_id: string;
@@ -2089,6 +2106,17 @@ export function gripKey(me: MyState): Grip {
   if (shields === 2) return 'shields';
   if (me.gear?.unarmed && (me.gear.fist_weapons ?? 0) > 0) return 'fists';
   return (me.gear?.grip ?? 'none') as Grip;
+}
+/** "400 bolts": a number of one kind of ammunition. */
+export const ammoCount = (kind: AmmoKind, n: number): string => (kind === 'bolt' ? __t('{0} bolts', [num(n)]) : kind === 'shot' ? __t('{0} shot', [num(n)]) : __t('{0} arrows', [num(n)]));
+/** v0.43.5: the ammunition of a kind the hero has picked to shoot. */
+export const pickOf = (me: MyState, kind: AmmoKind): string | null => (kind === 'bolt' ? me.character.bolt_pick : kind === 'shot' ? me.character.shot_pick : me.arrow_pick) ?? null;
+/** How the hands strike, in words; a weapon that shoots is named by what it shoots. */
+export function gripText(me: MyState): string {
+  const key = gripKey(me), kind = me.gear?.ammo_kind ?? 'arrow';
+  if (key === 'bow') return AMMO_TEXT[kind].grip;
+  if (key === 'bow_empty') return AMMO_TEXT[kind].empty;
+  return GRIP_TEXT[key] ?? '';
 }
 /** v0.9.7: Spikes of the shields in your hands (fraction), like gear_spikes() in 0064. */
 export function gearSpikes(me: MyState): number {
@@ -2119,7 +2147,7 @@ export function categoryText(t: ItemTemplate, types: Record<string, WeaponType>,
   if (t.wtype && types[t.wtype]) parts.push(types[t.wtype].name);
   else if (t.armor_type) parts.push(ARMOR_INFO[t.armor_type].name);
   else if (t.slot === 'shield') parts.push(__t('Shield'));
-  else if (t.slot === 'arrows') parts.push(__t('Arrows'));
+  else if (t.slot === 'arrows') parts.push(AMMO_TEXT[ammoKind(t.id)].name);
   const req = [t.req_str ? __t('Str {0}', [t.req_str]) : '', t.req_agi ? __t('Agi {0}', [t.req_agi]) : '', t.req_int ? __t('Int {0}', [t.req_int]) : ''].filter(Boolean);
   if (t.prof && t.prof_level) req.push(`${PROF_LABEL[t.prof] ?? t.prof} ${t.prof_level}`);
   if (needs && req.length) parts.push(__t('needs {0}', [req.join(', ')]));

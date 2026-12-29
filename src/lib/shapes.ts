@@ -1,6 +1,7 @@
 // v0.38.0: the shapes of gear. A pattern of the workshops (its tier) is made in one of several shapes: an Iron Sword, an Iron Sabre, an Iron Falchion. A shape has a name, a look
 // (lib/shapeart.ts), a plus and a minus. Mirrors the table shapes and shape_numbers() of 0289_shapes.sql; tests/db/shapes.test.mjs compares them. v0.38.1: armor too (0290),
 // v0.38.3: jewelry (0291), v0.38.5: tools, belts, backpacks, camp gear and arrows (0293).
+import { ammoKind, ammoOf, plainAmmoAtk } from './ammo';
 import { __t, trData, trObj } from './i18n/index.svelte';
 import { describeBonus, itemTier, type BonusKey, type ItemTemplate } from './types';
 import { SHAPES, WORDS } from './shapesdata';
@@ -15,7 +16,7 @@ export interface Shape { id: string; family: string; no: number; name: string; m
 /** What the plain shape of each family is called. Armor: category and place. */
 export const PLAIN: Record<string, string> = trObj({
   slash1: 'Sword', slash2: 'Greatsword', blunt1: 'Mace', blunt2: 'Maul', pierce1: 'Dagger', pierce2: 'Warpick', pole1: 'Spear', pole2: 'Halberd', knuckles: 'Knuckles', gauntlet: 'Spiked Gauntlets', chain: 'Chain Blade',
-  scythe: 'Scythe', clockhand: 'Clock Hand', gravespade: 'Grave Spade', trident: 'Trident', twinblade: 'Twinblade', vowblade: 'Vowblade', bannerspear: 'Banner Spear', quill: 'Quill', bow: 'Bow', crossbow: 'Crossbow', qstaff: 'Quarterstaff',
+  scythe: 'Scythe', clockhand: 'Clock Hand', gravespade: 'Grave Spade', trident: 'Trident', twinblade: 'Twinblade', vowblade: 'Vowblade', bannerspear: 'Banner Spear', quill: 'Quill', bow: 'Bow', crossbow: 'Crossbow', pistol: 'Pistol', musket: 'Musket', blunderbuss: 'Blunderbuss', qstaff: 'Quarterstaff',
   staff: 'Staff', wand: 'Wand', totem: 'Totem', lute: 'Lute', deck: 'Deck of Cards', grimoire: 'Codex', shield: 'Shield', spiked: 'Spiked Shield',
   heavy_chest: 'Breastplate', heavy_head: 'Helmet', heavy_legs: 'Greaves', heavy_hands: 'Gauntlets', heavy_feet: 'Sabatons', heavy_shoulders: 'Pauldrons',
   medium_chest: 'Hauberk', medium_head: 'Coif', medium_legs: 'Chausses', medium_hands: 'Scale Gauntlets', medium_feet: 'Scale Boots', medium_shoulders: 'Shoulderguards',
@@ -40,7 +41,7 @@ export const shapeFamily = (t: Piece): string | null => {
   if (t.slot === 'shield') return Number(t.spikes ?? 0) > 0 ? 'spiked' : 'shield';
   if (isJewel(t)) return JEWEL.exec(t.id)?.[1] ?? null;
   if (t.slot === 'tool' || t.slot === 'camp') return PLAIN[`${t.slot}_${t.tool_kind ?? t.camp_kind}`] ? `${t.slot}_${t.tool_kind ?? t.camp_kind}` : null;
-  if (t.slot === 'arrows') return 'arrows';
+  if (t.slot === 'arrows') return ammoKind(t.id) === 'arrow' ? 'arrows' : null;
   if (t.slot === 'belt' || t.slot === 'backpack') return /^craft_(belt|pack)_\d/.exec(t.id)?.[1] ?? null;
   const f = `${t.armor_type}_${t.slot}`;
   return t.armor_type && PLAIN[f] && (t.slot !== 'head' || t.id.startsWith(`shop_${f}_`)) ? f : null;
@@ -60,12 +61,15 @@ export function shaped(t: ItemTemplate, s: Shape | null): ItemTemplate {
   if (!s) return t;
   const body = (v: number | undefined) => (s.k > 1 ? Math.ceil(Number(((v ?? 0) * s.k).toFixed(6))) : Math.round((v ?? 0) * s.k));
   const mods: Record<string, number> = { ...(t.mods as Record<string, number> | undefined) };
+  // v0.43.5: a weapon that shoots has its share taken of the loaded shot, so that the ammunition's part counts too
+  const shot = t.slot === 'weapon' && ammoOf(t.wtype) ? plainAmmoAtk(t.min_level) : 0;
+  const atk = shot ? Math.max(1, body((t.atk ?? 0) + shot) - shot) : body(t.atk);
   const attrs = isJewel(t) ? Object.fromEntries((['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'] as const).map((a) => [a, body(t[a])])) : {};   // jewelry has no attack to give up
   const part = (v: number | undefined, k: number) => Math.round(Number(((v ?? 0) * k).toFixed(6)));
   const kit = t.slot === 'belt' ? { belt_uses: Math.max(1, part(t.belt_uses, s.k)), belt_carry: part(t.belt_carry, s.k2 ?? s.k) } : t.slot === 'backpack' ? { capacity: part(t.capacity, s.k), res_capacity: part(t.res_capacity, s.k2 ?? s.k) } : {};
   for (const [k, v] of Object.entries(s.mods)) mods[k] = Math.round(((mods[k] ?? 0) + v) * 10000) / 10000;
   return {
-    ...t, id: shapedId(t.id, s), name: shapedName(t, s), flavor: null, shape: s.id, atk: body(t.atk), def: body(t.def), ...attrs, ...kit,
+    ...t, id: shapedId(t.id, s), name: shapedName(t, s), flavor: null, shape: s.id, atk, def: body(t.def), ...attrs, ...kit,
     ...(t.spell_power ? { spell_power: Math.round(t.spell_power * s.k * 1000) / 1000 } : {}), speed: Number(((t.speed ?? 0) + (s.speed ?? 0)).toFixed(4)), mods,
   } as ItemTemplate;
 }
