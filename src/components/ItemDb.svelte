@@ -22,7 +22,7 @@
   const GROUPS: { id: DbGroup | 'all'; label: string }[] = [
     { id: 'all', label: 'Everything' }, { id: 'material', label: 'Materials' }, { id: 'weapon', label: 'Weapons & shields' },
     { id: 'armor', label: 'Armor & belts' }, { id: 'jewelry', label: 'Jewelry' }, { id: 'bag', label: 'Bags & mounts' },
-    { id: 'tool', label: 'Tools & tomes' }, { id: 'ammo', label: 'Arrows' }, { id: 'consumable', label: 'Consumables' },
+    { id: 'tool', label: 'Tools & tomes' }, { id: 'ammo', label: 'Ammunition' }, { id: 'consumable', label: 'Consumables' },
   ];
   const SOURCES = [
     { id: '', label: 'Any source' }, { id: '⚒', label: 'Crafted' }, { id: '🏪', label: 'Sold in shops' }, { id: '☠', label: 'Boss drop' },

@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.44.0',
+    date: '2026-12-29',
+    title: 'Bolts and Shot on the Bench',
+    changes: [
+      "The Ranged Workshop's Ammunition tab showed an error, and bolts and shot were mixed in with the arrows. Arrows, bolts and shot now each have their own button there, and choosing the metal works again.",
+    ],
+  },
+  {
     version: '0.43.9',
     date: '2026-12-29',
     title: 'Class by Class',
