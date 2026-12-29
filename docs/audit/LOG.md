@@ -223,3 +223,11 @@ Two tests failed on the slower machines of GitHub and were put right at the root
 to arrive with a single request, where a slow server needs several.
 
 Not tried then: a siege and a battle at sea played by hand. Still not tried: Safari, real phones and tablets, the hosted server under load.
+
+## v0.43.0 "Finishing Touches" (0356 to 0358)
+
+The rest of the last list: the settlements page works each building out once, rare cases in guilds, groups, ships and ladders, the first part of the story in kingdoms of
+players, 45 pictures for the three newest classes, and player accounts may run only the functions that the game asks for.
+
+Measured and left: the pay of dungeon guardians is in line with ordinary fights; two files of names would save too little; looking at unwatched groups twice as often costs
+too much for a small server.

@@ -1,6 +1,6 @@
 # Tasks
 
-State on 28 December 2026. "done" names the version that holds it: tested, in the pull request of that round.
+State on 29 December 2026. "done" names the version that holds it: tested, in the pull request of that round.
 "open" is free to take. Effort and priority are explained in [README.md](README.md).
 
 ## Trades, items and gold
@@ -188,7 +188,7 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | GLD-02 | A guild has a leader at all times; guilds without one got one | P1 | S | done, v0.40.6 |
 | GLD-03 | A land earns the same however often it is brought up to date | P1 | S | done, v0.40.6 |
 | GLD-04 | A siege moves on by itself, each one saved alone; a strike changes the walls on every screen without a new list | P1 | M | done, v0.40.6 |
-| GLD-05 | Lists of lands only read; the minute brings lands up to date; takings and stores are no news | P2 | M | done, v0.40.6; open: a slimmer list, once old pages are gone |
+| GLD-05 | Lists of lands only read; the minute brings lands up to date; takings and stores are no news | P2 | M | done, v0.40.6; the slimmer list v0.43.0 |
 | GLD-06 | An invite to a guild reaches the hero wherever they are and waits on the Guild page for a day | P2 | S | done, v0.40.6 |
 | GLD-07 | A guild in a siege cannot be disbanded, and its last member cannot leave | P2 | S | done, v0.40.6 |
 | GLD-08 | Walls, own strike and the way are told before a siege is paid for; ruler's land and guild land have their own texts | P2 | M | done, v0.40.6 |
@@ -280,11 +280,11 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | Id | What | Priority | Effort | State |
 | --- | --- | --- | --- | --- |
 | NXT-01 | The lands of one minute are brought up to date in one transaction; one by one would be calmer with hundreds of lands | P3 | S | done, v0.42.5: each land is saved by itself |
-| NXT-02 | Joining a guild in the moment its last member leaves ends in a plain error text | P4 | XS | open |
+| NXT-02 | Joining a guild in the moment its last member leaves ends in a plain error text | P4 | XS | done, v0.43.0 |
 | NXT-03 | The test of the server calls in the client does not see calls that go through a helper | P3 | XS | done, v0.42.5 |
-| NXT-04 | A tow and a departure could wait for guests who are still in a fight | P3 | XS | open |
+| NXT-04 | A tow and a departure could wait for guests who are still in a fight | P3 | XS | done, v0.43.0 |
 | NXT-05 | On 360x740 the cards of four classes reach under the bar at the bottom | P3 | XS | done, v0.42.1: the card of a class is one line on a phone |
-| NXT-06 | The picture of a settlement sends more than its screen needs | P3 | S | open |
+| NXT-06 | The picture of a settlement sends more than its screen needs | P3 | S | done, v0.43.0 |
 | NXT-07 | The Russian guide still tells the old siege rules | P4 | S | open |
 | NXT-08 | The road time in the side picker is not counted again after a choice | P4 | XS | done, v0.41.8 |
 | NXT-09 | A borrowed pony for the first long road | P3 | S | done, v0.41.8: the crown's post until level 15 |
@@ -298,8 +298,8 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | LOAD-02 | Test heroes move with the heartbeats of the players, not by a job of their own | P0 | M | done, v0.41.7 |
 | LOAD-03 | A group whose heroes are all away is worked out in blocks | P0 | L | done, v0.41.7 |
 | LOAD-04 | Old reports, journal lines and finished wars make room | P1 | S | done, v0.41.7; three lines by hand give the room back (../RELEASES.md) |
-| LOAD-05 | The page of the economy works out all prices of a land at once; with hundreds of guild lands it grows with the square | P3 | M | open |
-| LOAD-06 | Names and descriptions of the world in two files: a new device waits for the names only | P3 | S | open |
+| LOAD-05 | The page of the economy works out all prices of a land at once; with hundreds of guild lands it grows with the square | P3 | M | done, v0.43.0 |
+| LOAD-06 | Names and descriptions of the world in two files: a new device waits for the names only | P3 | S | not built: measured, it saves about 0.7 MB once for a new Ukrainian device and nothing in English, for changes in many places |
 | PLAY-01 | The court counts every fight and offers what can be done | P1 | S | done, v0.41.8 |
 | PLAY-02 | Something to do close by: boards, places to gather, a second hunting place | P1 | M | done, v0.41.8 |
 | PLAY-03 | A reason to come back: the Day's Embers, the King's Night | P1 | M | done, v0.41.9 |
@@ -308,12 +308,12 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | VIEW-02 | The screens themselves rebuilt from these parts | P1 | L | done, v0.42.1 to v0.42.3; left as they are: sieges, battles at sea, the map |
 | VIEW-03 | Fights, party fights and duels on small phones (with UX-30, UX-31) | P1 | M | done, v0.42.1 |
 | VIEW-04 | About twenty places write a message on the screen that no timer takes away | P2 | XS | done, v0.42.3 |
-| VIEW-05 | "Ти" and "ви" are mixed in about 3,900 Ukrainian texts | P3 | L | partly, v0.42.5: the start, the isle, towns, fights and everything new say "ти"; about 600 lines of the screens, 400 of the guide, 300 messages and 3,300 texts of quests and places are left |
+| VIEW-05 | "Ти" and "ви" are mixed in about 3,900 Ukrainian texts | P3 | L | done, v0.42.7 |
 | PIC-01 | Monsters, heroes, companions and cities with pictures that show what they are | P1 | L | done, v0.42.4 |
 | PIC-02 | Portraits for the three newest classes (Deathless, Tidecaller, Unwritten) and backdrops for the trees of their six paths: until then a sign and the shared backdrop | P3 | M | open |
 | TEST-01 | The golden comparison, tests at another moment, faster suite | P1 | M | done, v0.42.0 |
 | TEST-02 | 28 functions of the admin panel and four of the players have no test (`tests/db/untested.json`) | P3 | M | done, v0.42.5: `untested.json` is empty |
-| KNOWN-01 | Rare things come in clusters in worked-out fights: on average as often as before, but several at once | P4 | S | open; `group_look_mins` 6 instead of 12 would halve it |
+| KNOWN-01 | Rare things come in clusters in worked-out fights: on average as often as before, but several at once | P4 | S | open; 6 minutes was measured and not taken: it can double the processor time of groups that nobody watches |
 | KNOWN-02 | A group whose gear breaks piece by piece at night is up to 75 minutes behind, and catches up when somebody comes back | P4 | S | open |
 
 ## Part two (28 December 2026)
@@ -325,11 +325,11 @@ State on 28 December 2026. "done" names the version that holds it: tested, in th
 | BAL-02 | Rulers from level 19 up are as strong as the creatures around them, a notice about one pays twelve wins | P1 | S | done, v0.42.5 |
 | BAL-03 | 53 blessings strike as well | P2 | M | done, v0.42.5 |
 | BAL-04 | The king of ordinary days follows what heroes really strike | P2 | S | done, v0.42.5 |
-| BAL-05 | Measure the pay of dungeon guardians again, now that rulers are stronger | P3 | S | open |
+| BAL-05 | Measure the pay of dungeon guardians again, now that rulers are stronger | P3 | S | done, measured for v0.43.0: a repeat run pays 1.1 to 2.7 times ordinary fights per minute, nothing changed |
 | GRP-01 | A Group Auto-Battle can be stopped and left at any moment without losing a fight, and goes on when its leader leaves | P1 | M | done, v0.42.5 |
-| GRP-02 | A leader who is banned while hours of a dungeon group are open can only be taken out by the others leaving | P4 | XS | open |
-| STY-01 | In a kingdom of players the steward has no quests of the story's first part (1 to 15): whoever swears to one early goes on with the surveyor at level 31 | P3 | M | open |
-| LAD-01 | A fight of Sunday night that is worked out on Monday counts for the week it took place in; fights in the hours between two visits over midnight on Sunday count in neither week | P4 | XS | open |
-| DEB-01 | A hero who comes back late with a debt gets half of returned gold taken by the bank, and the message names all of it | P4 | XS | open |
+| GRP-02 | A leader who is banned while hours of a dungeon group are open can only be taken out by the others leaving | P4 | XS | done, v0.43.0 |
+| STY-01 | In a kingdom of players the steward has no quests of the story's first part (1 to 15): whoever swears to one early goes on with the surveyor at level 31 | P3 | M | done, v0.43.0 |
+| LAD-01 | A fight of Sunday night that is worked out on Monday counts for the week it took place in; fights in the hours between two visits over midnight on Sunday count in neither week | P4 | XS | done in part, v0.43.0: fights before the first visit of a week count; Sunday fights not yet worked out at the first minute of Monday still miss the last week's list |
+| DEB-01 | A hero who comes back late with a debt gets half of returned gold taken by the bank, and the message names all of it | P4 | XS | done, v0.43.0 |
 | SEE-01 | Nobody has looked at these in a browser yet: a siege, a battle at sea, the King's Night in play, a tablet | P2 | M | done: looked at, the faults repaired in v0.42.7 |
 | UK-01 | The Ukrainian game says «ти» to the player everywhere | P2 | M | done, v0.42.7 (0353) |
