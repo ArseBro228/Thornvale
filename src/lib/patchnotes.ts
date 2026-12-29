@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.3',
+    date: '2026-12-29',
+    title: 'Aim and See',
+    changes: [
+      "In a workshop, picking a rarity to aim for now changes the card of the piece: it shows that rarity, the numbers the piece gets at it and how many random bonuses come with it.",
+      "In All details, a tool aimed at a higher rarity now speaks of its work lines, not of stronger base stats.",
+      "Camp gear no longer offers a rarity to aim for. It always comes out plain, so there was nothing to aim at.",
+    ],
+  },
+  {
     version: '0.43.2',
     date: '2026-12-29',
     title: 'Smooth Scrolling',

@@ -7,6 +7,7 @@
   import Metal from './Metal.svelte';
   import ItemCompare from './ItemCompare.svelte';
   import RarityNote from './RarityNote.svelte';
+  import AimNote from './AimNote.svelte';
   import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { city } from '../lib/city.svelte';
@@ -14,6 +15,7 @@
   import { HEART_LANDS, heartOf, heartSaved, resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { baseStatList, bonusList, curseList, grandLine } from '../lib/itemtext';
+  import { atRarity, rarityEffect } from '../lib/itemnums';
   import { __t } from '../lib/i18n/index.svelte';
   import { prefs } from '../lib/prefs.svelte';
   import { shapeIn } from '../lib/shapes';
@@ -58,17 +60,13 @@
   });
   const t = $derived(entry?.item ?? item ?? fetched);
   /** The template as a plain, unrolled copy, so the same wording works for both. */
-  // v0.16.4: the picked rarity, when it is above the template's own. Mirrors roll_item(): +10% base stats
-  // a step (rarity_stat_mult) and a number of random bonuses by rarity; inv_value(): x1.5 a step, +25% a bonus.
+  // v0.16.4: the picked rarity, when it is above the template's own, at a normal make (atRarity). inv_value(): x1.5 a step, +25% a bonus.
   const steps = $derived(!entry && t && rarity ? Math.max(0, RARITY_ORDER.indexOf(rarity) - Math.max(0, RARITY_ORDER.indexOf(t.rarity))) : 0);
   const aimed = $derived(steps > 0 ? rarity! : null);
-  const BONUSES: Record<string, [number, number]> = { common: [0, 1], uncommon: [1, 1], rare: [1, 2], epic: [2, 2], legendary: [3, 3], mythical: [4, 4] };
-  const nb = $derived(aimed ? (BONUSES[aimed] ?? [0, 0]) : [0, 0]);
-  const qm = $derived(1 + 0.1 * steps);
-  const aimValue = (n: number) => Math.max(1, Math.round((t?.made_value || (t?.value ?? 0)) * qm * (1 + 0.25 * n) * Math.pow(1.5, steps)));
-  const e = $derived<InventoryEntry | null>(
-    entry ?? (t ? ({ id: -1, equipped: false, item: t, name: t.name, quality: 'normal', quality_mult: qm, rarity: aimed ?? t.rarity, bonus: {}, durability: null, max_durability: null, enchanted: false, locked: false, value: aimed ? aimValue(nb[0]) : plainValue(t) } as unknown as InventoryEntry) : null),
-  );
+  const aimValue = (n: number) => Math.max(1, Math.round((t?.made_value || (t?.value ?? 0)) * (1 + 0.1 * steps) * (1 + 0.25 * n) * Math.pow(1.5, steps)));
+  const e = $derived<InventoryEntry | null>(entry ?? (!t ? null : aimed ? atRarity(t, aimed) : { ...atRarity(t, t.rarity), value: plainValue(t) }));
+  /** How many random bonuses a piece of the rarity aimed for rolls, fewest and most. */
+  const nb = $derived(aimed && e ? rarityEffect(e).count : [0, 0]);
   const rar = $derived(e ? (e.rarity ?? e.item.rarity) : 'common');
   const wt = $derived(t?.wtype ? game.weaponTypes[t.wtype] : null);
   const pc = (x: number, d = 0) => `${(x * 100).toFixed(d).replace(/\.0+$/, '')}%`;
@@ -131,12 +129,11 @@
       </div>
     {/if}
     {#if aimed}
-      <div class="small aimnote">
-        ◆ As <strong class={aimed}>{rarityName(aimed)}</strong> ({steps} {steps === 1 ? 'step' : 'steps'} above the pattern's {rarityName(t.rarity)}): base stats <strong>+{steps * 10}%</strong> (shown above, at normal make){#if nb[1] > 0}, plus <strong>{nb[0] === nb[1] ? nb[0] : `${nb[0]} to ${nb[1]}`} random {nb[1] === 1 ? 'bonus' : 'bonuses'}</strong> rolled when it is made{#if aimed === 'legendary'}{' '}(25% stronger than usual){:else if aimed === 'mythical'}{' '}(50% stronger than usual){/if}{/if}.{#if aimed !== 'mythical'}{' '}It can still come out rarer.{/if}
-      </div>
+      <AimNote {e} />
+      {#if aimed !== 'mythical'}<div class="small muted">It can still come out rarer.</div>{/if}
     {/if}
     <!-- v0.43.1: on a tool a shape's gain grows with the make, not with the +N (shape_work). -->
-    {#each modsText(t.mods, t.slot === 'tool' ? QUALITY_POWER[entry?.quality ?? 'normal'] : entry?.quality_mult ?? 1) as m}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
+    {#each modsText(t.mods, t.slot === 'tool' ? QUALITY_POWER[entry?.quality ?? 'normal'] : e.quality_mult ?? 1) as m}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
     {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power) * (e.quality_mult ?? 1))} spell damage</div>{/if}
     {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${elWord(t.atk_type)} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
     {#if wt}
@@ -221,5 +218,4 @@
   .cursed.bargain { color: #e0a860; }
   .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); }
   .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
-  .aimnote { border-left: 2px solid #b58cff; padding-left: 0.5rem; }
 </style>

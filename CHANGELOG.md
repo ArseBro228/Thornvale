@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.3 — Aim and See (2026-12-29)
+
+- In a workshop, picking a rarity to aim for now changes the card of the piece: it shows that rarity, the numbers the piece gets at it and how many random bonuses come with it.
+- In All details, a tool aimed at a higher rarity now speaks of its work lines, not of stronger base stats. The shape's own lines there now grow with the rarity too.
+- Camp gear no longer offers a rarity to aim for. It always comes out plain, so there was nothing to aim at.
+- (Developers) Migration `0368_aim_and_see.sql`: Ukrainian texts only.
+
 ## v0.43.2 — Smooth Scrolling (2026-12-29)
 
 - On phones a swipe that starts on your character scrolls the Hero screen again, and the page no longer jumps when the top block folds away.

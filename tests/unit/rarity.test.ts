@@ -55,3 +55,10 @@ test('a belt of epic rarity or better has one use more', () => {
   const fx = N.rarityEffect(piece({ slot: 'belt', belt_uses: 3, belt_carry: 40 }, { rarity: 'epic', quality_mult: 1.3 }));
   assert.deepEqual(byKey(fx.base), { belt_uses: [3, 4], belt_carry: [40, 52] });
 });
+
+test('the workshop card: a pattern at the rarity aimed for, at a normal make', () => {
+  const t = { slot: 'weapon', rarity: 'trash', name: 'Birch Crossbow', atk: 5 };
+  const p = N.atRarity(t, 'mythical'), fx = N.rarityEffect(p);
+  assert.deepEqual([p.rarity, Math.round(p.quality_mult * 100), Math.round(p.item.atk * p.quality_mult), fx.count, fx.strong], ['mythical', 160, 8, [4, 4], 1.5]);
+  assert.equal(N.atRarity(t, t.rarity).quality_mult, 1);
+});
