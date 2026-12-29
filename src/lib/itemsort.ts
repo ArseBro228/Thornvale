@@ -32,7 +32,7 @@ const CAT_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]));
 const ARMOR_ORDER: ArmorType[] = ['robe', 'light', 'medium', 'heavy'];
 const BODY = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
 const ACC: Record<string, [string, number]> = trObj({ ring: ['Rings', 0], necklace: ['Necklaces', 1], artifact: ['Artifacts', 2] });
-const TRAVEL: Record<string, [string, number]> = trObj({ belt: ['Belts', 0], backpack: ['Backpacks', 1], mount: ['Mounts', 2] });
+const TRAVEL: Record<string, [string, number]> = trObj({ belt: ['Belts', 0], backpack: ['Backpacks', 1], mount: ['Mounts', 2], holder: ['Quivers and pouches', 3] });
 // v0.31.7: every tool kind has its own group name (crafting tools all showed as "Tools" in the filter).
 const TOOLS: Record<string, [string, number]> = trObj({
   pick: ['Pickaxes', 0], axe: ['Woodaxes', 1], sickle: ['Sickles', 2], fishrod: ['Fishing rods', 3], skinknife: ['Skinning knives', 4],

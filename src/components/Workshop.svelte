@@ -19,7 +19,7 @@
   import { act, game, serverNow } from '../lib/game.svelte';
   import ProfProgress from './ProfProgress.svelte';
   import { __t, fmtDur, trObj } from '../lib/i18n/index.svelte';
-  import { above, bench, canMake, goldOf, have, loadQuality, needs } from '../lib/bench.svelte';
+  import { above, bench, benchTab, canMake, goldOf, have, loadQuality, needs } from '../lib/bench.svelte';
   import BrewBench from './BrewBench.svelte';
   import CraftActs from './CraftActs.svelte';
   import CraftOdds from './CraftOdds.svelte';
@@ -72,7 +72,7 @@
   /** v0.36.5: the hero's own workshop: nobody's quote hangs there. */
   const own = $derived(ownAt(station));
   const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station));
-  const kinds = $derived(S.kinds.filter((k) => mine.some((r) => r.kind === k)));
+  const kinds = $derived(S.kinds.filter((k) => mine.some((r) => benchTab(r) === k)));
 
   // v0.36.4: weapons and armor are made in the forge window; the same three workshops temper gear you already have. v0.38.3: jewelry too, at its own workshop. v0.38.5: and tools,
   // belts, backpacks, camp gear and arrows. Only materials are still a list. v0.38.7: brews have a
@@ -121,14 +121,14 @@
     }
     return { key: `t${r.tier}`, label: `${tierName(r.tier)} (lv ${TIER_LEVELS[r.tier - 1] ?? 1})`, order: r.tier };
   }
-  const inTab = $derived(mine.filter((r) => r.kind === tab));
+  const inTab = $derived(mine.filter((r) => benchTab(r) === tab));
   // v0.37.1: "Make it" on a town order opens its pattern: the list shows only that group and tier; everything that is worn or used is set in Forge.svelte.
   let root = $state<HTMLElement>();
   $effect(() => () => { bench.order = null; });
   function toOrder(recipe: string) {
     const r = mine.find((x) => x.id === recipe);
     if (!r) return;
-    pick(r.kind);
+    pick(benchTab(r));
     if (!FORGED.includes(r.kind)) { group = ''; tier = 0; openRecipe = r.id; }
     if (screen.phone) { atBench = true; return; }
     void tick().then(() => { const row = root?.querySelector('.ln.on'); (row ?? root)?.scrollIntoView({ behavior: 'smooth', block: row ? 'center' : 'start' }); });
@@ -159,7 +159,7 @@
   const KNOWN = ['slash1', 'bow', 'staff', 'chest', 'pick', 'backpack', 'ring'];
   const sample = (k: Kind) => {
     const known = (t: ItemTemplate) => { const i = KNOWN.findIndex((x) => x === t.wtype || x === t.slot || x === t.tool_kind); return i < 0 ? 99 : i; };
-    return mine.filter((r) => r.kind === k && r.tier <= 7).map((r) => ({ r, t: game.itemBrief[r.out_id] })).filter((x) => x.t).sort((a, b) => known(a.t) - known(b.t) || b.r.tier - a.r.tier || a.r.sort - b.r.sort)[0]?.t ?? null;
+    return mine.filter((r) => benchTab(r) === k && r.tier <= 7).map((r) => ({ r, t: game.itemBrief[r.out_id] })).filter((x) => x.t).sort((a, b) => known(a.t) - known(b.t) || b.r.tier - a.r.tier || a.r.sort - b.r.sort)[0]?.t ?? null;
   };
   const ways = $derived<Way[]>([...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], of: sample(k), icon: k === 'material' ? 'ingot' : k === 'medicine' ? 'potion' : undefined, tint: k === 'medicine' ? '#7fb069' : undefined })),
     ...extra.map((x) => ({ ...x, icon: x.id === 'temper' ? 'gem' : 'tool', tint: x.id === 'temper' ? '#b58cff' : '#e8973a' }))]);
@@ -241,7 +241,7 @@
   </div>
 {/snippet}
 {#snippet tabRow()}
-    <Tabs label="What to make" value={tab} onpick={(v) => { pick(v as typeof tab); group = ''; }} tabs={[...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], count: FORGED.includes(k) ? undefined : mine.filter((r) => r.kind === k).length })), ...extra]} />
+    <Tabs label="What to make" value={tab} onpick={(v) => { pick(v as typeof tab); group = ''; }} tabs={[...kinds.map((k) => ({ id: k as string, label: KIND_LABEL[k], count: FORGED.includes(k) ? undefined : mine.filter((r) => benchTab(r) === k).length })), ...extra]} />
 {/snippet}
 {#snippet view()}
   {#if tab === 'temper'}

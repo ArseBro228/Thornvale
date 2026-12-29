@@ -13,6 +13,7 @@
   // v0.5.7: a market stall. Plain common gear of every category, priced at three times what a shop pays you.
   import { onMount } from 'svelte';
   import { buyItem, game } from '../lib/game.svelte';
+  import { ammoStore, bundleRoom } from '../lib/gearslots';
   import { SHOPKEEPERS, city, loadShops, type ShopNpc } from '../lib/city.svelte';
   import { modsText, elWord, ARMOR_INFO, STAT_NAMES, itemTier, SLOT_LABEL, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
 
@@ -91,15 +92,17 @@
         {@const have = t.slot === 'arrows' ? me.quiver?.find((a) => a.id === t.id)?.qty ?? 0 : 0}
         {@const poor = c.gold < s.price}
         {@const full = bagFree < 1 && t.slot !== 'arrows'}
+        {@const room = t.slot === 'arrows' ? bundleRoom(t.id) : Infinity}
+        {@const held = room < 1 ? ammoStore('arrow') : null}
         {@const few = c.gold < s.price * 5 ? ' · ' + __t('Not enough gold for {0}.', [5]) : ''}
-        <TradeRow price={s.price} why={full ? __t('Your bag is full: sell or put something away first.') : poor ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your ammunition slot', [num(have)]) : __t('goes to your ammunition slot')) + few : ''}>
+        <TradeRow price={s.price} why={full ? __t('Your bag is full: sell or put something away first.') : held ? __t('No room: you carry {0} of {1}', [num(held.carried), num(held.holds)]) : poor ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your ammunition slot', [num(have)]) : __t('goes to your ammunition slot')) + few : ''}>
           {#snippet pic()}<ItemIcon of={t} size={40} />{/snippet}
           {#snippet name()}<span class={t.rarity}>{t.name}</span>{/snippet}
           {#snippet sub()}<Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{#if t.slot !== 'weapon' && t.slot !== 'arrows'}{' '}· {SLOT_LABEL[t.slot] ?? t.slot}{/if}{#if stats(t)}{' '}· <span class="st">{stats(t)}</span>{/if}{/snippet}
           {#if t.slot !== 'arrows'}<div class="facts"><Versus item={t} /><ReqTag item={t} short /></div>{/if}
           {#snippet act()}
-            <button disabled={game.busy || poor || full} onclick={() => buy(s, 1)}>Buy</button>
-            {#if t.slot === 'arrows'}<button disabled={game.busy || c.gold < s.price * 5} aria-label={__t('Buy 5 for {0} gold', [num(s.price * 5)])} onclick={() => buy(s, 5)}>{__t('Buy 5')}</button>{/if}
+            <button disabled={game.busy || poor || full || room < 1} onclick={() => buy(s, 1)}>Buy</button>
+            {#if t.slot === 'arrows'}<button disabled={game.busy || c.gold < s.price * 5 || room < 5} aria-label={__t('Buy 5 for {0} gold', [num(s.price * 5)])} onclick={() => buy(s, 5)}>{__t('Buy 5')}</button>{/if}
           {/snippet}
         </TradeRow>
       {/each}

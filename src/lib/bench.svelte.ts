@@ -2,11 +2,13 @@
 // `aim` is a rarity above the pattern's own (v0.16.2), `temper` the material a piece gets its temper from.
 import { city } from './city.svelte';
 import { game } from './game.svelte';
+import { bundleRoom } from './gearslots';
 import { supabase } from './supabase';
 import { __t } from './i18n/index.svelte';
 import { craftAim, craftAimCost, craftExc, craftFail, craftQuality, craftSecs, profLevel, QUALITIES, QUALITY_LABEL, qualityChances, RARITY_ORDER, tierName, type ProfSheet, type Recipe } from './types';
 import { temperUnits } from './temper';
 import { ownAt } from './homes.svelte';
+import { isHolderId } from './ammo';
 
 const me = () => game.me!;
 /** v0.37.1: "Make it" on a town order: the workshop opens this pattern, with the temper, the rarity and the number that were asked for. */
@@ -31,7 +33,7 @@ export const secsOf = (r: Recipe): number => craftSecs(r.kind, r.tier, skillOf(r
 
 export const baseRar = (r: Recipe): string => game.itemBrief[r.out_id]?.rarity ?? 'common';
 /** Arrows, tomes, camp gear and everything that is not gear come as they are (craft_untaxed() drops the aim for them). */
-export const canAim = (r: Recipe): boolean => bagBound(r) && !['tome', 'camp'].includes(game.itemBrief[r.out_id]?.slot ?? '');
+export const canAim = (r: Recipe): boolean => bagBound(r) && !['tome', 'camp', 'holder'].includes(game.itemBrief[r.out_id]?.slot ?? '');
 const steps = (r: Recipe, aim: string) => RARITY_ORDER.indexOf(aim) - RARITY_ORDER.indexOf(baseRar(r));
 export const aimChoices = (r: Recipe): string[] => RARITY_ORDER.slice(Math.max(1, RARITY_ORDER.indexOf(baseRar(r)) + 1));
 export const aimP = (r: Recipe, aim: string): number => craftAim(steps(r, aim), skillOf(r) - (r.prof_level ?? 0));
@@ -63,6 +65,8 @@ export function canMake(r: Recipe, aim = '', temper: string | null = null, heart
  */
 const BATCH_MAX = 100000;
 export const bagBound = (r: Recipe): boolean => r.out_kind === 'item' && r.kind !== 'ammo';
+/** v0.44.1: a quiver, bolt pouch or shot bag is gear and stands on the bench with the ammunition it is for. */
+export const benchTab = (r: Recipe): Recipe['kind'] => (r.kind === 'gear' && isHolderId(r.out_id) ? 'ammo' : r.kind);
 const bagFree = () => { const b = me().bag; return b ? Math.max(0, b.capacity - b.used) : Infinity; };
 // v0.31.3: a recipe that gives back more than it takes (splitting essence) must fit in the Resource Bag,
 // or the server would drop what does not fit.
@@ -73,7 +77,7 @@ export const resBound = (r: Recipe, aim = ''): boolean => resGrow(r, aim) > 0;
 export const pouchFree = (r: Recipe): number => (r.out_kind === 'consumable' && city.state ? Math.max(0, city.state.pouch_max - (city.state.pouch[r.out_id] ?? 0)) : Infinity);
 /** Everything that materials, gold and room allow. */
 export const maxOf = (r: Recipe, aim = '', temper: string | null = null, heart: string | null = null): number =>
-  Math.max(0, Math.min(BATCH_MAX, canMake(r, aim, temper, heart), bagBound(r) ? bagFree() : Infinity, Math.floor(pouchFree(r) / r.out_qty), resBound(r, aim) ? Math.floor(resFree() / resGrow(r, aim)) : Infinity));
+  Math.max(0, Math.min(BATCH_MAX, canMake(r, aim, temper, heart), bagBound(r) ? bagFree() : Infinity, r.out_kind === 'item' ? bundleRoom(r.out_id) : Infinity, Math.floor(pouchFree(r) / r.out_qty), resBound(r, aim) ? Math.floor(resFree() / resGrow(r, aim)) : Infinity));
 
 // v0.16.5: the quality bonus of a piece, from the profession sheet (skill, crafting tool, its upgrades, Fine Finish).
 let qsheet = $state<ProfSheet['quality'] | null>(null);
@@ -88,7 +92,7 @@ export function loadQuality(): void {
     else qsheet = (data as ProfSheet | null)?.quality ?? null;
   });
 }
-export const hasQ = (r: Recipe): boolean => bagBound(r) && !!r.prof && !!qsheet?.[r.prof] && game.itemBrief[r.out_id]?.slot !== 'tome';
+export const hasQ = (r: Recipe): boolean => bagBound(r) && !!r.prof && !!qsheet?.[r.prof] && !['tome', 'holder'].includes(game.itemBrief[r.out_id]?.slot ?? '');
 export const qOf = (r: Recipe): number => craftQuality(qsheet?.[r.prof ?? ''], r.prof_level ?? 0) + (own(r)?.quality ?? 0);
 export const fineP = (r: Recipe): number => { const c = qualityChances(qOf(r)); return c[2] + c[3] + c[4]; };
 export function qTip(r: Recipe): string {

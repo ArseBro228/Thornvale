@@ -553,7 +553,7 @@ export const fetchRows = <T>(table: string, order?: string[], columns?: string):
 export const worldRows = <T>(name: WorldName): Promise<T[] | null> =>
   keptRows<T>(name, WORLD[name].table, (en) => allRows<T>(supabase, WORLD[name], en));
 /** v0.39.8: without these there is no world to play in: the start says so instead of opening an empty one. */
-const NEEDED = new Set(['zones', 'monsters', 'skills', 'regions', 'item_briefs_2']);
+const NEEDED = new Set(['zones', 'monsters', 'skills', 'regions', 'item_briefs_3']);
 
 /** Loads the world's data. False when something the game cannot do without did not come. */
 async function loadContent(): Promise<boolean> {
@@ -579,7 +579,7 @@ async function loadContent(): Promise<boolean> {
     get<Monster>('monsters', (r) => { game.monsters = r; }),
     get<Subclass>('subclasses', (r) => { game.subclasses = r; knowSpecs(r); }),
     get<Perk>('perks', (r) => { game.perks = r; }),
-    get<ItemTemplate>('item_briefs_2', (r) => { game.lootNames = Object.fromEntries(r.map((i) => [i.id, i.name])); game.itemBrief = byId(r); }),
+    get<ItemTemplate>('item_briefs_3', (r) => { game.lootNames = Object.fromEntries(r.map((i) => [i.id, i.name])); game.itemBrief = byId(r); }),
     get<ZonePath>('zone_paths', (r) => { game.paths = r; }),
     get<Skill>('skills', (r) => { game.skills = r; }),
     get<Region>('regions', (rows) => { game.regions = rows.map((r) => ({ ...r, x: Number(r.x), y: Number(r.y) })); }),

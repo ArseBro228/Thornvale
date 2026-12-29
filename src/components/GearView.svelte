@@ -13,7 +13,7 @@
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
-  import { gripText, SLOT_LABEL, type EquipSlot, type InventoryEntry } from '../lib/types';
+  import { gripText, holderHoldsText, holderPerkText, SLOT_LABEL, type EquipSlot, type InventoryEntry } from '../lib/types';
   import AmmoPanel from './AmmoPanel.svelte';
   import AmmoTile from './AmmoTile.svelte';
   import AutoDismantle from './AutoDismantle.svelte';
@@ -92,6 +92,7 @@
     if (t.capacity) parts.push(`+${Math.round(t.capacity * q)} slots`);
     if (t.res_capacity) parts.push(`+${Math.round(t.res_capacity * q).toLocaleString()} res.`);
     if (t.mount_speed) parts.push(`+${Math.round(Number(t.mount_speed) * 100)}% speed`);
+    if (t.slot === 'holder' && t.ammo_kind) parts.push(holderHoldsText(t.ammo_kind, t.holds ?? 0), holderPerkText(t.ammo_kind, Number(t.perk ?? 0)));
     const nb = Object.keys(e.bonus ?? {}).length;
     if (nb) parts.push(`${nb} bonus${nb > 1 ? 'es' : ''}`);
     return parts.join(' · ');
@@ -110,7 +111,7 @@
     const e = drag ?? openItem;
     if (!e || e.equipped) return null;
     const s = place && placesOf(e).includes(place) ? place : bestPlace(worn, e);
-    return s && !s.startsWith('tool_') && s !== 'mount' ? { e, at: s } : null;
+    return s && !s.startsWith('tool_') && !s.startsWith('holder_') && s !== 'mount' ? { e, at: s } : null;
   });
   const look = $derived(outfit(worn, tried));
   let stage = $state<HTMLElement | null>(null);
@@ -227,7 +228,7 @@
       {#snippet info()}<Info>Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</Info>{/snippet}
       <div class="tools">{#each TOOL_PLACES as s (s)}{@render cell(s, true)}{/each}</div>
     </Fold>
-    {#if ammoOpen}<AmmoPanel />{/if}
+    {#if ammoOpen}<AmmoPanel>{#snippet storage(s)}{@render cell(s, true)}{/snippet}</AmmoPanel>{/if}
   </section>
   {/if}
 

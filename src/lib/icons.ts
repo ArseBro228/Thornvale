@@ -151,7 +151,7 @@ export function skillGlyph(s: Pick<Skill, 'name' | 'kind'> & Partial<Pick<Skill,
 }
 
 /** Which line icon (SlotIcon kind) fits an item: weapon family in the hands, the slot elsewhere. */
-export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name' | 'name_en'> & { wtype?: string | null; tool_kind?: string | null }, wtypes: Record<string, WeaponType> = {}): string {
+export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name' | 'name_en'> & { wtype?: string | null; tool_kind?: string | null; ammo_kind?: string | null }, wtypes: Record<string, WeaponType> = {}): string {
   if (t.slot === 'weapon') {
     switch (wtypes[t.wtype ?? '']?.family ?? t.wtype) {
       case 'bow': return 'bow';
@@ -176,6 +176,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name' | 'name_en'> & {
     }
   }
   if (t.slot === 'tool') return t.tool_kind === 'axe' ? 'axe' : t.tool_kind === 'sickle' ? 'sickle' : 'tool';
+  if (t.slot === 'holder') return `holder_${t.ammo_kind ?? 'arrow'}`;
   return t.slot;
 }
 

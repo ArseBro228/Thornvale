@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.44.1',
+    date: '2026-12-29',
+    title: 'Quivers and Pouches',
+    changes: [
+      "Quivers, bolt pouches and shot bags: a storage for each kind of ammunition, each with its own place in the ammunition slot. They come in all 18 tiers. You make them at the Ranged Workshop with Leatherworking, or buy them from other players at the auction house.",
+      "Without one you carry up to 500 arrows, 500 bolts and 500 shot. A storage raises that to between 1,000 and 10,000, and helps while you shoot its kind: a quiver adds critical chance, a bolt pouch ignores more armor, a shot bag stuns more often.",
+      "No ammunition you own is taken away. Over the limit you only cannot buy or make more.",
+      "Every Artificer has been given a Scrap Leather Bolt Pouch.",
+      "Ammunition has shorter names: the Quiver of Rough Arrows is now Rough Arrows, and bolts and shot lost their cases and pouches the same way.",
+    ],
+  },
+  {
     version: '0.44.0',
     date: '2026-12-29',
     title: 'Bolts and Shot on the Bench',

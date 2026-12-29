@@ -8,7 +8,7 @@
    */
   import { fullItem, game } from '../lib/game.svelte';
   import { __t } from '../lib/i18n/index.svelte';
-  import { above, aimP, baseRar, bench, canAim, aimChoices, aimCost, canMake, failP, goldOf, have, lacks, needs, pct, skillOf } from '../lib/bench.svelte';
+  import { above, aimP, baseRar, bench, benchTab, canAim, aimChoices, aimCost, canMake, failP, goldOf, have, lacks, needs, pct, skillOf } from '../lib/bench.svelte';
   import { richOf } from '../lib/gearlook';
   import { pictureOf } from '../lib/gearart.svelte';
   import { itemCat } from '../lib/itemsort';
@@ -19,7 +19,7 @@
   import { TIER_NEED } from '../lib/profbonus';
   import { AMMO_KINDS, ammoKind, forgeLine } from '../lib/ammo';
   import { shapeFamily, shapeName, shapeOf, shaped, shapedId, shapeLines, shapesFor } from '../lib/shapes';
-  import { CAMP_INFO, MAX_LEVEL, PROF_LABEL, profLevel, modsText, rarityName, wearLevel, TOOL_INFO, type CampKind, type ItemTemplate, type Recipe, type Station } from '../lib/types';
+  import { CAMP_INFO, MAX_LEVEL, PROF_LABEL, profLevel, holderHoldsText, holderPerkText, modsText, rarityName, wearLevel, TOOL_INFO, type CampKind, type ItemTemplate, type Recipe, type Station } from '../lib/types';
   import { screen } from '../lib/screen.svelte';
   import { stepAfter, type BenchStep } from '../lib/benchsteps';
   import AimNote from './AimNote.svelte';
@@ -45,21 +45,23 @@
   const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
   /** One line of patterns: the same piece in 18 tiers ("shop_heavy_head_1" to "_18"). Plain ammunition is one line of each kind; what has an element comes in one tier each. */
   const lineOf = (r: Recipe) => forgeLine(kind, r, game.itemBrief[r.out_id]?.atk_type);
-  // v0.43.9: arrows, bolts and shot each stand under their own picture.
+  // v0.43.9: arrows, bolts and shot each stand under their own picture. v0.44.1: and after them the storage of each.
   const AMMO_NAME = { arrow: 'Arrows', bolt: 'Bolts', shot: 'Shot' };
+  const HOLDER_NAME = { arrow: 'Quiver', bolt: 'Bolt pouch', shot: 'Shot bag' };
   /** Tools in three groups: what brings things home, what makes something of them, and what a camp needs. */
   const GATHER = ['pick', 'axe', 'sickle', 'skinknife', 'fishrod'];
   const toolCat = (t: ItemTemplate): [string, string, number] => (t.slot === 'camp' ? ['camp', 'Camp gear', 2] : GATHER.includes(t.tool_kind ?? '') ? ['gather', 'Gathering tools', 0] : ['craft', 'Crafting tools', 1]);
   interface Kind { key: string; cat: string; catLabel: string; label: string; order: number; lines: string[]; t: ItemTemplate }
-  const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station && r.kind === kind && game.itemBrief[r.out_id]));
+  const mine = $derived(game.recipes.filter((r) => (r.station ?? 'general') === station && benchTab(r) === kind && game.itemBrief[r.out_id]));
   const kinds = $derived.by(() => {
     const m = new Map<string, Kind>();
     for (const r of [...mine].sort((a, b) => a.tier - b.tier || a.sort - b.sort)) {
       const t = game.itemBrief[r.out_id], c = itemCat(t, game.weaponTypes), body = c.cat === 'armor';
-      const am = kind === 'ammo' ? ammoKind(r.out_id) : null;
-      const key = am ?? (body ? `${c.sub}:${t.slot}` : c.sub);
-      const k = m.get(key), [cat, catLabel, n] = kind === 'tool' ? toolCat(t) : body ? [c.sub, c.subLabel, 0] : [c.cat, c.catLabel, 0];
-      if (!k) m.set(key, { key, cat, catLabel, label: am ? AMMO_NAME[am] : body ? SLOT_NAME[t.slot] : c.subLabel, order: n * 10000 + c.catOrder * 1000 + c.subOrder * 20 + Math.max(0, am ? AMMO_KINDS.indexOf(am) : SLOTS.indexOf(t.slot)), lines: [lineOf(r)], t });
+      const holder = t.slot === 'holder' ? t.ammo_kind ?? 'arrow' : null, am = kind === 'ammo' && !holder ? ammoKind(r.out_id) : null;
+      const key = holder ? `holder:${holder}` : am ?? (body ? `${c.sub}:${t.slot}` : c.sub);
+      // A storage is filed with its ammunition ('other'), so that all six stand in one view.
+      const k = m.get(key), [cat, catLabel, n] = holder ? ['other', __t('Other'), 1] : kind === 'tool' ? toolCat(t) : body ? [c.sub, c.subLabel, 0] : [c.cat, c.catLabel, 0];
+      if (!k) m.set(key, { key, cat, catLabel, label: holder ? HOLDER_NAME[holder] : am ? AMMO_NAME[am] : body ? SLOT_NAME[t.slot] : c.subLabel, order: n * 10000 + (holder ? AMMO_KINDS.indexOf(holder) : c.catOrder * 1000 + c.subOrder * 20 + Math.max(0, am ? AMMO_KINDS.indexOf(am) : SLOTS.indexOf(t.slot))), lines: [lineOf(r)], t });
       else if (!k.lines.includes(lineOf(r))) k.lines.push(lineOf(r));
     }
     return [...m.values()].sort((a, b) => a.order - b.order);
@@ -167,7 +169,7 @@
   });
   const made = $derived(full && full.id === r?.out_id ? shaped(full, shape) : null);
   /** What a tool or a piece of camp gear is good for: they have no numbers of their own. */
-  const use = $derived(!brief || !r ? '' : brief.slot === 'tool' ? __t('For {0} in places of the {1} tier', [__t(TOOL_INFO[brief.tool_kind ?? '']?.does ?? ''), matName('ingot', r.tier)]) : brief.slot === 'camp' ? CAMP_INFO[brief.camp_kind as CampKind]?.does(r.tier, shape?.k ?? 1) ?? '' : '');
+  const use = $derived(!brief || !r ? '' : brief.slot === 'holder' && brief.ammo_kind ? `${holderHoldsText(brief.ammo_kind, brief.holds ?? 0)}. ${holderPerkText(brief.ammo_kind, Number(brief.perk ?? 0))}` : brief.slot === 'tool' ? __t('For {0} in places of the {1} tier', [__t(TOOL_INFO[brief.tool_kind ?? '']?.does ?? ''), matName('ingot', r.tier)]) : brief.slot === 'camp' ? CAMP_INFO[brief.camp_kind as CampKind]?.does(r.tier, shape?.k ?? 1) ?? '' : '');
   // v0.43.2: the card shows the piece at the rarity aimed for, as it would come out at a normal make.
   const piece = $derived(made ? atRarity(made, aim || made.rarity) : null);
   const stats = $derived([...(use ? [use] : []), ...(piece ? [...baseStatList(piece), ...(brief?.slot === 'tool' && shape ? [...shapeLines(shape, brief).plus, ...shapeLines(shape, brief).minus] : modsText(piece.item.mods, piece.quality_mult))] : [])]);

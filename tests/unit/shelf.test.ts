@@ -128,7 +128,7 @@ test('every row of a table, a thousand at a time, and never a part', async () =>
   const s = gameServer({ zones: Array.from({ length: 2001 }, (_, i) => ({ id: String(i).padStart(5, '0'), sort: 0 })), item_templates: [{ id: 'bow', slot: 'weapon' }, { id: 'bow~28', slot: 'weapon' }, { id: 'arrow', slot: 'arrows', min_level: 1 }] });
   assert.equal((await allRows(s, WORLD.zones))!.length, 2001);
   assert.deepEqual(s.log, ['zones 0', 'zones 1000', 'zones 2000']);
-  assert.deepEqual((await allRows<Row>(s, WORLD.item_briefs_2))!.map((r) => r.id), ['arrow', 'bow'], 'a reforged piece brings its own data');
+  assert.deepEqual((await allRows<Row>(s, WORLD.item_briefs_3))!.map((r) => r.id), ['arrow', 'bow'], 'a reforged piece brings its own data');
   assert.deepEqual((await allRows<Row>(s, WORLD.arrow_types))!.map((r) => r.id), ['arrow']);
   s.fail = () => s.log.at(-1) === 'zones 1000';
   assert.equal(await allRows(s, WORLD.zones), null);

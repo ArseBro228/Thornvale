@@ -18,7 +18,7 @@
   import { atRarity, rarityEffect } from '../lib/itemnums';
   import { __t } from '../lib/i18n/index.svelte';
   import { ammoKind } from '../lib/ammo';
-  import { ammoCount } from '../lib/types';
+  import { ammoCount, holderHoldsText, holderPerkText } from '../lib/types';
   import { prefs } from '../lib/prefs.svelte';
   import { shapeIn } from '../lib/shapes';
   import {
@@ -92,7 +92,7 @@
   const campInfo = $derived(t?.slot === 'camp' && t.camp_kind ? CAMP_INFO[t.camp_kind as CampKind] ?? null : null);
   // svelte-ignore state_referenced_locally
   let cmp = $state(compareOpen);
-  const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'camp'].includes(t.slot) && !entry?.equipped);
+  const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'camp', 'holder'].includes(t.slot) && !entry?.equipped);
 
   const res = $derived(resource ? game.resources[resource] : null);
   const hrt = $derived(heartOf(resource));
@@ -138,18 +138,19 @@
     {#each modsText(t.mods, t.slot === 'tool' ? QUALITY_POWER[entry?.quality ?? 'normal'] : e.quality_mult ?? 1) as m}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
     {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power) * (e.quality_mult ?? 1))} spell damage</div>{/if}
     {#if t.ammo}<div class="small">{__t('{0} in a bundle, {1}.', [ammoCount(ammoKind(t.id), t.ammo), t.atk_type ? __t('{0} damage', [elWord(t.atk_type)]) : __t('physical damage')])} They go to your ammunition slot, not your bag.</div>{/if}
+    {#if t.slot === 'holder' && t.ammo_kind}<div class="small">{holderHoldsText(t.ammo_kind, t.holds ?? 0)}. <span class="mod">{holderPerkText(t.ammo_kind, Number(t.perk ?? 0))}</span></div>{/if}
     {#if wt}
       <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
     {/if}
     {#if t.armor_type}<div class="small"><span class="muted">{ARMOR_INFO[t.armor_type].name}:</span> {ARMOR_INFO[t.armor_type].perk}.</div>{/if}
-    {#if entry && !['tome', 'arrows', 'camp', 'mount'].includes(t.slot)}<RarityNote e={entry} />{/if}
+    {#if entry && !['tome', 'arrows', 'camp', 'mount', 'holder'].includes(t.slot)}<RarityNote e={entry} />{/if}
     {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({__t(tool.prof)}). This one is made for places of the {tierName(t.tool_tier ?? 1)} tier (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
     {#if tool && entry}
       <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {QUALITY_LABEL[entry.quality ?? 'normal'].toLowerCase()} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
     {/if}
     {#if campInfo}<div class="small"><span class="muted">{campInfo.icon} {campInfo.name}:</span> {campInfo.does(t.tool_tier ?? 1, shapeIn(t.id)?.k)} {__t('Pack it into your Camp kit (one of each kind): it leaves your bag and works at your camp, for everyone at your fire. Quality does not count.')}</div>{/if}
     {#if t.slot === 'tome'}<div class="small">Spent when you learn one of the strongest skills.</div>{/if}
-    {#if t.slot !== 'tome' && t.slot !== 'arrows' && t.slot !== 'camp'}
+    {#if t.slot !== 'tome' && t.slot !== 'arrows' && t.slot !== 'camp' && t.slot !== 'holder'}
       {#key e.id}<ItemCompare {e} {place} compare={cmp && canCompare} />{/key}
       {#if canCompare}<button class="link small" onclick={() => (cmp = !cmp)}>{cmp ? 'Hide comparison' : '⇄ Compare with what I wear'}</button>{/if}
     {/if}
@@ -161,7 +162,7 @@
       <div class="small muted">🔨 Dismantles into {Object.entries(entry.salvage!).map(([k, v]) => `${v} × ${game.resources[k]?.name ?? k}`).join(', ')}{heartSaved(entry)}.</div>
     {/if}
     <div class="small muted">
-      {#if aimed}The Junk Dealer pays about {aimValue(nb[0]).toLocaleString()}{nb[1] > nb[0] ? ` to ${aimValue(nb[1]).toLocaleString()}` : ''} gold for a {rarityName(aimed)} one of normal make (a usual one: {(t.made_value || plainValue(t)).toLocaleString()}). The make (crude to masterwork) still moves the numbers by −15% to +30%.{:else}{#if t.slot !== 'tome'}{#if entry}The Junk Dealer pays {(e.value ?? 0).toLocaleString()} gold.{' '}{:else if t.made_value}The Junk Dealer pays about {t.made_value.toLocaleString()} gold for one that a hero made, and {plainValue(t).toLocaleString()} for one from a shop or a monster.{' '}{:else}The Junk Dealer pays {plainValue(t).toLocaleString()} gold for a plain one.{' '}{/if}{/if}{#if !entry}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}{/if}
+      {#if aimed}The Junk Dealer pays about {aimValue(nb[0]).toLocaleString()}{nb[1] > nb[0] ? ` to ${aimValue(nb[1]).toLocaleString()}` : ''} gold for a {rarityName(aimed)} one of normal make (a usual one: {(t.made_value || plainValue(t)).toLocaleString()}). The make (crude to masterwork) still moves the numbers by −15% to +30%.{:else}{#if t.slot !== 'tome'}{#if entry}The Junk Dealer pays {(e.value ?? 0).toLocaleString()} gold.{' '}{:else if t.slot === 'holder'}The Junk Dealer pays about {(t.made_value ?? 0).toLocaleString()} gold for one that a hero made.{' '}{:else if t.made_value}The Junk Dealer pays about {t.made_value.toLocaleString()} gold for one that a hero made, and {plainValue(t).toLocaleString()} for one from a shop or a monster.{' '}{:else}The Junk Dealer pays {plainValue(t).toLocaleString()} gold for a plain one.{' '}{/if}{/if}{#if !entry && t.slot !== 'holder'}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}{/if}
     </div>
     {#if t.flavor && prefs.flavor}<div class="small muted"><em>{t.flavor}</em></div>{/if}
     <button class="link small" onclick={() => openItemDb(t.name)}>🔎 Where it comes from (Item database)</button>
