@@ -2,6 +2,7 @@
   // v0.34.2: "what now?" for a new hero. One card with the next thing to do in the story and one button that does it or
   // leads the way there (lib/nextstep.svelte.ts). It took the place of the First steps list, which only described the way.
   // `strip`: one line for the other tabs.
+  // v0.43.5 `foot`: it stands at the bottom of a panel or a screen, never between a player and the things they came to tap.
   import { store } from '../lib/store';
   import { keepCourt } from '../lib/court.svelte';
   import { game, heroHp, serverNow, stopAuto, withMe } from '../lib/game.svelte';
@@ -16,7 +17,7 @@
   import EmberSign from './EmberSign.svelte';
   import OneLine from './OneLine.svelte';
 
-  let { strip = false, tab = '', brief = false, line = false }: { strip?: boolean; /** the open tab, for the strip */ tab?: string; /** what is under it matters more (a building, monsters, another tab): a step that leads elsewhere takes one line */ brief?: boolean; /** always one line, until somebody opens it (another place is looked at) */ line?: boolean } = $props();
+  let { strip = false, tab = '', brief = false, foot = false, quiet = false }: { strip?: boolean; /** the open tab, for the strip */ tab?: string; /** what is beside it matters more (a building, monsters, another tab): a step that leads elsewhere takes one line */ brief?: boolean; /** at the bottom: on a phone one line until somebody opens it, unless a hurt hero must read something */ foot?: boolean; /** no gold button: another place is looked at, and its "Walk here" is the one to see */ quiet?: boolean } = $props();
 
   const c = $derived(game.me!.character);
   $effect.pre(() => { void c.id; loadMet(); });
@@ -68,9 +69,10 @@
   const below = $derived(!strip && there && !!s?.act?.fight && here.length > 0 && !care && !trail.to && c.level >= 5);
   /** v0.42.5: on a phone the list with the button needs the room: one line says what to do in it. */
   const listed = $derived(!strip && screen.phone && there && !!s?.inList);
-  const short = $derived((line || (brief && (screen.phone || !strip) && ((elsewhere && (!!c.side || !screen.phone)) || below || listed))) && opened !== s?.key);
+  const pinned = $derived(foot && screen.phone && !(care && !quiet));
+  const short = $derived((pinned || (brief && (screen.phone || !strip) && ((elsewhere && (!!c.side || !screen.phone)) || below || listed))) && opened !== s?.key);
   /** Gold is the story, and there is one gold button on a screen: the one in this line, unless a quest asks for a monster that stands here, the party stands here with its leader, or the building has its own (app.css, `.step-of-place`). */
-  const lead = $derived(!strip && (!c.side || isReady(s?.key) || (here.length > 0 && !withMe() && !here.some((m) => questsFor(m).length))));
+  const lead = $derived(!strip && !quiet && (!c.side || isReady(s?.key) || (here.length > 0 && !withMe() && !here.some((m) => questsFor(m).length))));
   // On foot over the long roads: the post up to its last level, then the price of a horse.
   $effect(() => { if (c.side && !game.me?.mount && c.level >= POST_LEVEL - 2) void loadMounts(); });
   const note = $derived(!there && !trail.to && !strip ? roadNote(s?.target?.zone) : '');
@@ -82,7 +84,7 @@
 </script>
 
 {#if s && (folded || short)}
-  <div class="one" class:strip>
+  <div class="one" class:strip class:foot>
     <OneLine tone="accent">
       {#if screen.phone}<span aria-hidden="true">{s.icon}{' '}</span><span class="sr">Next step:</span>{:else}<span class="muted">Next</span>{/if}{' '}<strong>{listed ? s.inList : s.title}</strong>{#if s.progress}{' '}<span class="pr">{s.progress.n}/{s.progress.of}</span>{/if}{#if points.length && !screen.phone}{' '}<span class="muted">· {points[0].label}</span>{/if}
       {#snippet act()}
@@ -96,7 +98,7 @@
     </OneLine>
   </div>
 {:else if s}
-  <section class="next" class:strip aria-label="Next step">
+  <section class="next" class:strip class:foot aria-label="Next step">
     <div class="what">
       <span class="ic" aria-hidden="true">{s.icon}</span>
       <div class="tx">{#if !strip}<EmberSign />{/if}
@@ -116,20 +118,20 @@
       {:else if care?.kind === 'dark'}
         <!-- v0.40.9: "rest a minute" at night, out in the dark, was the way to die. -->
         <span class="small warn wide">You are hurt ({Math.round((100 * hp.hp) / hp.max)}% HP), and the dark lets no wound close here. {#if bandages}Use a bandage or go back to town.{:else}Go back to town.{/if}</span>
-        {#if bandages}<button class="primary" disabled={stuck} onclick={() => (game.pouchOpen = true)}>🩹 Use a bandage</button>{/if}
-        {#if home}<button class:primary={!bandages} disabled={stuck} onclick={() => goTo(home)}>🏘 Back to {placeName(home)}{homeSecs ? ` · ${fmtDur(homeSecs)}` : ''}</button>{/if}
+        {#if bandages}<button class:primary={!quiet} disabled={stuck} onclick={() => (game.pouchOpen = true)}>🩹 Use a bandage</button>{/if}
+        {#if home}<button class:primary={!bandages && !quiet} disabled={stuck} onclick={() => goTo(home)}>🏘 Back to {placeName(home)}{homeSecs ? ` · ${fmtDur(homeSecs)}` : ''}</button>{/if}
       {:else if care?.kind === 'rest'}
         <span class="small warn wide">You are hurt ({Math.round((100 * hp.hp) / hp.max)}% HP). Rest here, about {plural(minutes, 'minute', 'minutes')}: wounds close by themselves.</span>
-        <button class="small" class:primary={bandages > 0} onclick={() => (game.pouchOpen = true)}>🩹 Tend wounds</button>
+        <button class="small" class:primary={bandages > 0 && !quiet} onclick={() => (game.pouchOpen = true)}>🩹 Tend wounds</button>
         {#if !there && s.target}<button class="small" disabled={stuck} onclick={() => goTo(s.target!)}>Go anyway{secs ? ` · ${fmtDur(secs)}` : ''}</button>
         {:else if s.act && !onTab}<button class="small" disabled={s.act.disabled || hp.hp < 1} onclick={s.act.run}>{s.act.label}</button>{/if}
       {:else if !there && s.target && secs === null && !moving}
         <span class="small muted">{placeName(s.target)}: no road leads there from here.</span>
       {:else if !there && s.target}
-        <button class="primary" disabled={stuck} onclick={() => goTo(s.target!)}>🚶 Take me there{secs ? ` · ${fmtDur(secs)}` : ''}</button>
+        <button class:primary={!quiet} disabled={stuck} onclick={() => goTo(s.target!)}>🚶 Take me there{secs ? ` · ${fmtDur(secs)}` : ''}</button>
         {#if moving}<span class="small muted">You are on the move.</span>{:else if why}<span class="small muted">{why}</span>{:else if strip || !s.target.talk}<span class="small muted">{placeName(s.target)}</span>{/if}
       {:else if s.act && !onTab}
-        <button class="primary" disabled={s.act.disabled || hp.hp < 1} onclick={s.act.run}>{s.act.label}</button>
+        <button class:primary={!quiet} disabled={s.act.disabled || hp.hp < 1} onclick={s.act.run}>{s.act.label}</button>
         {#if why && s.act.disabled}<span class="small muted">{why}</span>{/if}
       {/if}
       {#if !strip && !trail.to && !care}
@@ -162,6 +164,7 @@
   .next.strip { grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 0 0 0.75rem; }
   .one { margin: 0.4rem 0 0.2rem; }
   .one.strip { margin: 0 0 0.75rem; }
+  .next.foot, .one.foot { margin: 0; }
   .one:not(.strip) :global(.ol p) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; white-space: normal; }   /* the panel of a place is narrow on a PC too: two lines, or the step has no name */
   .one .more { color: var(--accent); min-width: 32px; padding: 0; }
   .one .cut { max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

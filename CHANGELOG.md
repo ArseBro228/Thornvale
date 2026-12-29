@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.5 — Out From Underfoot (2026-12-29)
+
+- The card with the next step of the story now stands at the bottom of the screen, so you no longer press its button by accident right after walking somewhere. While you look at another place, Walk here is the gold button.
+- On phones the card is a single line there. Tap ▾ to read the whole step.
+- (Developers) Migration `0370_notes_0435.sql` holds only the Ukrainian of these texts. `NextStep.svelte` has two new props: `foot` (stands under what scrolls; one line on a phone) and `quiet` (no gold button).
+
 ## v0.43.4 — What a Point Is Worth (2026-12-29)
 
 - When you compare classes, and at a class trainer, you now see how much damage one point of the class's main attribute adds.
