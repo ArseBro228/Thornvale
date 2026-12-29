@@ -78,20 +78,20 @@ async function agree(g) {
 const lines = async (p, like) => (await sql(`select body from public.adventure_log where character_id = $1 and body like $2 order by id`, [p.heroId, like])).map((r) => r.body);
 const errors = () => one(`select coalesce(current_setting('tv.tick_err', true), '')`);
 
-test('nobody is looking: a look every twelve minutes, one real fight each', async () => {
+test('nobody is looking: a look every six minutes, one real fight each', async () => {
   const g = await away('Lonely', 2);
   let [r, n, s] = [await agree(g), await real(g), await sessions(g)];
-  assert.ok(r.look_at > new Date(Date.now() + 11 * 60_000));
+  assert.ok(r.look_at > new Date(Date.now() + 5 * 60_000) && r.look_at < new Date(Date.now() + 7 * 60_000));
   assert.equal(await minute(), 0, 'nothing to do');
-  await pass(g, 6);
+  await pass(g, 3);
   assert.equal(await minute(), 0, 'fights are due, but nobody waits for them');
   assert.equal((await run(g)).fights, r.fights);
   for (let i = 0; i < 3; i++) {
-    await pass(g, i ? 12 : 6);
+    await pass(g, i ? 6 : 3);
     assert.equal(await minute(), 1);
     const [r1, s1] = [await agree(g), await sessions(g)];
     assert.equal(await real(g), n + 1);
-    assert.ok(r1.fights - r.fights > 8, `${r1.fights - r.fights} fights in twelve minutes`);
+    assert.ok(r1.fights - r.fights > 4, `${r1.fights - r.fights} fights in six minutes`);
     assert.ok(r1.ahead && r1.next_at < new Date(Date.now() + 3 * 60_000), 'and no further than that');
     assert.deepEqual(s1.map((x, h) => x.est - s[h].est), g.ids.map(() => r1.fights - r.fights - 1));
     [r, n, s] = [r1, n + 1, s1];

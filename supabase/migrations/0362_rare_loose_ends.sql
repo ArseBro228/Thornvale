@@ -8,6 +8,7 @@
 --   5. Gold that comes back to a debtor says in the journal what the bank keeps of it.
 --   6. Hiring soldiers answers with the price whenever the treasury does not cover it.
 --   7. Asking a guild that is being disbanded at that moment says that the guild is gone.
+--   8. A Group Auto-Battle whose heroes are all away is looked at twice as often: rare things come in smaller clusters, and it stays closer to the clock.
 --
 -- It runs in one transaction and may be run again.
 drop function if exists pg_temp.patch(regprocedure, text, text);
@@ -143,6 +144,10 @@ end $$;
 select pg_temp.patch('public.guild_request(uuid)'::regprocedure,
   $a$select * into g from public.guilds where id = p_guild;$a$,
   $b$select * into g from public.guilds where id = p_guild for key share;   /* v0362: a guild that is being disbanded is waited for */$b$);
+
+-- ---- 8. Looks at a group that nobody watches: every 6 minutes instead of 12. A value that was set by hand stays.
+update public.combat_tune set val = 6 where key = 'group_look_mins' and val = 12;
+
 -- ---- Ukrainian (written by npm run l10n -- 0362) ----
 drop function if exists pg_temp.names(text, text);
 create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
