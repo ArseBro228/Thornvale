@@ -34,6 +34,7 @@ async function same(user, what) {
   // v0.41.6: new in the answer, so there is nothing old to compare with (light_travel.test.mjs and embers.test.mjs look at them).
   for (const k of ['quests_now', 'pouch', 'tally', 'embers']) delete n[k];
   if (n?.bag) for (const k of ['reserved', 'waiting']) delete n.bag[k];   // v0.43.1 (waiting_goods.test.mjs)
+  for (const i of n?.inventory ?? []) delete i.rolled;   // v0.43.1 (rolled_lines.test.mjs)
   assert.deepEqual(diff(o, n), [], `state of ${what}`);
   if (n) {
     const [h] = await sql(`select (select to_jsonb(s) from pg_temp.ref_char_stats_calc($1) s) o, (select to_jsonb(s) from public.char_stats($1) s) n, pg_temp.ref_perk_bonus_sheet($1) po, public.perk_bonus_sheet($1) pn`, [n.character.id]);

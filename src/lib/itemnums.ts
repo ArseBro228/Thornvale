@@ -1,5 +1,5 @@
 // v0.37.8: the numbers of a piece, side by side with those of another one: what you wear (ItemCompare), or what the piece is before it is reforged (ReforgeBench).
-import { BONUS_INFO, QUALITY_POWER, toolPower, type BonusKey, type InventoryEntry } from './types';
+import { BONUS_INFO, QUALITY_POWER, RARITY_ORDER, toolPower, type BonusKey, type InventoryEntry, type Rarity } from './types';
 
 export type Numbered = Pick<InventoryEntry, 'item' | 'quality_mult' | 'bonus'> & Partial<Pick<InventoryEntry, 'name' | 'rarity' | 'upgrade' | 'quality'>>;
 export interface NumRow { key: string; label: string; /** less is better (damage taken) */ low: boolean }
@@ -39,9 +39,56 @@ export function itemNums(e: Numbered): Record<string, number> {
   for (const [k, v] of Object.entries(e.bonus ?? {})) o[k] = (o[k] ?? 0) + Number(v);
   return o;
 }
+
+// v0.43.1: what a rarity does to a piece, as numbers before and after. Mirrors roll_item(), rarity_stat_mult(), work_line_mult()
+// and work_lines(). Base stats: 10% a step above the pattern's own rarity (Junk below it: 25% less). Random lines: more of them
+// with rarity, and the rarest are rolled stronger.
+const UPGRADE_STEP = 0.08;   // upgrade_step()
+const rank = (r: string) => Math.max(0, RARITY_ORDER.indexOf(r as Rarity));
+export const rarityStatMult = (rolled: string, base: string): number => (rolled === 'trash' && base !== 'trash' ? 0.75 : 1 + 0.1 * Math.max(0, rank(rolled) - rank(base)));
+const GEAR_LINES: Record<string, [number, number]> = { trash: [0, 0], common: [0, 1], uncommon: [1, 1], rare: [1, 2], epic: [2, 2], legendary: [3, 3], mythical: [4, 4] };
+const TOOL_LINES: Record<string, [number, number]> = { trash: [0, 0], common: [0, 0], uncommon: [1, 1], rare: [2, 2], epic: [2, 2], legendary: [3, 3], mythical: [4, 4] };
+const GEAR_STRONG: Record<string, number> = { legendary: 1.25, mythical: 1.5 };
+const TOOL_STRONG: Record<string, number> = { epic: 1.25, legendary: 1.4, mythical: 1.6 };
+export interface Changed { key: string; before: number; after: number }
+export interface RarityEffect {
+  rarity: Rarity;
+  /** Rarities above the pattern's own; −1 for Junk made of a better pattern. */
+  steps: number;
+  /** What rarity multiplies the base stats by. */
+  mult: number;
+  /** The base numbers it changes, or would change if rounding did not hide it. */
+  base: Changed[];
+  /** Random bonus lines a piece of this rarity rolls, fewest and most. */
+  count: [number, number];
+  /** How much stronger its random lines are rolled (1 = not at all), and those lines with and without that. */
+  strong: number;
+  lines: Changed[];
+}
+type Ranked = Numbered & { rolled?: Record<string, number> | null };
+export function rarityEffect(e: Ranked): RarityEffect {
+  const t = e.item, rarity = (e.rarity ?? t.rarity) as Rarity, tool = t.slot === 'tool';
+  const mult = rarityStatMult(rarity, t.rarity), qm = e.quality_mult ?? 1;
+  const up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)(?= ·|$)/)?.[1] ?? 0);
+  const plain = Math.round(((qm - UPGRADE_STEP * up) / mult + UPGRADE_STEP * up) * 1000) / 1000;   // the same make and +N, without the rarity
+  const before = itemNums({ ...e, quality_mult: plain, rarity: t.rarity, bonus: {}, upgrade: up });
+  const after = itemNums({ ...e, quality_mult: qm, rarity, bonus: {}, upgrade: up });
+  // What rarity touches: everything that follows quality_mult, and the belt's extra use.
+  const follows = tool ? [] : [...PLAIN, 'spell_power', 'spikes', 'belt_carry', ...Object.keys((t.mods ?? {}) as Record<string, number>)];
+  const base = Object.keys(after).filter((k) => (mult !== 1 && follows.includes(k) && after[k]) || Math.abs((after[k] ?? 0) - (before[k] ?? 0)) > 1e-6)
+    .map((key) => ({ key, before: before[key] ?? 0, after: after[key] ?? 0 }));
+  const count = (tool ? TOOL_LINES : GEAR_LINES)[rarity] ?? [0, 0];
+  const strong = (tool ? TOOL_STRONG : GEAR_STRONG)[rarity] ?? 1;
+  // A piece whose rarity was raised after it was made has too few lines: they were not rolled stronger, so none are claimed.
+  const rolled = Object.entries(e.rolled ?? {});
+  const lines = strong > 1 && rolled.length >= count[0]
+    ? rolled.map(([key, v]) => ({ key, after: Number(v), before: BONUS_INFO[key as BonusKey]?.int ? Math.round(Number(v) / strong) : Number(v) / strong })) : [];
+  return { rarity, steps: mult < 1 ? -1 : Math.max(0, rank(rarity) - rank(t.rarity)), mult, base, count, strong, lines };
+}
 export const sumNums = (all: Record<string, number>[]): Record<string, number> => all.reduce((o, n) => { for (const [k, v] of Object.entries(n)) o[k] = (o[k] ?? 0) + v; return o; }, {} as Record<string, number>);
 /** The rows two pieces need: everything that at least one of them has. */
 export const numRows = (a: Record<string, number>, b: Record<string, number>): NumRow[] => ROWS.filter((r) => Math.abs(a[r.key] ?? 0) > 1e-6 || Math.abs(b[r.key] ?? 0) > 1e-6);
+export const numRow = (key: string): NumRow => ROWS.find((r) => r.key === key) ?? { key, label: LABEL[key] ?? key, low: key.endsWith(':taken') };
 export function numText(r: NumRow, v: number): string {
   if (Math.abs(v) < 1e-6) return '–';
   const info = BONUS_INFO[r.key as BonusKey];

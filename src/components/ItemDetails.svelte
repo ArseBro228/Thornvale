@@ -6,6 +6,7 @@
   import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
   import ItemCompare from './ItemCompare.svelte';
+  import RarityNote from './RarityNote.svelte';
   import BrewIcon from './BrewIcon.svelte';
   import ItemIcon from './ItemIcon.svelte';
   import { city } from '../lib/city.svelte';
@@ -142,6 +143,7 @@
       <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
     {/if}
     {#if t.armor_type}<div class="small"><span class="muted">{ARMOR_INFO[t.armor_type].name}:</span> {ARMOR_INFO[t.armor_type].perk}.</div>{/if}
+    {#if entry && !['tome', 'arrows', 'camp', 'mount'].includes(t.slot)}<RarityNote e={entry} />{/if}
     {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({__t(tool.prof)}). This one is made for places of the {tierName(t.tool_tier ?? 1)} tier (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
     {#if tool && entry}
       <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {QUALITY_LABEL[entry.quality ?? 'normal'].toLowerCase()} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
