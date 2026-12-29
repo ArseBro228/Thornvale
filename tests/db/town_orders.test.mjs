@@ -10,11 +10,23 @@ const code = (e) => { assert.ok(e instanceof GameError, String(e)); return JSON.
 const fails = (promise, k) => assert.rejects(promise, (e) => { assert.equal(code(e), k, e.message); return true; });
 const spotOf = async (station, city = CITY) => (await sql(`select id from public.city_spots where city = $1 and station = $2 and kind = 'craft'`, [city, station]))[0].id;
 const stand = async (p, station, city = CITY) => sql(`update public.characters set city_spot = $2 where id = $1`, [p.heroId, await spotOf(station, city)]);
+/** The hero has been everywhere, so every material is within reach. */
+const travelled = (p) => sql(`update public.characters set discovered = (select array_agg(id) from public.zones where region is not null) where id = $1`, [p.heroId]);
+/** The hero has been to these places only, and stands where they stood. */
+const onlyKnows = (p, zones) => sql(`update public.characters set discovered = $2 where id = $1`, [p.heroId, zones]);
+/** The raw materials at the bottom of a pattern: each input followed down to what no smaller thing makes. */
+async function woodsOf(recipe) {
+  const rows = await sql(`with recursive t(id) as (select jsonb_object_keys(inputs) from public.recipes where id = $1
+      union select k from t join public.recipes r on r.out_kind = 'resource' and r.out_id = t.id, jsonb_object_keys(r.inputs) k)
+    select id from t where id like 'wood\_%'`, [recipe]);
+  return rows.map((r) => r.id);
+}
 /** A hero with a skill level in every craft, standing in a workshop. */
 async function smith(name, station = 'melee', skill = 30) {
   const p = await Player.create(name);
   await p.moveTo(CITY);
   await stand(p, station);
+  await travelled(p);
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) select $1, id, public.prof_xp_for($2) from public.proficiencies
              on conflict (character_id, prof_id) do update set xp = excluded.xp`, [p.heroId, skill]);
   return p;
@@ -219,4 +231,71 @@ test('players cannot read or write the tables, nor call the inner functions', as
   const [r] = await sql(`select has_table_privilege('authenticated', 'public.town_orders', 'select') a, has_table_privilege('authenticated', 'public.town_fame', 'update') b,
     has_function_privilege('authenticated', 'public.town_order_roll(public.characters, text, text, int, int)', 'execute') c, has_function_privilege('anon', 'public.town_order_fill(bigint)', 'execute') d`);
   assert.deepEqual(Object.values(r), [false, false, false, false]);
+});
+
+// v0.43.1: the first town asked for oak and ash staves whose wood grows nowhere a new hero can go.
+const askedOver = async (p, rounds = 15) => {
+  const all = [];
+  for (let i = 0; i < rounds; i++) {
+    await sql(`delete from public.town_orders where character_id = $1`, [p.heroId]);
+    all.push(...(await state(p)).orders);
+  }
+  return all;
+};
+const reaches = async (p, mat) => (await sql(`select $2 = any(public.mats_reachable($1)) ok`, [p.heroId, mat]))[0].ok;
+
+test('in the first town nobody is asked for an oak or an ash stave', async () => {
+  const p = await smith('Castaway', 'melee', 30);
+  await p.moveTo('hearthmoor');
+  await onlyKnows(p, ['hearthmoor']);
+  await stand(p, 'melee', 'hearthmoor');
+  assert.deepEqual([await reaches(p, 'plank_1'), await reaches(p, 'plank_2'), await reaches(p, 'plank_3')], [true, false, false]);
+  const orders = await askedOver(p);
+  assert.ok(new Set(orders.map((o) => o.recipe)).size > 1, 'there is still work to be had');
+  for (const o of orders) for (const w of await woodsOf(o.recipe)) assert.equal(w, 'wood_1', `${o.recipe} needs ${w}, and only first-tier trees grow there`);
+});
+
+test('a land the hero has been to adds what it grows, and the isle left behind no longer counts', async () => {
+  const p = await smith('Wanderer', 'melee', 100);
+  await onlyKnows(p, ['hearthmoor', CITY]);
+  assert.deepEqual((await sql(`select public.lands_known($1) l`, [p.heroId]))[0].l, ['ashcross_land']);
+  assert.deepEqual([await reaches(p, 'plank_3'), await reaches(p, 'plank_7'), await reaches(p, 'plank_11')], [true, true, false]);
+});
+
+test('an open order nobody could fill is swapped for one that can be, and costs the hero nothing', async () => {
+  const p = await smith('Stuck', 'melee', 100);
+  const before = await gold(p);
+  const stave = await order(p, 'r_shop_qstaff_8', 2);
+  await onlyKnows(p, [CITY]);
+  const s = await state(p);
+  assert.ok(!s.orders.some((o) => o.id === stave), 'the order that asked for far-off wood is gone');
+  assert.deepEqual(s.orders.map((o) => o.slot), [1, 2], 'and another stands in its place');
+  assert.deepEqual([s.today, s.filled, await gold(p)], [0, 0, before]);
+});
+
+test('an order the hero has goods or materials for is left alone, and so is a filled one', async () => {
+  const p = await smith('Stocked', 'melee', 100);
+  await onlyKnows(p, [CITY]);
+  const made = await order(p, 'r_shop_qstaff_8', 2, { slot: 1 });
+  await piece(p, 'shop_qstaff_8');   // one of the two, brought from somewhere else
+  assert.ok((await state(p)).orders.some((o) => o.id === made && o.have === 1));
+  await sql(`delete from public.inventory where character_id = $1 and item_id = 'shop_qstaff_8'`, [p.heroId]);
+
+  await sql(`insert into public.character_resources (character_id, resource_id, qty)
+             select $1, k, 30 from public.recipes r, jsonb_object_keys(r.inputs) k where r.id = 'r_shop_qstaff_8' `, [p.heroId]);
+  assert.ok((await state(p)).orders.some((o) => o.id === made), 'the planks and leather for it are in the bag');
+  await sql(`delete from public.character_resources where character_id = $1`, [p.heroId]);
+  await sql(`update public.town_orders set done_at = now() where id = $1`, [made]);
+  assert.ok((await state(p)).orders.some((o) => o.id === made && o.done));
+});
+
+test('orders of the isle leave the list once the isle is left', async () => {
+  const p = await smith('Sailed', 'melee', 30);
+  await p.moveTo('hearthmoor');
+  await onlyKnows(p, ['hearthmoor']);
+  await stand(p, 'melee', 'hearthmoor');
+  assert.ok((await state(p)).orders.length > 0);
+  await p.moveTo(CITY);
+  await stand(p, 'melee');
+  assert.deepEqual([...new Set((await state(p)).orders.map((o) => o.city))], [CITY]);
 });
