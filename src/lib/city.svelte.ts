@@ -357,7 +357,7 @@ export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tre
 /** v0.20.8: a story quest opens as a scene: the giver speaks its intro. */
 /** `board`: the Harbourmaster's list of banners is open. `classes` (v0.34.2): the class chooser is open. */
 /** `end` (v0338): the last words of a story, nothing begins after them. */
-export const story = $state<{ scene: { title: string; npc: string; intro: string; end?: boolean } | null; board: boolean; classes: boolean }>({ scene: null, board: false, classes: false });
+export const story = $state<{ scene: { title: string; npc: string; intro: string; end?: boolean } | null; board: boolean; /** the class chooser; a class: opened on that one */ classes: boolean | TrainerNpc }>({ scene: null, board: false, classes: false });
 /** v0.21.5: the lore a brand-new hero hears before waking on the shore (shown once, after the race is chosen).
  *  v0.22.8: it ends where the hero really is now: on the shingle at the Wreck of the Gull. */
 export const PROLOGUE = {

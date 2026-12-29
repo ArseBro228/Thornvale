@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.9 — Class by Class (2026-12-29)
+
+- The guide's Classes page now begins with all the classes side by side: what 10 more points of the main stat add in damage, extra HP and mana, weapons and the starting weapon. It fits a phone without sliding sideways, and a tap on a column sorts it.
+- The story card's Compare the classes window now opens from there too: press the button above the table, or tap a class to see that one.
+- That window now shows extra HP, extra mana and the starting weapon. If you already have a class, it marks yours, says what changing costs and leads you to the nearest trainer.
+- (Developers) Migration `0374_notes_0439.sql` holds only the Ukrainian of these texts. The table is `src/components/ClassCompare.svelte`; `story.classes` may now name the class that the chooser opens on.
+
 ## v0.43.7 — The Tree in Your Hand (2026-12-29)
 
 - On phones the skill tree now fills the whole screen. The arrow at the top takes you back to your skills.
