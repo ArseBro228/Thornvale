@@ -4292,7 +4292,7 @@
    "duel_finish"
   ],
   [
-   "You had room for {0} of {1}. The Junk Dealer keeps the rest and gives you {2} gold back.",
+   "You had room for {0} of {1}. The rest waits and arrives when you have room.",
    "junk_settle"
   ],
   [

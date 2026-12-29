@@ -153,3 +153,40 @@ test('a Royal task pays its piece and relics also into full bags', async () => {
   const b = await bag(p);
   assert.equal(b.used, b.cap);
 });
+
+test('brews and materials won at the Junk Dealer with full bags wait, and nothing is paid back', async () => {
+  const p = await Player.create('Winner');
+  const [{ cap }] = await sql(`select carry cap from public.belt_stats($1)`, [p.heroId]);
+  await sql(`insert into public.character_consumables (character_id, consumable_id, qty) values ($1, 'bandage', $2)
+             on conflict (character_id, consumable_id) do update set qty = excluded.qty`, [p.heroId, cap]);
+  await sql(`select public.res_add($1, 'wood_1', (public.res_cap($1) - public.res_used($1))::int)`, [p.heroId]);
+  const gold = (await p.hero()).gold;
+  await winLot(p, 'consumable', 'bandage', 4);
+  await winLot(p, 'resource', 'ore_1', 7);
+  await sql(`select public.junk_settle()`);   // the next round finds nothing left to do
+  assert.equal((await p.hero()).gold, gold, 'no gold comes back: the lot is the winner\'s');
+  assert.deepEqual((await waiting(p)).map((w) => [w.kind, w.ref, w.qty]), [['consumable', 'bandage', 4], ['resource', 'ore_1', 7]]);
+  await sql(`update public.character_consumables set qty = 0 where character_id = $1 and consumable_id = 'bandage'`, [p.heroId]);
+  await sql(`delete from public.character_resources where character_id = $1 and resource_id = 'wood_1'`, [p.heroId]);
+  await p.call('sync');
+  await p.call('sync');
+  assert.equal(await pouch(p, 'bandage'), 4);
+  assert.equal(await res(p, 'ore_1'), 7);
+  assert.equal((await waiting(p)).length, 0);
+});
+
+test('two lots won with one slot free both arrive, once, while the hero is away', async () => {
+  const p = await Player.create('Away');
+  await sql(`insert into public.inventory (character_id, item_id) select $1, 'tool_pick_1' from generate_series(1, public.bag_capacity($1) - public.bag_used($1) - 1)`, [p.heroId]);
+  for (const [slot, ref] of [[81, 'tool_hammer_1'], [82, 'tool_axe_1']]) {
+    await sql(`insert into public.junk_stock (city, hour, slot, kind, ref, qty, stock, price, bid, bidder, bid_at, ends_at, bids)
+               values ('hearthmoor', 1, $1, 'tool', $2, 1, 1, 10, 10, $3, now(), now() - interval '1 second', 1)`, [slot, ref, p.heroId]);
+  }
+  // What the server's own minute does, with nobody logged in (minute_run.test.mjs holds the clock itself).
+  const [{ parts }] = await sql(`select public.tick_parts()::text parts`);
+  assert.match(parts, /junk_settle/);
+  await sql(`select public.junk_settle()`);
+  await sql(`select public.junk_settle()`);
+  const got = await sql(`select item_id, count(*)::int n from public.inventory where character_id = $1 and item_id in ('tool_hammer_1', 'tool_axe_1') group by 1 order by 1`, [p.heroId]);
+  assert.deepEqual(got, [{ item_id: 'tool_axe_1', n: 1 }, { item_id: 'tool_hammer_1', n: 1 }]);
+});

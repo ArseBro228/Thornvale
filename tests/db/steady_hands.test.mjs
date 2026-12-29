@@ -184,7 +184,7 @@ test('an order for medicine takes what fits the belt and pays for that', async (
   await assert.rejects(b.call('order_fill', { p_id: id, p_qty: 5 }), code('e_order_belt_full'));
 });
 
-test('the Junk Dealer gives back the gold for what did not fit the belt', async () => {
+test('what does not fit the belt after a Junk Dealer auction waits for room', async () => {
   const a = await Player.create('Ana');
   const cap = Number(await one('select carry from public.belt_stats($1)', [a.heroId]));
   await sql(`insert into public.character_consumables (character_id, consumable_id, qty) values ($1, 'bandage', $2) on conflict (character_id, consumable_id) do update set qty = excluded.qty`, [a.heroId, cap - 4]);
@@ -192,8 +192,9 @@ test('the Junk Dealer gives back the gold for what did not fit the belt', async 
   const g = await gold(a);
   await sql('select public.junk_settle()');
   assert.equal(await one(`select qty from public.character_consumables where character_id = $1 and consumable_id = 'bandage'`, [a.heroId]), cap);
-  assert.equal(await gold(a) - g, 300);
-  assert.equal(Number(await one(`select count(*) from public.adventure_log where character_id = $1 and body like 'You had room for 4 of 10.%300 gold back.'`, [a.heroId])), 1);
+  assert.equal(await gold(a), g, 'no gold back: the rest is still theirs');
+  assert.equal(await one(`select qty from public.pending_goods where character_id = $1 and ref = 'bandage'`, [a.heroId]), 6);
+  assert.equal(Number(await one(`select count(*) from public.adventure_log where character_id = $1 and body like 'You had room for 4 of 10.%waits%'`, [a.heroId])), 1);
 });
 
 test('a ship is broken up only when its materials fit into the bag', async () => {
