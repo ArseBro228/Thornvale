@@ -2088,8 +2088,8 @@ export const GRIP_TEXT: Record<Grip, string> = trObj({
 /** v0.43.6: the words for what a weapon shoots. */
 export const AMMO_TEXT: Record<AmmoKind, { name: string; grip: string; empty: string; where: string }> = trObj({
   arrow: { name: 'Arrows', grip: 'Bow and arrows', empty: 'Bow without arrows: 60% damage', where: 'The Fletcher of any city sells arrows by the quiver, and the Ranged Workshop makes them.' },
-  bolt: { name: 'Bolts', grip: 'Crossbow and bolts', empty: 'Crossbow without bolts: 60% damage', where: 'No shop sells bolts: make them at the Ranged Workshop (Woodworking) or buy them from other players.' },
-  shot: { name: 'Shot', grip: 'Gun and shot', empty: 'Gun without shot: 60% damage', where: 'No shop sells shot: make it at the Ranged Workshop (Smithing) or buy it from other players.' },
+  bolt: { name: 'Bolts', grip: 'Crossbow and bolts', empty: 'Crossbow without bolts: 60% damage', where: 'No shop sells bolts: make them at the Ranged Workshop (Woodworking).' },
+  shot: { name: 'Shot', grip: 'Gun and shot', empty: 'Gun without shot: 60% damage', where: 'No shop sells shot: make it at the Ranged Workshop (Smithing).' },
 });
 export interface ShopItem {
   npc: string;

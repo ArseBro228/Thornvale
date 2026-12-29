@@ -13,3 +13,8 @@ export const ammoKind = (id: string): AmmoKind => (id.startsWith('bolts_') ? 'bo
 const LADDER: [number, number][] = [[1, 1], [8, 4], [16, 9], [24, 14], [32, 20], [35, 23], [40, 26], [45, 29], [50, 32], [55, 35], [60, 38], [65, 41], [70, 44], [75, 47], [80, 50], [90, 56]];
 /** What the plain ammunition of a level adds to a shot. */
 export const plainAmmoAtk = (level: number): number => LADDER.reduce((best, [lv, atk]) => (lv <= level ? Math.max(best, atk) : best), 0);
+
+/** The patterns the forge shows as one line: one piece in its tiers, one recipe a tier. The list of bodies is keyed by the tier,
+ *  so two recipes of one line and tier break the screen. Ammunition goes by its kind and element, the rest by the recipe's id. */
+export const forgeLine = (kind: string, r: { id: string; out_id: string }, atkType?: string | null): string =>
+  kind === 'ammo' ? `${ammoKind(r.out_id)}:${atkType ?? 'plain'}` : r.id.replace(/_\d+$/, '');

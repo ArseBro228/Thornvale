@@ -17,6 +17,7 @@
   import { heartName, heartOf, HEART_LANDS, HEARTS, heartText, takesHeart } from '../lib/hearts';
   import { artColors, bodyFamily, familyName, matColor, matName, natureName, TEMPER_TRADE, TEMPERS, temperFamily, temperOf, temperText, temperUnits, type TemperFamily } from '../lib/temper';
   import { TIER_NEED } from '../lib/profbonus';
+  import { AMMO_KINDS, ammoKind, forgeLine } from '../lib/ammo';
   import { shapeFamily, shapeName, shapeOf, shaped, shapedId, shapeLines, shapesFor } from '../lib/shapes';
   import { CAMP_INFO, MAX_LEVEL, PROF_LABEL, profLevel, modsText, rarityName, wearLevel, TOOL_INFO, type CampKind, type ItemTemplate, type Recipe, type Station } from '../lib/types';
   import { screen } from '../lib/screen.svelte';
@@ -42,8 +43,10 @@
 
   const SLOTS = ['head', 'shoulders', 'chest', 'hands', 'legs', 'feet'];
   const SLOT_NAME: Record<string, string> = { head: 'Head', shoulders: 'Shoulders', chest: 'Chest', hands: 'Hands', legs: 'Legs', feet: 'Feet' };
-  /** One line of patterns: the same piece in 18 tiers ("shop_heavy_head_1" to "_18"). Plain arrows are one line; those with an element come in one tier each. */
-  const lineOf = (r: Recipe) => (kind === 'ammo' ? game.itemBrief[r.out_id]?.atk_type ?? 'arrows' : r.id.replace(/_\d+$/, ''));
+  /** One line of patterns: the same piece in 18 tiers ("shop_heavy_head_1" to "_18"). Plain ammunition is one line of each kind; what has an element comes in one tier each. */
+  const lineOf = (r: Recipe) => forgeLine(kind, r, game.itemBrief[r.out_id]?.atk_type);
+  // v0.43.9: arrows, bolts and shot each stand under their own picture.
+  const AMMO_NAME = { arrow: 'Arrows', bolt: 'Bolts', shot: 'Shot' };
   /** Tools in three groups: what brings things home, what makes something of them, and what a camp needs. */
   const GATHER = ['pick', 'axe', 'sickle', 'skinknife', 'fishrod'];
   const toolCat = (t: ItemTemplate): [string, string, number] => (t.slot === 'camp' ? ['camp', 'Camp gear', 2] : GATHER.includes(t.tool_kind ?? '') ? ['gather', 'Gathering tools', 0] : ['craft', 'Crafting tools', 1]);
@@ -53,9 +56,10 @@
     const m = new Map<string, Kind>();
     for (const r of [...mine].sort((a, b) => a.tier - b.tier || a.sort - b.sort)) {
       const t = game.itemBrief[r.out_id], c = itemCat(t, game.weaponTypes), body = c.cat === 'armor';
-      const key = body ? `${c.sub}:${t.slot}` : c.sub;
+      const am = kind === 'ammo' ? ammoKind(r.out_id) : null;
+      const key = am ?? (body ? `${c.sub}:${t.slot}` : c.sub);
       const k = m.get(key), [cat, catLabel, n] = kind === 'tool' ? toolCat(t) : body ? [c.sub, c.subLabel, 0] : [c.cat, c.catLabel, 0];
-      if (!k) m.set(key, { key, cat, catLabel, label: kind === 'ammo' ? 'Arrows' : body ? SLOT_NAME[t.slot] : c.subLabel, order: n * 10000 + c.catOrder * 1000 + c.subOrder * 20 + Math.max(0, SLOTS.indexOf(t.slot)), lines: [lineOf(r)], t });
+      if (!k) m.set(key, { key, cat, catLabel, label: am ? AMMO_NAME[am] : body ? SLOT_NAME[t.slot] : c.subLabel, order: n * 10000 + c.catOrder * 1000 + c.subOrder * 20 + Math.max(0, am ? AMMO_KINDS.indexOf(am) : SLOTS.indexOf(t.slot)), lines: [lineOf(r)], t });
       else if (!k.lines.includes(lineOf(r))) k.lines.push(lineOf(r));
     }
     return [...m.values()].sort((a, b) => a.order - b.order);

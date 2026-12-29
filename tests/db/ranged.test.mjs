@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { useDb, Player, GameError, sql } from './helpers.mjs';
+import { forgeLine } from '../../src/lib/ammo.ts';
 
 useDb();
 
@@ -172,4 +173,17 @@ test('the client knows the same ladder of plain ammunition and what each weapon 
   const shoots = Function(`return ${/WEAPON_AMMO[^=]*= (\{[\s\S]*?\});/.exec(src)[1]}`)();
   for (let level = 1; level <= 100; level++) assert.equal([...ladder].reverse().find(([min]) => min <= level)[1], Number(await plain(level)), `level ${level}`);
   assert.deepEqual(shoots, Object.fromEntries((await sql(`select id, ammo_kind from public.weapon_types where ammo_kind is not null`)).map((r) => [r.id, r.ammo_kind])));
+});
+
+// v0.43.9: bolts and shot stood in the arrows' line, three recipes a tier, and the Ranged Workshop did not open.
+test('no line of the forge has two recipes of one tier: its list of bodies is keyed by the tier', async () => {
+  const rows = await sql(`select r.id, r.out_id, r.kind, r.station, r.tier, t.atk_type from public.recipes r join public.item_templates t on t.id = r.out_id
+    where r.out_kind = 'item' and r.kind not in ('material', 'medicine')`);
+  const seen = new Map();
+  for (const r of rows) {
+    const k = `${r.station} ${r.kind} ${forgeLine(r.kind, r, r.atk_type)} ${r.tier}`;
+    assert.equal(seen.get(k), undefined, `${k}: ${seen.get(k)} and ${r.id}`);
+    seen.set(k, r.id);
+  }
+  for (const kind of ['arrow', 'bolt', 'shot']) assert.ok(rows.some((r) => r.kind === 'ammo' && forgeLine('ammo', r, r.atk_type) === `${kind}:plain`), kind);
 });
