@@ -40,7 +40,7 @@ test('the client has the same shapes, words and numbers as the server', async ()
 
 test('everything the workshops make has at least three shapes (camp gear two), and no two pieces share a name', async () => {
   const fams = await sql(`select f, (select count(*)::int from public.shapes s where s.family = f) n from (select distinct public.shape_family(t) f from public.recipes r join public.item_templates t on t.id = r.out_id where r.out_kind = 'item' and public.shape_family(t) is not null) x`);
-  assert.equal(fams.length, 84);
+  assert.equal(fams.length, 87);
   for (const { f, n } of fams) assert.ok(n >= (f === 'spiked' || f.startsWith('camp_') ? 2 : 3), `${f}: ${n}`);
   assert.deepEqual(await sql(`select family from public.shapes except select public.shape_family(t) from public.item_templates t`), []);
   const names = (await sql(`select w.word || ' ' || s.name name from public.shapes s join public.shape_words w on w.mat = s.mat union all select name from public.item_templates where base_id is null and slot in ('weapon', 'shield', 'chest', 'head', 'legs', 'hands', 'feet', 'shoulders', 'ring', 'necklace', 'artifact', 'tool', 'belt', 'backpack', 'camp', 'arrows') and (id like 'shop\\_%' or id like 'craft\\_%' or slot in ('tool', 'camp', 'arrows'))`)).map((x) => x.name);

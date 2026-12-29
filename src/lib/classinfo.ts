@@ -32,7 +32,7 @@ export const CLASS_INFO: Record<ClassId, { icon: string; gear: string; hp: strin
   tidecaller: { icon: '🌊', gear: "Tridents; light armor, the sou'wester", hp: '+11, +4 a level', mana: 15 },
   unwritten: { icon: '✒️', gear: 'Quills; robes, the paper hat', hp: '+10, +4 a level', mana: 20 },
   marshal: { icon: '🚩', gear: 'Banner spears; heavy armor, the plumed helm', hp: '+14, +4 a level', mana: 13 },
-  artificer: { icon: '⚙', gear: 'Crossbows; light armor, the goggles', hp: '+10, +3 a level', mana: 15 },
+  artificer: { icon: '⚙', gear: 'Crossbows and guns; light armor, the goggles', hp: '+10, +3 a level', mana: 15 },
 });
 /** The weapon a trainer hands over (class_weapon()). */
 export const CLASS_START: Record<ClassId, string> = {

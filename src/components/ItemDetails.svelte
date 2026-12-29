@@ -17,6 +17,8 @@
   import { baseStatList, bonusList, curseList, grandLine } from '../lib/itemtext';
   import { atRarity, rarityEffect } from '../lib/itemnums';
   import { __t } from '../lib/i18n/index.svelte';
+  import { ammoKind } from '../lib/ammo';
+  import { ammoCount } from '../lib/types';
   import { prefs } from '../lib/prefs.svelte';
   import { shapeIn } from '../lib/shapes';
   import {
@@ -81,7 +83,7 @@
     if (wt.pierce) f.push(`ignores ${pc(wt.pierce)} of armor`);
     if (wt.stun) f.push(`${pc(wt.stun, 1)} stun chance`);
     if (wt.far) f.push(`long shot +${pc(wt.far)}`);
-    if (wt.near) f.push(`point blank −${pc(Math.abs(wt.near))}`);
+    if (wt.near) f.push(wt.near > 0 ? `point blank −${pc(wt.near)}` : `point blank +${pc(-wt.near)}`);
     if (wt.brace) f.push(`brace strike +${pc(wt.brace)}`);
     if (wt.magic) f.push('casts with spell attack');
     return f;
@@ -135,7 +137,7 @@
     <!-- v0.43.1: on a tool a shape's gain grows with the make, not with the +N (shape_work). -->
     {#each modsText(t.mods, t.slot === 'tool' ? QUALITY_POWER[entry?.quality ?? 'normal'] : e.quality_mult ?? 1) as m}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
     {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power) * (e.quality_mult ?? 1))} spell damage</div>{/if}
-    {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${elWord(t.atk_type)} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
+    {#if t.ammo}<div class="small">{__t('{0} in a bundle, {1}.', [ammoCount(ammoKind(t.id), t.ammo), t.atk_type ? __t('{0} damage', [elWord(t.atk_type)]) : __t('physical damage')])} They go to your ammunition slot, not your bag.</div>{/if}
     {#if wt}
       <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
     {/if}

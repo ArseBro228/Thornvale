@@ -2,6 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.6 — Bolts and Shot (2026-12-29)
+
+- Crossbows now need bolts, one for each hit. No shop sells them: you make them at the Ranged Workshop with Woodworking, or buy them from other players.
+- Everyone who owns a crossbow, and every Artificer, has been given 5,000 bolts, so no crossbow is left unable to shoot. A new Artificer starts with 1,000.
+- New ranged weapons in all 18 tiers: the one-handed pistol, the long musket and the blunderbuss, each with three shapes of its own. The Fletcher sells them, and you can cast them at the Ranged Workshop.
+- Guns shoot shot, made at the Ranged Workshop with Smithing, and train the new Firearms skill.
+- The quiver is now an ammunition slot beside your mount on the Hero screen. It holds arrows, bolts and shot, and you pick which of each to shoot.
+- Arrows add their attack again: since the quiver arrived they had added nothing. Bows and crossbows were lowered to match, so with plain ammunition of their level they hit exactly as hard as before. Better ammunition now hits harder, and cheaper ammunition softer.
+- (Developers) Migration `0371_bolts_and_shot.sql`. Ammunition is an item of the slot `arrows` with an `ammo_kind` (arrow, bolt or shot), and `weapon_types.ammo_kind` says what a weapon shoots. `plain_ammo_atk()` on the server and `plainAmmoAtk()` in `src/lib/ammo.ts` hold the same ladder; `tests/db/ranged.test.mjs` compares them.
+
 ## v0.43.5 — Out From Underfoot (2026-12-29)
 
 - The card with the next step of the story now stands at the bottom of the screen, so you no longer press its button by accident right after walking somewhere. While you look at another place, Walk here is the gold button.

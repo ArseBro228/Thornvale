@@ -92,7 +92,7 @@ export function lookKey(t: Piece): string {
   const at = known.get(t.id); if (at) return at;
   const [base, shape] = t.id.split('~');
   let key = shape && has(shape) ? shape : plainKey(t);
-  if (key !== shape && !/^(craft|shop|camp|arrows)_/.test(base) && t.slot !== 'tool' && t.slot !== 'mount') {
+  if (key !== shape && !/^(craft|shop|camp|arrows|bolts|shot)_/.test(base) && t.slot !== 'tool' && t.slot !== 'mount') {
     const k = kin(t), name = (t.name_en ?? t.name ?? '').toLowerCase(), own = k in SAYS && !['band', 'crown', 'mask', 'plume'].includes(key) ? SAYS[k] : null;
     if (own) { const hit = own.find(([re]) => re.test(name))?.[1]; key = Array.isArray(hit) ? pick(hit, base) : hit ?? pick([key, key, ...(FAMILY[k] ?? [])], base); }
     if (t.slot === 'head' && /crown|diadem|circlet|antler/.test(name)) key = 'crown';

@@ -13,7 +13,9 @@
   import { fromEntry } from '../lib/itemsort';
   import { ItemView } from '../lib/itemview.svelte';
   import { prefs, savePrefs } from '../lib/prefs.svelte';
-  import { GRIP_TEXT, gripKey, SLOT_LABEL, type EquipSlot, type InventoryEntry } from '../lib/types';
+  import { gripText, SLOT_LABEL, type EquipSlot, type InventoryEntry } from '../lib/types';
+  import AmmoPanel from './AmmoPanel.svelte';
+  import AmmoTile from './AmmoTile.svelte';
   import AutoDismantle from './AutoDismantle.svelte';
   import Fold from './Fold.svelte';
   import GearCard from './GearCard.svelte';
@@ -23,7 +25,6 @@
   import ItemTools from './ItemTools.svelte';
   import Mannequin from './Mannequin.svelte';
   import NavIcon from './NavIcon.svelte';
-  import Quiver from './Quiver.svelte';
   import ReqTag from './ReqTag.svelte';
 
   let { part = 'both' }: { /** on a phone the figure and the bag are views of their own */ part?: 'both' | 'gear' | 'bag' } = $props();
@@ -43,6 +44,10 @@
   const SIGN: Partial<Record<EquipSlot, string>> = { ring1: 'ring', ring2: 'ring', hand1: 'weapon', hand2: 'shield', tool_axe: 'axe', tool_sickle: 'sickle' };
   const sign = (s: EquipSlot) => SIGN[s] ?? (s.startsWith('tool_') ? 'tool' : s);
   const totalRepair = $derived(me.inventory.reduce((a, e) => a + (e.repair_cost ?? 0), 0));
+
+  // v0.43.6: the ammunition slot. Its list stands open while the weapon in hand shoots; a tap on the slot shows or hides it.
+  let ammoTapped = $state<boolean | null>(null);
+  const ammoOpen = $derived(ammoTapped ?? !!me.gear?.ammo_kind);
 
   // ---- the bag ----
   const bag = $derived(me.inventory.filter((i) => !i.equipped));
@@ -212,8 +217,9 @@
     </div>
     <div class="under">
       <span class="mt">{@render cell('mount', true)}</span>
+      <span class="mt"><AmmoTile open={ammoOpen} onpick={() => (ammoTapped = !ammoOpen)} /></span>
       <div class="small muted">
-        {#if me.gear}<div>{GRIP_TEXT[gripKey(me)] ?? ''}</div>{/if}
+        {#if me.gear}<div>{gripText(me)}</div>{/if}
         {#if totalRepair > 0}<div title="Walk to the Enhancement Center in a city to repair">Repairs at the Enhancement Center: {num(totalRepair)}g</div>{/if}
       </div>
     </div>
@@ -221,7 +227,7 @@
       {#snippet info()}<Info>Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</Info>{/snippet}
       <div class="tools">{#each TOOL_PLACES as s (s)}{@render cell(s, true)}{/each}</div>
     </Fold>
-    {#if (me.quiver?.length ?? 0) > 0 || me.gear?.grip === 'bow' || me.gear?.grip === 'bow_empty'}<Quiver />{/if}
+    {#if ammoOpen}<AmmoPanel />{/if}
   </section>
   {/if}
 
@@ -344,7 +350,7 @@
   .under { display: flex; gap: 0.6rem; align-items: center; margin: 0.3rem 0; }
   .mt { width: 46px; flex: none; }
   .tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 0.35rem; }
-  .hero :global(.quiver) { padding: 0.6rem 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+  .hero :global(.ammo) { padding: 0.6rem 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
   .wrap { flex-wrap: wrap; }
   .bag.over { border-color: var(--good); }
   .bag .on { border-color: var(--accent); color: var(--accent); }

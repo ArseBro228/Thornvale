@@ -156,6 +156,7 @@ export function itemGlyph(t: Pick<ItemTemplate, 'slot' | 'name' | 'name_en'> & {
     switch (wtypes[t.wtype ?? '']?.family ?? t.wtype) {
       case 'bow': return 'bow';
       case 'crossbow': return 'crossbow';
+      case 'firearm': return 'gun';
       case 'vowblade': return 'vowblade';
       case 'twinblade': return 'twinblade';
       case 'bannerspear': return 'bannerspear';

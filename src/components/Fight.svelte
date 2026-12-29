@@ -48,7 +48,8 @@
   import BrewIcon from './BrewIcon.svelte';
   import GiantCard from './GiantCard.svelte';
   import { equippedSkills, fightAction, game, heroHp, kitSkills, serverNow } from '../lib/game.svelte';
-  import { CONSUMABLE_CATS, DMG_INFO, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState, type Skill } from '../lib/types';
+  import { CONSUMABLE_CATS, DMG_INFO, ammoCount, consumableText, resistList, turnLimit, PACK, type Battle, type DmgType, type FightAction, type HState, type KitItem, type MState, type Skill } from '../lib/types';
+  import type { AmmoKind } from '../lib/ammo';
   import { questsFor } from '../lib/city.svelte';
   import BattleLog from './BattleLog.svelte';
   import Companions from './Companions.svelte';
@@ -83,11 +84,12 @@
   // v0.5.8 range: steps apart, your reach (weapon) and the monster's.
   const ranged = $derived(!battle.group_id && battle.distance !== undefined);
   const dist = $derived(battle.distance ?? 0);
-  // v0.9.8: arrows left in the quiver for the kind nocked (used up when the fight ends).
+  // v0.9.8: ammunition left in its slot for the kind nocked (used up when the fight ends).
   const arrowsLeft = $derived.by(() => {
-    const g = battle.hero.gear as { grip?: string; arrows?: number | null } | undefined;
+    const g = battle.hero.gear as { grip?: string; arrows?: number | null; ammo_kind?: AmmoKind | null } | undefined;
     return g?.grip === 'bow' && typeof g.arrows === 'number' ? g.arrows : null;
   });
+  const ammoLeft = (n: number) => ammoCount((battle.hero.gear as { ammo_kind?: AmmoKind | null } | undefined)?.ammo_kind ?? 'arrow', n);
   const myReach = $derived(Math.max(1, Number((battle.hero.gear as { reach?: number } | undefined)?.reach ?? 1)));
   const inReach = $derived(!ranged || dist <= myReach);
   const mReach = $derived(battle.m_reach ?? 1);
@@ -218,7 +220,8 @@
   const newRange = $derived(rg.parting !== undefined);
   const band = $derived(!ranged || !newRange ? null
     : (rg.far ?? 0) > 0 && dist >= 4 ? { good: true, text: `Long shot +${Math.round((rg.far ?? 0) * 100)}%` }
-    : (rg.near ?? 0) > 0 && dist <= 1 ? { good: false, text: `Point blank −${Math.round((rg.near ?? 0) * 100)}%` } : null);
+    : (rg.near ?? 0) > 0 && dist <= 1 ? { good: false, text: `Point blank −${Math.round((rg.near ?? 0) * 100)}%` }
+    : (rg.near ?? 0) < 0 && dist <= 1 ? { good: true, text: `Point blank +${Math.round(-(rg.near ?? 0) * 100)}%` } : null);
   // v0.34.6: the answer you have ready for the enemy's turn.
   const ans = $derived(hs.an ? game.answers.find((a) => a.id === hs.an!.id) ?? null : null);
   const ansChip = $derived(ans ? answerChip(ans, hs.an!, battle.turn) : null);
@@ -786,7 +789,7 @@
     {/if}
     {#if active && newRange && ((rg.far ?? 0) > 0 || band || (rg.brace ?? 0) > 0)}
       <div class="chips small range">
-        {#if band}<span class="chip" class:good={band.good} class:danger={!band.good} title={band.good ? 'Your shots hit harder from 4 steps or more' : 'A bow is clumsy with the monster on top of you. Fall back to open the distance.'}>{band.text}</span>{/if}
+        {#if band}<span class="chip" class:good={band.good} class:danger={!band.good} title={(rg.near ?? 0) < 0 ? 'Your shots hit harder at 1 step or closer' : band.good ? 'Your shots hit harder from 4 steps or more' : 'A long weapon is clumsy with the monster on top of you. Fall back to open the distance.'}>{band.text}</span>{/if}
         {#if newRange && (rg.far ?? 0) > 0 && !band}<span class="chip" title="Long shot from 4 steps or more, point blank at 1 step or closer">➶ long shot from 4 steps</span>{/if}
         {#if newRange && (rg.brace ?? 0) > 0 && dist > mReach && dist <= myReach}<span class="chip good" title="A monster that steps closer while inside your reach takes a free strike">⚑ braced: free strike at {Math.round((rg.brace ?? 0) * 100)}% when it steps in</span>{/if}
       </div>
@@ -806,7 +809,7 @@
           <button class="aim" class:on={!!helpAim} class:long={!!helpAim && nameStep(helpAim.name) > 0} disabled={!helpAim} onclick={() => (helpAim = null)} aria-label={helpAim ? __t('Your help goes to {0}. Tap to help yourself again.', [helpAim.name]) : __t('Your help goes to yourself')}
             title={__t('Heals, shields, mana and blessings for one go to the hero you tap. Companions and summons only take healing. Party skills always reach everyone.')}><span aria-hidden="true">💚→</span> <span class="to">{helpAim ? helpAim.name : __t('You')}</span>{#if helpAim}<span aria-hidden="true">{' '}✕</span>{/if}</button>
         {/if}
-        {#if arrowsLeft !== null}<span class="muted">🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))}</span>{/if}
+        {#if arrowsLeft !== null}<span class="muted" title={ammoLeft(Math.max(0, arrowsLeft - (battle.hits ?? 0)))}>🏹 {Math.max(0, arrowsLeft - (battle.hits ?? 0))}</span>{/if}
         {#if turnStart !== null}<div class="tc"><TurnClock start={turnStart} {now} /></div>{/if}
       </div>
     {/if}

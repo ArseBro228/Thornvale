@@ -54,7 +54,7 @@
     for (const k of ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'] as const) if (t[k]) p.push(`+${t[k]} ${STAT_NAMES[k]}`);
     p.push(...modsText(t.mods));
     if (t.spell_power) p.push(`+${Math.round(Number(t.spell_power) * 100)}% spell damage`);
-    if (t.ammo) p.push(`${t.ammo} arrows to your quiver`);
+    if (t.ammo) p.push(`${t.ammo} arrows to your ammunition slot`);
     return p.join(', ');
   }
   async function buy(s: ShopItem, n: number) {
@@ -92,7 +92,7 @@
         {@const poor = c.gold < s.price}
         {@const full = bagFree < 1 && t.slot !== 'arrows'}
         {@const few = c.gold < s.price * 5 ? ' · ' + __t('Not enough gold for {0}.', [5]) : ''}
-        <TradeRow price={s.price} why={full ? __t('Your bag is full: sell or put something away first.') : poor ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your quiver', [num(have)]) : __t('goes to your quiver')) + few : ''}>
+        <TradeRow price={s.price} why={full ? __t('Your bag is full: sell or put something away first.') : poor ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your ammunition slot', [num(have)]) : __t('goes to your ammunition slot')) + few : ''}>
           {#snippet pic()}<ItemIcon of={t} size={40} />{/snippet}
           {#snippet name()}<span class={t.rarity}>{t.name}</span>{/snippet}
           {#snippet sub()}<Metal t={itemTier(t)} of={t} /> · lv {t.min_level}{#if t.slot !== 'weapon' && t.slot !== 'arrows'}{' '}· {SLOT_LABEL[t.slot] ?? t.slot}{/if}{#if stats(t)}{' '}· <span class="st">{stats(t)}</span>{/if}{/snippet}
