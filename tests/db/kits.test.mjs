@@ -175,7 +175,7 @@ test('camp gear: k weakens or strengthens the piece, the line works at the whole
 test('arrows: a shape goes into the quiver, and its line works with a bow in the hands only', async () => {
   const p = await maker('Fletcher', 'ranged');
   // v0.44.1: twenty bundles need a quiver.
-  await sql(`insert into public.inventory (character_id, item_id, rarity, equip_slot, equipped) values ($1, 'quiver_18', 'rare', 'holder_arrow', true)`, [p.heroId]);
+  await sql(`insert into public.inventory (character_id, item_id, rarity, equip_slot, equipped) values ($1, 'quiver_18', 'rare', 'holder', true)`, [p.heroId]);
   const last = await craft(p, 'r_arrows_storm', { n: 20, shape: 'whistlers' });
   assert.ok(last.ok > 0);
   const got = await sql(`select item_id, qty from public.character_arrows where character_id = $1 and item_id like 'arrows_storm%'`, [p.heroId]);

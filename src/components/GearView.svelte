@@ -111,7 +111,7 @@
     const e = drag ?? openItem;
     if (!e || e.equipped) return null;
     const s = place && placesOf(e).includes(place) ? place : bestPlace(worn, e);
-    return s && !s.startsWith('tool_') && !s.startsWith('holder_') && s !== 'mount' ? { e, at: s } : null;
+    return s && !s.startsWith('tool_') && s !== 'holder' && s !== 'mount' ? { e, at: s } : null;
   });
   const look = $derived(outfit(worn, tried));
   let stage = $state<HTMLElement | null>(null);
@@ -228,7 +228,7 @@
       {#snippet info()}<Info>Only worn tools work, and they take no bag room. Gathering tools set your chance, and every tier adds 10% gathering speed and a 12% chance of one more unit; a skinning knife finds more hides; a crafting tool makes its trade's Workshop work cheaper (4% a tier) and resources and brews sometimes come out one extra (3% a tier). The Toolmaker in the market sells plain ones.</Info>{/snippet}
       <div class="tools">{#each TOOL_PLACES as s (s)}{@render cell(s, true)}{/each}</div>
     </Fold>
-    {#if ammoOpen}<AmmoPanel>{#snippet storage(s)}{@render cell(s, true)}{/snippet}</AmmoPanel>{/if}
+    {#if ammoOpen}<AmmoPanel>{#snippet storage()}{@render cell('holder', true)}{/snippet}</AmmoPanel>{/if}
   </section>
   {/if}
 

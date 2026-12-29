@@ -14,11 +14,9 @@ const LADDER: [number, number][] = [[1, 1], [8, 4], [16, 9], [24, 14], [32, 20],
 /** What the plain ammunition of a level adds to a shot. */
 export const plainAmmoAtk = (level: number): number => LADDER.reduce((best, [lv, atk]) => (lv <= level ? Math.max(best, atk) : best), 0);
 
-/** v0.44.1: a place for each kind. A worn quiver, bolt pouch or shot bag (slot 'holder', in holder_<kind>) raises how much of
- *  its kind a hero can carry; without one it is NO_HOLDER. The server has the same in ammo_holds() and ammo_room_check(). */
+/** A quiver, bolt pouch or shot bag (slot 'holder', worn in the one place 'holder') raises how much of its kind a hero can carry;
+ *  without it a kind is NO_HOLDER. The server has the same in ammo_holds() and ammo_room_check(). */
 export const NO_HOLDER = 500;
-export type HolderPlace = `holder_${AmmoKind}`;
-export const holderPlace = (kind: AmmoKind): HolderPlace => `holder_${kind}`;
 /** A holder by its id (quiver_3, boltpouch_1, shotbag_18). */
 export const isHolderId = (id: string): boolean => /^(quiver|boltpouch|shotbag)_/.test(id);
 /** How many more bundles go in; the last one may go over, a bundle is not split. */

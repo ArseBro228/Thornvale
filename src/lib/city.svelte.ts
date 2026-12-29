@@ -320,7 +320,7 @@ export type ShopNpc = 'weaponsmith' | 'armorer' | 'fletcher' | 'curios' | 'toolm
 export const SHOPKEEPERS: Record<ShopNpc, { name: string; hello: string }> = {
   weaponsmith: { name: 'Dunstan Hale', hello: 'Blades, maces, spears and worse. Mind your fingers on the racks.' },
   armorer: { name: 'Mirela Coss', hello: 'Robes for the bookish, leather for the quick, mail and plate for the stubborn. Shields at the back.' },
-  fletcher: { name: 'Tamsin Reed', hello: 'Bows, crossbows, guns and arrows by the bundle. Bolts and shot you make yourself. A bow without arrows is a stick with opinions.' },
+  fletcher: { name: 'Tamsin Reed', hello: 'Bows, crossbows and guns, with arrows, bolts and shot by the bundle and something to carry them in. A bow without arrows is a stick with opinions.' },
   curios: { name: 'Old Ysolde', hello: 'Wands, staves and grimoires. Touch nothing that hums.' },
   toolmaker: { name: 'Pell Cooper', hello: 'Plain tools for every trade. Nothing fancy, nothing that breaks the first week. Wear them on your belt, not in your bag.' },
 };

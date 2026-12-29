@@ -9,13 +9,14 @@
   import { num } from '../lib/num';
   import { screen } from '../lib/screen.svelte';
   import Versus from './Versus.svelte';
-  import { __t } from '../lib/i18n/index.svelte';
-  // v0.5.7: a market stall. Plain common gear of every category, priced at three times what a shop pays you.
+  import { __t, trObj } from '../lib/i18n/index.svelte';
+  // v0.5.7: a market stall. Plain common gear of every category, and at the Fletcher ammunition and its storages.
   import { onMount } from 'svelte';
   import { buyItem, game } from '../lib/game.svelte';
+  import { ammoKind } from '../lib/ammo';
   import { ammoStore, bundleRoom } from '../lib/gearslots';
   import { SHOPKEEPERS, city, loadShops, type ShopNpc } from '../lib/city.svelte';
-  import { modsText, elWord, ARMOR_INFO, STAT_NAMES, itemTier, SLOT_LABEL, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
+  import { modsText, elWord, ARMOR_INFO, STAT_NAMES, itemTier, holderHoldsText, holderPerkText, SLOT_LABEL, type ArmorType, type ItemTemplate, type ShopItem } from '../lib/types';
 
   let { npc }: { npc: ShopNpc } = $props();
   onMount(() => void loadShops());
@@ -27,9 +28,11 @@
 
   // Filters: a category, and by default only what suits your level.
   const groupOf = (t: ItemTemplate): string =>
-    t.slot === 'arrows' ? 'arrows' : t.slot === 'shield' ? 'shield' : t.armor_type ? t.armor_type : (t.wtype ?? 'other');
-  const groupName = (g: string): string =>
-    g === 'arrows' ? 'Arrows' : g === 'shield' ? 'Shields' : g in ARMOR_INFO ? ARMOR_INFO[g as ArmorType].name : (game.weaponTypes[g]?.name ?? g);
+    t.slot === 'arrows' ? `ammo_${ammoKind(t.id)}` : t.slot === 'holder' ? `holder_${t.ammo_kind}` : t.slot === 'shield' ? 'shield' : t.armor_type ? t.armor_type : (t.wtype ?? 'other');
+  const GROUP_NAME: Record<string, string> = trObj({
+    ammo_arrow: 'Arrows', ammo_bolt: 'Bolts', ammo_shot: 'Shot', holder_arrow: 'Quivers', holder_bolt: 'Bolt pouches', holder_shot: 'Shot bags', shield: 'Shields',
+  });
+  const groupName = (g: string): string => GROUP_NAME[g] ?? (g in ARMOR_INFO ? ARMOR_INFO[g as ArmorType].name : (game.weaponTypes[g]?.name ?? g));
   const groups = $derived([...new Set(stock.map((s) => groupOf(s.item)))]);
   let group = $state<string>('all');
   let nearLevel = $state(true);
@@ -55,7 +58,11 @@
     for (const k of ['str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve'] as const) if (t[k]) p.push(`+${t[k]} ${STAT_NAMES[k]}`);
     p.push(...modsText(t.mods));
     if (t.spell_power) p.push(`+${Math.round(Number(t.spell_power) * 100)}% spell damage`);
-    if (t.ammo) p.push(`${t.ammo} arrows to your ammunition slot`);
+    if (t.ammo) {
+      const k = ammoKind(t.id);
+      p.push(k === 'bolt' ? __t('{0} bolts to your ammunition slot', [t.ammo]) : k === 'shot' ? __t('{0} shot to your ammunition slot', [t.ammo]) : __t('{0} arrows to your ammunition slot', [t.ammo]));
+    }
+    if (t.slot === 'holder' && t.ammo_kind) p.push(holderHoldsText(t.ammo_kind, t.holds ?? 0), holderPerkText(t.ammo_kind, Number(t.perk ?? 0)));
     return p.join(', ');
   }
   async function buy(s: ShopItem, n: number) {
@@ -93,7 +100,7 @@
         {@const poor = c.gold < s.price}
         {@const full = bagFree < 1 && t.slot !== 'arrows'}
         {@const room = t.slot === 'arrows' ? bundleRoom(t.id) : Infinity}
-        {@const held = room < 1 ? ammoStore('arrow') : null}
+        {@const held = room < 1 ? ammoStore(ammoKind(t.id)) : null}
         {@const few = c.gold < s.price * 5 ? ' · ' + __t('Not enough gold for {0}.', [5]) : ''}
         <TradeRow price={s.price} why={full ? __t('Your bag is full: sell or put something away first.') : held ? __t('No room: you carry {0} of {1}', [num(held.carried), num(held.holds)]) : poor ? __t('Not enough gold.') : t.slot === 'arrows' ? (have ? __t('{0} in your ammunition slot', [num(have)]) : __t('goes to your ammunition slot')) + few : ''}>
           {#snippet pic()}<ItemIcon of={t} size={40} />{/snippet}
