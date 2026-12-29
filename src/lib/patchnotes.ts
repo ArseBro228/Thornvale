@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.2',
+    date: '2026-12-29',
+    title: 'Smooth Scrolling',
+    changes: [
+      "On phones a swipe that starts on your character scrolls the Hero screen again, and the page no longer jumps when the top block folds away.",
+    ],
+  },
+  {
     version: '0.43.1',
     date: '2026-12-29',
     title: 'Nothing Lost',
