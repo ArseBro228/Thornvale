@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.43.4',
+    date: '2026-12-29',
+    title: 'What a Point Is Worth',
+    changes: [
+      "When you compare classes, and at a class trainer, you now see how much damage one point of the class's main attribute adds.",
+      "The guide shows the same number for every class, and the Hero screen says by how much your class multiplies attack.",
+    ],
+  },
+  {
     version: '0.43.3',
     date: '2026-12-29',
     title: 'Aim and See',

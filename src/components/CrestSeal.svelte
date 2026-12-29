@@ -2,6 +2,7 @@
   /** v0.35.7: beside the crest of a class that is on no list: what it is, how far it is, and the button that takes it. */
   import { CLASS_INFO, ATTR } from '../lib/classinfo';
   import { CLASS_MECH } from '../lib/classmech';
+  import ClassDamage from './ClassDamage.svelte';
   import { __t, plural } from '../lib/i18n/index.svelte';
   import { CLASSES, type ClassId } from '../lib/types';
 
@@ -16,6 +17,7 @@
   <p>{__t(k.blurb)}</p>
   {#if mech}<p><b>{mech.icon} {__t(mech.name)}.</b> {__t(mech.short)}</p>{/if}
   <p class="muted">{__t('Strikes with {0}.', [ATTR[k.primary] ?? ''])} {__t(CLASS_INFO[id].gear)}.</p>
+  <ClassDamage cls={id} />
   {#if !door}<p class="warn">Your path cannot reach it yet.</p>
   {:else if door.price > 0}
     <p>You have to stand next to it. The nearest node is <button class="link" onclick={() => ongo(door!.id)}>{__t(door.name)}</button>: <strong>{plural(door.price, 'point', 'points')}</strong> from your path{door.price > points ? __t(' (you have {0})', [points]) : ''}.</p>

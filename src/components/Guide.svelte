@@ -14,6 +14,7 @@
   import TemperTable from './TemperTable.svelte';
   import Metal from './Metal.svelte';
   import { ATTR, CLASS_INFO, CLASS_ORDER, CLASS_START } from '../lib/classinfo';
+  import { pointDamage } from '../lib/classdmg';
   import { AUTO_COMBAT_KILLS, ISLE_AUTO_KILLS, CLASSES, MAX_LEVEL, RESOURCE_KIND, TIER_LEVELS, TIERS as ALL_TIERS, matId, tierPow, DMG_INFO, POST_LEVEL, TRADE_LOAD, consumableText, roleEffects, type ClassId, type ResourceKind } from '../lib/types';
   import { game } from '../lib/game.svelte';
   import { className } from '../lib/types';
@@ -532,10 +533,11 @@
         <thead><tr><th>Class</th><th>Strikes with</th><th>Weapons and armor</th><th>Starts with</th><th class="n">Extra HP</th><th class="n">Extra mana</th></tr></thead>
         <tbody>
           {#each knownClasses() as cls (cls)}
-            <tr><th>{CLASS_INFO[cls].icon} {CLASSES[cls].name}</th><td>{ATTR[CLASSES[cls].primary] ?? ''}</td><td>{CLASS_INFO[cls].gear}</td><td>{startName(CLASS_START[cls])}</td><td class="n">{CLASS_INFO[cls].hp}</td><td class="n">{CLASS_INFO[cls].mana ? `+${CLASS_INFO[cls].mana}`: '-'}</td></tr>
+            <tr><th>{CLASS_INFO[cls].icon} {CLASSES[cls].name}</th><td>{ATTR[CLASSES[cls].primary] ?? ''}<div class="muted">+{pointDamage(cls).toLocaleString(undefined, { maximumFractionDigits: 1 })}</div></td><td>{CLASS_INFO[cls].gear}</td><td>{startName(CLASS_START[cls])}</td><td class="n">{CLASS_INFO[cls].hp}</td><td class="n">{CLASS_INFO[cls].mana ? `+${CLASS_INFO[cls].mana}`: '-'}</td></tr>
           {/each}
         </tbody>
       </table></div>
+      <p class="note">The number under the attribute is the damage that one point of it adds to a hit on a monster with no armor, before bonuses. A Priest's point of Intellect adds it to spells.</p>
       <p class="note">Extra HP and mana come on top of everyone's 40 + 8 per level + 10 per Vitality HP and 30 + 2 per level + 4 per Spirit mana.</p>
     </section>
 
@@ -961,6 +963,7 @@
       </table>
       <ul>
         <li><strong>One damage rule for everyone:</strong> attack = weapon + 1.5 × the weapon's attribute + your level. Spell attack = weapon (in full for a staff, wand or grimoire, half otherwise) + 1.5 × Intellect + level. A skill hits for its percentage of the matching attack.</li>
+        <li><strong>Your class multiplies it.</strong> Attack and spell attack are then multiplied by your class's own factor, so a point of your main attribute adds more or less than 1.5 damage. The table under Classes, Joining a class, shows how much.</li>
         <li><strong>Skill tree bonuses</strong> to skill and spell damage keep adding up; past +100% each extra point counts for less.</li>
         <li><strong>Soft cap:</strong> an attribute above 20 + 4 per level (132 at level 28, gear included) counts at half value past that point. Spreading points pays better than stacking one.</li>
         <li><strong>No hard caps.</strong> No stat stops at a limit. Every stat works exactly as listed up to its <em>knee</em> and keeps growing past it, just more slowly. See <em>Stats past their knee</em> in the Combat tab.</li>

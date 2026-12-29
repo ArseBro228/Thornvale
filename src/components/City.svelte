@@ -95,6 +95,7 @@
   import Info from './Info.svelte';
   import Fold from './Fold.svelte';
   import Tabs from './Tabs.svelte';
+  import ClassDamage from './ClassDamage.svelte';
   import { isSecret, knows } from '../lib/secrets.svelte';
   import { CLASSES, itemTier, rarityName, SLOT_LABEL, SLOTS, className, mountMul, type InventoryEntry } from '../lib/types';
 
@@ -400,7 +401,7 @@
     {@const mine = c.class === trainer}
     <div class="panel stack">
       <h3>{t.name}<Info><p><em>{t.blurb}</em></p><p>{CLASSES[trainer].blurb}</p>{#if mine}<p>You are {aClass(trainer)}. Your trainer can undo your training, for a price, and teaches the drills below.</p>{/if}</Info></h3>
-      {#if !mine}<p class="small">{CLASSES[trainer].blurb}</p>{/if}
+      {#if !mine}<p class="small">{CLASSES[trainer].blurb}</p><div class="small"><ClassDamage cls={trainer} note /></div>{/if}
       {#if mine}
         <Trainings master={trainer} kind="class" />
       {:else if initiation}
