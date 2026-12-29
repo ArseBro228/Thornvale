@@ -17,7 +17,7 @@
   import { prefs } from '../lib/prefs.svelte';
   import { shapeIn } from '../lib/shapes';
   import {
-    ARMOR_INFO, QUALITY_LABEL, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, itemTier, levelTier, rarityName, type EquipSlot, type InventoryEntry, type ItemTemplate,
+    ARMOR_INFO, QUALITY_LABEL, RARITY_ORDER, RESOURCE_KIND, SLOT_LABEL, MAX_LEVEL, TIER_LEVELS, TOOL_INFO, CAMP_INFO, type CampKind, consumableText, toolPower, toolUpBonus, QUALITY_POWER, itemTier, levelTier, rarityName, type EquipSlot, type InventoryEntry, type ItemTemplate,
     elWord, modsText, tierName, plainValue,
   } from '../lib/types';
 
@@ -91,7 +91,7 @@
   const campInfo = $derived(t?.slot === 'camp' && t.camp_kind ? CAMP_INFO[t.camp_kind as CampKind] ?? null : null);
   // svelte-ignore state_referenced_locally
   let cmp = $state(compareOpen);
-  const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'tool', 'camp'].includes(t.slot) && !entry?.equipped);
+  const canCompare = $derived(compare && !!t && !['tome', 'arrows', 'camp'].includes(t.slot) && !entry?.equipped);
 
   const res = $derived(resource ? game.resources[resource] : null);
   const hrt = $derived(heartOf(resource));
@@ -134,7 +134,8 @@
         ◆ As <strong class={aimed}>{rarityName(aimed)}</strong> ({steps} {steps === 1 ? 'step' : 'steps'} above the pattern's {rarityName(t.rarity)}): base stats <strong>+{steps * 10}%</strong> (shown above, at normal make){#if nb[1] > 0}, plus <strong>{nb[0] === nb[1] ? nb[0] : `${nb[0]} to ${nb[1]}`} random {nb[1] === 1 ? 'bonus' : 'bonuses'}</strong> rolled when it is made{#if aimed === 'legendary'}{' '}(25% stronger than usual){:else if aimed === 'mythical'}{' '}(50% stronger than usual){/if}{/if}.{#if aimed !== 'mythical'}{' '}It can still come out rarer.{/if}
       </div>
     {/if}
-    {#each modsText(t.mods, entry?.quality_mult ?? 1) as m}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
+    <!-- v0.43.1: on a tool a shape's gain grows with the make, not with the +N (shape_work). -->
+    {#each modsText(t.mods, t.slot === 'tool' ? QUALITY_POWER[entry?.quality ?? 'normal'] : entry?.quality_mult ?? 1) as m}<div class="small mod">{shapeIn(t.id) ? '◈' : '☠'} {m}</div>{/each}
     {#if t.spell_power}<div class="small">+{pc(Number(t.spell_power) * (e.quality_mult ?? 1))} spell damage</div>{/if}
     {#if t.ammo}<div class="small">{t.ammo} arrows in a bundle{t.atk_type ? `, ${elWord(t.atk_type)} damage` : ', physical damage'}. They go to your quiver, not your bag.</div>{/if}
     {#if wt}
