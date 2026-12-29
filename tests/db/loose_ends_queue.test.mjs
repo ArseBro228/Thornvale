@@ -1,4 +1,4 @@
-// Two requests at the same moment (0362). They need two connections, so what they do is really saved; everything is taken away at the end.
+// Two requests at the same moment (0357). They need two connections, so what they do is really saved; everything is taken away at the end.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';

@@ -1,4 +1,4 @@
-// v0.42.8 (0363): only what the game calls can be run. A function is open to players when something asks for it in the
+// v0.43.0 (0358): only what the game calls can be run. A function is open to players when something asks for it in the
 // player's name, and only then: the client, play() and play_rules, a function that runs with its caller's rights, a row
 // rule, Realtime, the orders of the Test lab. Both directions are checked, so a new function neither stays shut when the
 // page needs it (grant it in its migration) nor stays open when nobody does (revoke it there).

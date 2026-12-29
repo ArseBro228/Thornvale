@@ -1,6 +1,25 @@
-// Ukrainian of 0362: the first part of the story in a kingdom of players, and two lines of the journal.
+// Ukrainian of 0357: the first part of the story in a kingdom of players, and two lines of the journal.
 export const UI = [
   ["The bank keeps {0} gold of it for your loan.", "Банк залишає з цього собі {0} золота на сплату твоєї позики."],
+];
+export const NOTES = [
+  ["Finishing Touches", "Останні штрихи"],
+  ["Deathless, Tidecaller and Unwritten heroes have portraits of their own, and their six paths have their own pictures behind the skill tree.",
+    "Безсмертні, Хвилекличі та Неписані герої мають власні портрети, а за деревом умінь у кожного з шести їхніх шляхів тепер своя картина."],
+  ["In a kingdom of players the steward now has the first part of the story too, for levels 1 to 15, with the same pay as in the other kingdoms.",
+    "У королівстві гравців управитель тепер дає й першу частину історії, для рівнів 1–15, з такою самою нагородою, як в інших королівствах."],
+  ["The Settlements page loads faster, above all where buildings are many.",
+    "Сторінка «Поселення» завантажується швидше, особливо там, де будівель багато."],
+  ["A ship no longer sails or is towed while a guest aboard is in a fight.",
+    "Корабель більше не відпливає і його не буксирують, поки гість на борту б'ється."],
+  ["A hero who is banned now leaves a Group Auto-Battle, and it goes on for the others.",
+    "Заблокований герой тепер виходить із групового автобою, а для решти бій триває."],
+  ["Fights your group wins before you first open the game in a week now count on the weekly ladder.",
+    "Бої, які твоя група виграла ще до того, як ти вперше за тиждень відкрив гру, тепер ідуть у тижневий рейтинг."],
+  ["When gold comes back to you while you owe the bank, the journal says how much of it the bank keeps.",
+    "Коли золото повертається тобі, а ти винен банку, журнал каже, скільки з нього банк забирає собі."],
+  ["If the treasury is too small to hire soldiers, the game now always says what they cost.",
+    "Якщо в скарбниці замало золота, щоб найняти воїнів, гра тепер завжди каже, скільки вони коштують."],
 ];
 export const CONTENT = [
   ["Somebody else's toll", "Чуже мито"],

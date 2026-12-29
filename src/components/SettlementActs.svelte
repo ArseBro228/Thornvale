@@ -23,7 +23,7 @@
   const myGuild = $derived(guild.mine?.guild?.id ?? null);
   const ours = $derived(!!myGuild && s.guild_id === myGuild);
   const officer = $derived(guild.mine?.rank === 'leader' || guild.mine?.rank === 'officer');
-  // Prices come to the owning guild only (0361). A list that is older than the membership is asked for again, once for each building.
+  // Prices come to the owning guild only (0356). A list that is older than the membership is asked for again, once for each building.
   let asked: number | null = null;
   $effect(() => { if (ours && !s.improve_costs && asked !== s.id) { asked = s.id; void loadSettlements(); } });
   const here = $derived(!!s.zone && c.location === s.zone);

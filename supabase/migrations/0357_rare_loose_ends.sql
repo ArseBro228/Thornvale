@@ -8,7 +8,6 @@
 --   5. Gold that comes back to a debtor says in the journal what the bank keeps of it.
 --   6. Hiring soldiers answers with the price whenever the treasury does not cover it.
 --   7. Asking a guild that is being disbanded at that moment says that the guild is gone.
---   8. A Group Auto-Battle whose heroes are all away is looked at twice as often: rare things come in smaller clusters, and it stays closer to the clock.
 --
 -- It runs in one transaction and may be run again.
 drop function if exists pg_temp.patch(regprocedure, text, text);
@@ -47,31 +46,31 @@ on conflict (id) do nothing;
 
 select pg_temp.patch('public.accept_quest_core(text)'::regprocedure,
   $a$else c.side end) then   /* v0208 first days, v0350 */$a$,
-  $b$else case when c.side like 'crown\_%' then 'crown' else c.side end end) then   /* v0208 first days, v0350, v0362 */$b$);
+  $b$else case when c.side like 'crown\_%' then 'crown' else c.side end end) then   /* v0208 first days, v0350, v0357 */$b$);
 select pg_temp.patch('public.accept_quest_core(text)'::regprocedure,
   $a$  if c.level < q.min_level then$a$,
-  $b$  if q.id like 'first\_crown\_%' and exists (select 1 from public.character_quests where character_id = c.id and times_done > 0 and quest_id like 'first\_%\_15') then   /* v0362 */
+  $b$  if q.id like 'first\_crown\_%' and exists (select 1 from public.character_quests where character_id = c.id and times_done > 0 and quest_id like 'first\_%\_15') then   /* v0357 */
     raise exception 'Already done' using detail = public.err_ev('e_already_done', '[]'::jsonb);
   end if;
   if c.level < q.min_level then$b$);
 select pg_temp.patch('public.get_city_state_core()'::regprocedure,
   $a$case when q.npc = 'surveyor' then tale else c.side end) and (q.max_level$a$,
-  $b$case when q.npc = 'surveyor' then tale when c.side like 'crown\_%' then 'crown' else c.side end) and (q.id not like 'first\_crown\_%' or not fifteen) /* v0362 */ and (q.max_level$b$);
+  $b$case when q.npc = 'surveyor' then tale when c.side like 'crown\_%' then 'crown' else c.side end) and (q.id not like 'first\_crown\_%' or not fifteen) /* v0357 */ and (q.max_level$b$);
 select pg_temp.patch('public.quest_afar(public.quests)'::regprocedure,
   $a$where s.id = split_part(q.id, '_', 2)), false);$a$,
-  $b$where s.id = replace(split_part(q.id, '_', 2), 'crown', 'ashcross')), false);   /* v0362 */$b$);
+  $b$where s.id = replace(split_part(q.id, '_', 2), 'crown', 'ashcross')), false);   /* v0357 */$b$);
 
 -- ---- 2. Guests in a fight
 select pg_temp.patch('public.ship_tow(bigint)'::regprocedure,
   $a$  for h in select unnest(ids) id loop perform public.gather_stop_for(h.id); end loop;$a$,
   $b$  for h in select unnest(ids) id loop perform public.gather_stop_for(h.id); end loop;
-  if exists (select 1 from public.characters o where o.id = any (ids) and o.id <> c.id   /* v0362 */
+  if exists (select 1 from public.characters o where o.id = any (ids) and o.id <> c.id   /* v0357 */
                and (o.action in ('fight', 'pvp') or exists (select 1 from public.battles y where y.character_id = o.id and y.status = 'active'))) then
     raise exception 'Somebody aboard is in a fight' using detail = public.err_ev('e_sea_busy', '[]'::jsonb);
   end if;$b$);
 select pg_temp.patch('public.ship_sail(bigint, integer[], text)'::regprocedure,
   $a$  update public.characters o set route = '{}', walk_route = '{}',$a$,
-  $b$  if exists (select 1 from public.ship_aboard a join public.characters o on o.id = a.character_id where a.ship_id = s.id and o.id <> c.id   /* v0362 */
+  $b$  if exists (select 1 from public.ship_aboard a join public.characters o on o.id = a.character_id where a.ship_id = s.id and o.id <> c.id   /* v0357 */
                and (o.action in ('fight', 'pvp') or exists (select 1 from public.battles y where y.character_id = o.id and y.status = 'active'))) then
     raise exception 'Somebody aboard is in a fight' using detail = public.err_ev('e_sea_busy', '[]'::jsonb);
   end if;
@@ -80,7 +79,7 @@ select pg_temp.patch('public.ship_sail(bigint, integer[], text)'::regprocedure,
 -- ---- 3. A banned hero leaves the run (party, run, heroes: locks in that order)
 select pg_temp.patch('public.admin_mod_sanction(uuid, text, integer, text, boolean)'::regprocedure,
   $a$  insert into public.chat_sanctions (character_id, kind, reason, until, created_by)$a$,
-  $b$  if p_kind = 'ban' and c.group_auto is not null then   /* v0362 */
+  $b$  if p_kind = 'ban' and c.group_auto is not null then   /* v0357 */
     perform 1 from public.parties p where p.id = (select r.party_id from public.party_autos r where r.id = c.group_auto) for key share;
     perform public.party_auto_hand_on(c.id);
     perform public.party_auto_part(c.group_auto, c.id);
@@ -93,14 +92,14 @@ alter table public.hero_days add column if not exists seen boolean not null defa
 select pg_temp.patch('public.hero_day_start(uuid, timestamp with time zone)'::regprocedure,
   $a$if p_at is null or p_at < public.ladder_week_at() then return; end if;$a$,
   $b$if p_at is null or p_at < public.ladder_week_at() then return; end if;
-  if not exists (select 1 from public.hero_days x where x.character_id = p_hero and x.day >= public.ladder_week()) then   /* v0362 */
+  if not exists (select 1 from public.hero_days x where x.character_id = p_hero and x.day >= public.ladder_week()) then   /* v0357 */
     insert into public.hero_days (day, character_id, level, xp, seen)
       select greatest(public.ladder_week(), (p_at at time zone 'utc')::date), c.id, c.level, c.xp + c.xp_over, false from public.characters c
        where c.id = p_hero and not exists (select 1 from public.lab_bots b where b.character_id = c.id) on conflict do nothing;
   end if;$b$);
 select pg_temp.patch('public.hero_visit(uuid)'::regprocedure,
   $a$where b.character_id = c.id) on conflict do nothing;$a$,
-  $b$where b.character_id = c.id) on conflict (day, character_id) do update set seen = true where not hero_days.seen;   /* v0362 */$b$);
+  $b$where b.character_id = c.id) on conflict (day, character_id) do update set seen = true where not hero_days.seen;   /* v0357 */$b$);
 select pg_temp.patch('public.world_day_note()'::regprocedure,
   $a$from public.hero_days h where h.day = d)$a$,
   $b$from public.hero_days h where h.day = d and h.seen)$b$);
@@ -118,21 +117,21 @@ end $function$;
 revoke all on function public.bank_note(uuid, bigint) from public, anon, authenticated;
 select pg_temp.patch('public.want_close(bigint, text)'::regprocedure,
   $a$    update public.characters set gold = gold + o.kept::int where id = o.buyer_id$a$,
-  $b$    perform public.bank_note(o.buyer_id, o.kept) from public.characters where id = o.buyer_id and gold::bigint + o.kept <= 2000000000;   /* v0362 */
+  $b$    perform public.bank_note(o.buyer_id, o.kept) from public.characters where id = o.buyer_id and gold::bigint + o.kept <= 2000000000;   /* v0357 */
     update public.characters set gold = gold + o.kept::int where id = o.buyer_id$b$);
 select pg_temp.patch('public.junk_bid(bigint, integer, integer)'::regprocedure,
   $a$    update public.characters set gold = least(2147483647, gold::bigint + s.bid)::int where id = s.bidder;$a$,
-  $b$    perform public.bank_note(s.bidder, s.bid);   /* v0362 */
+  $b$    perform public.bank_note(s.bidder, s.bid);   /* v0357 */
     update public.characters set gold = least(2147483647, gold::bigint + s.bid)::int where id = s.bidder;$b$);
 select pg_temp.patch('public.junk_settle()'::regprocedure,
   $a$      update public.characters set gold = least(2147483647, gold::bigint + back)::int where id = s.bidder;$a$,
-  $b$      perform public.bank_note(s.bidder, back);   /* v0362 */
+  $b$      perform public.bank_note(s.bidder, back);   /* v0357 */
       update public.characters set gold = least(2147483647, gold::bigint + back)::int where id = s.bidder;$b$);
 
 -- ---- 6. Hiring soldiers
 select pg_temp.patch('public.settlement_garrison(bigint, integer)'::regprocedure,
   $a$    if (select treasury from public.guilds where id = s.guild_id) < cost then$a$,
-  $b$    update public.guilds set treasury = treasury - cost where id = s.guild_id and treasury >= cost;   /* v0362 */
+  $b$    update public.guilds set treasury = treasury - cost where id = s.guild_id and treasury >= cost;   /* v0357 */
     if not found then$b$);
 do $$
 declare src text := pg_get_functiondef('public.settlement_garrison(bigint, integer)'::regprocedure);
@@ -143,12 +142,9 @@ end $$;
 -- ---- 7. Asking while the guild goes
 select pg_temp.patch('public.guild_request(uuid)'::regprocedure,
   $a$select * into g from public.guilds where id = p_guild;$a$,
-  $b$select * into g from public.guilds where id = p_guild for key share;   /* v0362: a guild that is being disbanded is waited for */$b$);
+  $b$select * into g from public.guilds where id = p_guild for key share;   /* v0357: a guild that is being disbanded is waited for */$b$);
 
--- ---- 8. Looks at a group that nobody watches: every 6 minutes instead of 12. A value that was set by hand stays.
-update public.combat_tune set val = 6 where key = 'group_look_mins' and val = 12;
-
--- ---- Ukrainian (written by npm run l10n -- 0362) ----
+-- ---- Ukrainian (written by npm run l10n -- 0357) ----
 drop function if exists pg_temp.names(text, text);
 create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
 declare m text;
@@ -165,15 +161,24 @@ create temp table came_in_bulk as
   select lang, updated_by as who, date_trunc('second', updated_at) as at from public.translations where updated_by is null or updated_by not like '%migration'
    group by 1, 2, 3 having count(*) >= 20;
 
--- Interface, patch notes and journal lines (1)
+-- Interface, patch notes and journal lines (10)
 with t(k, uk, src) as (values
-  ('The bank keeps {0} gold of it for your loan.', 'Банк залишає з цього собі {0} золота на сплату твоєї позики.', 'The bank keeps {0} gold of it for your loan.')
+  ('The bank keeps {0} gold of it for your loan.', 'Банк залишає з цього собі {0} золота на сплату твоєї позики.', 'The bank keeps {0} gold of it for your loan.'),
+  ('Finishing Touches', 'Останні штрихи', 'Finishing Touches'),
+  ('Deathless, Tidecaller and Unwritten heroes have portraits of their own, and their six paths have their own pictures behind the skill tree.', 'Безсмертні, Хвилекличі та Неписані герої мають власні портрети, а за деревом умінь у кожного з шести їхніх шляхів тепер своя картина.', 'Deathless, Tidecaller and Unwritten heroes have portraits of their own, and their six paths have their own pictures behind the skill tree.'),
+  ('In a kingdom of players the steward now has the first part of the story too, for levels 1 to 15, with the same pay as in the other kingdoms.', 'У королівстві гравців управитель тепер дає й першу частину історії, для рівнів 1–15, з такою самою нагородою, як в інших королівствах.', 'In a kingdom of players the steward now has the first part of the story too, for levels 1 to 15, with the same pay as in the other kingdoms.'),
+  ('The Settlements page loads faster, above all where buildings are many.', 'Сторінка «Поселення» завантажується швидше, особливо там, де будівель багато.', 'The Settlements page loads faster, above all where buildings are many.'),
+  ('A ship no longer sails or is towed while a guest aboard is in a fight.', 'Корабель більше не відпливає і його не буксирують, поки гість на борту б''ється.', 'A ship no longer sails or is towed while a guest aboard is in a fight.'),
+  ('A hero who is banned now leaves a Group Auto-Battle, and it goes on for the others.', 'Заблокований герой тепер виходить із групового автобою, а для решти бій триває.', 'A hero who is banned now leaves a Group Auto-Battle, and it goes on for the others.'),
+  ('Fights your group wins before you first open the game in a week now count on the weekly ladder.', 'Бої, які твоя група виграла ще до того, як ти вперше за тиждень відкрив гру, тепер ідуть у тижневий рейтинг.', 'Fights your group wins before you first open the game in a week now count on the weekly ladder.'),
+  ('When gold comes back to you while you owe the bank, the journal says how much of it the bank keeps.', 'Коли золото повертається тобі, а ти винен банку, журнал каже, скільки з нього банк забирає собі.', 'When gold comes back to you while you owe the bank, the journal says how much of it the bank keeps.'),
+  ('If the treasury is too small to hire soldiers, the game now always says what they cost.', 'Якщо в скарбниці замало золота, щоб найняти воїнів, гра тепер завжди каже, скільки вони коштують.', 'If the treasury is too small to hire soldiers, the game now always says what they cost.')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, '0362 migration'
+  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, '0357 migration'
     from t cross join langs l
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()
@@ -208,7 +213,7 @@ with t(k, uk, src) as (values
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'content', t.k, pg_temp.names(l.code, t.uk), t.src, '0362 migration'
+  select l.code, 'content', t.k, pg_temp.names(l.code, t.uk), t.src, '0357 migration'
     from t cross join langs l
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()

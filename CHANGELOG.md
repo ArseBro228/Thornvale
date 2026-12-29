@@ -2,6 +2,18 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.43.0 — Finishing Touches (2026-12-29)
+
+- Deathless, Tidecaller and Unwritten heroes have portraits of their own, and their six paths have their own pictures behind the skill tree.
+- In a kingdom of players the steward now has the first part of the story too, for levels 1 to 15, with the same pay as in the other kingdoms.
+- The Settlements page loads faster, above all where buildings are many.
+- A ship no longer sails or is towed while a guest aboard is in a fight.
+- A hero who is banned now leaves a Group Auto-Battle, and it goes on for the others.
+- Fights your group wins before you first open the game in a week now count on the weekly ladder.
+- When gold comes back to you while you owe the bank, the journal says how much of it the bank keeps.
+- If the treasury is too small to hire soldiers, the game now always says what they cost.
+- (Developers) Migrations `0356_lighter_lands.sql`, `0357_rare_loose_ends.sql` and `0358_only_what_is_called.sql`. After 0358 players can run only the functions the game asks for: docs/DEVELOPMENT.md, "Only what the game calls can be run", says how to keep it so and how to give the rights back.
+
 ## v0.42.8 — Lost Letters (2026-12-29)
 
 - Creating an account with an email that already has one now says so. The game used to say a letter was on its way, but none was sent.

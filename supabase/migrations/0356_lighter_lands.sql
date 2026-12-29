@@ -1,4 +1,4 @@
--- v0.42.8: the page of the settlements is worked out faster and says less about other guilds' buildings.
+-- v0.43.0: the page of the settlements is worked out faster and says less about other guilds' buildings.
 -- The answers are the same: only the way to them is shorter. It may be run again.
 
 create or replace function pg_temp.patch(fn regprocedure, a text, b text) returns void language plpgsql as $$
@@ -44,22 +44,22 @@ end $function$;
 -- payment of taxes added up all buildings of the land again, several times, so the step grew with the square of the buildings.
 select pg_temp.patch('public.economy_tick(text)', 'picks text[]; rest jsonb := ''{}''::jsonb; rate numeric; raw numeric;  /* v0406 */',
   'picks text[]; rest jsonb := ''{}''::jsonb; rate numeric; raw numeric;  /* v0406 */
-  nums jsonb := ''{}''::jsonb; pop_before numeric; pm numeric;  /* v0428 */');
+  nums jsonb := ''{}''::jsonb; pop_before numeric; pm numeric;  /* v0430 */');
 select pg_temp.patch('public.economy_tick(text)', '    n := public.stl_numbers(s);
     housing := housing', '    n := public.stl_numbers(s);
-    nums := nums || jsonb_build_object(s.id::text, n);  /* v0428 */
+    nums := nums || jsonb_build_object(s.id::text, n);  /* v0430 */
     housing := housing');
 select pg_temp.patch('public.economy_tick(text)', 'granary := 500 + food_make * 24 + granary;',
   'granary := 500 + food_make * 24 + granary;
-  pop_before := e.population;  /* v0428: the people as the table has them until this step is written */');
+  pop_before := e.population;  /* v0430: the people as the table has them until this step is written */');
 select pg_temp.patch('public.economy_tick(text)', '      n := public.stl_numbers(s);
-      amt :=', '      n := coalesce(nums -> s.id::text, public.stl_numbers(s));  /* v0428 */
+      amt :=', '      n := coalesce(nums -> s.id::text, public.stl_numbers(s));  /* v0430 */
       amt :=');
 select pg_temp.patch('public.economy_tick(text)', 'per_house := taxes * (public.stl_numbers(s) ->> ''housing'')::numeric / housing',
-  'n := coalesce(nums -> s.id::text, public.stl_numbers(s));  /* v0428 */
+  'n := coalesce(nums -> s.id::text, public.stl_numbers(s));  /* v0430 */
       per_house := taxes * (n ->> ''housing'')::numeric / housing');
 select pg_temp.patch('public.economy_tick(text)', 'rate := public.settlement_gold_hour(s);',
-  'pm := public.settlement_pop_x(least(coalesce(pop_before, 0), housing) * (n ->> ''housing'')::numeric / housing);  /* v0428 */
+  'pm := public.settlement_pop_x(least(coalesce(pop_before, 0), housing) * (n ->> ''housing'')::numeric / housing);  /* v0430 */
         rate := public.settlement_gold_hour(s, pm);');
 select pg_temp.patch('public.economy_tick(text)', 'set stash = public.settlement_stash(s) + per_house,',
   'set stash = public.settlement_stash(s, pm) + per_house,');
@@ -69,24 +69,24 @@ select pg_temp.patch('public.economy_tick(text)', 's.stash + raw < public.settle
 -- NXT-06: what only the own guild's screen uses goes to the own guild only, and what no screen reads is not sent.
 select pg_temp.patch('public.settlement_state()',
   '''built_at'', (q.s).built_at,',
-  '/* v0428 a */');
+  '/* v0430 a */');
 select pg_temp.patch('public.settlement_state()',
   '''upkeep_at'', (q.s).upkeep_at,',
-  '/* v0428 b */');
+  '/* v0430 b */');
 select pg_temp.patch('public.settlement_state()',
   '''base_gold_hour'', floor(t.gold_hour * public.settlement_mult((q.s).level) * (1 + public.stl_eff(q.s, t, ''gold''))),',
-  '/* v0428 c */');
+  '/* v0430 c */');
 select pg_temp.patch('public.settlement_state()',
   '''garrison_pct'', (q.n ->> ''castle'')::numeric, ''upgrade_cost'', public.settlement_upgrade_cost(q.s),',
-  '/* v0428 d */');
+  '/* v0430 d */');
 select pg_temp.patch('public.settlement_state()',
   '''improve_costs'', (select coalesce(jsonb_object_agg(k, public.settlement_improve_cost(q.s, k)), ''{}''::jsonb) from jsonb_object_keys(t.tracks) k),',
-  '/* v0428 e */');
+  '/* v0430 e */');
 select pg_temp.patch('public.settlement_state()',
   '''governor'', (q.s).governor, ''governor_name'', (select name from public.characters where id = (q.s).governor)
       )',
   '''governor_name'', (select name from public.characters where id = (q.s).governor)
-      ) || case when (q.s).guild_id = m.guild_id then jsonb_build_object(  /* v0428: for the guild that owns it */
+      ) || case when (q.s).guild_id = m.guild_id then jsonb_build_object(  /* v0430: for the guild that owns it */
         ''governor'', (q.s).governor, ''upgrade_cost'', public.settlement_upgrade_cost(q.s),
         ''improve_costs'', (select coalesce(jsonb_object_agg(k, public.settlement_improve_cost(q.s, k)), ''{}''::jsonb) from jsonb_object_keys(t.tracks) k)
       ) else ''{}''::jsonb end');

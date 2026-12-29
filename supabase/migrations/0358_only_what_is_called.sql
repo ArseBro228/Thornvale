@@ -1,4 +1,4 @@
--- v0.42.8: only what the game calls can be run.
+-- v0.43.0: only what the game calls can be run.
 --
 -- A player's account keeps the right to run a function when something asks for it in the player's name: the page (also a page that has been
 -- open since an earlier release, the Test lab, the admin screens and /watch), play() and what it allows (play_rules), a function that runs with
