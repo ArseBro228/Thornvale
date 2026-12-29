@@ -116,7 +116,7 @@ export interface Character {
   craft_job?: { recipe?: string; name: string; n: number; secs: number; prof: string | null; spot?: string; aim?: string | null; /** v0.36.4 */ temper?: string | null; /** v0.37.6 */ heart?: string | null; /** v0.36.5: the grade of the hero's own workshop it is made in */ shop?: number;
     /** v0.31.9: a cooking job: the pot, and the dish name in parts for other languages. */
     cook?: { items: Record<string, number>; method: string; kitchen?: boolean }; name_parts?: { adj: string; ing: string; noun: string } } | null;
-  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null; heart?: string | null; /** v0.40.7: the pieces, by the id they have in the bag (at most twenty) */ made?: number[] } | null;
+  craft_last?: { recipe?: string; cook?: import('./cooking.svelte').CookResult; name_parts?: { adj: string; ing: string; noun: string }; name: string; n: number; ok?: number; failed?: number; junk?: number; exc?: number; saved?: number; units?: number; prof?: string | null; error?: string; at: string; aim?: string | null; up?: number; temper?: string | null; heart?: string | null; /** v0.40.7: the pieces, by the id they have in the bag (at most twenty) */ made?: number[]; /** v0.43.1: how much of it waits for room */ waiting?: number } | null;
   action_zone: string | null;
   action_ends_at: string | null;
   action_started_at: string | null;
@@ -511,6 +511,9 @@ export interface Relic {
   used_at: string | null;
 }
 
+/** v0.43.1: one thing that did not fit: a piece (qty 1), materials or something for the pouch. */
+export interface Waiting { id: number; kind: 'item' | 'resource' | 'consumable'; qty: number; name: string; rarity?: string | null }
+
 /** v0.35.9: a skill of the Unwritten: its title, the two pages of the Combo book and the ink. */
 export interface Written { name: string; a: string; b: string; ink: string | null }
 
@@ -580,7 +583,7 @@ export interface MyState {
   quiver?: { id: string; qty: number }[];
   arrow_pick?: string | null;
   /** Bag space; missing on databases older than v0.2.0. */
-  bag?: { used: number; capacity: number; from_str: number };
+  bag?: { used: number; capacity: number; from_str: number; /** v0.43.1: slots the running job and the Junk Dealer lots in the lead will need */ reserved?: number; /** what did not fit: it arrives by itself when there is room */ waiting?: Waiting[] };
   /** The horse in the Mount slot (v0.5.4+), or null on foot. */
   mount?: {
     id: string;

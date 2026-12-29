@@ -2587,10 +2587,6 @@
    "siege_declare"
   ],
   [
-   "no room in your Resource Bag for the rest",
-   "court_claim"
-  ],
-  [
    "no rule matched",
    "auto_salvage_check"
   ],
@@ -3683,6 +3679,10 @@
    "cm_refuse"
   ],
   [
+   "There is room now. Arrived: {0}.",
+   "goods_deliver"
+  ],
+  [
    "they burn {0} Hex into the blow (+{1}%).",
    "cm_pre_skill"
   ],
@@ -3816,6 +3816,10 @@
    "siege_feast"
   ],
   [
+   "Waiting for room: {0}.",
+   "craft_untaxed"
+  ],
+  [
    "walls broken",
    "admin_siege_step"
   ],
@@ -3901,6 +3905,10 @@
   [
    "Wet Gunpowder",
    "beach_take_p"
+  ],
+  [
+   "what does not fit waits for room",
+   "court_claim"
   ],
   [
    "What is left of the walls shields the defenders: +{0}% armour.",
@@ -4754,10 +4762,6 @@
   [
    "Your bag was full, so {0} finds were left on the ground here. They lie there for 30 minutes.",
    "auto_ff_wins"
-  ],
-  [
-   "your bag was too full for the item",
-   "court_claim"
   ],
   [
    "your bare hands",

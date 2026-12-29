@@ -45,9 +45,14 @@ export function noticeChanges(
       if (cl.exc) parts.push(`★ ${cl.exc} exceptional`);
       if (cl.failed) parts.push(`${cl.failed} failed`);
       if (cl.saved) parts.push(`materials kept for ${cl.saved}`);
+      if (cl.waiting) parts.push(`${cl.waiting} waiting for room`);
       notify('⚒', `${cl.name}: ${parts.join(', ')}.`, (cl.ok ?? 0) === 0 && (cl.failed ?? 0) > 0 ? 'bad' : cl.failed ? 'warn' : 'ok');
     }
   }
+
+  // v0.43.1: something did not fit and was put by.
+  const held = (s: MyState) => (s.bag?.waiting ?? []).reduce((n, w) => n + w.qty, 0);
+  if (held(next) > held(prev)) notify('📦', __t('Not everything fitted. The rest waits and arrives by itself when you have room.'), 'warn');
 
   // Gathering run over (your own Stop needs no notice).
   const run = b.gather_run;
