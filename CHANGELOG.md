@@ -5,6 +5,7 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 ## v0.44.0 — Bolts and Shot on the Bench (2026-12-29)
 
 - The Ranged Workshop's Ammunition tab showed an error, and bolts and shot were mixed in with the arrows. Arrows, bolts and shot now each have their own button there, and choosing the metal works again.
+- A correction: the game said that other players could sell you bolts and shot. They can't yet, so each hero makes their own.
 - (Developers) `forgeLine` in `src/lib/ammo.ts` names a forge line: ammunition by its kind and element. The guide's Item database filter for ammunition is now called Ammunition. Migration `0375_notes_0440.sql` holds only the Ukrainian of the note.
 
 ## v0.43.9 — Class by Class (2026-12-29)

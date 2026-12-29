@@ -15,6 +15,7 @@ export const PATCH_NOTES: PatchNote[] = [
     title: 'Bolts and Shot on the Bench',
     changes: [
       "The Ranged Workshop's Ammunition tab showed an error, and bolts and shot were mixed in with the arrows. Arrows, bolts and shot now each have their own button there, and choosing the metal works again.",
+      "A correction: the game said that other players could sell you bolts and shot. They can't yet, so each hero makes their own.",
     ],
   },
   {
