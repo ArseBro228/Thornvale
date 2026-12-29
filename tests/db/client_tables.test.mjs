@@ -40,7 +40,7 @@ test('v0.42.6: every page the client asks for is a plain question to one table',
     for (const m of src.matchAll(/\.select\(\s*(['"`])(.*?)\1/gs)) { asked.push(m[2]); if (/[(!]/.test(m[2]) || m[2].length > 500) bad.push(m[2]); }
     if (/\.(?:textSearch|regexI?Match)\(|['"](?:i?match|fts)['"]/.test(src)) bad.push(f);
   }
-  assert.ok(asked.length > 30, `${asked.length} questions found`);
+  assert.ok(asked.length > 25, `${asked.length} questions found`);   // (the search still finds them; v0.42.9 asks seven of them no longer)
   assert.deepEqual(bad, ['*, item:item_templates(*)']);
 });
 

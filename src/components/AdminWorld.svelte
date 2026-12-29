@@ -38,7 +38,8 @@
   let guilds = $state<GuildRow[]>([]);
   let guild = $state<GuildView | null>(null);
   let lands = $state<Land[]>([]);
-  let resources = $state<Named[]>([]);
+  // v0.42.9: the resources are in the game already.
+  const resources = $derived<Named[]>(Object.values(game.resources).sort((a, b) => a.kind.localeCompare(b.kind) || a.tier - b.tier || a.sort - b.sort));
   let facilities = $state<Named[]>([]);
   // v0.17.0: building costs and every city's Junk Dealer.
   let facs = $state<Fac[]>([]);
@@ -61,13 +62,9 @@
   const fmt = (n: number | null | undefined) => (n ?? 0).toLocaleString();
 
   onMount(async () => {
-    const [r, f] = await Promise.all([
-      supabase.from('resources').select('id,name').order('kind').order('tier'),
-      supabase.from('city_facilities').select('id,name').order('sort'),
-    ]);
-    resources = (r.data ?? []) as Named[];
-    facilities = (f.data ?? []) as Named[];
     gRes = resources[0]?.id ?? '';
+    const { data } = await supabase.from('city_facilities').select('id,name').order('sort');
+    facilities = (data ?? []) as Named[];
     await loadOverview();
   });
 

@@ -252,9 +252,31 @@ export function makeNet(opts: NetOptions = {}) {
       if (next) next.go(); else busyLanes--;       // the lane goes over to the next one as it is
     }
   }
+  // v0.42.9: the admin panel and the Test lab ask one thing at a time. The server works on only two requests at once, for
+  // everybody: the panel's pages, sent side by side and one hard on the other, left the players' requests waiting until
+  // they ran out of time.
+  let toolBusy = false;
+  const tools: Waiter[] = [];
+  async function inTurn(url: string, send: () => Promise<Response>): Promise<Response> {
+    if (!/\/rest\/v1\/rpc\/(admin|lab)_/.test(url)) return send();
+    if (toolBusy) await new Promise<void>((go, drop) => { tools.push({ go, drop }); });
+    else toolBusy = true;
+    try {
+      return await send();
+    } catch (e) {
+      if (e instanceof TypeError && e.message === SILENT) for (const w of tools.splice(0)) w.drop(e);
+      throw e;
+    } finally {
+      const next = tools.shift();
+      if (next) next.go(); else toolBusy = false;   // the turn goes over to the next one as it is
+    }
+  }
   const address = (input: RequestInfo | URL) => (typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
   /** v0.39.8: a login the server calls expired (a device whose clock is slow does not notice by itself) is renewed once and the request sent again: a 401 means that nothing was done. */
-  const reach = (input: RequestInfo | URL, init?: RequestInit, ms = DIRECT): Promise<Response> => inLane(address(input), () => ask(input, init, ms));
+  const reach = (input: RequestInfo | URL, init?: RequestInit, ms = DIRECT): Promise<Response> => {
+    const url = address(input);
+    return inTurn(url, () => inLane(url, () => ask(input, init, ms)));
+  };
   async function ask(input: RequestInfo | URL, init: RequestInit | undefined, ms: number): Promise<Response> {
     const r = await whole(input, init, ms);
     if (r.status !== 401 || !renew || !/jwt expired/i.test(await r.clone().text())) return r;

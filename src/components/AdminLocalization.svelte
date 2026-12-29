@@ -1,3 +1,19 @@
+<script module lang="ts">
+  // v0.42.9: what this tab has loaded stays for as long as the page is open. Every visit used to fetch all of it again,
+  // some twenty requests and 5 MB, while the server works on only two requests at once for everybody.
+  type Section = 'ui' | 'code' | 'content';
+  interface Row { s: Section; k: string; t: string; src: string | null; by: string | null; at: string }
+  type Content = [category: string, english: string, where: string][];
+  type Catalog = { ui: [string, string, string][]; code: [string, string, string][] };
+
+  /** `rows`: the translations of a language, good for as long as the language has this revision. */
+  const cache: { content: Content | null; catalog: Catalog | null; synced: number; rows: Map<string, { rev: number; rows: Row[] }> } =
+    { content: null, catalog: null, synced: 0, rows: new Map() };
+  /** Loads on their way: somebody who leaves the tab and comes back waits for these instead of starting again. */
+  let contentJob: Promise<Content> | null = null;
+  const rowJobs = new Map<string, Promise<Row[]>>();
+</script>
+
 <script lang="ts">
   // v0.19.2: admins manage the game's languages: add one, translate it, see what is missing or outdated,
   // export / import files, and publish it for players (Settings > Language).
@@ -8,10 +24,9 @@
   import { adminCall, game, toast } from '../lib/game.svelte';
   import { errText } from '../lib/logtext.svelte';
   import { i18n, pluralCategories, announcementTemplate, loadPhrases, setLang, type LangInfo } from '../lib/i18n/index.svelte';
+  import { store } from '../lib/store';
 
-  type Section = 'ui' | 'code' | 'content';
   type Status = 'missing' | 'outdated' | 'done' | 'unused';
-  interface Row { s: Section; k: string; t: string; src: string | null; by: string | null; at: string }
   interface Entry {
     id: string; // section + key
     s: Section;
@@ -28,14 +43,15 @@
   const CATS = ['Interface', 'Guide', 'Admin panel', 'NPC dialogue', 'Fight log', 'Errors', 'Server messages', 'Items', 'Skills',
     'Skill tree', 'Hero & races', 'Monsters', 'Places', 'NPCs & quests', 'Announcements', 'Patch notes'];
   const PAGE = 40;
+  const LS_ADMIN_LANG = 'tv_admin_lang';
   const STATUS_TABS: [Status | 'all', string][] = [['missing', 'Missing'], ['outdated', 'Outdated'], ['done', 'Translated'], ['all', 'All'], ['unused', 'Not in game']];
 
   let langs = $state<LangInfo[]>([]);
   let lang = $state<string>('');
-  let catalog = $state<{ ui: [string, string, string][]; code: [string, string, string][] } | null>(null);
   // v0.22.18: big lists that are only ever replaced whole, so they are kept raw (no deep reactivity over
   // 45,000 rows).
-  let content = $state.raw<[string, string, string][] | null>(null);
+  let catalog = $state.raw<Catalog | null>(cache.catalog);
+  let content = $state.raw<Content | null>(cache.content);
   let rows = $state.raw<Row[]>([]);
   let loading = $state(false);
   let loadErr = $state('');
@@ -153,7 +169,8 @@
     const { data, error } = await supabase.rpc('tr_languages');
     if (error) { loadErr = error.message; return; }
     langs = (data as LangInfo[]) ?? [];
-    if (!lang && langs.length) lang = langs[0].code;
+    // The language worked on last, else the one this admin plays in (not simply the first of the list).
+    if (!lang && langs.length) lang = [store.get(LS_ADMIN_LANG), i18n.lang].find((w) => langs.some((l) => l.code === w)) ?? langs[0].code;
   }
 
   // v0.22.18: the texts come in pages (admin_tr_content_page / admin_tr_rows_page), a few thousand rows per
@@ -165,7 +182,7 @@
   const passing = (e: RpcError) => e.code === '57014' || !e.code || /timeout|fetch|network/i.test(e.message ?? '');
 
   /**
-   * One read from the server, tried up to three times. A read that lost its connection waits a moment first.
+   * One read from the server, tried up to three times, after a wait: a server that had no answer is busy.
    * A page that ran out of time is asked for again at half the size (`size` is shared by the pages of one list).
    */
   async function read<T>(fn: string, args: Record<string, unknown> = {}, tries = 3, size?: { n: number }): Promise<T> {
@@ -174,7 +191,7 @@
       if (!error) return data as T;
       if (i >= tries || !passing(error)) throw error;
       if (size && error.code === '57014') size.n = Math.max(600, Math.ceil(size.n / 2));
-      else await new Promise((r) => setTimeout(r, 1500 * i));
+      await new Promise((r) => setTimeout(r, 3000 * i));
     }
   }
   /** Counts rows for the loading line; a load that was given up (Try again started a new one) no longer counts. */
@@ -189,8 +206,8 @@
   };
 
   /** Every text of the game's data tables: [category, English, where it is used], sorted. */
-  async function fetchContent(count = true): Promise<[string, string, string][]> {
-    let out: [string, string, string][] = [];
+  async function fetchContent(count = true): Promise<Content> {
+    let out: Content = [];
     const bump = counter();
     try {
       let after: string | null = null;
@@ -231,10 +248,28 @@
     }
   }
 
+  const contentList = (): Promise<Content> => (cache.content
+    ? Promise.resolve(cache.content)
+    : (contentJob ??= fetchContent().then((c) => (cache.content = c)).finally(() => (contentJob = null))));
+
+  /** The translations of a language, from this page's copy while the language has not changed since. */
+  function rowsOf(code: string, rev: number | undefined): Promise<Row[]> {
+    const have = cache.rows.get(code);
+    if (have && have.rev === rev) return Promise.resolve(have.rows);
+    let job = rowJobs.get(code);
+    if (!job) {
+      job = fetchRows(code)
+        .then((list) => { if (rev != null) cache.rows.set(code, { rev, rows: list }); return list; })
+        .finally(() => rowJobs.delete(code));
+      rowJobs.set(code, job);
+    }
+    return job;
+  }
+
   let rowsAsk = 0;
   async function loadRows() {
     const ask = ++rowsAsk;
-    const list = lang ? await fetchRows(lang) : [];
+    const list = lang ? await rowsOf(lang, cur?.rev) : [];
     if (ask !== rowsAsk) return; // another language was picked meanwhile
     rows = list;
     edits = {};
@@ -279,29 +314,34 @@
       } else {
         content = await fetchContent(false);
       }
+      cache.content = content;
     } catch {
-      // The stored list is still good; the next visit tries again.
+      cache.synced = 0; // the stored list is still good; the next visit tries again
     }
   }
 
-  let synced = false;
+  /** The server rebuilds its whole list of game texts for this, so it is asked at most once in ten minutes. */
+  const SYNC_EVERY = 600_000;
   async function loadAll() {
     await loadWith(async () => {
-      if (!langs.length) await loadLangs();
+      // Asked every time: it tells which of the copies are still current.
+      await loadLangs();
       renameName = cur?.name ?? '';
       renameNative = cur?.native ?? '';
-      lists = (content ? 0 : 1) + (lang ? 1 : 0);
+      lists = (cache.content ? 0 : 1) + (lang && cache.rows.get(lang)?.rev !== cur?.rev ? 1 : 0);
+      // (The requests of the admin tools leave one at a time: net.ts.)
       const [cat0, cont] = await Promise.all([
-        catalog ?? loadPhrases().then(() => fetch('/i18n-catalog.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        content ?? fetchContent(),
+        catalog ?? loadPhrases().then(() => fetch('/i18n-catalog.json')).then((r) => (r.ok ? (r.json() as Promise<Catalog>) : null)).catch(() => null),
+        contentList(),
         loadRows(),
       ]);
       if (!cat0) loadErr = 'Could not load the list of interface texts (/i18n-catalog.json).';
+      else cache.catalog = cat0;
       catalog = cat0 ?? { ui: [], code: [] };
       content = cont;
     });
-    if (!loadFail && !synced) {
-      synced = true; // once per visit to the tab
+    if (!loadFail && Date.now() - cache.synced > SYNC_EVERY) {
+      cache.synced = Date.now();
       void syncContent();
     }
   }
@@ -311,6 +351,7 @@
   async function pickLang(code: string) {
     if (dirty.length) { toast('Save or discard your changes first', 'error'); return; }
     lang = code;
+    store.set(LS_ADMIN_LANG, code);
     await loadAll();
   }
 
@@ -336,8 +377,10 @@
   async function deleteLang() {
     if (!cur) return;
     if (!delArmed) { delArmed = true; return; }
-    const r = await adminCall<LangInfo[]>('admin_tr_lang_delete', { p_code: cur.code }, 'Language deleted');
+    const code = cur.code;
+    const r = await adminCall<LangInfo[]>('admin_tr_lang_delete', { p_code: code }, 'Language deleted');
     if (!r) return;
+    cache.rows.delete(code);
     langs = r;
     lang = langs[0]?.code ?? '';
     await loadAll();
@@ -362,15 +405,24 @@
 
   /** Sends rows in chunks; returns how many were saved / removed. */
   async function send(list: { s: Section; k: string; t: string; src: string }[]) {
-    let saved = 0, removed = 0;
+    let done = 0, removed = 0;
+    const code = lang;
     for (let i = 0; i < list.length; i += 2000) {
       const part = list.slice(i, i + 2000);
-      const r = await adminCall<{ saved: number; removed: number }>('admin_tr_set', { p_lang: lang, p_rows: part });
-      if (!r) return null;
-      applySaved(part);
-      saved += r.saved; removed += r.removed;
+      const r = await adminCall<{ saved: number; removed: number; rev: number }>('admin_tr_set', { p_lang: code, p_rows: part });
+      if (!r) { cache.rows.delete(code); return null; }   // it may have been done all the same
+      if (lang === code) { applySaved(part); keepSaved(code, r.rev, r.saved + r.removed > 0); }
+      else cache.rows.delete(code);                       // another language is on screen by now
+      done += r.saved; removed += r.removed;
     }
-    return { saved, removed };
+    return { saved: done, removed };
+  }
+
+  /** The kept copy goes on only when the one change since it was read is ours; otherwise somebody else has saved too. */
+  function keepSaved(code: string, rev: number, changed: boolean) {
+    const have = cache.rows.get(code);
+    if (have && rev === have.rev + (changed ? 1 : 0)) cache.rows.set(code, { rev, rows });
+    else cache.rows.delete(code);
   }
 
   async function saveEdits() {
