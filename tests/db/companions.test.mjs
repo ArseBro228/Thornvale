@@ -140,7 +140,7 @@ test('dungeon guardians drop Oath materials', async () => {
   assert.equal(none[0].n, 0);
 });
 
-// v0.44.7: companion power made a nameless "Companion" (and any Arcanist a Thornling) out of nothing.
+// v0.44.9: companion power made a nameless "Companion" (and any Arcanist a Thornling) out of nothing.
 const names = (pets) => pets.map((x) => x.name);
 
 test('companion power brings nobody: only the Ranger wolf and the Rootcaller Thornling come with a hero', async () => {

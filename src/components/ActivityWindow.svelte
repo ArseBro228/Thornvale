@@ -245,10 +245,10 @@
         {/if}
         {#if liveFight}
           <h3 class="small">⚔ Fighting {liveFight.monster_name} · turn {liveTurn} of {liveFight.turn}</h3>
-          <div class="log"><BattleLog lines={liveLines} live /></div>
+          <div class="log"><BattleLog lines={liveLines} live foe={liveFight.monster_name} /></div>
         {:else if lastFight}
           <button class="link small" onclick={() => (showLog = !showLog)}>{showLog ? 'Hide the last fight' : 'Read the last fight'}</button>
-          {#if showLog}<div class="log"><BattleLog lines={lastFight.log} /></div>{/if}
+          {#if showLog}<div class="log"><BattleLog lines={lastFight.log} foe={lastFight.monster_name} /></div>{/if}
         {/if}
         <div class="row">
           <button disabled={game.busy} onclick={stopAuto}>■ Stop</button>
@@ -289,7 +289,7 @@
   .pieces i { width: 10px; height: 10px; border-radius: 2px; background: var(--panel-2); border: 1px solid var(--line); }
   .pieces i.on { background: var(--accent); border-color: var(--accent); }
   .drops { display: flex; flex-wrap: wrap; gap: 0.3rem; }
-  .log { max-height: 14rem; overflow-y: auto; }
+  .log > :global(.blog) { max-height: 14rem; }
   .row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.2rem; }
   .row .primary { margin-left: auto; }
   .done p { margin: 0.2rem 0; }

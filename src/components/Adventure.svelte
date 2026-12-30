@@ -165,7 +165,7 @@
             </div>
           {/if}
           {#if autoTally.items.length}<div class="srow drops"><AutoDrops items={autoTally.items} /></div>{/if}
-          {#if showAutoLog && lastAuto}<BattleLog lines={lastAuto.log} />{/if}
+          {#if showAutoLog && lastAuto}<BattleLog lines={lastAuto.log} foe={lastAuto.monster_name} />{/if}
         </div>
       {/if}
     {/snippet}

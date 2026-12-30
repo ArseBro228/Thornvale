@@ -16,6 +16,7 @@
   import ArtSlot from './ArtSlot.svelte';
   import Info from './Info.svelte';
   import Journal from './Journal.svelte';
+  import NavIcon from './NavIcon.svelte';
   import Tabs from './Tabs.svelte';
   import { artSlug, artUrl, dungeonArt } from '../lib/art';
   import { isGiant } from '../lib/giants';
@@ -572,12 +573,15 @@
       <h3>Battle history</h3>
       {#each history as b (b.id)}
         <div class="hist">
-          <button class="link" onclick={() => (openId = openId === b.id ? null : b.id)}>
-            <span class={b.status === 'won' ? 'good' : b.status === 'lost' ? 'bad' : 'muted'}>{b.status === 'won' ? 'Won' : b.status === 'lost' ? 'Lost' : 'Ended'}</span>
-            vs {b.monster_name} · {b.turn} turns{b.mode === 'auto' ? ' · auto' : ''}{b.ambush ? ' · ambush' : ''}
-            <span class="muted small">· {b.ended_at ? ago(b.ended_at) : ''}</span>
+          <button class="past {b.status}" aria-expanded={openId === b.id} onclick={() => (openId = openId === b.id ? null : b.id)}>
+            <span class="res">{b.status === 'won' ? 'Won' : b.status === 'lost' ? 'Lost' : 'Ended'}</span>
+            <span class="who">
+              <strong>{b.monster_name}</strong>
+              <span class="muted small">{plural(b.turn, 'turn', 'turns')}{b.mode === 'auto' ? ' · auto' : ''}{b.ambush ? ' · ambush' : ''}{b.ended_at ? ` · ${ago(b.ended_at)}` : ''}</span>
+            </span>
+            <NavIcon name={openId === b.id ? 'up' : 'down'} size={16} />
           </button>
-          {#if openId === b.id}{#if b.log?.length}<BattleLog lines={b.log} />{:else}<p class="small muted">The report of this fight is no longer kept.</p>{/if}{/if}
+          {#if openId === b.id}{#if b.log?.length}<BattleLog lines={b.log} foe={b.monster_name} />{:else}<p class="small muted">The report of this fight is no longer kept.</p>{/if}{/if}
         </div>
       {/each}
     {/if}
@@ -664,7 +668,13 @@
   .site.cleared, .site.enterprise { border-color: #6b5a2a; }
   .site input { flex: 1; min-width: 8rem; }
   .roam { margin: 0.3rem 0 0; font-size: 0.95rem; }
-  .hist { padding: 0.2rem 0; }
+  /* v0.44.8: a past fight is a row with how it ended at its edge; its report opens under it. */
+  .hist { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1); margin-bottom: var(--s-1); }
+  .past { --end: var(--muted); display: grid; grid-template-columns: 4.8rem minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); min-height: var(--h-4); padding: var(--s-1) var(--s-2); text-align: left; border-left: 3px solid var(--end); }
+  .past.won { --end: var(--good); }
+  .past.lost { --end: var(--bad-text); }
+  .past .res { padding: 0.05rem 0.25rem; overflow-wrap: anywhere; border-radius: var(--r-1); text-align: center; font-size: var(--fs-1); font-weight: 700; color: var(--end); background: color-mix(in srgb, var(--end) 16%, transparent); }
+  .past .who { display: grid; line-height: 1.3; overflow-wrap: anywhere; }
   .blist { margin: 0.2rem 0 0 1.1rem; padding: 0; font-size: 0.9rem; }
   .phone .ph { padding: 0.1rem 0.8rem 0; pointer-events: none; }   /* the grip of the sheet reaches under the name (WorldMap) */
   .phone .hd > :global(:not(.top)), .phone .top :global(button) { pointer-events: auto; }

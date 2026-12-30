@@ -1,4 +1,4 @@
--- v0.44.7: a companion no longer appears from nowhere.
+-- v0.44.9: a companion no longer appears from nowhere.
 --
 -- hero_pets() gave a nameless "Companion" to every hero whose class has no pet as soon as the companion power stat was
 -- above zero: a Siegewright by picking the specialization, anybody by an enchanted ring or Hunter's Pack. An Arcanist got a
@@ -31,7 +31,7 @@ begin
     pid := 'thornling'; icon := '🌿'; verb := 'lashes';
     nm := case when pet >= 0.3 then 'Elder Thornling' else 'Thornling' end; pw := 0.20; hpf := 0.45;
   else
-    return '[]'::jsonb;   -- v0.44.7: companion power alone brings nobody
+    return '[]'::jsonb;   -- v0.44.9: companion power alone brings nobody
   end if;
   hp := greatest(1, least(1000000000, round(mhp * hpf)))::int;
   return jsonb_build_array(jsonb_build_object(
@@ -50,7 +50,7 @@ begin
   mhp := greatest(1, coalesce((h ->> 'max_hp')::numeric, 1));
   atk := greatest(1, coalesce((h ->> 'atk')::numeric, 1));
   df := greatest(0, coalesce((h ->> 'def')::numeric, 0));
-  -- v0.44.7: companion power of a hero with no wolf or Thornling. The battle for a land passes the bare stats, without it.
+  -- v0.44.9: companion power of a hero with no wolf or Thornling. The battle for a land passes the bare stats, without it.
   if cls is distinct from 'necromancer' and public.hero_pets(jsonb_build_object('class', cls, 'subclass', sub)) = '[]'::jsonb
      and exists (select 1 from public.character_companions where character_id = cid and active) then
     own := least(5, greatest(0, coalesce((h ->> 'pet')::numeric, (select p.pet from public.perk_set(cid) p), 0)));
@@ -80,7 +80,7 @@ begin
 end $$;
 revoke execute on function public.hired_pets(uuid, jsonb) from public, anon, authenticated;
 
--- ---- Ukrainian (written by npm run l10n -- 0382) ----
+-- ---- Ukrainian (written by npm run l10n -- 0384) ----
 drop function if exists pg_temp.names(text, text);
 create function pg_temp.names(p_lang text, t text) returns text language plpgsql as $$
 declare m text;
@@ -109,7 +109,7 @@ with t(k, uk, src) as (values
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'
 ), ins as (
   insert into public.translations (lang, section, key, text, source, updated_by)
-  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, '0382 migration'
+  select l.code, 'ui', t.k, pg_temp.names(l.code, t.uk), t.src, '0384 migration'
     from t cross join langs l
   on conflict (lang, section, key) do update
     set text = excluded.text, source = excluded.source, updated_by = excluded.updated_by, updated_at = now()

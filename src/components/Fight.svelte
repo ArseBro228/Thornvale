@@ -858,7 +858,7 @@
     {/if}
   {/if}
 
-  <div class="side"><BattleLog {lines} live={active} {names} me={me.character.id} /></div>
+  <div class="side"><BattleLog {lines} live={active} {names} me={me.character.id} foe={battle.monster_name} /></div>
   <p class="said" role="status">{said}</p>
 </div>
 

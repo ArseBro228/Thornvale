@@ -1,4 +1,4 @@
-// Ukrainian of 0382: companion power no longer brings a companion by itself. [English, Ukrainian].
+// Ukrainian of 0384: companion power no longer brings a companion by itself. [English, Ukrainian].
 export const UI = [
   ["<strong>Rootcaller</strong> Arcanists have a 🌿 <strong>Thornling</strong>, a creature of living vines (20% of your attack, HP 45% of yours), an <strong>Elder Thornling</strong> with Heart of the Grove.",
     "Арканісти-<strong>кличники коріння</strong> мають 🌿 <strong>Терненя</strong>, істоту з живих лоз (20% твоєї атаки та 45% твого ОЗ), а із «Серцем гаю» це <strong>Старше терненя</strong>."],
