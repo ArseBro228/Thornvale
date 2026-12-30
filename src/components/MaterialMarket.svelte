@@ -15,7 +15,9 @@
   import QtyInput from './QtyInput.svelte';
   import TradeRow from './TradeRow.svelte';
   import { num } from '../lib/num';
-  import { auctionCut, feePct, listingFee, SCOPE_ICON, SCOPE_LABEL, browseMats, buyMaterial, listDish, listMaterial, loadMyMats, matMarket, type AhScope, type MatListing } from '../lib/city.svelte';
+  import { AMMO_LOT, ammoKind, bundlesThatFit, junkAmmoWorth } from '../lib/ammo';
+  import { ammoStore } from '../lib/gearslots';
+  import { auctionCut, feePct, listingFee, SCOPE_ICON, SCOPE_LABEL, browseMats, buyMaterial, listAmmo, listDish, listingHome, listMaterial, loadMyMats, matMarket, type AhScope, type MatListing } from '../lib/city.svelte';
   import { bonusText, cooking, dishName, loadLarder, METHOD_INFO, QUALITY, QUALITY_MULT, type Dish, type Method } from '../lib/cooking.svelte';
   import AuctionScope from './AuctionScope.svelte';
   import { sideOf } from '../lib/sides.svelte';
@@ -23,7 +25,7 @@
   import { trouble } from '../lib/loading.svelte';
   import { resTint } from '../lib/hearts';
   import { RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
-  import { RESOURCE_KIND, TIER_LEVELS, tierFull, type ResourceKind, tierName } from '../lib/types';
+  import { itemTier, RESOURCE_KIND, TIER_LEVELS, tierFull, type ResourceKind, tierName } from '../lib/types';
 
   let { tab, onmine }: { tab: 'buy' | 'sell'; /** opens "My own" */ onmine: () => void } = $props();
 
@@ -52,16 +54,28 @@
       if (!cooking.larder) void loadLarder();
     }
   });
-  const qtyOf = (l: MatListing) => Math.max(1, Math.min(l.qty, Math.floor(want[l.id] ?? Math.min(l.qty, 10))));
+  const qtyOf = (l: MatListing) => Math.max(1, Math.min(l.qty, Math.floor(want[l.id] ?? Math.min(l.qty, l.ammo_id ? 1 : 10))));
   /** The most of a listing the hero can pay for and carry. */
-  const maxOf = (l: MatListing) => Math.max(1, Math.min(l.qty, Math.floor(gold / l.unit_price), l.dish_id ? l.qty : room));
-  /** v0.32.1: dishes go to the Larder, which has no limit. */
-  const roomFor = (l: MatListing) => (l.dish_id ? Infinity : room);
-  const lname = (l: MatListing) => (l.dish_id ? dishName(l) : l.name);
+  const maxOf = (l: MatListing) => Math.max(1, Math.min(l.qty, Math.floor(gold / l.unit_price), roomFor(l)));
+  /** v0.32.1: dishes go to the Larder, which has no limit. v0.45.1: ammunition goes by hundreds to the ammunition slot; the last may go over. */
+  function roomFor(l: MatListing): number {
+    if (l.dish_id) return Infinity;
+    if (!l.ammo_id) return room;
+    const s = ammoStore(ammoKind(l.ammo_id));
+    return bundlesThatFit(s.holds, s.carried, AMMO_LOT);
+  }
+  const fullWhy = (l: MatListing) => {
+    if (!l.ammo_id) return __t('Not enough room in your Resource Bag');
+    const s = ammoStore(ammoKind(l.ammo_id));
+    return __t('No room: you carry {0} of {1}', [num(s.carried), num(s.holds)]);
+  };
+  const lname = (l: MatListing) => (l.dish_id ? dishName(l) : (l.ammo_id && game.arrowTypes[l.ammo_id]?.name) || l.name);
+  /** A listing's amount, or a part of it, in pieces. */
+  const pieces = (l: MatListing, n: number) => (l.ammo_id ? n * AMMO_LOT : n);
   async function buy(l: MatListing) {
     const n = qtyOf(l), cost = n * l.unit_price;
-    if (cost >= 10000 && !await confirm(`Buy ${n.toLocaleString()} × ${lname(l)} for ${cost.toLocaleString()} gold?`, { yes: 'Buy' })) return;
-    if (await buyMaterial(l.id, n, !!l.dish_id)) delete want[l.id];
+    if (cost >= 10000 && !await confirm(`Buy ${pieces(l, n).toLocaleString()} × ${lname(l)} for ${cost.toLocaleString()} gold?`, { yes: 'Buy' })) return;
+    if (await buyMaterial(l.id, n, listingHome(l))) delete want[l.id];
   }
 
   // ---- sell ----
@@ -88,6 +102,7 @@
   const openMine = $derived(matMarket.mine.filter((l) => l.status === 'open').length);
   function pick(x: { id: string; n: number; r: { value: number } }) {
     sellDishId = null;
+    sellAmmoId = null;
     sellId = x.id;
     sellQty = x.n;
     sellPrice = Math.max(1, x.r.value * 2);
@@ -104,6 +119,7 @@
   /** A first guess at a price: ten gold a tier, more for better quality. */
   const dishGuess = (d: Dish) => Math.max(5, Math.round(Math.max(1, d.tier) * 10 * (QUALITY_MULT[d.quality ?? 0] ?? 1)));
   function pickDish(d: Dish) {
+    sellAmmoId = null;
     sellId = null;
     sellDishId = d.id;
     sellQty = d.qty ?? 1;
@@ -113,6 +129,26 @@
   async function confirmDish() {
     if (!pickedDish || !dishOk) return;
     if (await listDish(pickedDish.id, Math.floor(sellQty), Math.floor(sellPrice), sellScope)) sellDishId = null;
+  }
+  // v0.45.1: ammunition from the ammunition slot, listed in hundreds.
+  const ammoHeld = $derived((me.quiver ?? []).map((a) => ({ ...a, t: game.arrowTypes[a.id] })).filter((a) => a.t && a.qty > 0)
+    .sort((a, b) => a.t.min_level - b.t.min_level || a.t.name.localeCompare(b.t.name)));
+  let sellAmmoId = $state<string | null>(null);
+  const pickedAmmo = $derived(ammoHeld.find((x) => x.id === sellAmmoId) ?? null);
+  const lotsOf = (n: number) => Math.floor(n / AMMO_LOT);
+  /** Gold the Fletcher asks for a hundred of it (three times its worth), whether or not this kind stands on the shelf. */
+  const shopPrice = (t: { value: number; ammo?: number }) => Math.max(1, Math.round((3 * t.value * AMMO_LOT) / Math.max(1, t.ammo ?? 1)));
+  function pickAmmo(a: { id: string; qty: number; t: { value: number; ammo?: number } }) {
+    sellId = null;
+    sellDishId = null;
+    sellAmmoId = a.id;
+    sellQty = Math.max(1, lotsOf(a.qty));
+    sellPrice = Math.max(1, Math.round((shopPrice(a.t) * 2) / 3));
+  }
+  const ammoOk = $derived(!!pickedAmmo && sellQty >= 1 && sellQty <= lotsOf(pickedAmmo.qty) && sellPrice >= 1 && total <= 2_000_000_000 && gold >= auctionFee(total || 1) && openMine < matMarket.max);
+  async function confirmAmmo() {
+    if (!pickedAmmo || !ammoOk) return;
+    if (await listAmmo(pickedAmmo.id, Math.floor(sellQty), Math.floor(sellPrice), sellScope)) sellAmmoId = null;
   }
   /** The cheapest open listing of the picked material on the page the buyer sees (a hint, not a rule). */
   const rival = $derived(picked ? matMarket.listings.filter((l) => l.resource_id === picked.id && !l.mine).sort((a, b) => a.unit_price - b.unit_price)[0] ?? null : null);
@@ -163,7 +199,7 @@
       <span>Listing fee now</span><Price n={auctionFee(total)} short={gold < auctionFee(total)} />
       <span>House cut when all is sold (5%)</span><Price n={auctionCut(total)} />
       <strong>You get when all is sold</strong><strong><Price n={total - auctionCut(total)} /></strong>
-      {#if dealer}<span class="muted">The Junk Dealer would pay</span><Price n={Math.floor(sellQty) * dealer} />{/if}
+      {#if dealer}<span class="muted">The Junk Dealer would pay</span><Price n={Math.floor(Math.floor(sellQty) * dealer)} />{/if}
     </div>
   {/if}
 {/snippet}
@@ -177,6 +213,7 @@
         <option value="">Every kind</option>
         {#each KINDS as [id, label] (id)}<option value={id}>{label}</option>{/each}
         <option value="dish">Dishes and drinks</option>
+        <option value="ammo">Ammunition</option>
       </select>
       <select bind:value={tier} aria-label="Tier" onchange={() => doBrowse(0)}>
         <option value={0}>Every tier</option>
@@ -192,6 +229,7 @@
       <button type="button" class="icon" title="Refresh" aria-label="Refresh" disabled={matMarket.browsing && !trouble.auction_browse_resources} onclick={() => doBrowse(page)}>↻</button>
     </form>
     <p class="small muted">Prices are for one unit, and you can buy any part of a stack. Your Resource Bag has room for {room.toLocaleString()} more. Dishes and drinks go to your Larder.</p>
+    <p class="small muted">Ammunition is sold by the hundred: its price is for 100 pieces, and it goes to your ammunition slot.</p>
     {#if trouble.auction_browse_resources || (matMarket.browsing && !others.length)}<LoadLine of="auction_browse_resources" again={() => doBrowse(page)}>Looking…</LoadLine>
     {:else if !others.length}<p class="empty muted">No materials for sale here yet. Be the first: list some on the Sell tab.</p>{/if}
     <div class:dim={matMarket.browsing}>
@@ -199,15 +237,15 @@
         {@const n = qtyOf(l)}
         {@const cost = n * l.unit_price}
         {@const full = roomFor(l) < n}
-        <TradeRow price={l.unit_price} why={gold < cost ? __t('Not enough gold for {0}.', [num(n)]) : full ? __t('Not enough room in your Resource Bag') : ''}>
-          {#snippet pic()}{#if l.dish_id}<span class="dicon" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>{:else}<MatIcon id={l.resource_id} kind={l.kind} />{/if}{/snippet}
-          {#snippet name()}{#if l.dish_id}{num(l.qty)} × {dishName(l)}{#if l.quality}<span class="q q{l.quality}">{QUALITY[l.quality]}</span>{/if}{:else}<button class="link nmb" aria-expanded={open === l.id} onclick={() => (open = open === l.id ? null : l.id)}>{num(l.qty)} × {l.name}</button>{/if}{/snippet}
-          {#snippet sub()}{#if l.kind !== 'heart'}<Metal t={l.tier} />{' '}·{' '}{/if}{l.dish_id ? (l.drink ? 'Drink' : 'Meal') : (RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind)}{#if l.minutes}{' '}· {l.minutes} min{/if}{#if l.scope && l.scope !== 'global'}{' '}· <span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]}</span>{/if} · {l.seller}{/snippet}
+        <TradeRow price={l.unit_price} why={gold < cost ? __t('Not enough gold for {0}.', [num(pieces(l, n))]) : full ? fullWhy(l) : ''}>
+          {#snippet pic()}{#if l.dish_id}<span class="dicon" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>{:else if l.ammo_id}<ItemIcon of={game.arrowTypes[l.ammo_id]} size={40} />{:else}<MatIcon id={l.resource_id} kind={l.kind} />{/if}{/snippet}
+          {#snippet name()}{#if l.ammo_id}{num(pieces(l, l.qty))} × {lname(l)}{:else if l.dish_id}{num(l.qty)} × {dishName(l)}{#if l.quality}<span class="q q{l.quality}">{QUALITY[l.quality]}</span>{/if}{:else}<button class="link nmb" aria-expanded={open === l.id} onclick={() => (open = open === l.id ? null : l.id)}>{num(l.qty)} × {l.name}</button>{/if}{/snippet}
+          {#snippet sub()}{#if l.kind !== 'heart'}<Metal t={l.tier} />{' '}·{' '}{/if}{l.dish_id ? (l.drink ? 'Drink' : 'Meal') : l.ammo_id ? __t('Ammunition') : (RESOURCE_KIND[l.kind as ResourceKind] ?? l.kind)}{#if l.ammo_id}{' '}· {__t('price for 100')}{/if}{#if l.minutes}{' '}· {l.minutes} min{/if}{#if l.scope && l.scope !== 'global'}{' '}· <span class="scopetag" title="Only for {SCOPE_LABEL[l.scope].toLowerCase()}">{SCOPE_ICON[l.scope]}</span>{/if} · {l.seller}{/snippet}
           {#if l.bonus}<span class="good">{bonusText(l.bonus)}</span>{/if}
-          <span class="much"><QtyInput value={n} max={l.qty} label={__t('How many: {0}', [lname(l)])} onchange={(v) => (want[l.id] = v)} /><button class="link small" title="As many as you can pay for and carry" onclick={() => (want[l.id] = maxOf(l))}>Max</button>{#if n > 1}<span>= <Price n={cost} short={gold < cost} /></span>{/if}</span>
-          {#snippet act()}<button disabled={game.busy || gold < cost || full} aria-label={__t('Buy {0} × {1}', [num(n), lname(l)])} onclick={() => buy(l)}>Buy</button>{/snippet}
+          <span class="much"><QtyInput value={n} max={l.qty} label={l.ammo_id ? __t('How many hundreds: {0}', [lname(l)]) : __t('How many: {0}', [lname(l)])} onchange={(v) => (want[l.id] = v)} />{#if l.ammo_id}<span>× 100</span>{/if}<button class="link small" title="As many as you can pay for and carry" onclick={() => (want[l.id] = maxOf(l))}>Max</button>{#if n > 1}<span>= <Price n={cost} short={gold < cost} /></span>{/if}</span>
+          {#snippet act()}<button disabled={game.busy || gold < cost || full} aria-label={__t('Buy {0} × {1}', [num(pieces(l, n)), lname(l)])} onclick={() => buy(l)}>Buy</button>{/snippet}
         </TradeRow>
-        {#if open === l.id && !l.dish_id}<div class="open"><p class="small">{__t('From {0}, on sale for another {1}.', [l.seller, ends(l.expires_at) ?? fmtDur(60)])}</p><ItemDetails resource={l.resource_id} head={false} /></div>{/if}
+        {#if open === l.id && !l.dish_id && !l.ammo_id}<div class="open"><p class="small">{__t('From {0}, on sale for another {1}.', [l.seller, ends(l.expires_at) ?? fmtDur(60)])}</p><ItemDetails resource={l.resource_id} head={false} /></div>{/if}
       {/each}
     </div>
     {#if others.length < matMarket.listings.length}<p class="small muted">{plural(matMarket.listings.length - others.length, 'lot of your own is', 'lots of your own are')} not shown here: <button class="link" onclick={onmine}>{__t('My own')}</button></p>{/if}
@@ -245,6 +283,37 @@
           {#if openMine >= matMarket.max}<p class="small bad">You already have {matMarket.max} material listings up.</p>{/if}
         </div>
       </article>
+    {:else if pickedAmmo}
+      <article class="card big">
+        <div class="top">
+          <ItemIcon of={pickedAmmo.t} size={40} />
+          <div class="ttl">
+            <span class="nm">{num(pickedAmmo.qty)} × {pickedAmmo.t.name}</span>
+            <span class="meta">+{pickedAmmo.t.atk} attack · <Metal t={itemTier(pickedAmmo.t)} of={pickedAmmo.t} /> · lv {pickedAmmo.t.min_level}</span>
+          </div>
+        </div>
+        <div class="sellform">
+          <div class="row">
+            <label class="small muted" for="ammo-qty">How many hundreds</label>
+            <input id="ammo-qty" type="number" min="1" max={lotsOf(pickedAmmo.qty)} bind:value={sellQty} style="width:7rem" />
+            <button class="small" onclick={() => (sellQty = lotsOf(pickedAmmo!.qty))}>All {num(lotsOf(pickedAmmo.qty))}</button>
+          </div>
+          <div class="row">
+            <label class="small muted" for="ammo-price">Price for 100</label>
+            <input id="ammo-price" type="number" min="1" max="10000000" bind:value={sellPrice} style="width:7rem" />
+          </div>
+          <p class="small muted">{__t('The Fletcher asks about {0} gold for 100 of them.', [num(shopPrice(pickedAmmo.t))])}</p>
+          <AuctionScope bind:scope={sellScope} price={total} />
+          {@render sum(junkAmmoWorth(AMMO_LOT, pickedAmmo.t))}
+          <div class="row">
+            <button class="primary" disabled={game.busy || !ammoOk} onclick={confirmAmmo}>List {num(Math.floor(sellQty || 0) * AMMO_LOT)} for {num(Math.floor(sellPrice || 0))} gold a hundred</button>
+            <button onclick={() => (sellAmmoId = null)}>Cancel</button>
+          </div>
+          {#if sellQty > lotsOf(pickedAmmo.qty)}<p class="small bad">You hold only {num(pickedAmmo.qty)}.</p>{/if}
+          {#if total >= 1 && gold < auctionFee(total)}<p class="small bad">The listing fee is {auctionFee(total).toLocaleString()} gold and you have {gold.toLocaleString()}.</p>{/if}
+          {#if openMine >= matMarket.max}<p class="small bad">You already have {matMarket.max} material listings up.</p>{/if}
+        </div>
+      </article>
     {:else if picked}
       <article class="card big">
         {@render matHead(picked.r, picked.n)}
@@ -277,7 +346,7 @@
         </div>
       </article>
     {:else}
-      <p class="muted small">Pick what to sell.<Info>Pick a material from your Resource Bag or a dish from your Larder, then say how many and the price for one. Buyers can take any part of the stack. The fee ({feePct(sideOf(me.character.side)?.fx)}% of the whole stack, at least 1 gold; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</Info></p>
+      <p class="muted small">Pick what to sell.<Info>Pick a material from your Resource Bag, a dish from your Larder or ammunition from your ammunition slot, then say how many and the price for one (ammunition goes by the hundred). Buyers can take any part of the stack. The fee ({feePct(sideOf(me.character.side)?.fx)}% of the whole stack, at least 1 gold; half for your guild only, one and a half times for everyone) is kept even if nothing sells; each sale pays you the price minus a 5% cut. You can have {matMarket.max} material listings up, apart from your item listings.</Info></p>
     {/if}
     {#if dishes.length}
       <h5 class="ghead">From your Larder <span class="muted">{dishes.length}</span></h5>
@@ -287,6 +356,18 @@
             <span class="dicon" aria-hidden="true">{d.drink ? '🍵' : '🍲'}</span>
             <span class="bn">{dishName(d)}</span>
             <span class="small muted">{#if d.quality}<span class="q q{d.quality}">{QUALITY[d.quality]}</span>{' '}{/if}× {(d.qty ?? 0).toLocaleString()}</span>
+          </button>
+        {/each}
+      </div>
+    {/if}
+    {#if ammoHeld.length}
+      <h5 class="ghead">From your ammunition slot <span class="muted">{ammoHeld.length}</span></h5>
+      <div class="bag">
+        {#each ammoHeld as a (a.id)}
+          <button class="bagitem" class:on={a.id === sellAmmoId} disabled={a.qty < AMMO_LOT} title={a.qty < AMMO_LOT ? __t('Listed by the hundred') : a.t.name} onclick={() => pickAmmo(a)}>
+            <ItemIcon of={a.t} size={34} />
+            <span class="bn">{a.t.name}</span>
+            <span class="small muted">× {num(a.qty)}</span>
           </button>
         {/each}
       </div>

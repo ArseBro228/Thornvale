@@ -2,6 +2,15 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.45.1 — Powder for Sale (2026-12-30)
+
+- Ammunition can change hands. Put arrows, bolts or shot from your ammunition slot into a trade with another hero, by the piece.
+- The auction house sells ammunition too, on the Materials and ammunition side. You list it by the hundred and set the price for 100.
+- The Junk Dealer now buys ammunition, for a sixth of what the Fletcher asks.
+- Ammunition can be taken apart. In the ammunition slot, a bundle of arrows or bolts gives back logs of its tier and a bundle of shot gives back ore.
+- Nobody can be handed or buy more ammunition than they can carry (the last hundred you buy may go a little over), and ammunition does not change hands in the middle of a fight.
+- (Developers) Migration `0386_ammo_market.sql`: `resource_listings.ammo_id`, `auction_list_ammo()`, `ammo_dismantle()`, ammunition in the trade goods and in `junk_sell_bulk()`. It goes to the database before the site.
+
 ## v0.45.0 — Buckshot (2026-12-30)
 
 - The blunderbuss now fires 5 pellets with every shot. Each deals its own damage and can turn critical on its own, and the fight log lists them all. Together they hit as hard as the one blow did before, on average, and a shot still uses one piece of ammunition.

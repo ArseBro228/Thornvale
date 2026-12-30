@@ -473,6 +473,8 @@ export interface MatListing {
   scope?: AhScope;
   /** v0.32.1: a stack of a cooked dish or drink (kind 'dish'); it goes to and from the Larder. */
   dish_id?: number;
+  /** v0.45.1: a lot of ammunition (kind 'ammo'): qty counts hundreds and the price is for one hundred. */
+  ammo_id?: string;
   name_parts?: { adj: string; ing: string; noun: string } | null;
   quality?: number;
   drink?: boolean;
@@ -484,7 +486,7 @@ export const matMarket = $state({ listings: [] as MatListing[], mine: [] as MatL
 let lastMatQuery: MatQuery = { search: '', kind: '', tier: 0, sort: 'cheap', page: 0 };
 let browseMatsN = 0;
 /** v0.42.3: a material is found by the name the player reads. */
-export const searchFor = (typed: string) => matSearch(typed, Object.values(game.resources).map((r) => r.name), englishOf);
+export const searchFor = (typed: string) => matSearch(typed, [...Object.values(game.resources), ...Object.values(game.arrowTypes)].map((r) => r.name), englishOf);
 export async function browseMats(q: MatQuery = lastMatQuery) {
   lastMatQuery = q;
   const my = ++browseMatsN;
@@ -512,16 +514,26 @@ export async function listDish(id: number, qty: number, unitPrice: number, scope
   await Promise.all([loadMyMats(), browseMats(), loadLarder()]);
   return ok;
 }
-export async function buyMaterial(id: number, qty: number, dish = false) {
-  const ok = await call('auction_buy_resource', { p_listing: id, p_qty: qty }, dish ? 'Bought. It is in your Larder.' : 'Bought. It is in your Resource Bag.');
-  await browseMats();
-  if (dish) await loadLarder();
+/** v0.45.1: ammunition from the ammunition slot, by the hundred. */
+export async function listAmmo(id: string, lots: number, lotPrice: number, scope: AhScope = 'global') {
+  const ok = await call('auction_list_ammo', { p_item: id, p_qty: lots, p_unit_price: lotPrice, p_scope: scope }, 'Listed on the auction house.');
+  await Promise.all([loadMyMats(), browseMats()]);
   return ok;
 }
-export async function cancelMaterial(id: number, dish = false) {
-  const ok = await call('auction_cancel_resource', { p_listing: id }, dish ? 'Back in your Larder.' : 'Back in your Resource Bag.');
+/** Where a listing's goods come from and go back to. */
+export const listingHome = (l: { dish_id?: number; ammo_id?: string }) => (l.dish_id ? 'larder' : l.ammo_id ? 'slot' : 'bag');
+export async function buyMaterial(id: number, qty: number, home: 'bag' | 'larder' | 'slot' = 'bag') {
+  const ok = await call('auction_buy_resource', { p_listing: id, p_qty: qty },
+    home === 'larder' ? 'Bought. It is in your Larder.' : home === 'slot' ? 'Bought. It is in your ammunition slot.' : 'Bought. It is in your Resource Bag.');
+  await browseMats();
+  if (home === 'larder') await loadLarder();
+  return ok;
+}
+export async function cancelMaterial(id: number, home: 'bag' | 'larder' | 'slot' = 'bag') {
+  const ok = await call('auction_cancel_resource', { p_listing: id },
+    home === 'larder' ? 'Back in your Larder.' : home === 'slot' ? 'Back in your ammunition slot.' : 'Back in your Resource Bag.');
   await Promise.all([loadMyMats(), browseMats()]);
-  if (dish) await loadLarder();
+  if (home === 'larder') await loadLarder();
   return ok;
 }
 

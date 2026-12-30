@@ -2,8 +2,9 @@
   // v0.42.3: "My own" in the auction house: your lots, your stacks of materials and what you asked for, a line each. What waits for you stands first.
   import { __t, fmtDur, plural } from '../lib/i18n/index.svelte';
   import { confirm } from '../lib/ask.svelte';
-  import { auctionCut, cancelListing, cancelMaterial, city, listingFee, loadMyMats, matMarket, type Listing, type MatListing } from '../lib/city.svelte';
+  import { auctionCut, cancelListing, cancelMaterial, city, listingFee, listingHome, loadMyMats, matMarket, type Listing, type MatListing } from '../lib/city.svelte';
   import { dishName } from '../lib/cooking.svelte';
+  import { AMMO_LOT } from '../lib/ammo';
   import { game } from '../lib/game.svelte';
   import { num } from '../lib/num';
   import { sideOf } from '../lib/sides.svelte';
@@ -31,8 +32,10 @@
 
   const lotSays = (l: Listing) => (l.status === 'sold' ? __t('{0} paid; you got {1} gold.', [l.buyer ?? '', num(l.price - auctionCut(l.price))])
     : l.status === 'returned' ? __t('Back in your bag') : l.expired ? __t('Not sold. Collect it.') : __t('ends in {0}', [left(l.expires_at)]));
-  const matSays = (l: MatListing) => (l.status === 'sold' ? __t('Every one sold') : l.status === 'returned' ? (l.dish_id ? __t('The rest is back in your Larder') : __t('The rest is back in your Resource Bag'))
-    : l.expired ? __t('{0} not sold. Collect them.', [num(l.qty)]) : __t('{0} left · ends in {1}', [num(l.qty), left(l.expires_at)]));
+  /** v0.45.1: ammunition is listed in hundreds and counted in pieces. */
+  const pieces = (l: MatListing, n: number) => num(l.ammo_id ? n * AMMO_LOT : n);
+  const matSays = (l: MatListing) => (l.status === 'sold' ? __t('Every one sold') : l.status === 'returned' ? (l.dish_id ? __t('The rest is back in your Larder') : l.ammo_id ? __t('The rest is back in your ammunition slot') : __t('The rest is back in your Resource Bag'))
+    : l.expired ? __t('{0} not sold. Collect them.', [pieces(l, l.qty)]) : __t('{0} left · ends in {1}', [pieces(l, l.qty), left(l.expires_at)]));
   const wantSays = (o: WantOrder) => (o.status === 'done' ? __t('All of them came, or are on their way to {0}.', [o.city_name]) : o.status === 'cancelled' ? __t('Taken back')
     : o.status === 'expired' ? (o.kept ? __t('It has run out. {0} gold waits for you here.', [num(o.kept)]) : __t('It has run out. The rest of the gold is back in your purse.'))
     : __t('{0} gold set aside · to {1} · ends in {2}', [num(o.kept), o.city_name, left(o.expires_at)]));
@@ -60,11 +63,11 @@
   {#each mats as l, i (l.id)}
     {@const sold = l.qty_start - l.qty}
     <TradeRow price={l.unit_price} mine={l.status === 'sold'}>
-      {#snippet pic()}{#if l.dish_id}<span class="dish" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>{:else}<MatIcon id={l.resource_id} kind={l.kind} />{/if}{/snippet}
-      {#snippet name()}{num(l.qty_start)} × {l.dish_id ? dishName(l) : l.name}{/snippet}
+      {#snippet pic()}{#if l.dish_id}<span class="dish" aria-hidden="true">{l.drink ? '🍵' : '🍲'}</span>{:else if l.ammo_id}<ItemIcon of={game.arrowTypes[l.ammo_id]} size={40} />{:else}<MatIcon id={l.resource_id} kind={l.kind} />{/if}{/snippet}
+      {#snippet name()}{pieces(l, l.qty_start)} × {l.dish_id ? dishName(l) : (l.ammo_id && game.arrowTypes[l.ammo_id]?.name) || l.name}{/snippet}
       {#snippet sub()}{matSays(l)}{/snippet}
-      {#if sold}<span>{__t('Sold: {0} of {1}', [num(sold), num(l.qty_start)])}{#if l.earned}{' '}· {__t('you got {0} gold', [num(l.earned)])}{/if}</span>{/if}
-      {#snippet act()}{#if l.status === 'open'}<button class:primary={i === 0 && first === 'mat'} disabled={game.busy} onclick={() => cancelMaterial(l.id, !!l.dish_id)}>{l.expired ? 'Collect' : 'Take back'}</button>{/if}{/snippet}
+      {#if sold}<span>{__t('Sold: {0} of {1}', [pieces(l, sold), pieces(l, l.qty_start)])}{#if l.earned}{' '}· {__t('you got {0} gold', [num(l.earned)])}{/if}</span>{/if}
+      {#snippet act()}{#if l.status === 'open'}<button class:primary={i === 0 && first === 'mat'} disabled={game.busy} onclick={() => cancelMaterial(l.id, listingHome(l))}>{l.expired ? 'Collect' : 'Take back'}</button>{/if}{/snippet}
     </TradeRow>
   {:else}{#if matMarket.ready}<p class="small muted">You have no materials listed. Use the Sell tab.</p>{:else}<LoadLine of="auction_my_resources" again={loadMyMats} />{/if}{/each}
 

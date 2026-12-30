@@ -228,8 +228,8 @@
   {#if open && (tab === 'buy' || tab === 'sell')}
     <div class="what" role="radiogroup" aria-label="What to trade">
       <button class="chip" class:on={what === 'items'} role="radio" aria-checked={what === 'items'} onclick={() => (what = 'items')}>Items</button>
-      <button class="chip" class:on={what === 'mats'} role="radio" aria-checked={what === 'mats'} onclick={() => (what = 'mats')}>Materials</button>
-      <Info>{what === 'mats' ? 'Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag, and dishes and drinks from the Larder.' : 'Gear, tools and tomes from your bag.'} Listings last 48 hours.</Info>
+      <button class="chip" class:on={what === 'mats'} role="radio" aria-checked={what === 'mats'} onclick={() => (what = 'mats')}>{__t('Materials and ammunition')}</button>
+      <Info>{what === 'mats' ? 'Ore, wood, herbs, hides, gems, ingots, planks, leather and essence from the Resource Bag, dishes and drinks from the Larder, and arrows, bolts and shot from the ammunition slot.' : 'Gear, tools and tomes from your bag.'} Listings last 48 hours.</Info>
     </div>
   {/if}
 
