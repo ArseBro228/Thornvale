@@ -6,7 +6,7 @@ import { CLASS_COLORS, WEB_TAGS, perkFx, type ClassId, type Perk, type PerkEffec
 import { isWhen } from './whenfx';
 import { CROWNS, bough, crownColor, part, woodBox, type Curve, type Pt, type Wood } from './crowns';
 import { HIDDEN_CLASSES } from './classinfo';
-import { WIDE, placeNames, spread, type Places, type Spot } from './treespace';
+import { PLACES, WIDE, fogOver, placeNames, spread, type Places, type Spot } from './treespace';
 
 const f = (v: number) => String(Math.round(v * 10) / 10);
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -144,11 +144,6 @@ export interface TreeMap {
   crowns: Pt[]; up: number;
 }
 
-const PLACES = 16;
-/** v0.45.0: the shared tree has grown; the web before that ends at 2,351. Beyond this its land lies in the fog. */
-const fogFrom = (edge: number) => (edge > 3000 ? edge - 620 : 1850);
-const placeOf = (x: number, y: number) => ((Math.round(((Math.atan2(y, x) * 180) / Math.PI + 90) / 22.5) % PLACES) + PLACES) % PLACES;
-
 function thornAt(x: number, y: number, ux: number, uy: number, s: number) {
   return `M${f(x - ux * 5)} ${f(y - uy * 5)}L${f(x - uy * s + ux * 6)} ${f(y + ux * s + uy * 6)}L${f(x + ux * 5)} ${f(y + uy * 5)}Z`;
 }
@@ -187,16 +182,16 @@ export function woodOf(m: TreeMap, specs: string[], mine: string | null): Wood {
 export function mapTree(view: 'web' | 'branch', nodes: Perk[], specs: string[], cls: string): TreeMap {
   const by: Record<string, Perk> = Object.fromEntries(nodes.map((p) => [p.id, p]));
   const at: TreeMap['at'] = view === 'web' ? spread(nodes) : Object.fromEntries(nodes.map((p) => [p.id, { x: p.x, y: p.y }]));
-  const sec: TreeMap['sec'] = {};
   const near: Record<string, string[]> = {};
-  const edge = view === 'web' ? Math.max(1000, ...nodes.map((p) => Math.hypot(p.x, p.y))) : 0, far = fogFrom(edge);
+  const edge = view === 'web' ? Math.max(1000, ...nodes.map((p) => Math.hypot(p.x, p.y))) : 0;
+  const { sec, opens } = fogOver(view === 'web' ? nodes : [], edge);
   const ring = Math.round(Math.max(0, ...nodes.filter((p) => p.kind === 'start' && !HIDDEN_CLASSES.includes(p.start_class as ClassId)).map((p) => Math.hypot(p.x, p.y))));
   // The crowns of a subclass tree: the middle of each circle, and the named node over it.
   const caps = specs.map((id) => (view === 'branch' ? nodes.find((p) => p.ring_n && p.subclass_id === id) : null));
   const crowns = caps.map((p): Pt => [p?.x ?? 0, p?.y ?? 0]), first = caps[0], high = first && nodes.find((p) => p.subclass_id === first.subclass_id && p.kind === 'notable' && !p.ring);
   const up = first && high ? first.y - high.y : 268;
   for (const p of nodes) {
-    sec[p.id] = view === 'web' && Math.hypot(p.x, p.y) > far ? placeOf(p.x, p.y) : -1;
+    sec[p.id] ??= -1;
     for (const l of p.links) if (by[l]) { (near[p.id] ??= []).push(l); (near[l] ??= []).push(p.id); }
   }
   // A fork is one setting with two stones: vines run to the middle of it.
@@ -255,9 +250,6 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], specs: string[], 
     circles.push({ id: p.id, x: c.x, y: c.y, r: Math.hypot(at[ids[0]].x - c.x, at[ids[0]].y - c.y), color: nodeColor(p, cls), ids, need: p.ring_n, sec: sec[p.id] });
   }
   const fog = view === 'web' ? Array.from({ length: PLACES }, (_, i) => i) : [];
-  // The fog over a land opens for a node near it, and for the crest that lies before it.
-  const lands = fog.map((i) => polar(i * 22.5 - 90, edge - 341)), sight = edge > 3000 ? edge * 0.163 : 720, opens: TreeMap['opens'] = {};
-  if (fog.length) for (const p of nodes) opens[p.id] = fog.filter((i) => Math.hypot(p.x - lands[i][0], p.y - lands[i][1]) < sight || (p.kind === 'start' && Math.hypot(p.x, p.y) > 900 && placeOf(p.x, p.y) === i));
   const [w, h] = [(edge + 130) * WIDE, (edge + 90) * WIDE];
   return { view, nodes, at, edges, circles, sec, fog, opens, edge, ring, crowns, up, box: view === 'web' ? { x: -w, y: -h, w: w * 2, h: h * 2 } : woodBox(crowns, up) };
 }

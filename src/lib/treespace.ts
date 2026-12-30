@@ -7,6 +7,31 @@ export type Places = Record<string, { x: number; y: number }>;
 // by ROOM, and the nodes keep their size: that is where the free space comes from. Rules (what is linked, the fog) keep the server's numbers.
 export const WIDE = 1.65, ROOM = 1.42;
 
+/** How many places the ring has: fifteen classes and Wild Hollow. */
+export const PLACES = 16;
+/**
+ * The fog over the far land of the shared tree. `sec`: the place a far node lies behind (-1 = never in the fog); `opens`: the places
+ * whose fog opens for a hero who owns this node. `edge`: how far the tree reaches from its middle.
+ */
+export function fogOver(nodes: Perk[], edge: number) {
+  const placeOf = (x: number, y: number) => ((Math.round(((Math.atan2(y, x) * 180) / Math.PI + 90) / 22.5) % PLACES) + PLACES) % PLACES;
+  // v0.45.0: the tree has grown; the web before that ends at 2,351.
+  const big = edge > 3000, from = big ? edge - 620 : 1850, sight = big ? edge * 0.163 : 720;
+  const lands = Array.from({ length: PLACES }, (_, i) => { const a = ((i * 22.5 - 90) * Math.PI) / 180; return { x: Math.cos(a) * (edge - 341), y: Math.sin(a) * (edge - 341) }; });
+  const sec: Record<string, number> = {}, open: Record<string, Set<number>> = {}, opens: Record<string, number[]> = {};
+  for (const p of nodes) {
+    const r = Math.hypot(p.x, p.y), i = placeOf(p.x, p.y);
+    sec[p.id] = r > from ? i : -1;
+    // It opens for a node near the land, and for the crest that lies before it.
+    open[p.id] = new Set(lands.flatMap((l, j) => (Math.hypot(p.x - l.x, p.y - l.y) < sight || (p.kind === 'start' && r > 900 && i === j) ? [j] : [])));
+  }
+  // And always for a node that stands in it, and for the one before that: what you own and what you can take next is never hidden.
+  const tie = (a: string, b: string) => { if (sec[b] >= 0) open[a]?.add(sec[b]); };
+  for (const p of nodes) { tie(p.id, p.id); for (const l of p.links) { tie(p.id, l); tie(l, p.id); } }
+  for (const p of nodes) opens[p.id] = [...open[p.id]];
+  return { sec, opens };
+}
+
 /** Where the nodes of the shared tree are drawn. */
 export function spread(nodes: Perk[]): Places {
   const by = new Map(nodes.map((p) => [p.id, p])), at: Places = {}, near = new Map<string, Perk[]>();
