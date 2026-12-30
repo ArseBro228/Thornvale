@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.44.3 — Gifts of the Keepers (2026-12-30)
+
+- The keepers of Thornvale can now forge exclusive gear and give it to heroes: pieces with a name, numbers and colors of their own that are found nowhere else. A gift lands in your bag, with a line about it in your journal.
+- An exclusive piece is marked ✦ Exclusive. Most are bound to their hero: they cannot be sold, traded, dropped or dismantled. They are not reforged either.
+- (Admins) The panel has a new layout: a menu by task, a front page with what waits for someone, and a reworked hero screen and history.
+- (Admins) The Free Forge: design a piece of gear on any weapon, armor, jewel, belt, bag, horse, tool or ammunition storage (name, rarity, numbers, extra lines, shape and colors), give it to chosen heroes, everyone online or everyone, take it back, put the design away. It costs nothing.
+- (Developers) Migration `0378_free_forge.sql`: `item_templates.forge`, `forge_designs`, `forge_gifts`, `admin_forge_*`, `admin_dashboard()`. It goes to the database before the site.
+
 ## v0.44.2 — The Fletcher Stocks Up (2026-12-30)
 
 - The Fletcher of every city now sells bolts and shot, at the same prices as arrows. Making them at the Ranged Workshop still costs less.

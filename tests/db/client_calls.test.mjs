@@ -17,7 +17,7 @@ const SRC = process.env.CLIENT_SRC ?? new URL('../../src/', import.meta.url).pat
 // What sends a call by its name. Everything that hands the name it is given on to one of these (call(), run(), mine() ...) is found by helpers().
 const SENDS = /(^|\.)(rpc|act|partyAct|adminCall|fetchRpc|loadInto)$/;
 // Wrappers that add an argument of their own: `run` of the two hero pages of the admin panel adds the open hero.
-const ADDS = { 'components/Admin.svelte run': ['p_char'], 'components/AdminHeroMore.svelte run': ['p_char'] };
+const ADDS = { 'components/AdminHeroes.svelte run': ['p_char'], 'components/Admin.svelte run': ['p_char'], 'components/AdminHeroMore.svelte run': ['p_char'] };
 
 const files = (dir) => readdirSync(dir).flatMap((f) => {
   const p = join(dir, f);

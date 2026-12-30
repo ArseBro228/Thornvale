@@ -1,7 +1,7 @@
 // v0.36.4: a drawing of every kind of gear the workshops make, in two materials: the body and the temper.
 import { band, blade, box, disc, f, flip, gem, guard, l, pole, pommel, wrap, type Picture } from './artkit';
 import { BLUNDERBUSS, MUSKET, PISTOL } from './gunart';
-import { plainKey, type Drawn } from './plainkey';
+import { baseId, plainKey, type Drawn } from './plainkey';
 import { shapePicture } from './shapeart';
 export type { Picture } from './artkit';
 
@@ -74,6 +74,9 @@ export const PICTURES: Record<string, () => Picture> = {
 };
 
 /** The drawing of an item template. Heads go by their pattern, the rest by weapon type or by place and category (plainkey.ts). */
-export const pictureOf = (t: Drawn): Picture => { const form = shapePicture(t.id.split('~')[1]); return form ?? drawing(plainKey(t)); };   // v0.38.0: a piece in a shape of its own
+export const pictureOf = (t: Drawn): Picture => {
+  if (t.forge?.look) return drawing(t.forge.look);   // v0.44.3: the look its maker chose
+  const form = shapePicture(baseId(t).split('~')[1]); return form ?? drawing(plainKey(t));   // v0.38.0: a piece in a shape of its own
+};
 /** v0.39.0: a drawing by its key: a shape, or one of the plain ones above. */
 export const drawing = (key: string): Picture => shapePicture(key) ?? (PICTURES[key] ?? PICTURES.piece)();

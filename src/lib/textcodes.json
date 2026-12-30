@@ -1245,6 +1245,58 @@
    "kind": "err",
    "text": "Nobody here takes food: find a land with settlements, or take a supply contract"
   },
+  "e_forge_base": {
+   "kind": "err",
+   "text": "Choose a weapon, armor, jewel, belt, bag, horse or tool to build on"
+  },
+  "e_forge_bound": {
+   "kind": "err",
+   "text": "This piece is bound to you: it can not be unlocked"
+  },
+  "e_forge_edition": {
+   "kind": "err",
+   "text": "Only {0} copies of this design are left to make"
+  },
+  "e_forge_flavor": {
+   "kind": "err",
+   "text": "The description is too long (300 characters)"
+  },
+  "e_forge_gone": {
+   "kind": "err",
+   "text": "No such design"
+  },
+  "e_forge_in_use": {
+   "kind": "err",
+   "text": "Take its copies back before you delete it ({0} left)"
+  },
+  "e_forge_look": {
+   "kind": "err",
+   "text": "Unknown look"
+  },
+  "e_forge_name": {
+   "kind": "err",
+   "text": "Name it: 2 to 60 characters"
+  },
+  "e_forge_no_hero": {
+   "kind": "err",
+   "text": "Choose at least one hero"
+  },
+  "e_forge_none": {
+   "kind": "err",
+   "text": "That hero does not have one of these"
+  },
+  "e_forge_range": {
+   "kind": "err",
+   "text": "{0} must be between {1} and {2}"
+  },
+  "e_forge_retired": {
+   "kind": "err",
+   "text": "That design is put away: bring it back first"
+  },
+  "e_forge_too_many": {
+   "kind": "err",
+   "text": "That is more than {0} copies at once"
+  },
   "e_fork_taken": {
    "kind": "err",
    "text": "You stand at a fork and chose the other side. Give that one back first"

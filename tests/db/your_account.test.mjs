@@ -332,7 +332,7 @@ test('the data of a player: everything of their own, names of others at most, th
 const NOT_EXPORTED = {
   battles: 'fights', mail: 'letters', friends: 'friends', friend_requests: 'friend_requests_sent', hero_blocks: 'blocked', pvp_fights: 'duels', guild_members: 'guild', guild_requests: 'guild_requests',
   party_members: 'party_since', chat_messages: 'chat', guild_chat: 'chat', party_chat: 'chat', place_chat: 'chat', admin_chat: 'chat', home_book: 'chat', chat_sanctions: 'sanctions', chat_reports: 'reports_written', support_lines: 'support',
-  error_reports: 'errors_reported', characters: 'hero',
+  error_reports: 'errors_reported', characters: 'hero', forge_gifts: 'gifts',
   // nothing that is not said elsewhere in the file, or gone within the hour
   parties: '', party_invites: '', guild_invites: '', party_fights: '', trades: '', home_sleeps: '', junk_stock: '', city_builds: '', site_clears: '', diplo_offers: '', guild_wars: '', sieges: '', lab_bots: '', admin_actions: '',
 };

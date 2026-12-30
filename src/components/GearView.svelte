@@ -318,7 +318,7 @@
               <span class="muted small">{brief(e)}</span>
             </button>
             {#if !selecting}
-              <button class="icon" class:on={e.locked} title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e.id, !e.locked)}><NavIcon name="lock" size={15} /></button>
+              <button class="icon" class:on={e.locked} title={e.item.forge && (e.item.forge.bound ?? true) ? 'Bound to you: it cannot be sold, traded, dropped or dismantled.' : e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} disabled={game.busy || e.locked === undefined || (!!e.item.forge && (e.item.forge.bound ?? true))} onclick={() => lockItem(e.id, !e.locked)}><NavIcon name="lock" size={15} /></button>
               {#if !cant && e.item.slot !== 'tome'}<button class="small" disabled={game.busy} onclick={() => equip(e.id, bestPlace(worn, e))}>{e.item.slot === 'camp' ? __t('⛺ Pack') : 'Equip'}</button>{/if}
             {/if}
           </div>
