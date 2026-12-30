@@ -1310,8 +1310,8 @@
       <ul>
         <li><strong>Companions</strong> fight beside you in every fight: by hand, on auto-combat, offline and in parties. They appear under your health bar with their own HP bar.</li>
         <li>Every <strong>Ranger</strong> has a 🐺 <strong>Young Wolf</strong> from level 1 (12% of your attack, HP 35% of yours). <strong>Beastmasters</strong> raise a <strong>Grey Wolf</strong> instead (25% of your attack, HP 50% of yours), an <strong>Alpha Wolf</strong> with the Alpha capstone.</li>
-        <li><strong>Rootcaller</strong> Arcanists have a 🌿 <strong>Thornling</strong>, a creature of living vines (20% of your attack, HP 45% of yours), an <strong>Elder Thornling</strong> with Heart of the Grove. Other Arcanists who learn Thornlash get a weaker one.</li>
-        <li>Companion nodes in the skill tree (Wolf Companion, Alpha, Thornlash, Heart of the Grove) add their share of your attack to your companion's hits.</li>
+        <li><strong>Rootcaller</strong> Arcanists have a 🌿 <strong>Thornling</strong>, a creature of living vines (20% of your attack, HP 45% of yours), an <strong>Elder Thornling</strong> with Heart of the Grove.</li>
+        <li><strong>Companion power</strong> (from the skill tree, masteries, a specialization or enchanted jewelry) makes your wolf or Thornling hit harder. With neither, it goes to the hired companion at your side (a Necromancer's stays with the summons). It also adds a fifth of its value to the damage of your summons and machines. It never brings a companion by itself.</li>
         <li>Companions strike after you each turn. About 30% of the monster's ordinary blows go to your companion instead of you (never a crushing blow, so Defend still matters). Its own armor is half of yours.</li>
         <li>A companion that falls sits out the rest of that fight and is back, fully healed, for the next one.</li>
         <li>Beastmaster skills (Maul, Pack Hunt, Alpha's Call) are done by your wolf while it stands.</li>

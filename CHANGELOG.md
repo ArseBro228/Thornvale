@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.44.7 — Nobody Uninvited (2026-12-30)
+
+- Fixed: a nameless companion could fight beside you although you had never hired one, and an Arcanist could get a Thornling without being a Rootcaller. Only a Ranger's wolf, a Rootcaller's Thornling, your hired companion and your summons fight for you now.
+- Companion power no longer brings anybody by itself. Without a wolf or a Thornling it makes your hired companion hit harder (a Necromancer's stays with the summons), and it still adds a fifth of its value to your summons and machines.
+- (Developers) Migration `0382_no_stray_companion.sql`: `hero_pets()` and `hired_pets()`. It goes to the database before the site.
+
 ## v0.44.6 — Hearts in Every Blow (2026-12-30)
 
 - A heart in a weapon no longer strikes by chance. Every blow that lands now also deals a part of its damage with the heart's element: 4% with a two-handed weapon of the first tier up to 9% with one of the last (one-handed weapons 60% of that). On average it is as strong as before, without the luck.
