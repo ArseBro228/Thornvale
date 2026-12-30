@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // "The great web": the shared skill tree grows from 1,200 to about 4,000 nodes, and no node asks for a hero level any more.
 //
-//   TEST_DB_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres node scripts/greatweb.mjs > /tmp/great.sql
+//   TEST_DB_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres node scripts/greatweb.mjs --into supabase/migrations/0385_great_web.sql
 //   node scripts/greatweb.mjs --from perks.json --json      the old web from a file, the new one as JSON
 //
 // Reads the web of 0257-0384 from a database. Its heart (the middle, the ring of crests, the lands around them, bridges, forks
@@ -10,7 +10,7 @@
 //
 // Every one of the sixteen lands has the same roads (so no class has a shorter way than another), with its own circles on them.
 // Slots of a land, from its crest outward: A- A+ | B0, wheel (old keystone) | C- C+, fork | D- D0 D+ | E- E+, great wheel | X F0 Y | G- G+, bridge | rim.
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 let rows;
@@ -350,7 +350,13 @@ const row = (n, i) => {
 };
 if (process.argv.includes('--json')) console.log(`[${N.map(row).join(',\n')}]`);
 else {
-  console.log(`-- ${N.length} nodes (${HEART} of them the old heart), written by scripts/greatweb.mjs. Fields that are missing are empty.`);
-  console.log('insert into web_new select * from jsonb_populate_recordset(null::web_new, $web$[');
-  console.log(N.map(row).join(',\n') + '\n]$web$);');
+  const sql = `-- ${N.length} nodes (${HEART} of them the old heart), written by scripts/greatweb.mjs. Fields that are missing are empty.\ninsert into web_new select * from jsonb_populate_recordset(null::web_new, $web$[\n${N.map(row).join(',\n')}\n]$web$);`;
+  const into = arg('--into');
+  if (!into) console.log(sql);
+  else {
+    const old = readFileSync(into, 'utf8'), [a, b] = ['-- >>> the web\n', '-- <<< the web\n'].map((m) => old.indexOf(m));
+    if (a < 0 || b < a) throw new Error(`${into} has no place for the web`);
+    writeFileSync(into, `${old.slice(0, a)}-- >>> the web\n${sql}\n${old.slice(b)}`);
+    console.log(`${N.length} nodes written into ${into}`);
+  }
 }
