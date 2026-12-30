@@ -67,7 +67,10 @@
   }
   const isleDeed = (q: Quest) => ISLE_REGIONS.has((q.kind === 'land' ? q.target : game.zones.find((z) => z.id === (q.kind === 'zone' ? q.target : game.monsters.find((m) => m.id === q.target)?.zone_id))?.region) ?? '');
   /** Minutes of road, one way, over the whole story of the steward: on the post as far as it goes, then on foot (tests/db/work_close_by.test.mjs counts them on the map). */
-  const STORY_ROAD: Record<string, number> = { sunreach: 512, duskmere: 545, kaldmark: 423, sylvarran: 608, valdremar: 619, varnholt: 506, ashcross: 0 };
+  const STORY_ROAD: Record<string, number> = { sunreach: 560, duskmere: 753, kaldmark: 543, sylvarran: 802, valdremar: 652, varnholt: 787, ashcross: 0 };
+
+  /** v0.45.4 (Arsen): Ashcross is said to be what it is, on its card and again before the ship sails. */
+  const peril = $derived(mode === 'first' && chosen?.kind === 'neutral' ? __t("Very dangerous for new heroes. Beyond the city's own hunting ground, every land around Ashcross is level 35 to 40, and anyone may attack you outside the walls. Choose a kingdom if this is your first hero.") : '');
 
   const sails = $derived(mode === 'first' && onIsle());
   const sub = $derived(mode === 'first' ? __t('Your home, your guild and your enemies follow from this choice.') : __t('You belong to {0}. A guild of another side is left behind.', [sideName(me?.side)]));
@@ -86,7 +89,7 @@
   async function confirm() {
     if (!chosen) return;
     if (mode === 'first') {
-      if (onIsle() && !await askConfirm(__t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]) + goodbye(), { yes: 'Set sail', danger: true })) return;
+      if ((onIsle() || peril) && !await askConfirm((peril ? '⚠ ' + peril + ' ' : '') + (onIsle() ? __t('Sail for {0}? You cannot come back to Hearthmoor Isle.', [trData(chosen.capital)]) + goodbye() : ''), { yes: onIsle() ? 'Set sail' : 'Stay free', danger: true })) return;
       await chooseSide(chosen.id);
       if (game.me?.character.side) onclose?.();
     } else {
@@ -115,6 +118,7 @@
           <h3>{trData(chosen.name)}</h3>
           <p>{chosen.kind === 'crown' ? __t('A kingdom of players: it lives as long as its guilds hold their lands. If it falls, its heroes choose a new side once for free.') : trData(chosen.blurb)}</p>
         </div>
+        {#if peril}<p class="peril" role="note">⚠ {peril}</p>{/if}
         <dl class="pm">
           <dt>Gives</dt><dd class="gives">{trData(chosen.advantage)}</dd>
           <dt>Costs</dt><dd class="costs">{trData(chosen.drawback)}</dd>
@@ -138,6 +142,7 @@
 </Chooser>
 
 <style>
+  .peril { grid-column: 1 / -1; margin: 0; padding: 0.55rem 0.75rem; border: 1px solid var(--bad); border-left-width: 4px; border-radius: 6px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--ink); font-weight: 600; }
   .save:empty { display: none; }
   .save :global(button.primary) { background: none; color: var(--accent); }   /* the gold one is the foot's */
 </style>

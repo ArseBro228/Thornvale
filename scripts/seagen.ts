@@ -18,7 +18,11 @@ const db = new pg.Client({ connectionString: process.env.TEST_DB_URL ?? 'postgre
 await db.connect();
 const lands: Land[] = (await db.query('select id, name, x::float8 x, y::float8 y, coalesce(water, false) water, continent, coalesce(min_level, 1) as level, open and entry is not null as entry from public.regions order by id')).rows;
 type Old = { id: number; name: string; about: string; x: number; y: number; level: number; kind: number; shore: string[] };
-const old: Old[] = (await db.query("select w.id, z.name, z.description about, w.x::float8 x, w.y::float8 y, w.level, w.kind, w.shore from public.sea_waters w join public.zones z on z.id = 'sea_' || w.id order by w.id")).rows;
+// The old waters may stand in another database (OLD_DB_URL): the one without the migration that is being written.
+const before0 = process.env.OLD_DB_URL ? new pg.Client({ connectionString: process.env.OLD_DB_URL }) : db;
+if (before0 !== db) await before0.connect();
+const old: Old[] = (await before0.query("select w.id, z.name, z.description about, w.x::float8 x, w.y::float8 y, w.level, w.kind, w.shore from public.sea_waters w join public.zones z on z.id = 'sea_' || w.id order by w.id")).rows;
+if (before0 !== db) await before0.end();
 await db.end();
 
 const far = farPoints(lands).map((f) => ({ id: f.id, x: f.x, y: f.y }));
@@ -94,9 +98,15 @@ for (const k of keep) if (!at.has(k)) at.set(k, ++next);
 keep.sort((a, b) => at.get(a)! - at.get(b)!);
 /** 1 home waters, 2 the outer ocean, 3 the dark water before the Sunless Coast, 4 the edge of the world before Worldsend: as before, and a new water is like the old one nearest to it. */
 const kinds = new Map(old.map((o) => [o.id, o.kind])), oldAt = keep.filter((k) => kinds.has(at.get(k)!)).map((k) => [P[k], kinds.get(at.get(k)!)!] as const);
-const kindOf = (i: number) => kinds.get(at.get(i)!) ?? oldAt.reduce((m, o) => (dist(o[0], P[i]) < dist(m[0], P[i]) ? o : m))[1];
+/** ... but before Worldsend it is always the edge of the world, for the strongest ships, before the Sunless Coast the dark water, and around Whalefall never home water. */
+const least = (i: number) => Math.max(...shore[i].map((s) => (s.startsWith('we_') ? 4 : s.startsWith('sl_') ? 3 : s.startsWith('wf_') ? 2 : 1)), 1);
+const kindOf = (i: number) => Math.max(least(i), like(i));
+const like = (i: number) => kinds.get(at.get(i)!) ?? oldAt.reduce((m, o) => (dist(o[0], P[i]) < dist(m[0], P[i]) ? o : m))[1];
 /** Lands with a place where a boat can be pulled up: not the sealed ones, and not the far lands before they open. */
 const landing = new Set(lands.filter((l) => l.entry).map((l) => l.id));
+// On the far lands a boat goes ashore only where it always did.
+const ever = new Set(old.flatMap((o) => o.shore));
+for (const l of lands) if (['whalefall', 'sunless', 'worldsend'].includes(l.continent ?? '') && !ever.has(l.id)) landing.delete(l.id);
 export const waters = keep.map((i) => ({ id: at.get(i)!, x: P[i][0], y: P[i][1], kind: kindOf(i), near: nb[i].map((j) => at.get(j)!).filter(Boolean).sort((a, b) => a - b), shore: shore[i].filter((s) => landing.has(s)),
   poly: cs[i].poly.flat() }));
 
@@ -142,7 +152,7 @@ for (const k of [1, 2, 3, 4]) {
 /** The level of the fish: as before, or that of the two nearest lands, harder far out. */
 const level = (w: (typeof waters)[number]) => {
   const o = old.find((o) => o.id === w.id);
-  if (o) return o.level;
+  if (o && o.kind === w.kind) return o.level;
   const l = lands.filter((x) => !x.water).map((x) => [dist([x.x, x.y], [w.x, w.y]), x.level] as const).sort((a, b) => a[0] - b[0]).slice(0, 2);
   const m = (l[0][1] + l[1][1]) / 2;
   return Math.round(w.kind === 1 ? Math.max(5, Math.min(55, m)) : w.kind === 2 ? Math.max(35, Math.min(70, m)) : 70);

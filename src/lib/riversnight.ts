@@ -3,6 +3,7 @@
 //
 // The lands are the real ones: where each lay before that night is in oldworld.json, where it lies now comes from the game. A land's shape is
 // kept as distances from its heart in N directions (every cell of the map is convex), so a shape between two shapes is only a mean of numbers.
+import { trObj } from './i18n/index.svelte';
 import { landShapes } from './layout';
 import { centroid, circleOutline, type Pt } from './mapgeo';
 import { layOf } from './maplay';
@@ -14,7 +15,7 @@ import type { Region, RegionRoad } from './types';
 
 const N = 28, STEP = 120, TAU = Math.PI * 2;
 /** When each part begins, in seconds, and what is told meanwhile. */
-export const PARTS = [
+export const PARTS: { at: number; text: string }[] = trObj([
   { at: 0, text: 'Forty years ago the thorns drank the rivers of the empire dry. The lands behind them were lost, and one by one we crossed them out on our maps.' },
   { at: 7.5, text: 'The Heartstone under Ashcross had been dead since the Thornfall. Nobody alive expected to hear it again.' },
   { at: 13.5, text: 'Then, one night, it beat. Once.' },
@@ -23,7 +24,7 @@ export const PARTS = [
   { at: 36, text: 'The sea drew back from every shore. Hearthmoor Isle slipped away from the coast, and the far continents are further now.' },
   { at: 43.5, text: 'By morning the masons were out. Every border has a great bridge again, and somebody has to be the first to cross it.' },
   { at: 50, text: '' },
-] as const;
+]);
 export const LENGTH = 52;
 
 type Land = { a: Pt; b: Pt; ra: Float32Array | null; rb: Float32Array; tint: string; late: number; bank: boolean; isle: boolean };

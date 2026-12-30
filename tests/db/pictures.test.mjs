@@ -35,7 +35,7 @@ const ANIMALS = {
   'yetis?|apes?': 'yeti', 'rabbits?': 'thorn-rabbit', 'owlbears?': 'owlbear', 'kobolds?': 'kobold', 'trolls?|ogres?': 'giant', 'selkies?|sirens?': 'siren', 'mumm(y|ies)': 'mummy', 'banshees?': 'banshee', 'djinns?': 'djinn', 'treants?': 'treant', 'dryads?': 'dryad', 'wisps?': 'wisp',
 };
 /** What a name says besides: people named after an animal, spirits of one, creatures of another kind that only sound like it. */
-const NOT_THAT = new Set(['Master of Hounds Grizel', 'Drip Hound', 'Jackal-Headed Guard', 'Crow-Nest Shot', 'What the Owl Is Afraid Of', 'Hallgerd, Drake-Rider', 'Dragon Cultist', 'Gull Harpy', 'Edge Swift']);
+const NOT_THAT = new Set(['Master of Hounds Grizel', 'Master of Hounds Brisa', 'Drip Hound', 'Jackal-Headed Guard', 'Crow-Nest Shot', 'What the Owl Is Afraid Of', 'Hallgerd, Drake-Rider', 'Dragon Cultist', 'Gull Harpy', 'Edge Swift']);
 
 test('a name with an animal in it shows that animal', async () => {
   const wrong = [];

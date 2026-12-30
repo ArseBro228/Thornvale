@@ -379,7 +379,7 @@ function build(
     if (ing?.source === 'fishing') {
       const grp = (z: (typeof game.zones)[number]) => (z.water === 'lake' || z.water === 'river' ? 'fresh' : z.water ?? 'fresh');
       const places = game.zones.filter((z) => z.gather === 'water' && foodTier(z.gather_tier ?? 1) === r.tier && (ing.waters ?? []).includes(grp(z))).sort((a, b) => a.min_level - b.min_level);
-      // v0.37.2: the 634 waters of the open sea are one line, not 634.
+      // v0.37.2: the hundreds of waters of the open sea are one line.
       const shore = places.filter((z) => !z.id.startsWith('sea_')), out = places.length - shore.length;
       sources.push({
         icon: GATHER_INFO.water.icon, gather: true, head: 'Fishing',

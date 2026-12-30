@@ -2,7 +2,7 @@
 // v0.45.4 "The Night the Rivers Came Back": writes supabase/migrations/0390_rivers.sql and the word pairs of its content (scripts/rivers/ua.json).
 //
 //   1. npx tsx scripts/rivers/gen.ts                 on a database with every migration up to 0389 (TEST_DB_URL)
-//   2. run the file; npx tsx scripts/rivers/seas.ts  cuts the wider ocean into waters (waters.txt), then npx tsx scripts/placegen.ts --rows > scripts/rivers/spots.txt
+//   2. run the file; npx tsx scripts/seagen.ts --write  cuts the wider ocean into waters (waters.txt), then npx tsx scripts/placegen.ts --rows > scripts/rivers/spots.txt
 //   3. step 1 again on a database without 0390, then npm run l10n -- 0390
 //
 // layout.json is the layout Arsen approved on 2026-12-30: where every old land moves (P), the new lands, the roads with their seconds and what crosses the rivers.
@@ -58,7 +58,7 @@ const BOUNTY: Record<string, [string, string]> = {
   crystal: ['The singing in % gets louder. Silence fifteen of the singers.', "Спів стає гучнішим. Край: «%». Змусь замовкнути п'ятнадцятьох співаків."],
 };
 type Mon = { id: string; zone: string; name: string; level: number; kind: string; arch: string; dmg: string; flavor: string; pack: string | null; of: string };
-type LandRow = { id: string; name: string; uk: string; of: string; desc: string; level: number; p: Pt; side: string | null; isle: boolean; terrain: string; place: string; placeName: string; placeOf: string; placeDesc: string; boss: string; bounty: string; gather: string; river: boolean };
+type LandRow = { id: string; name: string; uk: string; of: string; desc: string; level: number; p: Pt; side: string | null; isle: boolean; terrain: string; place: string; placeName: string; placeOf: string; placeDesc: string; boss: string; bounty: string; gather: string; both: boolean; river: boolean };
 const lands: LandRow[] = [], mons: Mon[] = [], at = new Map<string, string>();
 const wet = new Set<string>([...layout.crossings.flatMap((c) => [c.a, c.b]), ...layout.roads.filter((r) => r.swim).flatMap((r) => [r.a, r.b])]);
 const ownOf: Record<string, string> = { ...OF };
@@ -71,11 +71,13 @@ for (const [side, f] of Object.entries(RIVER)) {
   fams.set(`r_${side}`, { terrain: f.terrain, dmg: f.dmg, pack: f.pack, desc: f.desc[0], placeDesc: f.place[0], bossFlavor: f.boss[0],
     mons: f.mons.map(([en, uk, of, arch, dmg, fl, flUk]: string[]) => { word(en, uk); word(fl, flUk); ownOf[en] = of; return [en, arch, dmg, fl]; }) });
 }
-function add(n: News, l: Omit<LandRow, 'bounty' | 'gather' | 'river' | 'p' | 'level' | 'side' | 'boss' | 'place' | 'id'> & { id: string; place: string }, boss: [string, string, string, string?], dmg: string, three: Fam['mons'], pack: string | null) {
+function add(n: News, l: Omit<LandRow, 'bounty' | 'gather' | 'both' | 'river' | 'p' | 'level' | 'side' | 'boss' | 'place' | 'id'> & { id: string; place: string }, boss: [string, string, string, string?], dmg: string, three: Fam['mons'], pack: string | null) {
   const s = strip(l.name);
   word(l.name, l.uk); word(`${s} Diggings`, `Копальні ${l.of}`);
-  const gather = ['fungal', 'fen', 'meadow', 'wither', 'fog'].includes(l.terrain) || hash(l.id) % 2 === 0 ? 'herbs' : 'forest', river = wet.has(n.id);
-  if (gather === 'herbs') word(`${s} Herb Glade`, `Трав'яна галявина ${l.of}`); else word(`${s} Timberwood`, `Лісосіка ${l.of}`);
+  // The lands along the borders have both, for the world grew and the way to the better places with it.
+  const both = n.kind === 'long', gather = ['fungal', 'fen', 'meadow', 'wither', 'fog'].includes(l.terrain) || hash(l.id) % 2 === 0 ? 'herbs' : 'forest', river = wet.has(n.id);
+  if (both || gather === 'herbs') word(`${s} Herb Glade`, `Трав'яна галявина ${l.of}`);
+  if (both || gather === 'forest') word(`${s} Timberwood`, `Лісосіка ${l.of}`);
   if (river) word(`${s} River`, `Річка «${l.uk}»`);
   word(`${s} Garrison`, `Гарнізон ${l.of}`); word(`Whoever holds ${l.name} keeps soldiers here.`, `${l.uk}: хто володіє цією землею, той тримає тут солдатів.`);
   word(`Bounty: ${l.name}`, `Винагорода: ${l.uk}`); word(`Wanted: ${boss[0]}`, `Розшук: ${boss[1]}`);
@@ -83,7 +85,7 @@ function add(n: News, l: Omit<LandRow, 'bounty' | 'gather' | 'river' | 'p' | 'le
     `Ворог: ${boss[1]}, край «${l.uk}». Варта призначила ціну за цю голову. Шукай лігво, і краще візьми когось із собою.`);
   const [bEn, bUk] = BOUNTY[l.terrain], bid = freeId(slug(strip(freeName(boss[0])))); word(boss[0], boss[1]);
   at.set(n.id, l.id);
-  lands.push({ ...l, p: n.p, level: n.level, side: n.side === 'wild' ? null : n.side, gather, river, boss: bid, bounty: word(bEn.replace('%', l.name), bUk.replace('%', l.uk)) });
+  lands.push({ ...l, p: n.p, level: n.level, side: n.side === 'wild' ? null : n.side, gather, both, river, boss: bid, bounty: word(bEn.replace('%', l.name), bUk.replace('%', l.uk)) });
   three.forEach(([name, arch, d, flavor, pk], k) => mons.push({ id: freeId(`${slug(name)}_${slug(s)}`), zone: l.place, name, level: n.level + k, kind: 'normal', arch, dmg: d, flavor, pack: pk === undefined ? pack : pk, of: ownOf[name] }));
   mons.push({ id: bid, zone: l.place, name: boss[0], level: n.level + 4, kind: 'boss', arch: 'avg', dmg, flavor: boss[2], pack: null, of: '' });
   mons.push({ id: freeId(`guard_${l.id}`), zone: l.place, name: `${s} Garrison`, level: n.level + 2, kind: 'guard', arch: 'tank', dmg: 'physical', flavor: `Whoever holds ${l.name} keeps soldiers here.`, pack: null, of: '' });
@@ -180,7 +182,7 @@ const ins = (t: string, rows: unknown[][]) => `insert into ${t} values\n${rows.m
 const ARCH: Record<string, [number, number]> = { tank: [1.3, 0.82], glass: [0.78, 1.22], avg: [1, 1] };
 const parts: Record<string, string> = {
   at: ins('tv_at', Object.entries(layout.P).map(([k, p]) => [k, n2(p[0]), n2(p[1])])),
-  lands: ins('tv_land', lands.map((l) => [l.id, l.name, l.desc, l.level, n2(l.p[0]), n2(l.p[1]), l.side, l.isle, l.terrain, l.place, l.placeName, l.placeDesc, l.boss, l.bounty, l.gather, l.river])),
+  lands: ins('tv_land', lands.map((l) => [l.id, l.name, l.desc, l.level, n2(l.p[0]), n2(l.p[1]), l.side, l.isle, l.terrain, l.place, l.placeName, l.placeDesc, l.boss, l.bounty, l.gather, l.river, l.both])),
   mons: ins('tv_mon', mons.map((m) => [m.id, m.zone, m.name, m.level, m.kind, ...ARCH[m.arch], m.dmg, JSON.stringify(RES[m.dmg]), m.flavor, m.pack, RAGE[m.dmg]])),
   items: ins('tv_loot', items.map((r) => [r.id, r.name, r.slot, r.typ, r.rarity, r.level, JSON.stringify(r.seed), r.flavor, r.zone, r.monster, r.chance])),
   more: ins('tv_more', more), roads: ins('tv_road', roads),

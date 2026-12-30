@@ -11,8 +11,10 @@ test('every ordinary monster has one piece only it drops', async () => {
      where m.kind in ('normal', 'aggressive') and m.zone_id not like 'dg\\_%'   -- dungeon monsters (v0.22.10) drop their floor's loot; in the far lands all of one name share a piece
        and (select count(*) from public.monster_loot l where l.monster_id = m.id and l.chance is not null) <> 1`);
   assert.deepEqual(missing, []);
-  const shared = await sql(`select item_id from public.monster_loot where chance is not null and item_id not like 'wf\\_%' and item_id not like 'sl\\_%' and item_id not like 'we\\_%' group by 1 having count(*) > 1
-    union all select l.item_id from public.monster_loot l join public.monsters m on m.id = l.monster_id where l.chance is not null and (l.item_id like 'wf\\_%' or l.item_id like 'sl\\_%' or l.item_id like 'we\\_%') group by 1 having count(distinct m.name) > 1`);
+  const shared = await sql(`select item_id from public.monster_loot where chance is not null and item_id not like 'wf\\_%' and item_id not like 'sl\\_%' and item_id not like 'we\\_%'
+        and monster_id not in (select m.id from public.monsters m join public.zones z on z.id = m.zone_id join public.regions r on r.id = z.region where r.id like 'rl\\_%' or r.id in ('gull_meadows', 'driftwood_shore', 'cloudberry_moor', 'beacon_hill'))   -- v0.45.4: along the rivers all of one name share a piece too
+      group by 1 having count(*) > 1
+    union all select l.item_id from public.monster_loot l join public.monsters m on m.id = l.monster_id where l.chance is not null and (l.item_id like 'wf\\_%' or l.item_id like 'sl\\_%' or l.item_id like 'we\\_%' or l.item_id like 'sig\\_%') group by 1 having count(distinct m.name) > 1`);
   assert.deepEqual(shared, []);
   const bossesOwn = await sql(`
     select l.monster_id from public.monster_loot l join public.monsters m on m.id = l.monster_id

@@ -44,10 +44,10 @@ function coastOf(l: Lay, c: Cells): Shape[] {
   const n = l.lands.length;
   let d = '';
   c.polys.forEach((poly, i) => {
-    const across = c.across[i];
+    const across = c.across[i], wet = (j: number) => j >= n || !!l.lands[j].water;   // the Hearth Sound is water too
     if (i >= n || l.lands[i].water || !across) return;
     poly.forEach((a, k) => {
-      if (across[k] < n) return;
+      if (!wet(across[k])) return;
       const b = poly[(k + 1) % poly.length];
       if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.5) return;
       d += 'M' + wobblyEdge(a, b, WOBBLE).map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L');

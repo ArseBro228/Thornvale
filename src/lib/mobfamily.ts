@@ -14,6 +14,9 @@ import { WHALE_ART } from './whaleart.ts';
 export const DUNGEON = /^(Brass-Bound|Sealed|Sump|Lode-Mad|Gravebound|Tunnel|Heart-Brood|Burrow|Bone-Pale|Imperial|Larder|Vault|Deep-Bred|Crypt-Fed|Oathsworn|Deathless|Ore-Scaled|Tallow-Eyed|Pale|Tide|Spore-Ridden|Fathom|Brood|Lampless|Shrouded|Dust-Blind|Barnacled|Mouldering|Cistern|Kelp-Hung|Root-Fed|Soot-Blind|Cinder|Furnace-Born|Dust-Wrapped|Blackwater|Crucible|Rime|Wreck|Magma|Icicle|Crevasse|Cast-Iron|Brine-Soaked|Winterheart|Lake-Frozen|Stormbound|Forgebound) /;
 
 export const RULES: [string, RegExp][] = [
+  // ---- v0.45.4: the lords of the lands along the rivers ----
+  ['giant', / tunnelking$| of the pits$| rusttooth$/i], ['soldier', / of the toll$/i], ['ghoul', /^miller /i], ['drowned', /^ferryman |weir-drowner$| undertow$|^old nokk /i], ['ice', /^thawmother /i], ['fire', /^boiler-(king|queen) /i],
+  ['feylady', /^fey queen /i], ['caster', /^flood-caller /i], ['corsair', / halfhand$/i], ['jackal', / laughing-jaw$/i], ['dryad', / stagheart$/i], ['crab', / of the tides$/i], ['siren', /^rusalka /i], ['kobold', /^trapmaster /i],
   // ---- who stands in a garrison is a soldier, whatever its place is called ----
   ['soldier', / garrison$|^settlement guards$/i],
   // ---- lords whose title, not their trade, says what they are ----
@@ -131,6 +134,10 @@ export const NAMED: Record<string, string> = {
   'Ossric the Unburied': 'undead', 'Rennick the Drowned': 'reptile', 'Master of Hounds Grizel': 'thornknight', 'Brood Guard': 'serpent',
   'The Thunderhead': 'jotun', 'Rock Skipper': 'jotun', 'Gudrun Big-Net': 'jotun', 'Hob Wetfoot': 'jotun', 'Sweeper Ulf': 'jotun', 'The Sky Matron': 'gryphon',
   'Cinder Colossus': 'fire', 'Rime Colossus': 'ice', 'Icicle Golem': 'ice', 'Wreck Picker': 'corsair', 'The Slag Brute': 'beast',
+  // v0.45.4: the lands along the rivers
+  'Dragonfly Swarm': 'swarm', 'Reed Cobra': 'snake', 'Cave Newt': 'lizard', 'Old Sobek-Tooth': 'lizard', 'Old Hundred-Teeth': 'lizard', 'Salt Hare': 'thorn-rabbit', 'Moor Adder': 'snake', 'Mud Hippo': 'beast', 'Tusked Otter': 'seal', 'Mother Quag': 'reptile', 'Lod Halfear': 'wolf', 'Old Rustgill': 'fire',
+  'Willow Nixie': 'siren', 'Two-Moons-in-the-Water': 'siren', 'Old Man Alderroot': 'treant', 'Old Man Sedge': 'treant', 'Dagna the Unsleeping': 'dwarf', 'Keeper Aldous': 'ghost', 'Tower Sentry': 'soldier', 'Excise Turncoat': 'bandit',
+  'Water Raider': 'bandit', 'Master of Hounds Brisa': 'thornknight',
   'Fat Lucinda Oyl': 'corsair', 'Nightcap Ned': 'corsair', 'Madame Quarter': 'corsair', 'The Polite Correspondent': 'corsair', 'Nine-Hundred-Ships Hesper': 'corsair', 'The Water Seller': 'corsair',
 };
 

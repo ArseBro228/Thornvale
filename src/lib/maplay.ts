@@ -7,7 +7,7 @@ import { terrainOf, type Ground } from './mapterrain';
 import { hashOf } from './bake';
 
 /** Raise this when a shape comes out differently (tests/unit/mapgeo.test.ts sees it): what the devices have kept is then made anew. */
-export const SHAPES = 1;
+export const SHAPES = 2;
 
 /** The relief and the grain of the ground are baked at one pixel per unit of a square this many units wide, whose edges fit together. */
 export const GRAIN = 1024;

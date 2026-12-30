@@ -11,7 +11,7 @@
   let canvas = $state<HTMLCanvasElement>();
   let t = $state(0);
   let ready = $state(false);
-  const part = $derived(PARTS.findLastIndex((p) => t >= p.at));
+  const part = $derived(PARTS.reduce((n, p, i) => (t >= p.at ? i : n), 0));
   const over = $derived(t >= PARTS[PARTS.length - 1].at);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -68,7 +68,7 @@
   <div class="foot">
     {#if over}
       <h2>The Night the Rivers Came Back</h2>
-      <p class="after">Your steward has work for whoever is not afraid of bridges.</p>
+      {#if game.me?.character.side}<p class="after">Your steward has work for whoever is not afraid of bridges.</p>{/if}
       <button class="primary" onclick={onclose}>See the new world</button>
     {:else}
       {#key part}<p class="words" aria-live="polite">{PARTS[Math.max(0, part)].text}</p>{/key}

@@ -3711,6 +3711,10 @@
    "cm_after"
   ],
   [
+   "There is no bridge and no ford on this road. You look for a quiet stretch of the river and swim.",
+   "journey_leg_untolled"
+  ],
+  [
    "There is no Craftsmen's Row in {0} any more. Your {1} now stands in {2}.",
    "homes_spot_gone"
   ],
@@ -4918,6 +4922,14 @@
   [
    "Your Resource Bag is full. You stop gathering.",
    "gather_summary"
+  ],
+  [
+   "Your road crosses the river on {0}.",
+   "journey_leg_untolled"
+  ],
+  [
+   "Your road goes through a ford. The water is cold, and you go slowly.",
+   "journey_leg_untolled"
   ],
   [
    "Your route ends at {0}: the way on to {1} costs {2} gold, and you do not have that much.",

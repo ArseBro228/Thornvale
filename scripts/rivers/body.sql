@@ -11,7 +11,7 @@ begin
 end $$;
 
 create temp table tv_at (id text primary key, x numeric, y numeric) on commit drop;
-create temp table tv_land (id text primary key, name text, description text, lvl int, x numeric, y numeric, side text, isle boolean, terrain text, place text, place_name text, place_desc text, boss text, bounty text, gather text, river boolean) on commit drop;
+create temp table tv_land (id text primary key, name text, description text, lvl int, x numeric, y numeric, side text, isle boolean, terrain text, place text, place_name text, place_desc text, boss text, bounty text, gather text, river boolean, rich boolean) on commit drop;
 create temp table tv_mon (id text primary key, zone text, name text, lvl int, kind text, hpf numeric, atkf numeric, dmg text, resist jsonb, flavor text, pack text, rage text) on commit drop;
 create temp table tv_loot (id text primary key, name text, slot text, typ text, rarity text, lvl int, seed jsonb, flavor text, zone_id text, monster_id text, chance numeric) on commit drop;
 create temp table tv_more (monster_id text, item_id text) on commit drop;
@@ -121,8 +121,17 @@ select 'g_' || g.kind || '_' || l.id,
        l.lvl, 60, 7000 + row_number() over (order by l.lvl, l.id, g.kind), false, l.id, g.kind, public.level_tier(l.lvl),
        case when g.kind = 'water' then 'river' end
   from tv_land l
-  cross join lateral (select 'mine' kind union all select l.gather union all select 'water' where l.river) g
+  cross join lateral (select 'mine' kind union all select l.gather union all select case l.gather when 'herbs' then 'forest' else 'herbs' end where l.rich
+    union all select 'water' where l.river) g
 on conflict (id) do nothing;
+-- Varnholt's own woods of tier 6 and 7 lay two hours from its cities on the wider map: Dwarfgate and Kilnunder get one.
+insert into public.zones (id, name, description, min_level, hunt_seconds, sort, city, region, gather, gather_tier)
+select 'g_forest_' || r.id, r.name || ' Timberwood', 'Tall timber, good for planks and hafts. Bring a woodaxe.', r.min_level, 60, 7990, false, r.id, 'forest', public.level_tier(r.min_level)
+  from public.regions r where r.id in ('kl_kilnunder', 'dwarfgate')
+on conflict (id) do nothing;
+insert into public.zone_paths (a, b, seconds)
+select r.entry, 'g_forest_' || r.id, 75 from public.regions r where r.id in ('kl_kilnunder', 'dwarfgate')
+   and not exists (select 1 from public.zone_paths p where 'g_forest_' || r.id in (p.a, p.b));
 insert into public.zone_paths (a, b, seconds)
 select l.place, z.id, 75 from tv_land l join public.zones z on z.region = l.id and z.gather is not null
  where not exists (select 1 from public.zone_paths p where (p.a = l.place and p.b = z.id) or (p.b = l.place and p.a = z.id));
@@ -258,6 +267,7 @@ begin
   if waters = 0 then return; end if;   -- first pass of the generator
   if exists (select 1 from public.sea_waters w where not exists (select 1 from tv_sea t where t.id = w.id)) then raise exception 'rivers: a water of the old sea is missing'; end if;
   update public.sea_waters w set x = t.x, y = t.y, kind = t.kind, level = t.level, near = t.near, shore = t.shore, poly = t.poly from tv_sea t where t.id = w.id;
+  update public.zones z set gather_tier = public.level_tier(least(t.level, 70)) from tv_sea t where t.id > 0 and z.id = 'sea_' || t.id and z.gather_tier <> public.level_tier(least(t.level, 70));
   insert into public.zones (id, name, description, min_level, hunt_seconds, sort, city, region, gather, gather_tier, water, site)
   select 'sea_' || id, name, about, 1, 60, 200000 + id, false, null, 'water', public.level_tier(least(level, 70)), 'sea', 'safe' from tv_sea where id > 0
   on conflict (id) do nothing;
@@ -282,6 +292,15 @@ end $$;
 -- Where everything stands inside its land (from scripts/placegen.ts)
 -- ---------------------------------------------------------------------------------------------------------------
 --@spots
+
+-- Half as many lands again, so half as many bounties: a board shows more of them, and what lies close by comes first.
+select pg_temp.patch('public.board_posts(integer, text, text)', $a$/ 60.0, q.id$a$, $b$/ 15.0, q.id$b$);
+select pg_temp.patch('public.board_posts(integer, text, text)', $a$     limit 24) o), '{}');$a$, $b$     limit 32) o), '{}');$b$);
+
+-- The names of the bridges are words of the world like those of the lands.
+select pg_temp.patch('public.tr_content_rows()', $a$    union all select 'Announcements', body, 'System channel message'$a$,
+  $b$    union all select 'Places', name, 'Main bridge: ' || a || ' - ' || b from public.region_roads where name is not null
+    union all select 'Announcements', body, 'System channel message'$b$);
 
 select public.gloom_rebuild();
 select public.war_refresh_lands();

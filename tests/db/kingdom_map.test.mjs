@@ -31,7 +31,7 @@ test('every open land can be reached from Hearthmoor, and the isle only by ship'
         from public.region_roads rr join reach on reach.id in (rr.a, rr.b))
     select count(*)::int lost from public.regions r where r.open and not r.water and not public.isle_land(r.id) and r.id not in (select id from reach)`);
   assert.equal(lost, 0);
-  const isle = ['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch'];
+  const isle = ['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch', 'gull_meadows', 'driftwood_shore', 'cloudberry_moor', 'beacon_hill'];
   const [{ n }] = await sql(`select count(*)::int n from public.region_roads where kind = 'road'
      and ((a = any($1) and not b = any($1)) or (b = any($1) and not a = any($1)))`, [isle]);
   assert.equal(n, 0, 'no road leaves the isle');

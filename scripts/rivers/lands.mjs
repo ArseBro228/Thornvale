@@ -295,7 +295,7 @@ export const RIVER = {
   valdremar: { terrain: 'meadow', dmg: 'physical', pack: null,
     desc: ['Water-meadows, mills and toll bridges that charged nobody for forty years. The king wants his tolls back, and so do some others.', 'Заливні луки, млини й мостові застави, де сорок років ні з кого не брали мита. Король хоче повернути своє мито, і не лише король.'],
     place: ['The mill wheel turns again. Nobody has opened the mill yet.', 'Млинове колесо знову крутиться. Млина ще ніхто не відчиняв.'],
-    boss: ['He has collected the toll for forty years. He is a little behind.', 'Воно збирає мито сорок років. Трохи відстало від справ.'],
+    boss: ['Forty years of tolls, all collected here. The books are a little behind.', 'Воно збирає мито сорок років. Трохи відстало від справ.'],
     mons: [['Toll Knight', 'Мостовий лицар', 'мостового лицаря', 'tank', 'physical', 'The bridge fell long ago. His orders did not.', 'Міст давно впав. Його наказ ні.'],
       ['Mill Ghost', 'Млиновий привид', 'млинового привида', 'glass', 'shadow', 'White from head to foot. That is not flour.', 'Білий з голови до ніг. І це не борошно.'],
       ['Bank Boar', 'Береговий кабан', 'берегового кабана', 'avg', 'physical', 'It learned to swim last week and is very proud of it.', 'Минулого тижня навчився плавати й дуже цим пишається.'],

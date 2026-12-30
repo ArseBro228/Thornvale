@@ -2,6 +2,20 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.45.4 — The Night the Rivers Came Back (2026-12-31)
+
+- The Heartstone under Ashcross beat once, and the rivers came back. At your first login a moving map shows how the old world became the new one, in under a minute. You can skip it and watch it again in the guide, under Chronicle.
+- The main continent has grown by 150 lands. Around the capital of every kingdom lie 18 new ones of levels 6 to 13 with short roads of about 10 minutes, so a new hero has a home to grow up in. The other 42 lie along the borders. They have monsters, loot, bounties and places to gather of their own.
+- Rivers run along every border and around the crater. In the middle of every border stands one great bridge that costs no extra time. A ford takes 20 minutes more on foot, straight through the water an hour more. The card of a land says which rivers are on your way.
+- The world is wider. The far side of the continent is a longer journey than before, the ocean is bigger with 105 new waters, and the other continents and islands lie further out. Every land you know kept its places, monsters and owners and only moved.
+- Hearthmoor Isle has four new lands of levels 3 to 6: Gull Meadows, Driftwood Shore, Cloudberry Moor and Beacon Hill.
+- The world map is drawn in a new way: dark, like an old engraving, with hills, rivers and shores in place of bright colours and round shapes.
+- Your steward has two new tasks about the rivers, from levels 8 and 10. Old Mag, Osric Harrow, Corwin Salt and Hobb Tanner on the isle have something to say about that night too.
+- Whoever chooses a side is warned about Ashcross now: beyond its own hunting ground every land there is level 35 to 40, and anyone may attack you. You can still choose it.
+- The Southern Pass is gone from the map. No road ever led there.
+- (Developers) Migration `0390_rivers.sql`, written by `scripts/rivers/gen.ts` from a layout of points and roads. New columns `regions.bank`, `region_roads.crossing` and `region_roads.name`. It goes to the database before the site.
+- (Developers) The waters come from `scripts/seagen.ts --write`, the old ones keep id and name. The scene at login is `src/lib/riversnight.ts`. See docs/DEVELOPMENT.md, "The rivers".
+
 ## v0.45.3 — The Hour It Happened (2026-12-30)
 
 - “While you were away” and the News of the journal now say when a thing really happened. After hours of gathering every line used to say it was a few seconds ago. It counts for gathering and what the dark does to you there, Auto-Battle, journeys, crafting and ships.

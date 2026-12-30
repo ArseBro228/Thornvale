@@ -586,6 +586,20 @@
   });
   const sel = $derived(selected ? byId[selected] : null);
   /** v0.21.5: the kingdoms on a route whose border writs you would have to buy. */
+  /** v0.45.4: the rivers on a way, land after land: the bridges by name, how many fords, how often through the water. */
+  function riversOn(lands: string[]): string {
+    const names: string[] = [];
+    let fords = 0, swims = 0, at = hereRegion;
+    for (const l of lands) {
+      const x = game.roads.find((r) => (r.a === at && r.b === l) || (r.b === at && r.a === l));
+      if (x?.crossing === 'bridge') names.push(trData(x.name ?? ''));
+      else if (x?.crossing === 'ford') fords++;
+      else if (x?.crossing === 'swim') swims++;
+      at = l;
+    }
+    return [names.length ? __t('over {0}', [names.join(', ')]) : '', fords ? __t('through a ford ({0}), 20 minutes each on foot', [fords]) : '',
+      swims ? __t('straight through the water ({0}), an hour each on foot', [swims]) : ''].filter(Boolean).join('; ');
+  }
   function writsOn(lands: string[]): string[] {
     const out: string[] = [];
     let at = hereRegion;
@@ -1789,6 +1803,8 @@
           about {fmt(legSecs(plan.lands))} on the road. Each road has a {ambushPct}% chance that something attacks you on the way.
           You stop in every land you pass and go on by yourself, offline too.
         </p>
+        {@const wet = riversOn(plan.lands)}
+        {#if wet}<p class="small muted">🌊 {__t('Rivers on this way: {0}.', [wet])}</p>{/if}
         {@const ws = writsOn(plan.lands)}
         {@const short = wayGold(plan.lands) > c.gold}
         {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
@@ -1872,6 +1888,8 @@
         {#if path?.length}
           {@const hold = waitSecs(path)}
           {#if hold > 0}<p class="small warn">{#if sel.continent === 'worldsend'}⛓ {__t('The wind blows across a chain on this way. {0} of the time is waiting for it to turn.', [fmt(hold)])}{:else}🫀 {__t('A road on this way is closed. {0} of the time is waiting for the heart to open it.', [fmt(hold)])}{/if}</p>{/if}
+          {@const wet = riversOn(path)}
+          {#if wet}<p class="small muted">🌊 {__t('Rivers on this way: {0}.', [wet])}</p>{/if}
           {@const ws = writsOn(path)}
           {@const short = wayGold(path) > c.gold}
           {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
