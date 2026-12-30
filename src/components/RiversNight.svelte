@@ -18,9 +18,11 @@
   onMount(() => {
     let gone = false, frame = 0;
     void (async () => {
-      const [old, url] = await Promise.all([import('../lib/oldworld.json'), relief().catch(() => null)]);
-      let night: Night;
+      let night: Night, url: Awaited<ReturnType<typeof relief>> | null;
       try {
+        // The old places are not among the files fetched ahead (vite.config.ts): one scene, once per hero.
+        const [old, paper] = await Promise.all([import('../lib/oldworld.json'), relief().catch(() => null)]);
+        url = paper;
         night = await prepare(game.regions, game.roads, old.default as unknown as Record<string, [number, number]>);
       } catch {
         onclose();   // a story is never worth a broken page

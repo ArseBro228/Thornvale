@@ -78,7 +78,7 @@ function serviceWorker(): Plugin {
       // Admin screens (admins only), the old Russian guide, the older patch notes and painted pictures (.webp, v0.28.1) are
       // fetched when opened, not ahead for everyone.
       const all = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !f.endsWith('.map')).sort();
-      const ahead = all.filter((f) => !/^assets\/(Admin|lab\.|GuideRu|older-notes|watch)/.test(f) && !f.endsWith('.webp'));
+      const ahead = all.filter((f) => !/^assets\/(Admin|lab\.|GuideRu|older-notes|RiversNight|oldworld|watch)/.test(f) && !f.endsWith('.webp'));
       const list = (fs: string[]) => JSON.stringify(fs.map((f) => `/${f}`));
       const source = readFileSync(new URL('./pwa/sw.js', import.meta.url), 'utf8')
         .replace("'__VERSION__'", JSON.stringify(version))

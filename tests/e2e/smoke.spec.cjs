@@ -423,7 +423,7 @@ test('two heroes fight a monster together, one on a PC and one on a phone', asyn
 });
 
 test('the night the rivers came back: a new hero never knew it otherwise, an old one sees it once, and the guide shows it again', async ({ page, isMobile }) => {
-  const bad = guard(page), name = await newHero(page), night = page.locator('.night');
+  const bad = guard(page), name = await newHero(page), night = page.getByRole('dialog', { name: 'The Night the Rivers Came Back' });
   await expect(night).toHaveCount(0);
   // The same hero as somebody who knew the old world, on a device that has not shown it yet.
   await arrange('update public.characters set level = 5, kills = 20 where name = $1', [name]);
