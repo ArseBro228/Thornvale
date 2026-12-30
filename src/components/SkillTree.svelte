@@ -352,8 +352,8 @@
     <p><strong>Circles.</strong> Own a whole circle and it wakes one more power.</p>
     <p><strong>Gates</strong> stand in pairs on opposite sides of the tree. Opening a pair costs 3 points and puts you on the other side. You can keep one pair open.</p>
     <p><strong>Forks</strong> give you one of two powers, never both. <strong>Growing</strong> nodes get stronger with what you do. <strong>Cursed</strong> nodes give a lot and take something. <strong>Combo and answer</strong> nodes change how those work.</p>
-    <p><strong>Keystones</strong> on the outer ring change how you fight. Diamond nodes unlock Sigils. The far edge lies in fog until you own a node near it.</p>
-    <p><strong>Your subclass branch</strong> is a tree of its own with points of its own: 1 at level 10, then 2 every 5 levels. The trunk is for everyone of your subclass, each crown belongs to one specialization, and the roots hold the late levels. With the <strong>Graft</strong> you take one named node from another crown.</p>
+    <p><strong>Keystones</strong> change how you fight. No node asks for a level: the stronger it is, the further out it stands and the more points the road to it takes. Diamond nodes unlock Sigils. The far lands lie in fog until you own a node near them.</p>
+    <p><strong>Your subclass branch</strong> is a tree of its own with points of its own: 1 at level 10, then 2 every 5 levels. The trunk is for everyone of your subclass, each crown belongs to one specialization, and the best nodes stand at the tips of the crowns and the roots. With the <strong>Graft</strong> you take one named node from another crown.</p>
     <p>Give back one node at your class trainer ({(me.node_refund_cost ?? 0) > 0 ? `${num(me.node_refund_cost)} gold` : 'free now'}), or reset everything there.</p>
   </Info>
 {/snippet}

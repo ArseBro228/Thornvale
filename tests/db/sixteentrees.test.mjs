@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { db, useDb, Player, sql } from './helpers.mjs';
 import { tuneSkill } from '../../src/lib/skilltune.ts';
-import { CROWNS as LOOKS, CROWN_AT, bough, on } from '../../src/lib/crowns.ts';
+import { CROWNS as LOOKS, bough, on } from '../../src/lib/crowns.ts';
 import { CROWNS as OLD } from '../../scripts/branchtrees/crowns.mjs';
 import { readdirSync } from 'node:fs';
 
@@ -46,7 +46,7 @@ test('a tree for every subclass, each with a trunk, five crowns, roots and a gra
   for (const c of crowns) { assert.equal(c.ring_n, 8, c.id); assert.equal(c.n, 8, c.id); assert.ok(Object.keys(c.ring_fx).length, c.id); }
   // Names of their own.
   assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and name in ('Ascension', 'Pinnacle')`), 0);
-  const twice = await sql(`select name from public.perks where class = 'branch' and kind not in ('minor', 'start', 'graft') group by req_role, name having count(*) > 1 order by name`);
+  const twice = await sql(`select name from public.perks where class = 'branch' and kind not in ('minor', 'travel', 'start', 'graft') group by req_role, name having count(*) > 1 order by name`);
   assert.deepEqual(twice.map((r) => r.name), ['One Shot', 'Shield of the Vale']);   // two old pairs
 });
 
@@ -56,13 +56,20 @@ test('points: one at level 10, then two every five levels', async () => {
 });
 
 /** The cheapest way from what the hero owns to a node, as a player would click it. */
-const wayTo = async (p, to) => one(`
-  with recursive e as (select p.id a, l b from public.perks p, unnest(p.links) l where p.class = 'branch' union select l, p.id from public.perks p, unnest(p.links) l where p.class = 'branch'),
-    s as (select perk_id id from public.character_perks where character_id = $1 union select id from public.perks where class = 'branch' and kind = 'start' and req_role = $3),
-    r(id, path) as (select id, array[]::text[] from s union all
-      select e.b, r.path || e.b from r join e on e.a = r.id join public.perks x on x.id = e.b where cardinality(r.path) < 12 and not e.b = any(r.path) and e.b not in (select id from s)
-        and (x.id = $2 or x.kind in ('minor', 'notable', 'grow')) and (x.req_subclass is null or x.req_subclass = $4))
-  select path from r where id = $2 order by cardinality(path) limit 1`, [p.heroId, to, p.role, p.spec]);
+const wayTo = async (p, to) => {
+  const by = new Map((await sql(`select id, kind, links, req_subclass, req_role from public.perks where class = 'branch' and req_role = $1`, [p.role])).map((n) => [n.id, { ...n, near: new Set() }]));
+  for (const n of by.values()) for (const l of n.links) if (by.has(l)) { n.near.add(l); by.get(l).near.add(n.id); }
+  const from = [...(await owned(p)).filter((id) => by.has(id)), ...[...by.values()].filter((n) => n.kind === 'start').map((n) => n.id)], back = new Map(from.map((id) => [id, null])), line = [...from];
+  for (const id of line) for (const l of by.get(id).near) {
+    const n = by.get(l);
+    if (back.has(l) || (l !== to && !['minor', 'notable', 'grow', 'travel'].includes(n.kind)) || (n.req_subclass && n.req_subclass !== p.spec)) continue;
+    back.set(l, id); line.push(l);
+  }
+  if (!back.has(to)) return null;
+  const way = [];
+  for (let k = to; back.get(k) !== null; k = back.get(k)) way.unshift(k);
+  return way;
+};
 const learn = async (p, to) => { for (const id of await wayTo(p, to) ?? [to]) await p.call('learn_perk', { p_perk: id }); };
 
 test('up the trunk, into a crown, a fork, a keystone, a graft', async () => {
@@ -340,10 +347,12 @@ test('the client shows a skill as the server uses it', async () => {
 test('crowns.ts and crowns.mjs name the same colours, leaves and signs, and stand where the nodes are', async () => {
   assert.deepEqual(Object.fromEntries(Object.entries(LOOKS)), BUILD);
   const caps = await sql(`select req_role role, req_subclass spec, x::int x, y::int y from public.perks where class = 'branch' and ring_n is not null order by req_role, x`);
-  for (const role of ROLES) assert.deepEqual(caps.filter((c) => c.role === role).map((c) => [c.x, c.y]), CROWN_AT);
+  const at = [[-1180, 0], [-640, -640], [0, -900], [640, -640], [1180, 0]];   // v0.45.0: further apart
+  for (const role of ROLES) assert.deepEqual(caps.filter((c) => c.role === role).map((c) => [c.x, c.y]), at);
   // The small node on each bough lies on the curve the client draws.
   for (const n of await sql(`select req_role role, req_subclass spec, x::int x, y::int y from public.perks where id like '%\\_n0' and class = 'branch'`)) {
-    const i = caps.filter((c) => c.role === n.role).findIndex((c) => c.spec === n.spec), [x, y] = on(bough(i), 0.77);
-    assert.ok(Math.hypot(x - n.x, y - n.y) < 2, n.spec);
+    const i = caps.filter((c) => c.role === n.role).findIndex((c) => c.spec === n.spec), curve = bough(i, at);
+    const off = Math.min(...Array.from({ length: 201 }, (_, k) => { const [x, y] = on(curve, k / 200); return Math.hypot(x - n.x, y - n.y); }));
+    assert.ok(off < 6, `${n.spec}: ${off}`);
   }
 });

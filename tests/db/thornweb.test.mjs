@@ -26,7 +26,7 @@ test('the web is one connected tree with a start per class', async () => {
       union all select l, p.id from public.perks p, unnest(p.links) l where p.class = 'web'
     ), r(id) as (
       select 'w_start_warden'::text
-      union select e.b from r join e on e.a = r.id join public.perks x on x.id = e.b where x.kind <> 'start' or x.id = 'w_start_warden'
+      union select e.b from r join e on e.a = r.id join public.perks x on x.id = e.b where x.req_start is null and x.kind <> 'start'
     ) select (select count(*)::int from public.perks where class = 'web' and kind <> 'start' and req_start is null) total, (select count(*)::int - 1 from r) reach`);
   assert.equal(reach, total);
 });

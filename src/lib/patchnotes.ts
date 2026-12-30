@@ -10,6 +10,18 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.45.0',
+    date: '2026-12-30',
+    title: 'The Great Web',
+    changes: [
+      "The Thornweb is more than three times as big: over 4,100 nodes in place of 1,200. Behind every class lie seven new belts of land, with 235 new named nodes, great wheels, 16 more pairs of forks, new cursed, growing, combo and answer nodes and 17 new keystones.",
+      "No node asks for a hero level any more, in the Thornweb and in the subclass trees. What is strong simply stands further out: a keystone behind the ring takes about 16 points to reach, one of the last sixteen on the very edge about 50.",
+      "The 36 subclass trees grew from 97 to 142 nodes each. The crowns stand further apart, and the way to their keystones is longer. You have as many points as before in both trees.",
+      "What your hero owns stays, as long as it still hangs together with your start. What does not is planted again as near as it goes, and the points that are left are free. Everybody gets 7 days of free resets and refunds.",
+      "Seen from far away the small nodes are dots and the named ones stand out. On a phone a tap on the far tree goes there.",
+    ],
+  },
+  {
     version: '0.44.9',
     date: '2026-12-30',
     title: 'Nobody Uninvited',

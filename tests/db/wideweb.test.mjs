@@ -33,7 +33,7 @@ test('the ring has sixteen places, and everything on it is joined up', async () 
   const starts = await sql(`select start_class, round(degrees(atan2(y, x)) + 450)::int % 360 a from public.perks where class = 'web' and kind = 'start' and start_class <> 'wanderer' and start_class <> all (public.hidden_classes()) order by a`);
   assert.deepEqual(starts.map((s) => s.start_class), ['warden', 'mimic', 'druid', 'twinsoul', 'necromancer', 'artificer', 'arcanist', 'augur', 'priest', 'hourkeeper', 'bard', 'ranger', 'oathsworn', 'monk', 'marshal']);
   const kinds = Object.fromEntries((await sql(`select kind, count(*)::int n from public.perks where class = 'web' group by 1`)).map((r) => [r.kind, r.n]));
-  assert.deepEqual([kinds.gate, kinds.fork, kinds.grow, kinds.curse, kinds.combo, kinds.sigil], [8, 16, 6, 5, 5, 16]);
+  assert.deepEqual([kinds.gate, kinds.fork, kinds.grow, kinds.curse, kinds.combo, kinds.sigil], [8, 48, 12, 10, 10, 16]);   // v0.45.0
   // No two nodes sit on each other.
   assert.equal(await one(`select count(*)::int from public.perks a join public.perks b on a.id < b.id where a.class = 'web' and b.class = 'web' and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 < 400`), 0);
 });
@@ -43,7 +43,7 @@ test('gates stand in pairs on opposite sides, forks share a crossing, circles kn
   assert.equal(gates.length, 8);
   for (const g of gates) { assert.equal(g.back, g.id); assert.ok(Math.hypot(+g.ax + +g.bx, +g.ay + +g.by) < 5, g.id); }
   const forks = await sql(`select fork, array_agg(id order by id) ids from public.perks where class = 'web' and fork is not null group by 1`);
-  assert.equal(forks.length, 8);
+  assert.equal(forks.length, 24);
   for (const f of forks) {
     assert.equal(f.ids.length, 2);
     const near = await Promise.all(f.ids.map((id) => one(`select array_agg(x order by x) from (select unnest(links) x from public.perks where id = $1 union select id from public.perks where $1 = any(links)) q`, [id])));
