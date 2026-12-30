@@ -70,6 +70,10 @@
    "party_auto_start_v0215"
   ],
   [
+   "(pellets: {0})",
+   "battle_hit_v0170"
+  ],
+  [
    "(point blank)",
    "battle_hit_v0170"
   ],
@@ -2988,7 +2992,7 @@
   ],
   [
    "strikes",
-   "hero_pets"
+   "mercenaries"
   ],
   [
    "sunders",

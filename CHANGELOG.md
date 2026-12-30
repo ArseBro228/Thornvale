@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.45.0 — Buckshot (2026-12-30)
+
+- The blunderbuss now fires 5 pellets with every shot. Each deals its own damage and can turn critical on its own, and the fight log lists them all. Together they hit as hard as the one blow did before, on average, and a shot still uses one piece of ammunition.
+- Against monsters with the unbreakable trait the blunderbuss now loses less of its shot, because each pellet is measured against the limit on its own.
+- (Developers) Migration `0385_blunderbuss_pellets.sql`: `weapon_types.pellets`, `battle_shot()`, `pvp_shot()`, patches of the hit functions. It goes to the database before the site.
+
 ## v0.44.9 — Nobody Uninvited (2026-12-30)
 
 - Fixed: a nameless companion could fight beside you although you had never hired one, and an Arcanist could get a Thornling without being a Rootcaller. Only a Ranger's wolf, a Rootcaller's Thornling, your hired companion and your summons fight for you now.

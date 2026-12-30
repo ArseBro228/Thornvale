@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.45.0',
+    date: '2026-12-30',
+    title: 'Buckshot',
+    changes: [
+      "The blunderbuss now fires 5 pellets with every shot. Each deals its own damage and can turn critical on its own, and the fight log lists them all. Together they hit as hard as the one blow did before, on average, and a shot still uses one piece of ammunition.",
+      "Against monsters with the unbreakable trait the blunderbuss now loses less of its shot, because each pellet is measured against the limit on its own.",
+    ],
+  },
+  {
     version: '0.44.9',
     date: '2026-12-30',
     title: 'Nobody Uninvited',
