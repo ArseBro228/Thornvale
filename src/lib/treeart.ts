@@ -138,6 +138,8 @@ export interface TreeMap {
   box: { x: number; y: number; w: number; h: number };
   /** How far the shared tree reaches from its middle, in the server's units. */
   edge: number;
+  /** How far from the middle the class starts stand, in the same units. */
+  ring: number;
   /** A subclass tree: where its crowns stand (in the order of its specializations), and how far their small crowns stand over them. */
   crowns: Pt[]; up: number;
 }
@@ -188,6 +190,7 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], specs: string[], 
   const sec: TreeMap['sec'] = {};
   const near: Record<string, string[]> = {};
   const edge = view === 'web' ? Math.max(1000, ...nodes.map((p) => Math.hypot(p.x, p.y))) : 0, far = fogFrom(edge);
+  const ring = Math.round(Math.max(0, ...nodes.filter((p) => p.kind === 'start' && !HIDDEN_CLASSES.includes(p.start_class as ClassId)).map((p) => Math.hypot(p.x, p.y))));
   // The crowns of a subclass tree: the middle of each circle, and the named node over it.
   const caps = specs.map((id) => (view === 'branch' ? nodes.find((p) => p.ring_n && p.subclass_id === id) : null));
   const crowns = caps.map((p): Pt => [p?.x ?? 0, p?.y ?? 0]), first = caps[0], high = first && nodes.find((p) => p.subclass_id === first.subclass_id && p.kind === 'notable' && !p.ring);
@@ -253,10 +256,10 @@ export function mapTree(view: 'web' | 'branch', nodes: Perk[], specs: string[], 
   }
   const fog = view === 'web' ? Array.from({ length: PLACES }, (_, i) => i) : [];
   // The fog over a land opens for a node near it, and for the crest that lies before it.
-  const lands = fog.map((i) => polar(i * 22.5 - 90, edge - 341)), sight = edge > 3000 ? 860 : 720, opens: TreeMap['opens'] = {};
+  const lands = fog.map((i) => polar(i * 22.5 - 90, edge - 341)), sight = edge > 3000 ? edge * 0.163 : 720, opens: TreeMap['opens'] = {};
   if (fog.length) for (const p of nodes) opens[p.id] = fog.filter((i) => Math.hypot(p.x - lands[i][0], p.y - lands[i][1]) < sight || (p.kind === 'start' && Math.hypot(p.x, p.y) > 900 && placeOf(p.x, p.y) === i));
   const [w, h] = [(edge + 130) * WIDE, (edge + 90) * WIDE];
-  return { view, nodes, at, edges, circles, sec, fog, opens, edge, crowns, up, box: view === 'web' ? { x: -w, y: -h, w: w * 2, h: h * 2 } : woodBox(crowns, up) };
+  return { view, nodes, at, edges, circles, sec, fog, opens, edge, ring, crowns, up, box: view === 'web' ? { x: -w, y: -h, w: w * 2, h: h * 2 } : woodBox(crowns, up) };
 }
 
 /** The places whose fog is open: this hero owns a node near the land behind them. */
@@ -401,14 +404,14 @@ export function paintTree(m: TreeMap, o: { cls: string; specs: { id: string; nam
   let g = '';
   if (m.view === 'web') {
     for (const p of m.nodes) if (p.kind === 'start' && p.start_class !== 'wanderer') {
-      const { x, y } = m.at[p.id], k = (1470 * WIDE) / Math.hypot(x, y);
+      const { x, y } = m.at[p.id], k = ((m.ring + 170) * WIDE) / Math.hypot(x, y);
       g += `<circle cx="${f(x * k)}" cy="${f(y * k)}" r="${f(620 * WIDE)}" fill="${L.soft(color(p), true)}" opacity=".85"/>`;
       // v0.45.0: the same light over the land far behind a crest, wider and paler.
-      if (m.edge > 3000 && !HIDDEN_CLASSES.includes(p.start_class as ClassId)) { const q = (3500 * WIDE) / Math.hypot(x, y); g += `<circle cx="${f(x * q)}" cy="${f(y * q)}" r="${f(1350 * WIDE)}" fill="${L.soft(color(p), true)}" opacity=".5"/>`; }
+      if (m.edge > 3000 && !HIDDEN_CLASSES.includes(p.start_class as ClassId)) { const q = ((m.ring + 2200) * WIDE) / Math.hypot(x, y); g += `<circle cx="${f(x * q)}" cy="${f(y * q)}" r="${f(1350 * WIDE)}" fill="${L.soft(color(p), true)}" opacity=".5"/>`; }
     }
     // The belts of the outer land.
-    if (m.edge > 3000) for (const r of [1990, 2840, 3270, 4130, 4590]) g += `<circle r="${f(r * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".09" stroke-width="6"/>`;
-    g += `<circle r="${f(1300 * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".16" stroke-width="5"/><circle r="${f(1300 * WIDE + 14)}" fill="none" stroke="#c9a14a" stroke-opacity=".12" stroke-width="2" stroke-dasharray="4 16"/><circle r="${f(690 * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".12" stroke-width="3"/><circle r="${f(1050 * WIDE)}" fill="${L.soft('#b98a45', true)}" opacity=".6"/>`;
+    if (m.edge > 3000) for (const r of [690, 1540, 1970, 2830, 3290]) g += `<circle r="${f((m.ring + r) * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".09" stroke-width="6"/>`;
+    g += `<circle r="${f(m.ring * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".16" stroke-width="5"/><circle r="${f(m.ring * WIDE + 14)}" fill="none" stroke="#c9a14a" stroke-opacity=".12" stroke-width="2" stroke-dasharray="4 16"/><circle r="${f((m.ring - 290) * 0.683 * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".12" stroke-width="3"/><circle r="${f((m.ring - 290) * 1.04 * WIDE)}" fill="${L.soft('#b98a45', true)}" opacity=".6"/>`;
   }
   const secs = [-1, ...m.fog];
   for (const s of secs) {

@@ -18,6 +18,7 @@ export const PATCH_NOTES: PatchNote[] = [
       "No node asks for a hero level any more, in the Thornweb and in the subclass trees. What is strong simply stands further out: a keystone behind the ring takes about 16 points to reach, one of the last sixteen on the very edge about 50.",
       "The 36 subclass trees grew from 96 to 142 nodes each. The crowns stand further apart, and the way to their keystones is longer. You have as many points as before in both trees.",
       "What your hero owns stays, as long as it still hangs together with your start. What does not is planted again as near as it goes, and the points that are left are free. Everybody gets 7 days of free resets and refunds.",
+      "The class starts stand twice as far from each other, and the land behind each of them moved out with it.",
       "Seen from far away the small nodes are dots and the named ones stand out. On a phone a tap on the far tree goes there.",
     ],
   },

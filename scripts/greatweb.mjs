@@ -5,7 +5,7 @@
 //   node scripts/greatweb.mjs --from perks.json --json      the old web from a file, the new one as JSON
 //
 // Reads the web of 0257-0384 from a database. Its heart (the middle, the ring of crests, the lands around them, bridges, forks
-// and gates) stays node for node where it is. What stood behind it (one of a kind nodes, keystones, the far ring) moves outward,
+// and gates) keeps every node and every road; its places move apart at the end (APART). What stood behind it (one of a kind nodes, keystones, the far ring) moves outward,
 // and seven new belts of circles lie between. How strong a node is follows from how many points the road to it costs, not from a level.
 //
 // Every one of the sixteen lands has the same roads (so no class has a shorter way than another), with its own circles on them.
@@ -334,6 +334,42 @@ for (let i = 0; i < 16; i++) {
   const c = circle(id), [x, y] = pol(ang(j * 4 + 1), 478);
   link(near(c, x, y), keep(WANDER[j], x, y));
 });
+
+// ------------------------------------------------------------------ room between the class starts
+/** How many times as far from each other the crests stand as in the old web. The roads get longer to look at, not in points: no node comes or goes here. */
+const APART = 2;
+{
+  // The crests stand at 1300. The lands move out as they are; inside their first circles (1010) the middle stretches evenly.
+  const D = 1300 * (APART - 1), FIRST = 1010;
+  const out = (r) => (r >= FIRST ? r + D : (r * (FIRST + D)) / FIRST);
+  const was = Object.fromEntries(N.map((n) => [n.id, { x: n.x, y: n.y }])), nb = {};
+  for (const n of N) for (const l of n.links) { (nb[n.id] ??= []).push(l); (nb[l] ??= []).push(n.id); }
+  const move = ({ x, y }) => { const r = Math.hypot(x, y), k = r ? out(r) / r : 1; return { x: x * k, y: y * k }; };
+  const bead = (n) => n.kind === 'travel' && nb[n.id]?.length === 2;
+  for (const n of N) {
+    if (bead(n)) continue;
+    // A circle moves as one piece, and so do the two halves of a fork.
+    const two = n.fork ? N.filter((o) => o.fork === n.fork) : null;
+    const c = n.ring ? was[n.ring] : two ? { x: (was[two[0].id].x + was[two[1].id].x) / 2, y: (was[two[0].id].y + was[two[1].id].y) / 2 } : was[n.id], to = move(c);
+    n.x = to.x + was[n.id].x - c.x; n.y = to.y + was[n.id].y - c.y;
+  }
+  // The beads of a road follow its two ends: the same bow, turned and stretched.
+  const done = new Set();
+  for (const n of N) {
+    if (!bead(n) || done.has(n.id)) continue;
+    const walk = (from, q) => { const way = [q]; while (bead(at[q])) { const next = nb[q].find((x) => x !== from); if (next === n.id || way.includes(next)) break; from = q; way.push((q = next)); } return way; };
+    const [l, r] = nb[n.id], way = [...walk(n.id, l).reverse(), n.id, ...walk(n.id, r)], a0 = was[way[0]], b0 = was[way[way.length - 1]], A = at[way[0]], B = at[way[way.length - 1]];
+    const dx = b0.x - a0.x, dy = b0.y - a0.y, d2 = dx * dx + dy * dy;
+    for (const id of way.slice(1, -1)) {
+      done.add(id);
+      if (!d2) throw new Error('a road that ends where it begins: ' + id);
+      const q = was[id], u = ((q.x - a0.x) * dx + (q.y - a0.y) * dy) / d2, v = ((q.y - a0.y) * dx - (q.x - a0.x) * dy) / d2;
+      at[id].x = A.x + (B.x - A.x) * u - (B.y - A.y) * v; at[id].y = A.y + (B.y - A.y) * u + (B.x - A.x) * v;
+    }
+  }
+  // The one bead that would now lie where two roads cross.
+  at.w_p86.x *= 0.62; at.w_p86.y *= 0.62;
+}
 
 // ------------------------------------------------------------------ checks, and the rows
 for (const o of Object.values(OLD)) if (o.kind !== 'travel' && !at[o.id]) throw new Error('lost: ' + o.id);

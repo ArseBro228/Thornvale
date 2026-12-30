@@ -34,6 +34,9 @@ test('the ring has sixteen places, and everything on it is joined up', async () 
   assert.deepEqual(starts.map((s) => s.start_class), ['warden', 'mimic', 'druid', 'twinsoul', 'necromancer', 'artificer', 'arcanist', 'augur', 'priest', 'hourkeeper', 'bard', 'ranger', 'oathsworn', 'monk', 'marshal']);
   const kinds = Object.fromEntries((await sql(`select kind, count(*)::int n from public.perks where class = 'web' group by 1`)).map((r) => [r.kind, r.n]));
   assert.deepEqual([kinds.gate, kinds.fork, kinds.grow, kinds.curse, kinds.combo, kinds.sigil], [8, 48, 12, 10, 10, 16]);   // v0.45.0
+  // v0.45.0: there is room between the class starts (they stood 507 apart).
+  const near = await one(`select min(sqrt((a.x - b.x) ^ 2 + (a.y - b.y) ^ 2))::int from public.perks a join public.perks b on a.id < b.id where a.class = 'web' and b.class = 'web' and a.start_class = any ($1) and b.start_class = any ($1)`, [starts.map((s) => s.start_class)]);
+  assert.ok(near >= 1000, `only ${near} between two class starts`);
   // No two nodes sit on each other.
   assert.equal(await one(`select count(*)::int from public.perks a join public.perks b on a.id < b.id where a.class = 'web' and b.class = 'web' and (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2 < 400`), 0);
 });
