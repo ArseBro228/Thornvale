@@ -357,7 +357,7 @@ export const resetTree = () => call<number>('trainer_reset_tree', {}, 'Skill tre
 /** v0.20.8: a story quest opens as a scene: the giver speaks its intro. */
 /** `board`: the Harbourmaster's list of banners is open. `classes` (v0.34.2): the class chooser is open. */
 /** `end` (v0338): the last words of a story, nothing begins after them. */
-export const story = $state<{ scene: { title: string; npc: string; intro: string; end?: boolean } | null; board: boolean; /** the class chooser; a class: opened on that one */ classes: boolean | TrainerNpc }>({ scene: null, board: false, classes: false });
+export const story = $state<{ scene: { title: string; npc: string; intro: string; end?: boolean } | null; board: boolean; /** v0.45.4: the moving map of the night the rivers came back is on the screen */ night: boolean; /** the class chooser; a class: opened on that one */ classes: boolean | TrainerNpc }>({ scene: null, board: false, night: false, classes: false });
 /** v0.21.5: the lore a brand-new hero hears before waking on the shore (shown once, after the race is chosen).
  *  v0.22.8: it ends where the hero really is now: on the shingle at the Wreck of the Gull. */
 export const PROLOGUE = {
@@ -383,7 +383,7 @@ export async function acceptQuest(id: string, quiet = false) {
   const r = await call('accept_quest', { p_id: id }, quiet ? undefined : 'Quest accepted.');
   // v0.40.3: "Dry clothes" for a hero who has put the found vest on already: the vest is worn once more, which is what counts.
   if (r !== null && q?.kind === 'do' && q.target === 'equip') await wearAgain();
-  if (r !== null && q && !quiet && (id.startsWith('story_') || id.startsWith('first_'))) story.scene = { title: q.title, npc: q.npc, intro: q.intro };
+  if (r !== null && q && !quiet && (id.startsWith('story_') || id.startsWith('first_') || id.startsWith('rivers_'))) story.scene = { title: q.title, npc: q.npc, intro: q.intro };
   return r;
 }
 /** v0.22.15: who you are talking to (the dialogue window), by townsperson id. */
@@ -657,6 +657,8 @@ export function doGoal(target: string, need: number): string {
     case 'buy': return 'Buy something at a shop';
     case 'gather': return need === 1 ? 'Gather once at a gathering place' : `Gather ${need} times at gathering places`;
     case 'lamp': return `Feed the lamps of the Sunless Coast with ${need} logs`;
+    case 'bridge': return __t('Cross a main bridge between two kingdoms');
+    case 'ford': return __t('Cross a river without a bridge: at a ford, or straight through the water');
     case 'chain': return `Walk over ${need} chains of Worldsend`;
     case 'craft': return 'Craft something at a bench or a workshop';
     case 'mail': return 'Send a letter or a parcel';

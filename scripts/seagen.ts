@@ -5,7 +5,7 @@
 //   ... npx tsx scripts/seagen.ts --check                                                                 what lies where, no rows
 //
 // v0.45.4: the ocean grew. A water that is already in the game keeps its number and its name (ships, wrecks and heroes at sea hold the number) and moves
-// with the coast beside it: scripts/rivers/was.json has the points of the lands before they moved. Waters nobody had yet get the numbers after the last one.
+// with the coast beside it: src/lib/oldworld.json has the points of the lands before they moved. Waters nobody had yet get the numbers after the last one.
 // Run it on a database with every land in it at its new place and the old waters still there; --write puts the rows into scripts/rivers/waters.txt.
 import { readFileSync, writeFileSync } from 'node:fs';
 import pg from 'pg';
@@ -77,7 +77,7 @@ for (let i = 0; i < P.length; i++) {
 // Numbered from the middle outwards, so that a number says something.
 const keep = [...one].sort((a, b) => Math.hypot(...P[a]) - Math.hypot(...P[b]));
 // The old waters first: each takes the free new one nearest to where its coast has carried it, the closest pairs first.
-const was = JSON.parse(readFileSync(new URL('./rivers/was.json', import.meta.url), 'utf8')) as Record<string, Pt>;
+const was = JSON.parse(readFileSync(new URL('../src/lib/oldworld.json', import.meta.url), 'utf8')) as Record<string, Pt>;
 const moved = lands.filter((l) => was[l.id]).map((l) => ({ p: was[l.id], d: [l.x - was[l.id][0], l.y - was[l.id][1]] as Pt }));
 const carried = (p: Pt): Pt => {
   const n = moved.map((m) => [dist(m.p, p), m.d] as const).sort((a, b) => a[0] - b[0]).slice(0, 4), sum = n.reduce((a, [q]) => a + 1 / (q * q), 0);

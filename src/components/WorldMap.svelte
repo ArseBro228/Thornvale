@@ -289,9 +289,17 @@
    * v0.4.2: the shapes of the lands: outlines, and the borders of realms and kingdoms. They are kept on the device; when they are not (a first
    * visit, a land that changed hands) the map's worker works them out (lib/maptiles.ts) and the map goes on with what it has until then.
    */
+  /** v0.45.4: the bridges and fords, as places in the list of lands. */
+  const crossings = $derived.by(() => {
+    const at = new Map(solid.map((r, i) => [r.id, i]));
+    return game.roads.flatMap((road) => (road.crossing === 'bridge' || road.crossing === 'ford') && at.has(road.a) && at.has(road.b) ? [{ a: at.get(road.a)!, b: at.get(road.b)!, kind: road.crossing, road }] : []);
+  });
+  /** Where each of their roads meets the river. */
+  const meetsRiver = $derived(new Map(crossings.flatMap((x, i) => (laid && Number.isFinite(laid.over?.[i * 2]) ? [[x.road, [laid.over[i * 2], laid.over[i * 2 + 1]] as Pt] as const] : []))));
   const lay = $derived.by((): Lay | null => (!game.regions.length ? null : layOf({
     step: STEP, box: { ...box }, outline, sea: hasSea ? { disc: DISC_R, world: WORLD_R } : null,
-    lands: solid.map((r) => ({ id: r.id, x: r.x, y: r.y, terrain: r.terrain, water: !!r.water, parent: r.parent ?? null, side: r.side ?? null, realm: realmKey(r), far: r.id.startsWith('~far'), sunless: r.continent === 'sunless' })),
+    lands: solid.map((r) => ({ id: r.id, x: r.x, y: r.y, terrain: r.terrain, water: !!r.water, parent: r.parent ?? null, side: r.side ?? null, realm: realmKey(r), far: r.id.startsWith('~far'), sunless: r.continent === 'sunless', bank: r.bank ?? null })),
+    over: crossings.map((x) => ({ a: x.a, b: x.b, kind: x.kind })),
     realms: realmList.map(({ key, title }) => ({ key, title })),
   })));
   let come = $state(0); // shapes have come from the worker
@@ -1273,7 +1281,9 @@
         const [ax, ay, bx, by] = [e.a.x * STEP, e.a.y * STEP, e.b.x * STEP, e.b.y * STEP];
         const h = seedOf([e.a.id, e.b.id].sort().join('|')), len = Math.hypot(bx - ax, by - ay) || 1;
         const side = (h & 1 ? 1 : -1) * (e.a.id < e.b.id ? 1 : -1) * (0.035 + ((h >>> 3) % 100) / 1800) * len;
-        const cx = (ax + bx) / 2 - ((by - ay) / len) * side * 2, cy = (ay + by) / 2 + ((bx - ax) / len) * side * 2;
+        // v0.45.4: over a river the road leads to its bridge or ford, which lies halfway on the curve.
+        const over = meetsRiver.get(e.road);
+        const cx = over ? 2 * over[0] - (ax + bx) / 2 : (ax + bx) / 2 - ((by - ay) / len) * side * 2, cy = over ? 2 * over[1] - (ay + by) / 2 : (ay + by) / 2 + ((bx - ax) / len) * side * 2;
         const n = Math.max(6, Math.min(24, Math.round(len / 40)));
         return [e, Array.from({ length: n + 1 }, (_, i) => {
           const t = i / n, u = 1 - t;
@@ -1316,11 +1326,14 @@
     });
   });
   const bigNames = $derived<BigName[]>([
-    ...kingdoms.filter((x) => x.name).map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.36, '#000000') })),
+    ...kingdoms.filter((x) => x.name).map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.42, '#f0e2bc') })),
     ...continents.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: x.kind, color: '#c3cdbf' })),
     ...seaLabels.map((x) => ({ text: x.r.name, x: x.x, y: x.y, kind: 'sea' as const, color: '#a9bbb2' })),
     ...(hasSea ? [{ text: __t('The Open Sea'), x: Math.sin(2.36) * (DISC_R + 1.8) * STEP, y: -Math.cos(2.36) * (DISC_R + 1.8) * STEP, kind: 'sea' as const, color: '#a9bbb2' }] : []),
-    ...realms.filter((x) => x.shown && x.lands.some(seen)).map((x) => ({ text: x.title, x: x.x, y: x.y, kind: 'realm' as const, color: mix(x.color, 0.5, '#000000') })),
+    // v0.45.4: the main bridges, once you have heard of a land at one end.
+    ...crossings.filter((x) => x.kind === 'bridge' && x.road.name && meetsRiver.has(x.road) && !(fogged(byId[x.road.a]) && fogged(byId[x.road.b])))
+      .map((x) => ({ text: x.road.name!, x: meetsRiver.get(x.road)![0], y: meetsRiver.get(x.road)![1] + 26, kind: 'bridge' as const, color: '#c9b489' })),
+    ...realms.filter((x) => x.shown && x.lands.some(seen)).map((x) => ({ text: x.title, x: x.x, y: x.y, kind: 'realm' as const, color: mix(x.color, 0.45, '#d8c79c') })),
   ]);
   /** The marks of a land's places. Working them out takes a moment per land, so while the map moves only a few are added per frame. */
   let budget = 0, owed = false;

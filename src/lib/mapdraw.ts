@@ -27,7 +27,7 @@ export type LandMark = {
 };
 export type PlaceMark = { key: string; x: number; y: number; fill: string; pic: string | null; icon: string; known: boolean };
 export type RoadLine = { a: string; b: string; pts: Pt2[]; ship: boolean; sealed: boolean; /** Closed until the next beat of the heart (v0.38.2), or until the wind turns. */ shut?: boolean; /** v0.38.8: no road but a chain. */ chain?: boolean; hot: 'mine' | 'planned' | 'going' | null; quiet: boolean; label: string | null };
-export type BigName = { text: string; x: number; y: number; kind: 'kingdom' | 'continent' | 'isles' | 'sea' | 'realm'; color: string };
+export type BigName = { text: string; x: number; y: number; kind: 'kingdom' | 'continent' | 'isles' | 'sea' | 'realm' | 'bridge'; color: string };
 export type Scene = {
   box: { x0: number; y0: number; w: number; h: number };
   lands: LandMark[];
@@ -45,7 +45,7 @@ export type Scene = {
 const SERIF = "Georgia, 'Times New Roman', serif";
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif";
 const GLYPH = "'Segoe UI Symbol', 'DejaVu Sans', system-ui, sans-serif";
-const DARK = '#1d1710', GOLD = '#c9a14a', LIGHT = '#f0d890', HALO = '#d9c69c', TEXT = '#1a120a';
+const DARK = '#1d1710', GOLD = '#c9a14a', LIGHT = '#f0d890', HALO = '#0f0b07', TEXT = '#e4d5b0';
 
 /** How big markers are drawn at a zoom, against their size at zoom 1. */
 /** On a phone the whole world is smaller than a thumb is long (v0.36.6): there the dots shrink further and the event badges wait. */
@@ -250,8 +250,8 @@ function placeSprite(p: PlaceMark, r: number, dpr: number): { s: Sprite; k: numb
 const nameSize = (l: LandMark, z: number) => z < TINY ? 10.5 : (l.prov && l.kind === 'wild' ? 12.5 : 14) + (z >= 1.6 ? 2 : z >= 0.9 ? 1 : 0) + (l.kind === 'capital' ? 1.5 : 0);
 const subShown = (z: number) => z >= 0.62;
 function bigSize(n: BigName, z: number): number {
-  const base = n.kind === 'continent' ? 40 : n.kind === 'kingdom' ? 32 : n.kind === 'sea' || n.kind === 'isles' ? 24 : 15;
-  const low = n.kind === 'realm' ? 11.5 : z < TINY ? 8.5 : z < 0.08 ? 10.5 : n.kind === 'sea' || n.kind === 'isles' ? 13 : 14;
+  const base = n.kind === 'continent' ? 40 : n.kind === 'kingdom' ? 32 : n.kind === 'sea' || n.kind === 'isles' ? 24 : n.kind === 'bridge' ? 13 : 15;
+  const low = n.kind === 'realm' || n.kind === 'bridge' ? 11.5 : z < TINY ? 8.5 : z < 0.08 ? 10.5 : n.kind === 'sea' || n.kind === 'isles' ? 13 : 14;
   // In whole steps, so the ready-made word is never drawn at an odd size.
   return Math.round(Math.max(low, Math.min(base, base * z ** 0.5)));
 }
@@ -259,13 +259,14 @@ function bigSize(n: BigName, z: number): number {
 function bigAlpha(n: BigName, z: number): number {
   const ramp = (a: number, b: number) => Math.max(0, Math.min(1, (z - a) / (b - a)));
   if (n.kind === 'realm') return ramp(0.32, 0.42) * (1 - ramp(1.5, 2.2));
+  if (n.kind === 'bridge') return ramp(0.42, 0.55);
   return 1 - ramp(1.1, 1.9);
 }
 const bigInk = (n: BigName, size: number): Ink => ({
-  font: `${n.kind === 'sea' || n.kind === 'realm' ? 'italic ' : ''}700 ${size}px ${SERIF}`, size,
-  fill: n.color, halo: n.kind === 'sea' || n.kind === 'continent' || n.kind === 'isles' ? '#1a2a2d' : HALO, wide: Math.max(3, size * 0.16), spacing: Math.round(size * (n.kind === 'sea' ? 0.24 : 0.14)),
+  font: `${n.kind === 'sea' || n.kind === 'realm' || n.kind === 'bridge' ? 'italic ' : ''}700 ${size}px ${SERIF}`, size,
+  fill: n.color, halo: n.kind === 'bridge' ? DARK : n.kind === 'sea' || n.kind === 'continent' || n.kind === 'isles' ? '#1a2a2d' : HALO, wide: Math.max(3, size * 0.16), spacing: Math.round(size * (n.kind === 'sea' ? 0.24 : 0.14)),
 });
-const bigText = (n: BigName) => (n.kind === 'sea' ? n.text : n.text.toUpperCase());
+const bigText = (n: BigName) => (n.kind === 'sea' || n.kind === 'bridge' ? n.text : n.text.toUpperCase());
 
 type Shown = { names: Set<unknown>; z: number; of: Scene; above: Map<string, boolean> };
 let shown: Shown | null = null;
@@ -277,7 +278,7 @@ function namesAt(s: Scene, zoom: number): Set<unknown> {
   for (const n of s.names) {
     if (bigAlpha(n, z) <= 0) continue;
     const size = bigSize(n, z), w = widthOf(bigText(n), bigInk(n, size).font, bigInk(n, size).spacing);
-    list.push({ v: n, rank: n.kind === 'realm' ? 1 : z < 0.42 ? 90 : 15, box: { x0: n.x * z - w / 2 - 10, x1: n.x * z + w / 2 + 10, y0: n.y * z - size * 0.6, y1: n.y * z + size * 0.6 } });
+    list.push({ v: n, rank: n.kind === 'realm' ? 1 : n.kind === 'bridge' ? 35 : z < 0.42 ? 90 : 15, box: { x0: n.x * z - w / 2 - 10, x1: n.x * z + w / 2 + 10, y0: n.y * z - size * 0.6, y1: n.y * z + size * 0.6 } });
   }
   for (const l of s.lands) {
     const own = l.here || l.selected || l.stop;
@@ -458,8 +459,8 @@ export function drawMap(g: CanvasRenderingContext2D, s: Scene, cam: Cam, w: numb
   const plain = roads.filter((r) => !r.ship && !r.hot);
   const open = plain.filter((r) => !r.sealed && !r.shut && !r.chain);
   if (z >= 0.13) {
-    lay(open, `rgba(38,25,13,${z < 0.3 ? 0.42 : 0.5})`, z < 0.3 ? 1.1 : 4.4 * m);
-    if (z >= 0.3) lay(open, 'rgba(203,178,126,0.72)', 2 * m);
+    lay(open, `rgba(10,7,4,${z < 0.3 ? 0.5 : 0.6})`, z < 0.3 ? 1.1 : 4.4 * m);
+    if (z >= 0.3) lay(open, 'rgba(168,146,104,0.66)', 2 * m);
   }
   if (z >= 0.3) {
     lay(plain.filter((r) => r.sealed), 'rgba(38,25,13,0.4)', 1.8 * m, [2, 7]);
@@ -598,8 +599,8 @@ export function drawMap(g: CanvasRenderingContext2D, s: Scene, cam: Cam, w: numb
     if (!names.has(l)) continue;
     const size = nameSize(l, z), x = X(l.x), r = landRadius(l, z), tall = size + (sub ? 15 : 3);
     const y = Y(l.y) + (nameAbove(s, l, z, tall) ? -r - (l.owner ? 9 : 3) - tall + size * 0.5 : r + 5 + size * 0.5);
-    word(g, dpr, l.name, x, y, { font: `600 ${size}px ${SERIF}`, size, fill: l.seen ? TEXT : '#4a3a26', halo: HALO, wide: 2.6 });
-    if (sub) word(g, dpr, l.sub, x, y + size * 0.5 + 8, { font: `500 11.5px ${SANS}`, size: 11.5, fill: l.risky ? '#7a2410' : '#3a2a18', halo: HALO, wide: 2.4 });
+    word(g, dpr, l.name, x, y, { font: `600 ${size}px ${SERIF}`, size, fill: l.seen ? TEXT : '#a39573', halo: HALO, wide: 2.6 });
+    if (sub) word(g, dpr, l.sub, x, y + size * 0.5 + 8, { font: `500 11.5px ${SANS}`, size: 11.5, fill: l.risky ? '#e08a66' : '#b8a884', halo: HALO, wide: 2.4 });
   }
   big(true);
 }

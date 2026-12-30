@@ -22,6 +22,10 @@ export type TileWorld = {
   /** The boxes of the open water's cells: only tiles that touch one draw water. */
   seas: Box[];
   coast: Shape[];
+  /** v0.45.4: the rivers between the kingdoms, and the bridges and fords over them (`dir`: the way the water runs). */
+  rivers: Shape[];
+  mouths: [number, number][];
+  over: { x: number; y: number; dir: number; kind: 'bridge' | 'ford' }[];
   /** Pieces of the world's edge. */
   edge: Shape[];
   /** Every symbol in drawing order, five numbers each: kind, x, y, x scale (negative: mirrored), y scale. */
@@ -48,7 +52,7 @@ export type TileJob = { x0: number; y0: number; scale: number; size: number; dpr
 type Canvas = OffscreenCanvas | HTMLCanvasElement;
 type Ctx = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D;
 
-const INK = '#2a1d10';
+const INK = '#120c06';
 const CELL = 512;
 
 const meets = (a: Box, b: Box) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
@@ -148,24 +152,32 @@ export class Tiler {
     g.beginPath();
     add(g, w.outline, true);
     g.clip();
-    g.fillStyle = '#a8916a';
+    g.fillStyle = '#5e4e37';
     g.fillRect(x0, y0, span, span);
     for (const img of [a.paper, a.wash]) if (img) g.drawImage(img, w.box.x0, w.box.y0, w.box.w, w.box.h);
-    this.water(g, job, at, css);
-    if (a.grain && css >= 0.4) {
+    if (a.grain && css >= 0.1) {
+      g.globalCompositeOperation = 'overlay';
+      g.globalAlpha = 0.62;
       for (let x = Math.floor(x0 / GRAIN) * GRAIN; x < x0 + span; x += GRAIN)
         for (let y = Math.floor(y0 / GRAIN) * GRAIN; y < y0 + span; y += GRAIN) g.drawImage(a.grain, x, y, GRAIN, GRAIN);
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
     }
+    // Smoke over all of it, so that no colour shouts.
+    g.fillStyle = 'rgba(38,32,25,0.3)';
+    g.fillRect(x0, y0, span, span);
+    this.water(g, job, at, css);
     this.symbols(g, job, at, css);
     g.restore();
     map(g);
     this.borders(g, at, css, px);
+    this.rivers(g, at, css);
     this.fog(g, at);
     this.edge(g, at, css);
     return c;
   }
 
-  /** Open water: deep slate, paler towards the shore, with three thin lines that follow the coast as on an engraved chart. */
+  /** Open water: nearly black, a little paler where it grows shallow, and one thin line of surf along the coast. */
   private water(g: Ctx, job: TileJob, at: Box, css: number) {
     const w = this.world!;
     // By the rim of the world there may be sea past the last cell: a tile with no land in it is all water.
@@ -178,25 +190,23 @@ export class Tiler {
     if (!t) return;
     t.setTransform(scale, 0, 0, scale, -x0 * scale, -y0 * scale);
     t.globalCompositeOperation = 'source-over';
-    t.fillStyle = '#24373b';
+    t.fillStyle = '#121d20';
     t.fillRect(at[0], at[1], at[2] - at[0], at[3] - at[1]);
     t.lineJoin = t.lineCap = 'round';
     t.beginPath();
     for (const s of near) add(t, s);
-    for (const wide of [104, 78]) {
-      t.strokeStyle = 'rgba(70,98,100,0.2)';
+    // Many faint strokes one inside the other make a soft slope of light, without steps.
+    t.strokeStyle = 'rgba(74,104,104,0.052)';
+    for (let wide = 150; wide > 8; wide -= css < 0.2 ? 24 : 9) {
       t.lineWidth = wide;
       t.stroke();
     }
-    const thin = Math.max(1.2, 0.8 / css);
-    for (const [d, line, sea] of [[27, '#4a6464', '#2f474a'], [17, '#5e7874', '#385255'], [8.5, '#7d948b', '#436061']] as const) {
-      if (css >= 0.3) {
-        t.strokeStyle = line;
-        t.lineWidth = d * 2;
-        t.stroke();
-      }
-      t.strokeStyle = sea;
-      t.lineWidth = d * 2 - thin * 2;
+    if (css >= 0.3) {
+      t.strokeStyle = 'rgba(150,170,160,0.22)';
+      t.lineWidth = 15;
+      t.stroke();
+      t.strokeStyle = '#2a3d3d';
+      t.lineWidth = 12.6;
       t.stroke();
     }
     // Only on the water: the land side is cleared.
@@ -211,8 +221,8 @@ export class Tiler {
     g.restore();
     g.beginPath();
     for (const s of near) add(g, s);
-    g.strokeStyle = 'rgba(24,26,22,0.26)';
-    g.lineWidth = 9;
+    g.strokeStyle = 'rgba(8,8,6,0.4)';
+    g.lineWidth = 12;
     g.stroke();
     g.strokeStyle = 'rgba(22,24,22,0.92)';
     g.lineWidth = Math.max(2.4, 1.2 / css);
@@ -257,7 +267,7 @@ export class Tiler {
       if (this.ink.fog[i] < 2 && meets(l.b, near)) add(g, l, true);
     });
     g.strokeStyle = INK;
-    g.globalAlpha = css < 0.3 ? 0.22 : 0.34;
+    g.globalAlpha = css < 0.3 ? 0.4 : 0.55;
     g.lineWidth = px(1.3);
     g.stroke();
     for (const kind of ['kingdom', 'realm'] as const)
@@ -269,18 +279,84 @@ export class Tiler {
         for (const e of es) add(g, e);
         const wide = kind === 'kingdom' ? 1 : 0.55;
         g.strokeStyle = gr.band;
-        g.globalAlpha = 0.2;
+        g.globalAlpha = 0.13;
         g.lineWidth = px(20 * wide);
         g.stroke();
-        g.globalAlpha = 0.3;
+        g.globalAlpha = 0.2;
         g.lineWidth = px(10 * wide);
         g.stroke();
         g.strokeStyle = gr.line;
-        g.globalAlpha = 0.95;
+        g.globalAlpha = 0.8;
         g.lineWidth = px(kind === 'kingdom' ? 2.6 : 1.7);
         g.stroke();
       }
     g.globalAlpha = 1;
+  }
+
+  /** The rivers: dark banks, deep water, a thread of light where the current runs. Then what leads across. */
+  private rivers(g: Ctx, at: Box, css: number) {
+    const w = this.world!, near = grow(at, 40), rs = w.rivers.filter((r) => meets(r.b, near));
+    /** Far out a river stays at least a hair wide. */
+    const k = Math.max(1, 0.19 / css);
+    if (rs.length) {
+      g.beginPath();
+      for (const r of rs) add(g, r);
+      for (const [colour, wide] of [['rgba(8,7,5,0.3)', 38], ['#0d0c09', 20], ['#14211f', 15.5], ['#1f3332', 9], ['rgba(140,166,158,0.2)', 1.3]] as const) {
+        if (wide < 12 && css < 0.2) continue;
+        g.strokeStyle = colour;
+        g.lineWidth = wide * k;
+        g.stroke();
+      }
+      for (const [x, y] of w.mouths) {
+        if (!meets([x - 20, y - 20, x + 20, y + 20], at)) continue;
+        const m = g.createRadialGradient(x, y, 4, x, y, 17 * k);
+        m.addColorStop(0, '#24383a');
+        m.addColorStop(0.55, 'rgba(36,56,58,0.85)');
+        m.addColorStop(1, 'rgba(36,56,58,0)');
+        g.fillStyle = m;
+        g.fillRect(x - 17 * k, y - 17 * k, 34 * k, 34 * k);
+      }
+    }
+    if (css < 0.1) return;
+    for (const o of w.over) {
+      if (!meets([o.x - 60, o.y - 60, o.x + 60, o.y + 60], at)) continue;
+      const s = Math.max(1.25, Math.min(3, 0.5 / css));
+      g.save();
+      g.translate(o.x, o.y);
+      g.rotate(o.dir + Math.PI / 2);   // along the road now
+      g.scale(s, s);
+      if (o.kind === 'bridge') {
+        g.fillStyle = 'rgba(8,8,6,0.45)';
+        g.fillRect(-25, -3, 50, 14);
+        g.fillStyle = '#7b6d54';
+        g.strokeStyle = '#17120c';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.rect(-25, -7.5, 50, 15);
+        g.fill();
+        g.stroke();
+        g.strokeStyle = 'rgba(23,18,12,0.55)';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        for (let x = -20; x <= 20; x += 5) { g.moveTo(x, -5); g.lineTo(x, 5); }
+        g.stroke();
+        g.strokeStyle = '#c2ad80';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.moveTo(-25, -6.2); g.lineTo(25, -6.2); g.moveTo(-25, 6.2); g.lineTo(25, 6.2);
+        g.stroke();
+        g.fillStyle = '#a6946d';
+        g.strokeStyle = '#17120c';
+        g.lineWidth = 1.2;
+        for (const x of [-26, 26]) for (const y of [-7, 7]) { g.beginPath(); g.rect(x - 4, y - 4, 8, 8); g.fill(); g.stroke(); }
+      } else {
+        g.fillStyle = '#a39a80';
+        g.strokeStyle = '#17150f';
+        g.lineWidth = 1.1;
+        for (const [x, y, r] of [[-11, 1.5, 3.4], [-4.5, -2.2, 2.7], [1.5, 2, 3], [7.5, -1.4, 2.6], [12.5, 1.6, 3.1]]) { g.beginPath(); g.ellipse(x, y, r, r * 0.8, 0, 0, 7); g.fill(); g.stroke(); }
+      }
+      g.restore();
+    }
   }
 
   /** Lands nobody you know has seen are dark, with a soft edge; lands you have only heard of are veiled; far lands are grey in the mist. */
@@ -297,7 +373,7 @@ export class Tiler {
       });
       if (!any) continue;
       if (level === 1) {
-        g.fillStyle = 'rgba(178,156,114,0.5)';
+        g.fillStyle = 'rgba(66,55,40,0.62)';
         g.fill();
         continue;
       }

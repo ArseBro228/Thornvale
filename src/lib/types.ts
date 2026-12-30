@@ -947,6 +947,8 @@ export interface Region {
   side?: string | null;
   /** v0.5.2: open water drawn on the map; not a land (no node, no roads, no ruler). */
   water?: boolean;
+  /** v0.45.4: which side of the rivers a land of the mainland lies on; between two neighbours with different banks runs a river. */
+  bank?: string | null;
   /** v0.21.4: the continent across the Open Sea the land lies on (varrowmere, kharzul, cradle); null in the round world. */
   continent?: string | null;
   /** v0.38.2: the number of a land on Whalefall; tells when its ground opens (lib/beat.ts). */
@@ -971,6 +973,9 @@ export interface RegionRoad {
   kind?: 'road' | 'ship';
   /** v0.21.4: gold paid to take this ship. */
   fare?: number;
+  /** v0.45.4: how the road crosses a river (its seconds hold the delay already), and the name of a border's main bridge. */
+  crossing?: 'bridge' | 'ford' | 'swim' | null;
+  name?: string | null;
   /** v0.38.2: a road of Whalefall that closes and opens with the heart (lib/beat.ts); null = always open. */
   beat?: number | null;
   /** v0.38.8: a chain of Worldsend and the way it leads from a to b, 0 to 7 as the wind (lib/chains.ts); null = solid ground. */
