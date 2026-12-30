@@ -6,8 +6,8 @@ export const UI = [
     "стоїть над усіма. Такої речі не знайти, не зробити й не купити: її дарують Хранителі Торнвейлу, і здебільшого вона назавжди лишається зі своїм героєм."],
 ];
 export const NOTES = [
-  ["A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. With it you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity, and it stays with your hero: it cannot be sold or traded.",
-    "Подарунок усім, хто вже грає: у твоїй сумці чекає скакун «Ексклюзивні вибачення для перших гравців». Це перша річ нової рідкості «Секретний». З ним ти подорожуєш на 300% швидше, маєш на 27 слотів сумки й на 2700 місткості ресурсів більше, і він лишається з твоїм героєм: його не можна продати чи обміняти."],
+  ["A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. You can ride it from level 25 on: you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity. It stays with your hero and cannot be sold or traded.",
+    "Подарунок усім, хто вже грає: у твоїй сумці чекає скакун «Ексклюзивні вибачення для перших гравців». Це перша річ нової рідкості «Секретний». Їздити на ньому можна з 25 рівня: ти подорожуєш на 300% швидше, маєш на 27 слотів сумки й на 2700 місткості ресурсів більше. Він лишається з твоїм героєм, його не можна продати чи обміняти."],
 ];
 export const CONTENT = [
   ["Exclusive sorries for first players",

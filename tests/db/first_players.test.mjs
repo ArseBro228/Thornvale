@@ -32,7 +32,7 @@ beforeEach(async () => {
 
 test('the update itself puts the mount into the Free Forge', async () => {
   const [d] = (await boss.call('admin_forge_list')).filter((x) => x.item.name === NAME);
-  assert.deepEqual([d.item.rarity, d.item.slot, d.item.min_level, d.item.forge.bound, d.created_by, d.retired, d.max_copies], ['secret', 'mount', 1, true, 'v0.45.2', false, null]);
+  assert.deepEqual([d.item.rarity, d.item.slot, d.item.min_level, d.item.forge.bound, d.created_by, d.retired, d.max_copies], ['secret', 'mount', 25, true, 'v0.45.2', false, null]);
   assert.deepEqual([Number(d.item.mount_speed), d.item.capacity, d.item.res_capacity, d.base_name], [3, 27, 2700, 'Thornbred Charger']);
 });
 
@@ -52,11 +52,13 @@ test('every hero gets one, the heroes of the test lab none, and a second run giv
   assert.deepEqual([await num('select count(*) from public.forge_designs'), await num('select count(*) from public.forge_gifts'), (await copies(p)).length], [1, heroes, 1]);
 });
 
-test('it is ridden from the first level on, faster than a Fen Courser and slower than the best horse', async () => {
+test('it is ridden from level 25 on, faster than a Fen Courser and slower than the best horse', async () => {
   await release();
   const [i] = await copies(p), room = () => num('select public.bag_capacity($1)', [p.heroId]), before = await room();
-  assert.equal(await num('select level from public.characters where id = $1', [p.heroId]), 1);
-  await p.call('equip_item', { p_inventory_id: i.id });
+  const wear = (level) => sql('update public.characters set level = $2 where id = $1', [p.heroId, level]).then(() => p.call('equip_item', { p_inventory_id: i.id }));
+  for (const level of [1, 24]) await fails(wear(level), 'e_need_level_for_that');
+  assert.deepEqual([(await copies(p))[0].equip_slot, await room()], [null, before]);
+  await wear(25);
   assert.equal((await copies(p))[0].equip_slot, 'mount');
   assert.equal(await room() - before, 27);
   const speed = (id) => num('select mount_speed from public.item_templates where id = $1', [id]);

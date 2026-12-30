@@ -69,9 +69,9 @@ begin
   select * into strict base from public.item_templates where id = 'thornbred';
   d := nextval(pg_get_serial_sequence('public.forge_designs', 'id'));
   -- Faster than a Fen Courser (+250%, 60,000 gold, level 20) and slower than a Thornbred Charger (+400%, 250,000 gold, level 30), and
-  -- so are its bags: a gift from the first level on, and the best horse of the stables is still worth its price.
+  -- so are its bags. It is worn from level 25 on, between the two, and the best horse of the stables is still worth its price.
   t := jsonb_populate_record(base, jsonb_build_object('id', 'forge~' || d, 'base_id', base.id, 'shape', null, 'made_value', 0, 'mods', '{}'::jsonb,
-    'name', nm, 'flavor', 'For those who were here first and stayed through every bump in the road. Thank you, and sorry.', 'rarity', 'secret', 'min_level', 1, 'value', 0,
+    'name', nm, 'flavor', 'For those who were here first and stayed through every bump in the road. Thank you, and sorry.', 'rarity', 'secret', 'min_level', 25, 'value', 0,
     'mount_speed', 3.0, 'capacity', 27, 'res_capacity', 2700,
     'forge', jsonb_build_object('bound', true, 'typed', jsonb_build_array('mount_speed', 'capacity', 'res_capacity', 'value'), 'rolled', '[]'::jsonb)));
   insert into public.item_templates select (t).*;
@@ -111,7 +111,7 @@ create temp table came_in_bulk as
 with t(k, uk, src) as (values
   ('Secret', 'Секретний', 'Secret'),
   ('stands above them all. Such a piece is never found, made or sold: the keepers of Thornvale give it, and most stay with their hero for good.', 'стоїть над усіма. Такої речі не знайти, не зробити й не купити: її дарують Хранителі Торнвейлу, і здебільшого вона назавжди лишається зі своїм героєм.', 'stands above them all. Such a piece is never found, made or sold: the keepers of Thornvale give it, and most stay with their hero for good.'),
-  ('A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. With it you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity, and it stays with your hero: it cannot be sold or traded.', 'Подарунок усім, хто вже грає: у твоїй сумці чекає скакун «Ексклюзивні вибачення для перших гравців». Це перша річ нової рідкості «Секретний». З ним ти подорожуєш на 300% швидше, маєш на 27 слотів сумки й на 2700 місткості ресурсів більше, і він лишається з твоїм героєм: його не можна продати чи обміняти.', 'A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. With it you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity, and it stays with your hero: it cannot be sold or traded.')
+  ('A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. You can ride it from level 25 on: you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity. It stays with your hero and cannot be sold or traded.', 'Подарунок усім, хто вже грає: у твоїй сумці чекає скакун «Ексклюзивні вибачення для перших гравців». Це перша річ нової рідкості «Секретний». Їздити на ньому можна з 25 рівня: ти подорожуєш на 300% швидше, маєш на 27 слотів сумки й на 2700 місткості ресурсів більше. Він лишається з твоїм героєм, його не можна продати чи обміняти.', 'A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. You can ride it from level 25 on: you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity. It stays with your hero and cannot be sold or traded.')
 ), langs(code) as (
   select code from public.languages
    where code in ('uk', 'ua', 'uk-ua', 'uk_ua') or name ilike 'ukrain%' or native ilike 'україн%'

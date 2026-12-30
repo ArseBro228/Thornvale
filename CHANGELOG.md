@@ -4,7 +4,7 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 
 ## v0.45.2 — The Great Web (2026-12-30)
 
-- A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. With it you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity, and it stays with your hero: it cannot be sold or traded.
+- A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. You can ride it from level 25 on: you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity. It stays with your hero and cannot be sold or traded.
 - The Thornweb is more than three times as big: over 4,100 nodes in place of 1,200. Behind every class lie seven new belts of land, with 235 new named nodes, great wheels, 16 more pairs of forks, new cursed, growing, combo and answer nodes and 17 new keystones.
 - No node asks for a hero level any more, in the Thornweb and in the subclass trees. What is strong simply stands further out: a keystone behind the ring takes about 16 points to reach, one of the last sixteen on the very edge about 50.
 - The 36 subclass trees grew from 96 to 142 nodes each. The crowns stand further apart, and the way to their keystones is longer. You have as many points as before in both trees.
