@@ -60,7 +60,7 @@ test('the class is complete: twelve empty pages, 58 inks, two kit skills, two tr
   const n = Object.fromEntries((await sql(`select scope, count(*)::int n from public.skills k where ${mine} group by 1`)).map((r) => [r.scope, r.n]));
   assert.deepEqual(n, { class: 10, role: 8, subclass: 40, kit: 2, page: 12 });
   assert.equal(await one(`select count(*)::int from public.skills k where ${mine} and scope in ('class', 'role', 'subclass') and not fx ? 'ink'`), 0);
-  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('rhymester', 'proofreader')`), 192);
+  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('rhymester', 'proofreader')`), 2 * 142);
   assert.deepEqual(await sql(`select name from public.skills group by name having count(*) > 1 and bool_or(class = 'unwritten')`), []);
   assert.deepEqual(await sql(`select name from public.skills k where ${mine} and cardinality(public.skill_tags(k)) = 0`), []);
   assert.deepEqual((await sql(`select id from public.page_words where m is not null order by sort`)).map((r) => r.id).sort(), [...TYPES, ...(await sql(`select id from public.grand_combos`)).map((r) => r.id)].sort(), 'every page of the book says something');

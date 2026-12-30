@@ -34,7 +34,7 @@ test('the class is complete: skills, Echoes, two trees, hides, a trainer in ever
   const n = Object.fromEntries((await sql(`select scope, count(*)::int n from public.skills k where class = 'mimic' or subclass in (select id from public.subclasses where class = 'mimic') group by 1`)).map((r) => [r.scope, r.n]));
   assert.deepEqual(n, { class: 10, role: 8, subclass: 40, echo: 80 });
   assert.equal(await one(`select count(*)::int from public.subclasses where class = 'mimic'`), 10);
-  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('ravener', 'doppelganger')`), 192);
+  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('ravener', 'doppelganger')`), 2 * 142);
   assert.equal(await one(`select count(*)::int from public.city_spots a where a.npc = 'bard' and not exists (select 1 from public.city_spots b where b.city = a.city and b.npc = 'mimic')`), 0);
   // Every special move has an Echo, every last guardian a great one, every trait a hide.
   assert.deepEqual(await sql(`select id from public.monster_moves m where id <> 'unleash' and not exists (select 1 from public.skills s where s.id = 'ec_' || m.id)`), []);

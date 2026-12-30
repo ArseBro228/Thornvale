@@ -39,7 +39,7 @@ test('the class is complete: skills, ten mixtures, two trees, a trainer in every
   const n = Object.fromEntries((await sql(`select scope, count(*)::int n from public.skills k where class = 'artificer' or subclass in (select id from public.subclasses where class = 'artificer') group by 1`)).map((r) => [r.scope, r.n]));
   assert.deepEqual(n, { class: 10, role: 8, subclass: 40, kit: 11 });
   assert.equal(await one(`select count(*)::int from public.subclasses where class = 'artificer'`), 10);
-  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('siegewright', 'flaskmaster')`), 192);
+  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('siegewright', 'flaskmaster')`), 2 * 142);
   assert.equal(await one(`select count(*)::int from public.city_spots a where a.npc = 'bard' and not exists (select 1 from public.city_spots b where b.city = a.city and b.npc = 'artificer')`), 0);
   assert.deepEqual(await sql(`select name from public.skills group by name having count(*) > 1 and bool_or(class = 'artificer')`), []);
   // Every pair of the four reagents is a mixture, and no two are the same.
