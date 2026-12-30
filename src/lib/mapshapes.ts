@@ -44,7 +44,7 @@ function coastOf(l: Lay, c: Cells): Shape[] {
   const n = l.lands.length;
   let d = '';
   c.polys.forEach((poly, i) => {
-    const across = c.across[i], wet = (j: number) => j >= n || !!l.lands[j].water;   // the Hearth Sound is water too
+    const across = c.across[i], wet = (j: number) => j >= n || !!l.lands[j]?.water;   // the Hearth Sound is water too
     if (i >= n || l.lands[i].water || !across) return;
     poly.forEach((a, k) => {
       if (!wet(across[k])) return;

@@ -422,6 +422,26 @@ test('two heroes fight a monster together, one on a PC and one on a phone', asyn
   await b.close();
 });
 
+test('the night the rivers came back: a new hero never knew it otherwise, an old one sees it once, and the guide shows it again', async ({ page, isMobile }) => {
+  const bad = guard(page), name = await newHero(page), night = page.locator('.night');
+  await expect(night).toHaveCount(0);
+  // The same hero as somebody who knew the old world, on a device that has not shown it yet.
+  await arrange('update public.characters set level = 5, kills = 20 where name = $1', [name]);
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('tv-rivers-')) localStorage.removeItem(k); });
+  await page.reload();
+  await expect(night.locator('.words')).toContainText('Forty years ago');
+  await expect(night.getByRole('button', { name: 'Next' })).toBeEnabled();
+  for (let i = 0; i < 7; i++) await night.getByRole('button', { name: 'Next' }).click();
+  await expect(night.locator('h2')).toHaveText('The Night the Rivers Came Back');
+  await night.locator('button.primary').click();
+  await expect(night).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator(isMobile ? 'nav.tabbar' : 'nav.rail')).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(night).toHaveCount(0);
+  expect(bad).toEqual([]);
+});
+
 test('a guest takes the data along and deletes the account; the pages about it open', async ({ page, isMobile }) => {
   const bad = guard(page);
   const name = await newHero(page);

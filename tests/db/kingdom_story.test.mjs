@@ -202,7 +202,7 @@ test('nobody else calls the work behind it', async () => {
 });
 
 /** What the steward offers or has under way: ['first_crown_1 offered', ...] */
-const stewards = async (p) => (await p.call('get_city_state')).quests.filter((q) => q.npc === 'steward').map((q) => `${q.id} ${q.status ?? 'offered'}`);
+const stewards = async (p) => (await p.call('get_city_state')).quests.filter((q) => q.npc === 'steward' && !q.id.startsWith('rivers_')).map((q) => `${q.id} ${q.status ?? 'offered'}`);
 const atHall = async (p, city = 'ashcross') => { await p.moveTo(city); await sql(`update public.characters set city_spot = $2 where id = $1`, [p.heroId, `${city}_steward`]); };
 
 test('a kingdom of players has the story\'s first part too, with the pay of the others, and it leads to the surveyor', async () => {

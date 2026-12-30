@@ -580,7 +580,7 @@
 {:else if game.me && !game.me.character.side && story.board}
   <!-- v0.21.5: on Hearthmoor Isle the banner is chosen at the harbour, from the Harbourmaster. -->
   <SidePicker onclose={() => (story.board = false)} />
-{:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle()}
+{:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle() && !story.night}
   <SidePicker />
 {/if}
 

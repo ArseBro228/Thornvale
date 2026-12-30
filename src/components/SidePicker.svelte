@@ -118,12 +118,12 @@
           <h3>{trData(chosen.name)}</h3>
           <p>{chosen.kind === 'crown' ? __t('A kingdom of players: it lives as long as its guilds hold their lands. If it falls, its heroes choose a new side once for free.') : trData(chosen.blurb)}</p>
         </div>
-        {#if peril}<p class="peril" role="note">⚠ {peril}</p>{/if}
         <dl class="pm">
           <dt>Gives</dt><dd class="gives">{trData(chosen.advantage)}</dd>
           <dt>Costs</dt><dd class="costs">{trData(chosen.drawback)}</dd>
         </dl>
       </div>
+      {#if peril}<p class="peril" role="note">⚠ {peril}</p>{/if}
       <dl class="facts">
         {#if f}<dt>People</dt><dd>{heroesSay(f.heroes)} · {guildsSay(f)}</dd>{/if}
         {#if k}<dt>Ruled by</dt><dd>{k.guild_name} [{k.tag}] · heroes {k.citizens}/{k.citizens_max}{#if k.level}{' '}· its capital's land is level {k.level}{/if}</dd>{/if}
@@ -142,7 +142,7 @@
 </Chooser>
 
 <style>
-  .peril { grid-column: 1 / -1; margin: 0; padding: 0.55rem 0.75rem; border: 1px solid var(--bad); border-left-width: 4px; border-radius: 6px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--ink); font-weight: 600; }
+  .peril { margin: 0.75rem 0; padding: 0.55rem 0.75rem; border: 1px solid var(--bad); border-left-width: 4px; border-radius: 6px; background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--ink); font-weight: 600; }
   .save:empty { display: none; }
   .save :global(button.primary) { background: none; color: var(--accent); }   /* the gold one is the foot's */
 </style>

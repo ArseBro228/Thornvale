@@ -81,7 +81,7 @@
 </div>
 
 <style>
-  .night { position: fixed; inset: 0; z-index: 60; background: #060505; outline: none; }
+  .night { position: fixed; inset: 0; z-index: 80; background: #060505; outline: none; }
   canvas { width: 100%; height: 100%; display: block; }
   .foot { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 0.7rem; text-align: center; padding: 3.5rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(6, 5, 5, 0.86) 45%); }
   .words { margin: 0; max-width: 42rem; min-height: 4.6em; font: 500 1.12rem/1.5 Georgia, 'Times New Roman', serif; color: #e8dbbb; text-shadow: 0 1px 6px #000; animation: rise 1.4s ease; text-wrap: balance; }

@@ -116,7 +116,7 @@ for (const id of new Set(old.flatMap((o) => o.shore))) {
   const l = lands.find((x) => x.id === id);
   if (!l || some.has(id) || (!l.continent && Math.hypot(l.x, l.y) < 33.5)) continue;
   const w = waters.reduce((m, x) => (dist([x.x, x.y], [l.x, l.y]) < dist([m.x, m.y], [l.x, l.y]) ? x : m));
-  if (dist([w.x, w.y], [l.x, l.y]) < 4.5) w.shore.push(id);
+  if (dist([w.x, w.y], [l.x, l.y]) < (l.continent ? 8 : 4.5)) w.shore.push(id);
 }
 
 // ---- Names. The waters before a port are its Roads, waters by an island carry the island's name, and the rest of the sea is divided into stretches of three or four

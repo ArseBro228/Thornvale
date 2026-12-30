@@ -345,7 +345,7 @@ test('the text of release-bundle.mjs runs on this database once, and only after 
     writeFileSync(join(dir, '9999_try.sql'), 'create table public.bundle_try (id int);\n');
     // A database made by hand may miss names that came after 0307: here only the bundle is tried.
     for (const f of files) await sql('insert into public.migration_log (name, md5) values ($1, $2) on conflict (name) do nothing', [f.name, f.md5]);
-    const text = (after) => execFileSync(process.execPath, [join(root, 'scripts', 'release-bundle.mjs'), '--dir', dir, '--after', after], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+    const text = (after) => execFileSync(process.execPath, [join(root, 'scripts', 'release-bundle.mjs'), '--dir', dir, '--after', after], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 })
       // This test has its own transaction around everything.
       .replace(/^begin;$/m, '').replace(/^rollback;\n[\s\S]*$/m, '');
     await sql('savepoint s');
