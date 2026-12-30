@@ -15,7 +15,7 @@ const ROWS: NumRow[] = [...FIRST, ...Object.keys(BONUS_INFO).filter((k) => !FIRS
 export function beltNums(e: Numbered): { uses: number; carry: number } {
   const t = e.item, up = e.upgrade ?? Number(e.name?.match(/ \+(\d+)(?= ·|$)/)?.[1] ?? 0);
   return {
-    uses: (t.belt_uses ?? 0) + Math.floor(up / 2) + (['epic', 'legendary', 'mythical'].includes(e.rarity ?? t.rarity) ? 1 : 0),
+    uses: (t.belt_uses ?? 0) + Math.floor(up / 2) + (['epic', 'legendary', 'mythical', 'secret'].includes(e.rarity ?? t.rarity) ? 1 : 0),
     carry: Math.round((t.belt_carry ?? 0) * (e.quality_mult ?? 1)) + 4 * up,
   };
 }

@@ -39,8 +39,8 @@ async function hookedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
   if (fn) void res.clone().json().then((e) => { const message = innerTrouble(e); if (message) report('server', { message }, fn); }, () => {});
   const hook = responseHook;
   if (asItIs || !hook || !res.ok || res.status === 204) return res;
-  // Dictionaries and the admin Localization tab must see the English as it is.
-  if (!u.includes('/rest/v1/') || /\/rpc\/(admin_)?tr_/.test(u) || !(res.headers.get('content-type') ?? '').includes('json')) return res;
+  // Dictionaries and the admin Localization tab must see the English as it is, and so must the Free Forge: a name read in Ukrainian would be saved as the design's own.
+  if (!u.includes('/rest/v1/') || /\/rpc\/(admin_forge_|(admin_)?tr_)/.test(u) || !(res.headers.get('content-type') ?? '').includes('json')) return res;
   const text = await res.text();
   const headers = new Headers(res.headers);
   headers.delete('content-length');

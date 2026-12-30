@@ -16,7 +16,7 @@
 
   let { design = null, onsaved, oncancel }: { /** the design that is changed; null makes a new one */ design?: ForgeDesign | null; onsaved: (d: ForgeDesign) => void; oncancel: () => void } = $props();
 
-  const RARITIES: Rarity[] = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
+  const RARITIES: Rarity[] = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical', 'secret'];
   const COLORS = ['#c9ced6', '#e2b552', '#a8673c', '#3f4452', '#2f7d8f', '#7d44a8', '#a8323a', '#2f7a44', '#e9e3d3'];
   const QUALITIES: Quality[] = ['crude', 'normal', 'fine', 'superior', 'masterwork'];
   const PARTS = [{ key: 'color', label: 'Body' }, { key: 'trim', label: 'Trim' }, { key: 'glow', label: 'Glow' }] as const;
@@ -303,8 +303,8 @@
   .see { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
   .chip.r { color: var(--rc, inherit); }
   .chip.r.trash { --rc: var(--trash); } .chip.r.common { --rc: var(--common); } .chip.r.uncommon { --rc: var(--uncommon); } .chip.r.rare { --rc: var(--rare); }
-  .chip.r.epic { --rc: var(--epic); } .chip.r.legendary { --rc: var(--legendary); } .chip.r.mythical { --rc: var(--mythical); }
+  .chip.r.epic { --rc: var(--epic); } .chip.r.legendary { --rc: var(--legendary); } .chip.r.mythical { --rc: var(--mythical); } .chip.r.secret { --rc: var(--secret); }
   .chip.r.on { border-color: var(--rc); background: color-mix(in srgb, var(--rc) 14%, transparent); }
   .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); }
-  .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
+  .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); } .secret { color: var(--secret); }
 </style>

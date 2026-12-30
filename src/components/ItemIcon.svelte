@@ -47,4 +47,5 @@
   .tile.epic { --rc: var(--epic); }
   .tile.legendary { --rc: var(--legendary); }
   .tile.mythical { --rc: var(--mythical); }
+  .tile.secret { --rc: var(--secret); }
 </style>

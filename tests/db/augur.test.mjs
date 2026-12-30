@@ -48,7 +48,7 @@ const skill = async (id) => (await sql(`select * from public.skills where id = $
 test('the class is complete: skills, two plain cards and three kit skills, two trees, a trainer in every city that has trainers', async () => {
   const n = Object.fromEntries((await sql(`select scope, count(*)::int n from public.skills k where class = 'augur' or subclass in (select id from public.subclasses where class = 'augur') group by 1`)).map((r) => [r.scope, r.n]));
   assert.deepEqual(n, { class: 10, role: 8, subclass: 40, kit: 5 });
-  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('doomreader', 'fatebinder')`), 192);
+  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('doomreader', 'fatebinder')`), 2 * 142);
   assert.equal(await one(`select count(*)::int from public.city_spots a where a.npc = 'bard' and not exists (select 1 from public.city_spots b where b.city = a.city and b.npc = 'augur')`), 0);
   assert.deepEqual(await sql(`select name from public.skills group by name having count(*) > 1 and bool_or(class = 'augur')`), []);
   const keys = (await sql(`select distinct jsonb_object_keys(fx) k from public.skills k where class = 'augur' or subclass in (select id from public.subclasses where class = 'augur')`)).map((r) => r.k);

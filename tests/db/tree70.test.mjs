@@ -12,40 +12,54 @@ async function warden(name, level) {
   return p;
 }
 
-test('the outer ring is part of the one web and needs level 41+', async () => {
-  const [{ n, low }] = await sql(`select count(*)::int n, min(req_level)::int low from public.perks where id like 'w\\_o\\_%'`);
-  assert.ok(n > 250, `${n} outer nodes`);
-  assert.equal(low, 41);
-  const [{ k }] = await sql(`select count(*)::int k from public.perks where id like 'w\\_o\\_key\\_%' and req_level = 60`);
-  assert.equal(k, 15);   // v0.34.7: one for every place on the ring that has a crest
-  // Every outer node connects back to the old web.
-  const [{ total, reach }] = await sql(`
-    with recursive e as (
-      select p.id a, l b from public.perks p, unnest(p.links) l where p.class = 'web'
-      union all select l, p.id from public.perks p, unnest(p.links) l where p.class = 'web'
-    ), r(id) as (select 'w_heavy_hand'::text union select e.b from r join e on e.a = r.id where e.b not like 'w_start_%')
-    select (select count(*)::int from public.perks where id like 'w\\_o\\_%') total,
-           (select count(*)::int from r where id like 'w\\_o\\_%') reach`);
-  assert.equal(reach, total);
+/** Points from `from` to every node of a tree a hero may walk: a node 1, a pair of gates 3. */
+async function prices(where, from) {
+  const rows = await sql(`select id, kind, gate, links from public.perks where ${where}`), by = new Map(rows.map((p) => [p.id, { ...p, near: new Set() }]));
+  for (const p of by.values()) for (const l of p.links) if (by.has(l)) { p.near.add(l); by.get(l).near.add(p.id); }
+  const cost = new Map([[from, 0]]), back = new Map(), rings = [[from]];
+  for (let c = 0; c < rings.length; c++) for (const id of rings[c] ?? []) {
+    if (cost.get(id) !== c) continue;
+    for (const l of by.get(id).near) {
+      const n = by.get(l), to = c + (n.kind === 'gate' ? 3 : 1);
+      if (n.kind === 'start' || to >= (cost.get(l) ?? Infinity)) continue;
+      cost.set(l, to); back.set(l, id); (rings[to] ??= []).push(l);
+    }
+  }
+  const road = (to) => { const r = []; for (let k = to; k !== from; k = back.get(k)) r.unshift(k); return r; };
+  return { rows, cost, road };
+}
+
+test('v0.45.2: no node asks for a level; what is strong stands far out, equally far for every class', async () => {
+  const [{ top }] = await sql(`select max(req_level)::int top from public.perks where class in ('web', 'branch')`);
+  assert.equal(top, 1);
+  const crests = (await sql(`select id from public.perks where class = 'web' and kind = 'start' and start_class <> 'wanderer' and start_class <> all (public.hidden_classes())`)).map((r) => r.id);
+  assert.equal(crests.length, 15);
+  const least = {}, all = [];
+  for (const c of crests) {
+    const { rows, cost } = await prices(`class = 'web' and req_start is null`, c);
+    assert.deepEqual(rows.filter((p) => p.kind !== 'start' && !cost.has(p.id)).map((p) => p.id), [], `${c} reaches everything`);
+    for (const [id, n] of cost) least[id] = Math.min(least[id] ?? Infinity, n);
+    const own = [...cost].filter(([id]) => id.startsWith('w2_elder_')).map(([, n]) => n);
+    assert.equal(own.length, 16); all.push(Math.min(...own));
+  }
+  const of = (re) => Object.keys(least).filter((id) => re.test(id)).map((id) => least[id]);
+  assert.ok(Object.keys(least).length > 4000);
+  assert.equal(of(/^w_o_key_/).length, 15); assert.ok(Math.min(...of(/^w_o_key_/)) >= 40);
+  assert.ok(Math.min(...of(/^w2_elder_/)) >= 45 && Math.max(...all) <= 60, `the last keystones: ${all}`);
+  assert.ok(Math.min(...of(/^w_key_/)) >= 12);
 });
 
-test('at level 70 the points reach the top of a crown and leave a choice; the last keystone needs 65', async () => {
-  // The shortest road from the root to the top of the Bulwark's crown.
-  const road = (await sql(`
-    with recursive e as (
-      select p.id a, l b from public.perks p, unnest(p.links) l where p.class = 'branch'
-      union all select l, p.id from public.perks p, unnest(p.links) l where p.class = 'branch'
-    ), r(id, way) as (select 'b_guardian_root'::text, array[]::text[] union all select e.b, r.way || e.b from r join e on e.a = r.id
-                    join public.perks x on x.id = e.b where x.req_role = 'guardian' and coalesce(x.req_subclass, 'bulwark') = 'bulwark'
-                     and x.kind <> 'start' and not e.b = any(r.way) and cardinality(r.way) < 14)
-    select way from r where id = 'bulwark_x6' order by cardinality(way), way limit 1`))[0].way;
-  const all = (await sql(`select count(*)::int n from public.perks where class = 'branch' and req_role = 'guardian' and kind <> 'start' and coalesce(req_subclass, 'bulwark') = 'bulwark'`))[0].n;
-  assert.ok(road.length <= 14 && all > 25, `${road.length} steps, ${all} nodes`);
-  const low = await warden('Crown64', 64);
-  for (const id of road.slice(0, -1)) await low.call('learn_perk', { p_perk: id });
-  await assert.rejects(low.call('learn_perk', { p_perk: 'bulwark_x6' }), /65/);
-  const p = await warden('Crown70', 70);
+test('the points of level 50 reach the top of a crown, those of level 45 do not, and level 70 leaves a choice', async () => {
+  const { rows, road: to } = await prices(`class = 'branch' and req_role = 'guardian' and coalesce(req_subclass, 'bulwark') = 'bulwark'`, 'b_guardian_root');
+  const road = to('bulwark_x6');
+  assert.ok(road.length === 17 && rows.length > 50, `${road.length} steps, ${rows.length} nodes`);
+  const low = await warden('Crown45', 45);
+  for (const id of road.slice(0, 15)) await low.call('learn_perk', { p_perk: id });
+  await assert.rejects(low.call('learn_perk', { p_perk: road[15] }), /No subclass points/);
+  const p = await warden('Crown50', 50);
   for (const id of road) await p.call('learn_perk', { p_perk: id });
+  assert.equal((await p.call('get_my_state')).branch_points, 0);
+  await sql(`update public.characters set level = 70 where id = $1`, [p.heroId]);
   assert.equal((await p.call('get_my_state')).branch_points, 25 - road.length);
 });
 

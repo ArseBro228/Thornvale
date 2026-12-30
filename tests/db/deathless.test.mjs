@@ -45,7 +45,7 @@ test('the class is complete: skills, two kit skills, two trees, a weapon in the 
   const mine = `(class = 'deathless' or subclass in (select id from public.subclasses where class = 'deathless'))`;
   const n = Object.fromEntries((await sql(`select scope, count(*)::int n from public.skills k where ${mine} group by 1`)).map((r) => [r.scope, r.n]));
   assert.deepEqual(n, { class: 10, role: 8, subclass: 40, kit: 2 });
-  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('revenant', 'ferryman')`), 192);
+  assert.equal(await one(`select count(*)::int from public.perks where class = 'branch' and req_role in ('revenant', 'ferryman')`), 2 * 142);
   assert.deepEqual(await sql(`select name from public.skills group by name having count(*) > 1 and bool_or(class = 'deathless')`), []);
   const keys = (await sql(`select distinct jsonb_object_keys(fx) k from public.skills k where ${mine}`)).map((r) => r.k);
   for (const k of ['wick', 'out', 'snuff', 'gone', 'breath', 'coin', 'toll', 'slip', 'tear', 'cross']) assert.ok(keys.includes(k), k);

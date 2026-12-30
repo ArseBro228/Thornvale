@@ -70,10 +70,11 @@ export const SLOT_LABEL: Record<Slot, string> = trObj({
   legs: 'Legs', feet: 'Feet', ring: 'Ring', necklace: 'Necklace', artifact: 'Artifact', backpack: 'Backpack',
   belt: 'Belt', mount: 'Mount', tome: 'Tome', tool: 'Tool', camp: 'Camp gear', holder: 'Ammunition storage',
 });
-export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical';
+/** v0.45.2: `secret` stands above mythical and is only given by hand (the Free Forge): nothing drops, makes or sells it. */
+export type Rarity = 'trash' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythical' | 'secret';
 /** v0.10.1: tier names (the lowest tier's id stays 'trash'; players see Junk). */
 export const RARITY_LABEL: Record<string, string> = {
-  trash: 'Junk', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythical: 'Mythical',
+  trash: 'Junk', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', epic: 'Epic', legendary: 'Legendary', mythical: 'Mythical', secret: 'Secret',
 };
 export const rarityName = (r: string | null | undefined) => (r ? (RARITY_LABEL[r] ?? r) : '');
 export type StatId = 'str' | 'dex' | 'agi' | 'intellect' | 'spirit' | 'vit' | 'resolve';
@@ -783,7 +784,7 @@ export const craftExc = (level: number, need: number, exc = 0) => (need > level 
 export const craftAim = (steps: number, above: number) => (steps <= 0 ? 1 : softUp(Math.pow(0.45, steps) * (1 + 0.02 * Math.max(0, above)), 0.85));
 /** Mirrors craft_aim_cost() in 0111: materials and fee of an aimed piece, times this. */
 export const craftAimCost = (steps: number) => 1 + 0.5 * Math.max(0, steps);
-export const RARITY_ORDER = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical'];
+export const RARITY_ORDER = ['trash', 'common', 'uncommon', 'rare', 'epic', 'legendary', 'mythical', 'secret'];
 export const craftSecs = (kind: string, tier: number, level: number, speed = 0) =>
   Math.max(3, Math.round(((kind === 'material' ? 4 + 2 * tierPow(tier) : kind === 'medicine' || kind === 'ammo' ? 6 + 3 * tierPow(tier) : 12 + 8 * tierPow(tier)) / (1 + 0.01 * level + speed)) * 10) / 10);
 /** Mirrors training_cost() in 0107. */

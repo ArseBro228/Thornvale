@@ -121,9 +121,9 @@ export const OVER_FACE = ['helm', 'plume', 'bascinet', 'greathelm', 'hornedhelm'
 /** The drawing of any piece, made in a shape or found. */
 export const pictureFor = (t: Piece): Picture => drawing(lookKey(t));
 
-const TRIM: Record<string, string> = { uncommon: '#62ad66', rare: '#4f93d6', epic: '#aa6ddb', legendary: '#ef9a35', mythical: '#ee4f52' };
+const TRIM: Record<string, string> = { uncommon: '#62ad66', rare: '#4f93d6', epic: '#aa6ddb', legendary: '#ef9a35', mythical: '#ee4f52', secret: '#ff86cf' };
 /** Of the tier, and of a rare find: 0 plain, 1 engraved from tier 6, 2 with a gilded edge from tier 11, 3 shining from tier 15. */
-export const richOf = (tier: number, rarity?: string | null): number => Math.max(tier >= 15 ? 3 : tier >= 11 ? 2 : tier >= 6 ? 1 : 0, rarity === 'mythical' ? 3 : rarity === 'legendary' ? 2 : 0);
+export const richOf = (tier: number, rarity?: string | null): number => Math.max(tier >= 15 ? 3 : tier >= 11 ? 2 : tier >= 6 ? 1 : 0, rarity === 'mythical' || rarity === 'secret' ? 3 : rarity === 'legendary' ? 2 : 0);
 export function dressed(e: Owned): Dressed {
   const own = e.item as ItemTemplate, forge = own.forge, t = forge ? { ...own, id: baseId(own) } : own;
   const tier = itemTier(t), m = temperOf(e.temper), c = artColors(t, tier, m), rarity = e.rarity ?? t.rarity;

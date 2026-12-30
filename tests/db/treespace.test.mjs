@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useDb, sql } from './helpers.mjs';
-import { WIDE, ROOM, spread, placeNames } from '../../src/lib/treespace.ts';
+import { WIDE, ROOM, fogOver, spread, placeNames } from '../../src/lib/treespace.ts';
 
 useDb();
 
@@ -56,4 +56,14 @@ test('no name covers another one, in English and in words a third longer', async
     boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => { if (a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b) hits.push(`${a.id} / ${b.id}`); }));
     assert.deepEqual(hits, []);
   }
+});
+
+test('the fog never hides what a hero owns or can take next, and a class starts with its own land only', async () => {
+  const nodes = await web(), { sec, opens } = fogOver(nodes, Math.max(...nodes.map((p) => Math.hypot(p.x, p.y))));
+  assert.ok(Object.values(sec).filter((s) => s >= 0).length > 300);
+  const seen = (own, id) => assert.ok(sec[id] < 0 || opens[own].includes(sec[id]), `${id} stays in the fog for a hero with ${own}`);
+  for (const p of nodes) { seen(p.id, p.id); for (const l of p.links) { seen(p.id, l); seen(l, p.id); } }
+  const crests = nodes.filter((p) => p.kind === 'start' && !(p.start_class in CREST));
+  assert.equal(crests.length, 15);
+  assert.equal(new Set(crests.flatMap((p) => { assert.equal(opens[p.id].length, 1, p.id); return opens[p.id]; })).size, 15);
 });

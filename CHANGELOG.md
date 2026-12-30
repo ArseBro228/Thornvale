@@ -2,6 +2,20 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.45.2 — The Great Web (2026-12-30)
+
+- A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. You can ride it from level 25 on: you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity. It stays with your hero and cannot be sold or traded.
+- The Thornweb is more than three times as big: over 4,100 nodes in place of 1,200. Behind every class lie seven new belts of land, with 235 new named nodes, great wheels, 16 more pairs of forks, new cursed, growing, combo and answer nodes and 17 new keystones.
+- No node asks for a hero level any more, in the Thornweb and in the subclass trees. What is strong simply stands further out: a keystone behind the ring takes about 16 points to reach, one of the last sixteen on the very edge about 50.
+- The 36 subclass trees grew from 96 to 142 nodes each. The crowns stand further apart, and the way to their keystones is longer. You have as many points as before in both trees.
+- What your hero owns stays, as long as it still hangs together with your start. What does not is planted again as near as it goes, and the points that are left are free. Everybody gets 7 days of free resets and refunds.
+- The class starts stand twice as far from each other, and the land behind each of them moved out with it.
+- Seen from far away the small nodes are dots and the named ones stand out. On a phone a tap on the far tree goes there.
+- Moving and zooming the trees is smooth, although they are so much bigger. A tree you drag and let go glides on, like the map.
+- (Developers) The tree is painted on one canvas: `src/lib/treedraw.ts`, moved by `MapCam`.
+- (Developers) Migration `0387_great_web.sql`, data only: the nodes are written by `scripts/greatweb.mjs`, the subclass trees grow in the migration, `pg_temp.regrow()` moves the heroes. The tree screen takes its sizes, fog and crowns from the nodes, so it draws the old tree too.
+- (Developers) Migration `0388_first_players_gift.sql`: the rarity `secret`, which only the Free Forge gives, and the mount, a design of the Free Forge with one copy for every hero. Both migrations go to the database before the site.
+
 ## v0.45.1 — Powder for Sale (2026-12-30)
 
 - Ammunition can change hands. Put arrows, bolts or shot from your ammunition slot into a trade with another hero, by the piece.

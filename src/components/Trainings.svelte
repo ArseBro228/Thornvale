@@ -51,7 +51,7 @@
             {#if t.mastery}
               {@const mn = masteryNode(t)}
               <div class="small" class:good={ownsMastery(t)} class:muted={!ownsMastery(t)}>
-                {ownsMastery(t) ? `You have ${mn?.name ?? 'this mastery'} on your branch: the study counts.` : `Learn ${mn?.name ?? 'this mastery'} on your subclass branch${mn ? ` (level ${mn.req_level})` : ''} for the study to count.`}
+                {ownsMastery(t) ? `You have ${mn?.name ?? 'this mastery'} on your branch: the study counts.` : `Learn ${mn?.name ?? 'this mastery'} on your subclass branch${mn && mn.req_level > 1 ? ` (level ${mn.req_level})` : ''} for the study to count.`}
               </div>
             {/if}
             <div class="small">

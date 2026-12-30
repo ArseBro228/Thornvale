@@ -31,7 +31,7 @@
   const skillsOf = (id: string | null) => game.skills.filter((s) => (asRole ? s.scope === 'role' && s.role === id : s.scope === 'subclass' && s.subclass === id)).sort((a, b) => a.min_level - b.min_level);
   const specsOf = (id: string) => game.subclasses.filter((s) => s.role === id).map((s) => trData(s.name)).join(', ');
   /** The named nodes of the specialization's crown on the subclass branch. */
-  const crownOf = (id: string) => game.perks.filter((p) => p.subclass_id === id && (p.kind === 'keystone' || p.kind === 'notable')).sort((a, b) => a.req_level - b.req_level || a.sort - b.sort);
+  const crownOf = (id: string) => game.perks.filter((p) => p.subclass_id === id && (p.kind === 'keystone' || p.kind === 'notable')).sort((a, b) => a.req_level - b.req_level || b.y - a.y || a.sort - b.sort);
   /** "Briar skills": what stands before the first colon. */
   const short = (text: string) => /^[^:.]+/.exec(text)?.[0] ?? text;
   const signOf = (id: string) => DMG_INFO[skillsOf(id).find((s) => s.kind !== 'support')?.dmg_type ?? 'physical'].icon;
@@ -104,7 +104,7 @@
           {/each}
         </ul>
         {#if role}<p class="muted">At level {me.spec_level}: {specsOf(role.id)}.</p>
-        {:else if spec && crownOf(spec.id).length}<p class="muted">Its crown on the branch: {crownOf(spec.id).map((k) => `${k.name} (level ${k.req_level})`).join(', ')}.</p>{/if}
+        {:else if spec && crownOf(spec.id).length}<p class="muted">Its crown on the branch: {crownOf(spec.id).map((k) => (k.req_level > 1 ? `${k.name} (level ${k.req_level})` : k.name)).join(', ')}.</p>{/if}
       {/if}
     {/snippet}
   </Chooser>
