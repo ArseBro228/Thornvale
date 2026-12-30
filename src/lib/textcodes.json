@@ -109,6 +109,10 @@
    "kind": "err",
    "text": "There is room for only {0} more bundles"
   },
+  "e_ammo_room_lots": {
+   "kind": "err",
+   "text": "There is room for only {0} more hundreds"
+  },
   "e_amount_must_be_1": {
    "kind": "err",
    "text": "Amount must be ±1 to 1,000,000"
@@ -3892,6 +3896,14 @@
   "e_town_order_short": {
    "kind": "err",
    "text": "They ask for {0} × {1}, and you have {2} that will do"
+  },
+  "e_trade_ammo_fight": {
+   "kind": "err",
+   "text": "{0} is in a fight: ammunition cannot change hands until it ends"
+  },
+  "e_trade_ammo_full": {
+   "kind": "err",
+   "text": "{0} cannot carry that much ammunition"
   },
   "e_trade_bad_items": {
    "kind": "err",

@@ -31,7 +31,7 @@ export interface Trade {
 }
 /** v0.32.7: a stack of goods in a trade; key is the resource id or 'dish:<id>' (as in a mail parcel). */
 export interface TradeGood {
-  key: string; kind: 'res' | 'dish'; id: string | number; name: string; tier: number; qty: number;
+  key: string; kind: 'res' | 'dish' | 'ammo'; id: string | number; name: string; tier: number; qty: number;
   rkind?: string; value?: number; name_parts?: { adj: string; ing: string; noun: string }; drink?: boolean; quality?: number;
 }
 export interface TradeOffer { id: number; from: string; level: number; created_at: string }
