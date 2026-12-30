@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.44.5 — The Keepers' Anvil (2026-12-30)
+
+- Exclusive gear from the keepers can now come in any shape the workshops make, with a temper and a heart.
+- (Admins) The Free Forge has the anvil's choices: the shapes of the kind, each with its name, plus and minus (they replace the bare row of drawings), then the temper (a second stone for jewelry, a handle for a tool, a lining for a belt or a bag) and the heart. They change the numbers and lines as they do on a crafted piece.
+- (Developers) Migration `0380_forge_shapes.sql`: `admin_forge_defaults()` takes `p_shape`, `shape`, `temper`, `heart` in `item_templates.forge`, `forge_recopy()`. It goes to the database before the site.
+
 ## v0.44.4 — The Keepers' True Measure (2026-12-30)
 
 - Exclusive gear from the keepers now follows the game's own rules: its numbers, requirements and bonus lines grow with its rarity, item level and quality.

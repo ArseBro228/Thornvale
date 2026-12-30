@@ -1,6 +1,8 @@
 // v0.44.3: the Free Forge of the admin panel (0378): a design, the form it is made with, and how it will look.
-import { describeBonus, BONUS_INFO, type BonusKey, type InventoryEntry, type ItemTemplate, type Quality, type Rarity } from './types';
+import { describeBonus, BONUS_INFO, type BonusKey, type InventoryEntry, type ItemTemplate, type Quality, type Rarity, type WeaponType } from './types';
 import { lookKey } from './gearlook';
+import { heartLines, heartOf } from './hearts';
+import { temperLines, temperOf } from './temper';
 
 export interface ForgeDesign {
   id: number; base_id: string; base_name: string; item: ItemTemplate; bonus: Record<string, number>;
@@ -57,6 +59,8 @@ export interface Draft {
   /** Lines the game's rules gave: they are rolled anew with rarity or level, the admin's own stay. */
   rolled: string[];
   bound: boolean; unbreakable: boolean; max_copies: number | null;
+  /** v0.44.5: the workshop's choices; '' is the plain shape, no temper, no heart. */
+  shape: string; temper: string; heart: string;
   look: string; color: string; trim: string; glow: string;
 }
 
@@ -94,7 +98,7 @@ export function applyDefaults(f: Draft, d: ForgeDefaults, lines: boolean): Draft
 export function draftFromBase(t: ItemTemplate): Draft {
   const bonus = Object.fromEntries(Object.entries(t.mods ?? {}).filter(([k, v]) => Number(v) && (FORGE_KEYS as string[]).includes(k)).map(([k, v]) => [k, Number(v)]));
   return { name: t.name, given: t.name, flavor: t.flavor ?? '', rarity: t.rarity, quality: 'normal', min_level: t.min_level, value: t.value, nums: numsOf(t), bonus,
-    typed: [], rolled: Object.keys(bonus), bound: true, unbreakable: true, max_copies: null, look: lookKey(t), color: '', trim: '', glow: '' };
+    typed: [], rolled: Object.keys(bonus), bound: true, unbreakable: true, max_copies: null, shape: '', temper: '', heart: '', look: lookKey(t), color: '', trim: '', glow: '' };
 }
 export function draftFromDesign(d: ForgeDesign, base: ItemTemplate): Draft {
   const t = d.item, nums = numsOf(t), was = numsOf(base);
@@ -102,31 +106,36 @@ export function draftFromDesign(d: ForgeDesign, base: ItemTemplate): Draft {
   const typed = t.forge?.typed ?? [...Object.keys(nums).filter((k) => nums[k] !== was[k]), ...(t.value !== base.value ? ['value'] : [])];
   return { name: t.name, given: '', flavor: t.flavor ?? '', rarity: t.rarity, quality: t.forge?.quality ?? 'normal', min_level: t.min_level, value: t.value, nums, bonus: { ...d.bonus },
     typed: [...typed], rolled: [...(t.forge?.rolled ?? [])],
-    bound: t.forge?.bound ?? true, unbreakable: d.unbreakable, max_copies: d.max_copies, look: t.forge?.look ?? '', color: t.forge?.color ?? '', trim: t.forge?.trim ?? '', glow: t.forge?.glow ?? '' };
+    bound: t.forge?.bound ?? true, unbreakable: d.unbreakable, max_copies: d.max_copies, shape: t.forge?.shape ?? '', temper: t.forge?.temper ?? '', heart: t.forge?.heart ?? '', look: t.forge?.look ?? '', color: t.forge?.color ?? '', trim: t.forge?.trim ?? '', glow: t.forge?.glow ?? '' };
 }
 
 const whole = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 /** p_design of admin_forge_save. */
 export function payload(f: Draft, base: ItemTemplate): Record<string, unknown> {
   const o: Record<string, unknown> = { base: base.id, name: f.name.trim(), flavor: f.flavor.trim(), rarity: f.rarity, quality: f.quality, min_level: f.min_level, value: whole(f.value),
-    bonus: f.bonus, typed: f.typed, rolled: f.rolled.filter((k) => k in f.bonus), bound: f.bound, unbreakable: f.unbreakable, max_copies: f.max_copies || null, look: f.look, color: f.color, trim: f.trim, glow: f.glow };
+    bonus: f.bonus, typed: f.typed, rolled: f.rolled.filter((k) => k in f.bonus), bound: f.bound, unbreakable: f.unbreakable, max_copies: f.max_copies || null, shape: f.shape, temper: f.temper, heart: f.heart, look: f.look, color: f.color, trim: f.trim, glow: f.glow };
   for (const k of STATS) o[k] = Math.round(whole(f.nums[k]));
   for (const { key } of fields(base.slot, f.nums)) o[key] = SHARES.includes(key) ? Math.round(whole(f.nums[key]) * 10) / 1000 : whole(f.nums[key]);
   for (const k of REQS) o[k] = Math.round(whole(f.nums[k]));
   return o;
 }
 
-/** A saved design as a copy in a bag, so the card of the game shows it. */
-export function entryOf(d: Pick<ForgeDesign, 'item' | 'bonus' | 'unbreakable'>, id = -1): InventoryEntry {
+/** A saved design as a copy in a bag, so the card of the game shows it: a temper and a heart lie on the copy, as the server puts them there. */
+export function entryOf(d: Pick<ForgeDesign, 'item' | 'bonus' | 'unbreakable'>, types: Record<string, WeaponType>, id = -1): InventoryEntry {
   const t = d.item, worn = wears(t.slot) && !d.unbreakable;
-  return { id, equipped: false, item: t, name: t.name, quality: t.forge?.quality ?? 'normal', quality_mult: 1, rarity: t.rarity, bonus: d.bonus, durability: worn ? 60 : null, max_durability: worn ? 60 : null,
-    enchanted: false, locked: t.forge?.bound ?? true, value: t.value, repair_cost: 0 };
+  const temper = t.forge?.temper ?? null, heart = t.forge?.heart ?? null;
+  const tl = Object.fromEntries(temperLines(temperOf(temper), t, types)), hl = Object.fromEntries(heartLines(heartOf(heart), t, types));
+  const bonus: Record<string, number> = { ...d.bonus };
+  for (const [k, v] of [...Object.entries(tl), ...Object.entries(hl)]) bonus[k] = Math.round(((bonus[k] ?? 0) + Number(v)) * 10000) / 10000;
+  return { id, equipped: false, item: t, name: t.name, quality: t.forge?.quality ?? 'normal', quality_mult: 1, rarity: t.rarity, bonus, durability: worn ? 60 : null, max_durability: worn ? 60 : null,
+    temper, temper_bonus: temper ? tl : null, heart, heart_bonus: heart ? hl : null, enchanted: false, locked: t.forge?.bound ?? true, value: t.value, repair_cost: 0 };
 }
 
 /** The design as a piece in a bag, so the card of the game shows it. */
-export function preview(f: Draft, base: ItemTemplate): InventoryEntry {
+export function preview(f: Draft, base: ItemTemplate, types: Record<string, WeaponType>): InventoryEntry {
   const p = payload(f, base), over = Object.fromEntries([...STATS, ...fields(base.slot, f.nums).map((x) => x.key), ...REQS].map((k) => [k, p[k]]));
   const item = { ...base, ...over, id: 'forge~preview', base_id: base.id, shape: null, made_value: 0, mods: {}, name: f.name.trim() || base.name, flavor: f.flavor.trim() || null,
-    rarity: f.rarity, min_level: f.min_level, value: whole(f.value), forge: { quality: f.quality, bound: f.bound, look: f.look || undefined, color: f.color || undefined, trim: f.trim || undefined, glow: f.glow || undefined } } as ItemTemplate;
-  return entryOf({ item, bonus: f.bonus, unbreakable: f.unbreakable });
+    rarity: f.rarity, min_level: f.min_level, value: whole(f.value), forge: { quality: f.quality, bound: f.bound, temper: f.temper || undefined, heart: f.heart || undefined,
+      look: f.look || undefined, color: f.color || undefined, trim: f.trim || undefined, glow: f.glow || undefined } } as ItemTemplate;
+  return entryOf({ item, bonus: f.bonus, unbreakable: f.unbreakable }, types);
 }

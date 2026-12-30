@@ -1,5 +1,6 @@
 <script lang="ts">
   // v0.44.3: the form of the Free Forge, with the piece as it will be seen beside it.
+  import AdminForgeMake from './AdminForgeMake.svelte';
   import AdminItemPicker from './AdminItemPicker.svelte';
   import Fold from './Fold.svelte';
   import ItemDetails from './ItemDetails.svelte';
@@ -7,8 +8,9 @@
   import { adminItems } from '../lib/adminitems.svelte';
   import { applyDefaults, canBase, draftFromBase, draftFromDesign, fields, FORGE_KEYS, isShare, lineMax, lineText, payload, preview, STATS, STAT_LABEL, wears, type Draft, type ForgeDefaults, type ForgeDesign } from '../lib/adminforge';
   import { adminCall, game, toast } from '../lib/game.svelte';
-  import { looksFor } from '../lib/gearlook';
+  import { lookKey, looksFor } from '../lib/gearlook';
   import { trObj } from '../lib/i18n/index.svelte';
+  import { shapedId, shapeOf, shapesFor } from '../lib/shapes';
   import { BONUS_GROUPS, BONUS_INFO, QUALITY_LABEL, rarityName, type BonusKey, type ItemTemplate, type Quality, type Rarity } from '../lib/types';
   import { untrack } from 'svelte';
 
@@ -53,11 +55,19 @@
     const n = ++asked;
     reckoning = true;
     const d = await adminCall<ForgeDefaults>('admin_forge_defaults', { p_base: base.id, p_rarity: draft.rarity, p_level: Math.round(draft.min_level || base.min_level),
-      p_quality: draft.quality, p_tool_tier: base.slot === 'tool' ? Math.round(draft.nums.tool_tier || 1) : null });
+      p_quality: draft.quality, p_tool_tier: base.slot === 'tool' ? Math.round(draft.nums.tool_tier || 1) : null, p_shape: draft.shape || null });
     if (n !== asked) return;
     reckoning = false;
     if (d && draft) draft = applyDefaults(draft, d, wantLines);
     wantLines = false;
+  }
+  /** A shape brings its own name, look, plus and minus: the numbers and the lines are asked for again. */
+  function setShape(id: string) {
+    if (!draft || !base) return;
+    const s = shapeOf(id), same = draft.shape === id;
+    draft.shape = id;
+    draft.look = s ? lookKey({ ...base, id: shapedId(base.id, s) }) : lookKey(base);
+    if (!same) void follow(true);
   }
   function setRarity(r: Rarity) {
     if (!draft || draft.rarity === r) return;
@@ -98,7 +108,7 @@
     draft.rolled = draft.rolled.filter((x) => x !== k);
   }
 
-  const entry = $derived(draft && base ? preview(draft, base) : null);
+  const entry = $derived(draft && base ? preview(draft, base, game.weaponTypes) : null);
   const looks = $derived(base ? looksFor(base) : []);
   const withLook = (t: ItemTemplate, look: string) => ({ ...t, forge: { ...t.forge, look } });
   const ready = $derived(!!draft && !!base && draft.name.trim().length >= 2);
@@ -137,6 +147,10 @@
           <span class="muted small">lv {base.min_level}</span>
           {#if !design}<button class="link small" onclick={() => (choosing = true)}>Change</button>{/if}
         </div>
+        {#if draft}
+          <AdminForgeMake {base} level={draft.min_level} toolTier={draft.nums.tool_tier} shape={draft.shape} temper={draft.temper} heart={draft.heart}
+            onshape={setShape} ontemper={(id) => (draft!.temper = id)} onheart={(id) => (draft!.heart = id)} />
+        {/if}
       {/if}
     </section>
 
@@ -201,8 +215,8 @@
 
       <section class="stack">
         <h4>5. Look</h4>
-        {#if entry && looks.length > 1 && base.slot !== 'mount'}
-          <div class="looks" role="radiogroup" aria-label="Shape">
+        {#if entry && looks.length > 1 && base.slot !== 'mount' && !shapesFor(base).length}
+          <div class="looks" role="radiogroup" aria-label="Look">
             {#each looks as k (k)}
               <button role="radio" aria-checked={draft.look === k} aria-label={k} class="look" class:on={draft.look === k} onclick={() => (draft!.look = k)}>
                 <ItemIcon of={withLook(entry.item, k)} size={46} />
