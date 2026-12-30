@@ -72,7 +72,7 @@ export function describeWhen(key: string, v: number): string {
     if (c === 'any') return v < 0 ? __t('you take {0} less damage', [n]) : __t('you take {0} more damage', [n]);
     return v < 0 ? __t('you take {0} less damage {1}', [n, taken(c)]) : __t('you take {0} more damage {1}', [n, taken(c)]);
   }
-  if (c === 'strike') return __t('one blow in five strikes again {1} for {0} of it', [n, elWith(e)]);   // v0.37.6: hearts
+  if (c === 'strike') return __t('every blow also strikes {1} for {0} of its damage', [n, elWith(e)]);   // v0.44.6: hearts
   const w = Math.round(v), x = Math.round(v * 100) / 100;
   switch (key) {
     // v0.34.9: moments

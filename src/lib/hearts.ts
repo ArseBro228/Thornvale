@@ -1,5 +1,5 @@
 // The six hearts: rare finds of the lands, without a tier. One goes into one piece of gear and gives it an element. Mirrors the table hearts and
-// the function heart_line() of 0285_hearts.sql and 0291_jewels.sql; tests/db/hearts.test.mjs compares them.
+// the function heart_line() of 0285_hearts.sql, 0291_jewels.sql and 0381_heart_share.sql; tests/db/hearts.test.mjs compares them.
 import { __t, trObj } from './i18n/index.svelte';
 import { isKit, temperFamily } from './temper';
 import { describeBonus, itemTier, tierPow, type BonusKey, type InventoryEntry, type ItemTemplate, type WeaponType } from './types';
@@ -16,8 +16,8 @@ export const HEARTS: Heart[] = [
   { id: 'heart_shadow', element: 'shadow', name: 'Night Pearl', word: 'Night', color: '#a06bff', lands: ['coast', 'fog', 'wither', 'cavern'], weather: ['fog'] },
   { id: 'heart_arcane', element: 'arcane', name: 'Prism Splinter', word: 'Prisms', color: '#ff8ae0', lands: ['desert', 'crystal'], weather: ['bright', 'sandstorm'] },
 ];
-/** From a piece of the first tier to one of Heartstone (tier 13; the last tier gets a third more than that): the part of a blow a weapon strikes again with, the resistance of armor, and what armor adds to blows of the element. */
-const STRIKE = [0.2, 0.4];
+/** From a piece of the first tier to one of Heartstone (tier 13; the last tier gets a third more than that): the part of every blow a weapon deals again with its element, the resistance of armor, and what armor adds to blows of the element. */
+const STRIKE = [0.04, 0.08];
 const RESIST = [0.05, 0.14];
 const FEED = [0.006, 0.015];
 /** v0.38.3: how much of the two jewelry gets: resistance, damage. */

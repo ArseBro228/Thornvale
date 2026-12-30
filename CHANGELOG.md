@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.44.6 — Hearts in Every Blow (2026-12-30)
+
+- A heart in a weapon no longer strikes by chance. Every blow that lands now also deals a part of its damage with the heart's element: 4% with a two-handed weapon of the first tier up to 9% with one of the last (one-handed weapons 60% of that). On average it is as strong as before, without the luck.
+- One blow in five still leaves the foe open for a combo, and in its own weather a heart deals twice as much. Weapons that already have a heart work this way too. In duels the heart's damage can no longer be dodged apart from the blow.
+- Fixed: a hero with the Proofreader's Strike It Out perks and a heart in the weapon could get a second, nameless strike.
+- (Developers) Migration `0381_heart_share.sql`: `heart_line()`, `heart_strike()`, `heart_strike_p()`, patches to `pvp_hit_v0170()` and `pvp_hit_v0185()`, every stored `strike:<element>` line divided by five. It goes to the database before the site.
+
 ## v0.44.5 — The Keepers' Anvil (2026-12-30)
 
 - Exclusive gear from the keepers can now come in any shape the workshops make, with a temper and a heart.

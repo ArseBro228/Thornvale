@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.44.6',
+    date: '2026-12-30',
+    title: 'Hearts in Every Blow',
+    changes: [
+      "A heart in a weapon no longer strikes by chance. Every blow that lands now also deals a part of its damage with the heart's element: 4% with a two-handed weapon of the first tier up to 9% with one of the last (one-handed weapons 60% of that). On average it is as strong as before, without the luck.",
+      "One blow in five still leaves the foe open for a combo, and in its own weather a heart deals twice as much. Weapons that already have a heart work this way too. In duels the heart's damage can no longer be dodged apart from the blow.",
+      "Fixed: a hero with the Proofreader's Strike It Out perks and a heart in the weapon could get a second, nameless strike.",
+    ],
+  },
+  {
     version: '0.44.5',
     date: '2026-12-30',
     title: "The Keepers' Anvil",

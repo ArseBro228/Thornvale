@@ -4951,11 +4951,11 @@
   },
   "l_heart": {
    "kind": "log",
-   "text": "{0} in your weapon flares up: {1}{2}{3}."
+   "text": "{0} adds {1}{2}{3}."
   },
   "l_heart_opens": {
    "kind": "log",
-   "text": "{0} in your weapon flares up: {1}{2}{3}. {4} is left {5}."
+   "text": "{0} adds {1}{2}{3}. {4} is left {5}."
   },
   "l_held_up_by": {
    "kind": "log",
