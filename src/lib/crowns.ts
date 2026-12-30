@@ -216,10 +216,9 @@ export function part(p: Curve, t0: number, t1: number): Curve {
   const a = on(p, t0), b = on(p, t1), da = d(t0), db = d(t1), h = (t1 - t0) / 3;
   return [a, [a[0] + da[0] * h, a[1] + da[1] * h], [b[0] - db[0] * h, b[1] - db[1] * h], b];
 }
-/** Everything the picture covers: trunk, crowns with their leaves, roots. */
 /** The sheet a subclass tree is painted on: its crowns and its roots. `up` = how far the named node of a small crown stands over the middle of the big one. */
 export function woodBox(at: Pt[], up: number) {
-  const x = Math.min(-1010, ...at.map((p) => p[0])) - 360, y = Math.min(...at.map((p) => p[1])) - up - 382;
+  const x = Math.min(-1010, ...at.map((p) => p[0])) - 425, y = Math.min(...at.map((p) => p[1])) - up - 420;
   return { x, y, w: -2 * x, h: 1590 - y };
 }
 
@@ -310,10 +309,14 @@ export function paintWood(ctx: CanvasRenderingContext2D, w: Wood): void {
   limb([[0, 1075], [-26, 820], [24, 560], [0, 300]], 440, 215, 30);
   // The crowns: a light behind each, the big one and the small one on top of it.
   w.crowns.forEach(({ c, leaf, dim, at: [x, y] }) => {
-    const g = ctx.createRadialGradient(x, y - 30, 0, x, y - 30, 430);
-    g.addColorStop(0, c + '99'); g.addColorStop(0.5, c + '45'); g.addColorStop(1, c + '00');
-    ctx.globalAlpha = dim ? 0.5 : 0.95; ctx.fillStyle = g; ctx.fillRect(x - 430, y - 460, 860, 860); ctx.globalAlpha = 1;
+    const top = y - w.up - (long ? 116 : 94);
+    for (const [v, r] of long ? [[y - 30, 430], [top, 300]] : [[y - 30, 430]]) {
+      const g = ctx.createRadialGradient(x, v, 0, x, v, r);
+      g.addColorStop(0, c + '99'); g.addColorStop(0.5, c + '45'); g.addColorStop(1, c + '00');
+      ctx.globalAlpha = dim ? 0.5 : 0.95; ctx.fillStyle = g; ctx.fillRect(x - r, v - r, 2 * r, 2 * r);
+    }
+    ctx.globalAlpha = 1;
     leaves(x, y, 300, c, leaf, dim);
-    leaves(x, y - w.up - (long ? 116 : 94), long ? 195 : 165, c, leaf, dim);
+    leaves(x, top, long ? 195 : 165, c, leaf, dim);
   });
 }

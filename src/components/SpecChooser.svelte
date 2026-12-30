@@ -104,7 +104,7 @@
           {/each}
         </ul>
         {#if role}<p class="muted">At level {me.spec_level}: {specsOf(role.id)}.</p>
-        {:else if spec && crownOf(spec.id).length}<p class="muted">Its crown on the branch: {crownOf(spec.id).map((k) => `${k.name} (level ${k.req_level})`).join(', ')}.</p>{/if}
+        {:else if spec && crownOf(spec.id).length}<p class="muted">Its crown on the branch: {crownOf(spec.id).map((k) => (k.req_level > 1 ? `${k.name} (level ${k.req_level})` : k.name)).join(', ')}.</p>{/if}
       {/if}
     {/snippet}
   </Chooser>
