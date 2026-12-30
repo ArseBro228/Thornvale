@@ -1,4 +1,5 @@
 import { num } from './num';
+import { ISLE_REGIONS } from './farlands';
 import { ammoKind, type AmmoKind } from './ammo';
 import { softLog, softUp } from './softcap';
 import { __t, trObj } from './i18n/index.svelte';
@@ -1735,7 +1736,7 @@ export interface SkillPoints {
 export const AUTO_COMBAT_KILLS = 20;
 /** v0.22.15: on Hearthmoor Isle (dungeons excepted) Auto-Battle unlocks after 5 wins. Mirrors auto_unlock_kills(text). */
 export const ISLE_AUTO_KILLS = 5;
-export const ISLE_REGIONS = new Set(['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch']);
+export { ISLE_REGIONS };
 /** v0.40.9: a hero without a side walks the isle's roads and paths in half the time. Mirrors isle_pace(). */
 export const isleMul = (side: string | null | undefined, land: string | null | undefined) => (!side && ISLE_REGIONS.has(land ?? '') ? 0.5 : 1);
 export function autoKills(m: { zone_id: string }, zones: { id: string; region?: string | null; dungeon?: string | null }[]): number {

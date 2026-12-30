@@ -36,7 +36,7 @@
   import { loadBanners, type Banners } from '../lib/guildhall.svelte';
   import { bboxOf, circleOutline, seedOf, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
-  import { FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
+  import { discOf, FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
   import { capitalId, loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
@@ -280,7 +280,7 @@
   // v0.21.4: continents across the Open Sea. The round world keeps its coast at DISC_R; outside it, points of open
   // sea (not regions: they only shape the coasts and fill the water) surround the round world and the continents.
   const hasSea = $derived(round && game.regions.some((r) => r.continent));
-  const DISC_R = $derived(Math.max(20, ...game.regions.filter((r) => !r.continent).map((r) => Math.hypot(r.x, r.y) + 0.9)));
+  const DISC_R = $derived(discOf(game.regions));
   /** Lands nobody has been to and nobody can reach yet: solid ground on the map, always in the fog. */
   const far = $derived(!wide ? [] : farPoints(game.regions).map((f) => ({ id: f.id, name: f.of.name, description: '', min_level: f.of.levels[0], x: f.x, y: f.y,
     entry: null, open: false, sort: 0, terrain: 'fog', water: false, owner_kind: 'none', continent: f.of.id }) as Region));
