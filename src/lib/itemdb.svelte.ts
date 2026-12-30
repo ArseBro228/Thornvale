@@ -453,7 +453,7 @@ function build(
       });
     }
     if (hrt) {
-      uses.push({ icon: '⚔', head: __t('Weapons'), text: __t('Set it into a weapon at the Melee, Ranged or Arcane Workshop: one blow in five strikes again with the element and leaves the foe open for a combo. Twice as often {0}.', [HEART_WEATHER[hrt.element]]) });
+      uses.push({ icon: '⚔', head: __t('Weapons'), text: __t('Set it into a weapon at the Melee, Ranged or Arcane Workshop: every blow also deals a part of its damage with the element, and one in five leaves the foe open for a combo. Both are doubled {0}.', [HEART_WEATHER[hrt.element]]) });
       uses.push({ icon: '⛨', head: __t('Shields and armor'), text: __t('They resist the element, and your own blows of it get a little stronger.') });
     }
     if (r.kind === 'charter') uses.push({ icon: '📜', head: 'Specialist Charters', text: 'Every rank of a perk of a Specialist Charter takes them, at the Master of the profession. The charter itself is unlocked at the Royal Court.' });

@@ -270,8 +270,8 @@
               <p>A finished piece can get a temper later, or another one: open "Temper" above.</p></Info>{/if}
 {/snippet}
 {#snippet temperList()}<Swatches gem label={T.name} list={tempers} value={temper?.id ?? ''} onpick={(id) => choose('temper', { temper: { ...p.temper, [temperFam!]: id } })} />{/snippet}
-{#snippet heartInfo()}<Info label="Heart"><p>Hearts are rare finds without a tier: any of them goes into any weapon, shield, piece of armor or jewelry. A weapon with a heart strikes again with its element now and then and leaves the foe open for a combo. Armor with a heart resists the element and makes your own blows of it a little stronger. A ring does only the second, a necklace only the first, an artifact a little of both.</p>
-            <p>You find them while you gather, about one in 40 finds, and on the monsters of the same lands. In its own weather a heart is found twice as often, and a weapon strikes with it twice as often.</p>
+{#snippet heartInfo()}<Info label="Heart"><p>Hearts are rare finds without a tier: any of them goes into any weapon, shield, piece of armor or jewelry. A weapon with a heart adds damage of its element to every blow and now and then leaves the foe open for a combo. Armor with a heart resists the element and makes your own blows of it a little stronger. A ring does only the second, a necklace only the first, an artifact a little of both.</p>
+            <p>You find them while you gather, about one in 40 finds, and on the monsters of the same lands. In its own weather a heart is found twice as often, and in a weapon it deals twice as much.</p>
             {#if jewel}<p>One heart goes into one piece. A finished piece can get one later, or another one: open "Stone and heart" above.</p>{:else}<p>One heart goes into one piece. A finished piece can get one later, or another one: open "Temper and heart" above.</p>{/if}</Info>{/snippet}
 {#snippet heartList()}<Swatches gem glow label="Heart" list={hearts} value={heart?.id ?? ''} onpick={(id) => choose('heart', { heart: id })} />{/snippet}
 {#snippet takes()}

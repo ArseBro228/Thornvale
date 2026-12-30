@@ -1,4 +1,4 @@
-// The six hearts (0285): rare finds of the lands without a tier. A weapon with one strikes with its element now and then, armor resists it.
+// The six hearts (0285): rare finds of the lands without a tier. Every blow of a weapon with one also lands its element (0381), armor resists it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -178,7 +178,7 @@ test('a heart goes in while the piece is made: one for each that comes out, toge
   const made = await sql(`select * from public.inventory where character_id = $1 and item_id = 'shop_slash2_3'`, [p.heroId]);
   assert.equal(made.length, Number(l.units));
   assert.equal(await res(p, 'heart_fire'), 10 - made.filter((x) => x.heart).length);
-  assert.ok(made.length > 0 && made.every((x) => x.heart === 'heart_fire' && x.temper === 'ingot_2' && x.bonus['strike:fire'] >= 0.2));
+  assert.ok(made.length > 0 && made.every((x) => x.heart === 'heart_fire' && x.temper === 'ingot_2' && x.bonus['strike:fire'] >= 0.04));
   // Not enough for every piece, or a thing that takes none: refused. The next job has no heart by itself.
   await assert.rejects(p.call('craft_start', { p_recipe: 'r_shop_slash2_3', p_times: 20, p_heart: 'heart_arcane' }), /You need 20 × Prism Splinter \(you have 10\)/);
   await p.call('craft_start', { p_recipe: 'r_shop_slash2_3', p_times: 1 });
@@ -196,31 +196,34 @@ async function duel(name, item, heart, { dmg = 'physical', mres = {} } = {}) {
   await p.moveTo('mossy_hollow');
   await p.call('start_fight', { p_monster: 'bramble_wolf' });
   await sql(`update public.battles set monster_hp = $2, monster_max_hp = $2, m_state = '{}', m_res = $3, variant = null where character_id = $1 and status = 'active'`, [p.heroId, BIG, JSON.stringify(mres)]);
-  await sql(`create or replace function pg_temp.blows(p_cid uuid, n int, p_open boolean) returns table (total bigint, plain bigint, flares int, opened int, st jsonb) language plpgsql as $f$
+  await sql(`create or replace function pg_temp.blows(p_cid uuid, n int, p_open boolean) returns table (total bigint, plain bigint, hits int, flares int, opened int, st jsonb) language plpgsql as $f$
     declare b public.battles; k int; h0 int; h1 int; o int; begin
       select * into b from public.battles where character_id = p_cid and status = 'active';
-      total := 0; plain := 0; flares := 0; opened := 0;
+      total := 0; plain := 0; hits := 0; flares := 0; opened := 0;
       for k in 1 .. n loop
         b.log := '[]'; if not p_open then b.m_state := b.m_state - 'cs'; end if; h0 := b.monster_hp;
         b := public.battle_hit(b, 1, false, 'You hit', '${dmg}');
         total := total + h0 - b.monster_hp;
         plain := plain + coalesce((select sum((e -> 'p' ->> 1)::int) from jsonb_array_elements(b.log) e where e ->> 'k' = 'l_hit'), 0);
+        hits := hits + (select count(*) from jsonb_array_elements(b.log) e where e ->> 'k' = 'l_hit');
         flares := flares + (select count(*) from jsonb_array_elements(b.log) e where e ->> 'k' in ('l_heart', 'l_heart_opens'));
         opened := opened + (select count(*) from jsonb_array_elements(b.log) e where e ->> 'k' = 'l_heart_opens');
         b.monster_hp := b.monster_max_hp;
       end loop; st := b.m_state -> 'cs'; return next; end $f$`);
-  return { p, blows: async (n = 3000, open = false) => (await sql(`select total::float, plain::float, flares, opened, st from pg_temp.blows($1, $2, $3)`, [p.heroId, n, open]))[0] };
+  return { p, blows: async (n = 3000, open = false) => (await sql(`select total::float, plain::float, hits, flares, opened, st from pg_temp.blows($1, $2, $3)`, [p.heroId, n, open]))[0] };
 }
 
-test('a weapon with a heart strikes again with its element, one blow in five, and leaves the foe open', async () => {
+const lineOf = async (heart) => Number(Object.values(await one(`select public.heart_line($1, t) from public.item_templates t where id = 'shop_slash2_9'`, [heart]))[0]);
+const share = (v, want, m = '') => assert.ok(Math.abs(v - want) < 0.1 * want, `${m} ${v}, expected about ${want}`);
+
+test('every blow of a weapon with a heart deals a part of its damage again with the element, and one in five leaves the foe open', async () => {
   await weather('clear');
   const { blows } = await duel('Frostblade', 'shop_slash2_9', 'heart_frost');
   const r = await blows();
-  const v = Number(Object.values(await one(`select public.heart_line('heart_frost', t) from public.item_templates t where id = 'shop_slash2_9'`))[0]);
-  assert.ok(r.flares > 520 && r.flares < 690, `${r.flares} of 3000`);
-  const more = r.total / r.plain - 1;
-  assert.ok(Math.abs(more - 0.2 * v) < 0.25 * 0.2 * v, `${more} more, expected about ${0.2 * v}`);
-  assert.equal(r.opened, r.flares, 'nothing was open, so every flare opens the state');
+  const v = await lineOf('heart_frost');
+  assert.equal(r.flares, r.hits, 'no chance about it');
+  share(r.total / r.plain - 1, v, 'the part');
+  assert.ok(r.opened > 0.16 * r.hits && r.opened < 0.24 * r.hits, `${r.opened} of ${r.hits} opened`);
   const held = await blows(400, true);
   assert.ok(held.st.chilled && Object.keys(held.st).length === 1, JSON.stringify(held.st));
   assert.ok(held.opened <= 2, 'an open state is left as it is');
@@ -228,19 +231,84 @@ test('a weapon with a heart strikes again with its element, one blow in five, an
 
 test('its element meets the resistance of the foe, and a plain weapon does nothing new', async () => {
   await weather('clear');
-  const v = 0.2, a = await (await duel('Emberblade', 'shop_slash2_9', 'heart_fire', { mres: { fire: 0.9 } })).blows(), b = await (await duel('Plainblade', 'shop_slash2_9', null)).blows(500);
-  assert.ok(a.total / a.plain - 1 < 0.35 * v * 0.3, `${a.total / a.plain - 1}`);
+  const v = await lineOf('heart_fire');
+  const a = await (await duel('Emberblade', 'shop_slash2_9', 'heart_fire', { mres: { fire: 0.9 } })).blows(), b = await (await duel('Plainblade', 'shop_slash2_9', null)).blows(500);
+  share(a.total / a.plain - 1, 0.1 * v, 'nine tenths resisted');
   assert.equal(b.flares, 0); assert.equal(b.total, b.plain);
 });
 
-test('in its own weather a weapon strikes twice as often, but not underground', async () => {
+test('in its own weather a heart deals twice as much and opens twice as often, but not underground', async () => {
   await weather('storm');
   const { p, blows } = await duel('Stormblade', 'shop_slash2_9', 'heart_lightning');
   const r = await blows(2000);
-  assert.ok(r.flares > 700 && r.flares < 900, `${r.flares} of 2000 in a storm`);
+  assert.equal(r.flares, r.hits);
+  share(r.total / r.plain - 1, 2 * await lineOf('heart_lightning'), 'in a storm');
+  assert.ok(r.opened > 0.35 * r.hits && r.opened < 0.45 * r.hits, `${r.opened} of ${r.hits} opened in a storm`);
   const cave = await one(`select z.id from public.zones z where z.dungeon is not null limit 1`);
   await sql(`update public.characters set location = $2 where id = $1`, [p.heroId, cave]);
-  assert.deepEqual(await one(`select public.heart_sky($1, '{"strike:lightning": 0.3}')`, [p.heroId]), {});
+  assert.deepEqual(await one(`select public.heart_sky($1, '{"strike:lightning": 0.06}')`, [p.heroId]), {});
+});
+
+test('Strike It Out of the skill tree (strike:dmg) is no heart and gets no blow of its own', async () => {
+  await weather('clear');
+  const { p, blows } = await duel('Redpencil', 'shop_slash2_9', 'heart_fire');
+  await sql(`update public.battles set hero = jsonb_set(hero, '{web,w,strike:dmg}', '0.5') where character_id = $1 and status = 'active'`, [p.heroId]);
+  const r = await blows(300);
+  assert.equal(r.flares, r.hits);
+  share(r.total / r.plain - 1, await lineOf('heart_fire'));
+});
+
+/** A duel in the ring between a hero with a heart of night in the weapon and one who never falls. `set` changes the defender. */
+async function ring(name, set = {}) {
+  const a = await smith(`${name}A`), c = await smith(`${name}B`);
+  await sql(`update public.inventory set equipped = false, equip_slot = null where character_id = $1`, [a.heroId]);
+  await piece(a, 'shop_slash2_9', { worn: 'hand1', heart: 'heart_shadow' });
+  const [{ f }] = await sql(`select jsonb_build_array(public.pvp_fighter_live($1, 'a'), public.pvp_fighter_live($2, 'b')) f`, [a.heroId, c.heroId]);
+  Object.assign(f[1], { hp: BIG, max: BIG, dodge: 0, block: 0, def: 0, shield: 0, res: {}, cm: null }, set);
+  const [{ id }] = await sql(`insert into public.pvp_fights (location, challenger, target, side_a, side_b, kind, stake, status, live, started_at, state, log)
+      values ('hearthmoor', $1, $2, array[$1]::uuid[], array[$2]::uuid[], 'duel', 0, 'active', true, now(), $3, '[]') returning id`,
+    [a.heroId, c.heroId, JSON.stringify({ f, order: [0, 1], pos: 0, round: 2, dist: 1, actor: 0 })]);
+  const dmg = (log, re) => log.map((l) => re.exec(l.x)?.[1]).filter(Boolean).map(Number);
+  /** One blow from the same start every time: what the blow did, what the heart did, and the state after it. */
+  return async () => {
+    const [{ st, log }] = await sql(`select (x).state st, (x).log log from (select public.pvp_hit(p, 0, 1, 1, false, 'Duelist hits', 'physical', false) x from public.pvp_fights p where id = $1) q`, [id]);
+    return { st, blow: dmg(log, /^Duelist hits .* for (\d+)/), heart: dmg(log, /^Night Pearl strikes .* for (\d+)/) };
+  };
+}
+
+test('the ring: the heart lands with every blow that lands, is not dodged apart from it, and leaves the foe open one time in five', async () => {
+  await weather('clear');
+  const hit = await ring('Duel', { dodge: 0.4 });
+  let landed = 0, dodged = 0, opened = 0;
+  for (let i = 0; i < 100; i++) {
+    const { st, blow, heart } = await hit();
+    assert.equal(heart.length, blow.length, 'both or neither');
+    if (!blow.length) { dodged++; continue; }
+    landed++;
+    assert.equal(st.f[0].hsh, null, 'the mark is taken off again');
+    if (st.f[1].cs?.cursed) opened++;
+  }
+  assert.ok(dodged > 3 && landed > 40, `${landed} landed, ${dodged} dodged`);
+  assert.ok(opened > 0.08 * landed && opened < 0.35 * landed, `${opened} of ${landed} opened`);
+});
+
+test('the ring: the flat defense counts only for the share of the blow that the heart is', async () => {
+  await weather('clear');
+  const mean = async (hit) => { let n = 0; for (let i = 0; i < 40; i++) n += (await hit()).heart[0]; return n / 40; };
+  const bare = await ring('Bare');
+  // the defense that would take half of a whole blow of this striker (the ring scales both)
+  const { st, blow } = await bare();
+  const scale = Number(await one(`select public.pvp_scale_vs($1::jsonb, $2::jsonb)`, [JSON.stringify(st.f[0]), JSON.stringify(st.f[1])]));
+  const a = await mean(bare), b = await mean(await ring('Mail', { def: 2 * blow[0] / scale }));
+  assert.ok(a > 5 && b > 0.35 * a && b < 0.65 * a, `${a} without defense, ${b} with`);
+});
+
+test("the ring: the heart is not a second blow for the other hero's Grit", async () => {
+  await weather('clear');
+  const hit = await ring('Grit', { cm: { k: 'grit', n: 0 } });
+  const { st, heart } = await hit();
+  assert.equal(heart.length, 1);
+  assert.equal(st.f[1].cm.n, 1);
 });
 
 test('armor with a heart resists the element and feeds blows of it', async () => {
@@ -256,25 +324,6 @@ test('armor with a heart resists the element and feeds blows of it', async () =>
   assert.ok(b.res.poison > a.res.poison + 0.04, `${a.res.poison} -> ${b.res.poison}`);
   assert.equal(b.res.fire, a.res.fire);
   near(b.el.poison - a.el.poison, line.dmg_poison); near(b.el.fire, a.el.fire);
-});
-
-test('the ring: the heart of a weapon strikes there too, and the foe is left open', async () => {
-  const a = await smith('Duelist'), c = await smith('Rival');
-  await sql(`update public.inventory set equipped = false, equip_slot = null where character_id = $1`, [a.heroId]);
-  await piece(a, 'shop_slash2_9', { worn: 'hand1', heart: 'heart_shadow' });
-  const [{ f }] = await sql(`select jsonb_build_array(public.pvp_fighter_live($1, 'a'), public.pvp_fighter_live($2, 'b')) f`, [a.heroId, c.heroId]);
-  f[1].hp = f[1].max = BIG; f[1].dodge = 0;
-  const [{ id }] = await sql(`insert into public.pvp_fights (location, challenger, target, side_a, side_b, kind, stake, status, live, started_at, state, log)
-      values ('hearthmoor', $1, $2, array[$1]::uuid[], array[$2]::uuid[], 'duel', 0, 'active', true, now(), $3, '[]') returning id`,
-    [a.heroId, c.heroId, JSON.stringify({ f, order: [0, 1], pos: 0, round: 2, dist: 1, actor: 0 })]);
-  let flares = 0, last = null;
-  for (let i = 0; i < 60; i++) {
-    const [{ st, log }] = await sql(`select (x).state st, (x).log log from (select public.pvp_hit(p, 0, 1, 1, false, 'Duelist hits', 'physical', false) x from public.pvp_fights p where id = $1) q`, [id]);
-    const n = log.filter((l) => /^Night Pearl strikes/.test(l.x)).length;
-    if (n) { flares += n; last = st; }
-  }
-  assert.ok(flares >= 3 && flares <= 26, `${flares} of 60`);
-  assert.ok(last.f[1].cs.cursed.t > 2, JSON.stringify(last.f[1].cs));
 });
 
 test('a piece from a boss has a heart one time in four: of the boss, or of its land', async () => {
