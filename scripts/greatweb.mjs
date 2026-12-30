@@ -60,7 +60,7 @@ const step = (u) => (u < 0.01 ? 0.001 : u < 0.03 ? 0.005 : 0.01);
 const put = (o, k, units) => { const s = step(UNIT[k]); o[k] = r3((o[k] ?? 0) + Math.max(s, Math.round((units * UNIT[k]) / s) * s)); };
 
 /** The belts, from the ring of crests outward: units of a named node, strength of the small ones, attribute points of a road node. */
-const BELT = { 1: [3.0, 1, 4], 2: [3.2, 1, 4], 3: [3.5, 1.05, 4], 4: [3.9, 1.1, 5], 5: [4.2, 1.15, 5], 6: [4.8, 1.25, 6], 7: [5.2, 1.25, 6] };
+const BELT = { 1: [3.4, 1.1, 5], 2: [3.9, 1.15, 5], 3: [4.5, 1.25, 5], 4: [5.3, 1.35, 6], 5: [5.9, 1.45, 6], 6: [6.5, 1.5, 7], 7: [7.2, 1.6, 8] };
 const ATTR = { str: ['a_str', 'Strength'], agi: ['a_agi', 'Agility'], int: ['a_int', 'Intellect'], vit: ['a_vit', 'Vitality'], dex: ['a_dex', 'Dexterity'], spi: ['a_spi', 'Spirit'], res: ['a_res', 'Resolve'] };
 
 // ------------------------------------------------------------------ the sixteen lands
