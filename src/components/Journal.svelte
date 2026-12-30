@@ -14,7 +14,7 @@
     const hero = game.me?.character.id;
     if (!hero) return;
     // The hero by name: the rows are closed to others anyway, but without it the server looks through everybody's journal to find them.
-    const { data, error } = await supabase.from('adventure_log').select('id, kind, body, created_at').eq('character_id', hero).not('kind', 'in', '(win,loss,loot)').order('id', { ascending: false }).limit(50);
+    const { data, error } = await supabase.from('adventure_log').select('id, kind, body, created_at').eq('character_id', hero).not('kind', 'in', '(win,loss,loot)').order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50);
     if (!error) news = data as Line[];
   }
   $effect(() => { void newest; if (show === 'news') untrack(() => void load()); });

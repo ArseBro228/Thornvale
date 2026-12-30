@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.45.3',
+    date: '2026-12-30',
+    title: 'The Hour It Happened',
+    changes: [
+      "“While you were away” and the News of the journal now say when a thing really happened. After hours of gathering every line used to say it was a few seconds ago. It counts for gathering and what the dark does to you there, Auto-Battle, journeys, crafting and ships.",
+      "The news of your time away stands in the order it happened, the newest first. Lines from before this update keep the times they had.",
+      "The line about the end of your gathering is translated as a whole again. Some of its endings came out half in English.",
+    ],
+  },
+  {
     version: '0.45.2',
     date: '2026-12-30',
     title: 'The Great Web',
