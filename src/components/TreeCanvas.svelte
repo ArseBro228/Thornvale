@@ -82,7 +82,7 @@
     const el = frame;
     if (!el) return;
     const css = getComputedStyle(el);
-    fonts = { body: css.fontFamily, title: css.getPropertyValue('--font-title') || 'Georgia, serif' };
+    fonts = { body: css.fontFamily, title: css.getPropertyValue('--font-title') || 'serif' };
     const size = () => untrack(() => { if (el.clientWidth) { cam.w = el.clientWidth; cam.h = el.clientHeight; } });
     size();
     const ro = new ResizeObserver(size);
