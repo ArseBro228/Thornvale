@@ -41,8 +41,8 @@ test('v0.34.2: a level 1 hero is offered the class right after the townsfolk, an
   assert.equal(roads.length, 7);
   assert.ok(roads.every((r) => r.seconds <= 180));
   // The big world keeps its long roads.
-  const [{ n }] = await sql(`select min(seconds)::int n from public.region_roads where kind = 'road' and not (a = any($1) and b = any($1))`, [isle]);
-  assert.ok(n >= 600, `shortest road elsewhere ${n}`);
+  const [{ n }] = await sql(`select min(seconds)::int n from public.region_roads where kind = 'road' and not (public.on_isle(a) and public.on_isle(b))`, []);
+  assert.ok(n >= 600, `shortest road elsewhere ${n}`);   // v0.45.4: ten minutes around a capital
 });
 
 test('v0.34.2: a hero already past the townsfolk keeps going and is still offered the calling', async () => {

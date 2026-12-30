@@ -10,6 +10,22 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.45.4',
+    date: '2026-12-31',
+    title: 'The Night the Rivers Came Back',
+    changes: [
+      "The Heartstone under Ashcross beat once, and the rivers came back. At your first login a moving map shows how the old world became the new one, in under a minute. You can skip it and watch it again in the guide, under Chronicle.",
+      "The main continent has grown by 150 lands. Around the capital of every kingdom lie 18 new ones of levels 6 to 13 with short roads of about 10 minutes, so a new hero has a home to grow up in. The other 42 lie along the borders. They have monsters, loot, bounties and places to gather of their own.",
+      "Rivers run along every border and around the crater. In the middle of every border stands one great bridge that costs no extra time. A ford takes 20 minutes more on foot, straight through the water an hour more. The card of a land says which rivers are on your way.",
+      "The world is wider. The far side of the continent is a longer journey than before, the ocean is bigger with 105 new waters, and the other continents and islands lie further out. Every land you know kept its places, monsters and owners and only moved.",
+      "Hearthmoor Isle has four new lands of levels 3 to 6: Gull Meadows, Driftwood Shore, Cloudberry Moor and Beacon Hill.",
+      "The world map is drawn in a new way: dark, like an old engraving, with hills, rivers and shores in place of bright colours and round shapes.",
+      "Your steward has two new tasks about the rivers, from levels 8 and 10. Old Mag, Osric Harrow, Corwin Salt and Hobb Tanner on the isle have something to say about that night too.",
+      "Whoever chooses a side is warned about Ashcross now: beyond its own hunting ground every land there is level 35 to 40, and anyone may attack you. You can still choose it.",
+      "The Southern Pass is gone from the map. No road ever led there.",
+    ],
+  },
+  {
     version: '0.45.3',
     date: '2026-12-30',
     title: 'The Hour It Happened',

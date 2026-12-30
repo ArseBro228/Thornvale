@@ -256,7 +256,7 @@ test('the city tells every hero in every land what it told them before', { timeo
     if (i % 2) await sql(`insert into public.character_quests (character_id, quest_id, status, progress, times_done, claimed_at) select $1, id, (array['active', 'ready', 'claimed'])[1 + length(id) % 3], 1, length(id) % 2, now() - interval '3 hours'
       from public.quests order by md5(id || $2) limit 90`, [id, zone]);
     const [r] = await sql(`select public.get_city_state_core() n, pg_temp.ref_get_city_state_core() o from (select set_config('request.jwt.claim.sub', $1, true)) x`, [p.userId]);
-    for (const x of [r.n, r.o]) x.quests = x.quests.filter((q) => q.npc !== 'surveyor');   // v0338: hers came later (unfinished.test.mjs)
+    for (const x of [r.n, r.o]) x.quests = x.quests.filter((q) => q.npc !== 'surveyor' && !q.id.startsWith('rivers_'));   // v0338, v0390: these came later (unfinished.test.mjs)
     // (two quests of one person with the same number stood in the order of the disk; now the id decides)
     const by = (a, b) => (a.npc < b.npc ? -1 : a.npc > b.npc ? 1 : 0) || sorts.get(a.id) - sorts.get(b.id) || (a.id < b.id ? -1 : 1);
     assert.deepEqual(r.n.quests.map((q) => [q.npc, sorts.get(q.id)]), r.o.quests.map((q) => [q.npc, sorts.get(q.id)]), `${zone}, hero ${i}: the order`);
@@ -270,7 +270,7 @@ test('the city tells every hero in every land what it told them before', { timeo
   const scans = async () => Number(await one(`select pg_stat_get_xact_numscans('public.quests'::regclass)`)), rows = async () => Number(await one(`select pg_stat_get_xact_tuples_returned('public.quests'::regclass)`));
   const [s0, r0] = [await scans(), await rows()];
   await p.call('get_city_state'); await p.call('get_town');
-  assert.ok((await rows()) - r0 < 2500, `${(await rows()) - r0} lines of quests read in ${(await scans()) - s0} looks`);
+  assert.ok((await rows()) - r0 < 2800, `${(await rows()) - r0} lines of quests read in ${(await scans()) - s0} looks`);
 });
 
 test('the block of hours of a land is written into the query, and the weather of the map is the weather of the land', async () => {

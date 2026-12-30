@@ -68,7 +68,7 @@ test('the shapes of a world of all kinds of country are the ones kept on the dev
   const flat = (v: unknown): string => (typeof v === 'number' ? v.toFixed(1) : Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v as unknown as unknown[], flat).join() : v && typeof v === 'object' ? Object.values(v).map(flat).join(';') : String(v));
   const print = createHash('md5').update([flat(laid), flat(borders), flat(tiles), washOf(lay)].join('|')).digest('hex').slice(0, 12);
   // Changed on purpose? Then raise SHAPES in maplay.ts, so that no device goes on with its old map, and write both here.
-  assert.equal(`${SHAPES} ${print}`, '1 f1359930f9a0');
+  assert.equal(`${SHAPES} ${print}`, '2 4e6c2a870395');
   // What is kept is found again under the same names, and only then.
   assert.equal(layOf({ ...lay }).key, lay.key);
   assert.notEqual(layOf({ ...lay, lands: lands.map((l, i) => (i ? l : { ...l, x: l.x + 0.1 })) }).key, lay.key);

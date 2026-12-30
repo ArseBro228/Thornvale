@@ -8,7 +8,7 @@ useDb();
 const one = async (q, params = []) => (await sql(q, params))[0];
 const num = async (q, params = []) => Number((await one(`select (${q}) as v`, params)).v);
 
-// kl_heathley: one land beyond Crownwatch's barrier (gloom 2 since v0.27.2), with a hunting place and a hamlet.
+// kl_heathley: one land beyond Crownwatch's barrier (gloom 2 since v0.27.2, 3 on the wider map of v0.45.4), with a hunting place and a hamlet.
 // kl_hollow_wildlands: four lands out.
 const NEAR = 'kp_heathley', NEAR_VILLAGE = 'v_kl_heathley', FAR = 'kp_hollow_wildlands';
 
@@ -68,12 +68,12 @@ test('hearths: every land knows its nearest hearth; cities and villages are out 
   const [bad] = await sql(`select count(*)::int n from public.regions where open and not water and hearth is null`);
   assert.equal(bad.n, 0);
   assert.equal(await num(`select gloom from public.regions where id = 'crownwatch_land'`), 1);
-  assert.equal(await num(`select gloom from public.regions where id = 'kl_heathley'`), 2);
+  assert.equal(await num(`select gloom from public.regions where id = 'kl_heathley'`), 3);
   assert.ok((await num(`select gloom from public.regions where id = 'kl_hollow_wildlands'`)) >= 5);
   assert.equal(await num(`select max(gloom) from public.regions where public.on_isle(id)`), 1, 'Hearthmoor Isle: the land around its city');
   assert.equal(await num(`select min(gloom) from public.regions where open and not water`), 1, 'no land is free of the gloom');
   await clime({ on: true, night: true });
-  assert.equal(await num(`public.zone_gloom($1)`, [NEAR]), 2);
+  assert.equal(await num(`public.zone_gloom($1)`, [NEAR]), 3);
   assert.equal(await num(`public.zone_gloom('old_mill_road')`), 1, 'right outside Hearthmoor');
   assert.equal(await num(`public.zone_gloom($1)`, [NEAR_VILLAGE]), 0, 'a village keeps a hearth-stone');
   assert.equal(await num(`public.zone_gloom('crownwatch')`), 0);
@@ -85,9 +85,9 @@ test('the gloom takes HP every 5 seconds at night, more the farther out; none by
   const m = await maxHp(near);
   assert.equal(await hpIn(near, 4), m, 'nothing before the first 5 seconds');
   const n = await bitten(near, 'kl_heathley'), f = await bitten(far, 'kl_hollow_wildlands');
-  // 20 bites of 0.6% x 2^0.65 x weather and season at gloom 2
-  assert.ok(Math.abs(n.lost - 20 * 0.006 * Math.pow(2, 0.65) * n.fx) < 0.01, `near lost ${n.lost}`);
-  assert.ok(f.lost / f.fx > 1.5 * n.lost / n.fx, `far lost ${f.lost}`);
+  // 20 bites of 0.6% x 2^0.65 x weather and season at gloom 3 (v0.45.4: the map is wider)
+  assert.ok(Math.abs(n.lost - 20 * 0.006 * Math.pow(3, 0.65) * n.fx) < 0.01, `near lost ${n.lost}`);
+  assert.ok(f.lost / f.fx > 1.3 * n.lost / n.fx, `far lost ${f.lost}`);
   assert.equal(await hpIn(safe, 600), await maxHp(safe));
   assert.equal(await hpIn(far, 3 * 3600), 0, 'hours in the deep dark fell anyone');
   // a wounded hero does not mend out there at night, but does by the hearth-stone
@@ -248,7 +248,7 @@ test('bad weather slows the road', async () => {
   await clime({ on: true, night: false });
   const walk = async (name) => {
     const p = await hero(name);
-    await p.call('journey', { p_region: 'kl_heath_downs' });
+    await p.call('journey', { p_region: 'kl_lancefield' });
     const h = await p.hero();
     return (new Date(h.action_ends_at) - new Date(h.action_started_at)) / 1000;
   };
@@ -273,7 +273,7 @@ test('a fight won at night in the wild pays more XP', async () => {
     return Number((b.battle ?? b).xp);
   };
   const day = await xp('DayHunter', false), night = await xp('NightHunter', true);
-  assert.ok(Math.abs(night / day - 1.17) < 0.02, `${day} XP by day, ${night} at night`);
+  assert.ok(Math.abs(night / day - 1.205) < 0.02, `${day} XP by day, ${night} at night`);
 });
 
 test('Auto-Battle keeps a camp fire at night; in the deep dark with no fire to speak of it stops', async () => {

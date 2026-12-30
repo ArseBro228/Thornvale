@@ -36,7 +36,7 @@
   import { loadBanners, type Banners } from '../lib/guildhall.svelte';
   import { bboxOf, circleOutline, seedOf, valleyOutline, wobblyPath, type Pt } from '../lib/mapgeo';
   import { trail } from '../lib/layout';
-  import { FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
+  import { discOf, FAR_LANDS, FAR_RIM, farPoints, wideSea } from '../lib/farlands';
   import { capitalId, loadSides, sideName, sideOf, sides } from '../lib/sides.svelte';
   import MapSymbols from './MapSymbols.svelte';
   import { MapCam } from '../lib/mapcam.svelte';
@@ -280,7 +280,7 @@
   // v0.21.4: continents across the Open Sea. The round world keeps its coast at DISC_R; outside it, points of open
   // sea (not regions: they only shape the coasts and fill the water) surround the round world and the continents.
   const hasSea = $derived(round && game.regions.some((r) => r.continent));
-  const DISC_R = $derived(Math.max(20, ...game.regions.filter((r) => !r.continent).map((r) => Math.hypot(r.x, r.y) + 0.9)));
+  const DISC_R = $derived(discOf(game.regions));
   /** Lands nobody has been to and nobody can reach yet: solid ground on the map, always in the fog. */
   const far = $derived(!wide ? [] : farPoints(game.regions).map((f) => ({ id: f.id, name: f.of.name, description: '', min_level: f.of.levels[0], x: f.x, y: f.y,
     entry: null, open: false, sort: 0, terrain: 'fog', water: false, owner_kind: 'none', continent: f.of.id }) as Region));
@@ -289,9 +289,17 @@
    * v0.4.2: the shapes of the lands: outlines, and the borders of realms and kingdoms. They are kept on the device; when they are not (a first
    * visit, a land that changed hands) the map's worker works them out (lib/maptiles.ts) and the map goes on with what it has until then.
    */
+  /** v0.45.4: the bridges and fords, as places in the list of lands. */
+  const crossings = $derived.by(() => {
+    const at = new Map(solid.map((r, i) => [r.id, i]));
+    return game.roads.flatMap((road) => (road.crossing === 'bridge' || road.crossing === 'ford') && at.has(road.a) && at.has(road.b) ? [{ a: at.get(road.a)!, b: at.get(road.b)!, kind: road.crossing, road }] : []);
+  });
+  /** Where each of their roads meets the river. */
+  const meetsRiver = $derived(new Map(crossings.flatMap((x, i) => (laid && Number.isFinite(laid.over?.[i * 2]) ? [[x.road, [laid.over[i * 2], laid.over[i * 2 + 1]] as Pt] as const] : []))));
   const lay = $derived.by((): Lay | null => (!game.regions.length ? null : layOf({
     step: STEP, box: { ...box }, outline, sea: hasSea ? { disc: DISC_R, world: WORLD_R } : null,
-    lands: solid.map((r) => ({ id: r.id, x: r.x, y: r.y, terrain: r.terrain, water: !!r.water, parent: r.parent ?? null, side: r.side ?? null, realm: realmKey(r), far: r.id.startsWith('~far'), sunless: r.continent === 'sunless' })),
+    lands: solid.map((r) => ({ id: r.id, x: r.x, y: r.y, terrain: r.terrain, water: !!r.water, parent: r.parent ?? null, side: r.side ?? null, realm: realmKey(r), far: r.id.startsWith('~far'), sunless: r.continent === 'sunless', bank: r.bank ?? null })),
+    over: crossings.map((x) => ({ a: x.a, b: x.b, kind: x.kind })),
     realms: realmList.map(({ key, title }) => ({ key, title })),
   })));
   let come = $state(0); // shapes have come from the worker
@@ -578,6 +586,20 @@
   });
   const sel = $derived(selected ? byId[selected] : null);
   /** v0.21.5: the kingdoms on a route whose border writs you would have to buy. */
+  /** v0.45.4: the rivers on a way, land after land: the bridges by name, how many fords, how often through the water. */
+  function riversOn(lands: string[]): string {
+    const names: string[] = [];
+    let fords = 0, swims = 0, at = hereRegion;
+    for (const l of lands) {
+      const x = game.roads.find((r) => (r.a === at && r.b === l) || (r.b === at && r.a === l));
+      if (x?.crossing === 'bridge') names.push(trData(x.name ?? ''));
+      else if (x?.crossing === 'ford') fords++;
+      else if (x?.crossing === 'swim') swims++;
+      at = l;
+    }
+    return [names.length ? __t('over {0}', [names.join(', ')]) : '', fords ? __t('through a ford ({0}), 20 minutes each on foot', [fords]) : '',
+      swims ? __t('straight through the water ({0}), an hour each on foot', [swims]) : ''].filter(Boolean).join('; ');
+  }
   function writsOn(lands: string[]): string[] {
     const out: string[] = [];
     let at = hereRegion;
@@ -1273,7 +1295,9 @@
         const [ax, ay, bx, by] = [e.a.x * STEP, e.a.y * STEP, e.b.x * STEP, e.b.y * STEP];
         const h = seedOf([e.a.id, e.b.id].sort().join('|')), len = Math.hypot(bx - ax, by - ay) || 1;
         const side = (h & 1 ? 1 : -1) * (e.a.id < e.b.id ? 1 : -1) * (0.035 + ((h >>> 3) % 100) / 1800) * len;
-        const cx = (ax + bx) / 2 - ((by - ay) / len) * side * 2, cy = (ay + by) / 2 + ((bx - ax) / len) * side * 2;
+        // v0.45.4: over a river the road leads to its bridge or ford, which lies halfway on the curve.
+        const over = meetsRiver.get(e.road);
+        const cx = over ? 2 * over[0] - (ax + bx) / 2 : (ax + bx) / 2 - ((by - ay) / len) * side * 2, cy = over ? 2 * over[1] - (ay + by) / 2 : (ay + by) / 2 + ((bx - ax) / len) * side * 2;
         const n = Math.max(6, Math.min(24, Math.round(len / 40)));
         return [e, Array.from({ length: n + 1 }, (_, i) => {
           const t = i / n, u = 1 - t;
@@ -1316,11 +1340,14 @@
     });
   });
   const bigNames = $derived<BigName[]>([
-    ...kingdoms.filter((x) => x.name).map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.36, '#000000') })),
+    ...kingdoms.filter((x) => x.name).map((x) => ({ text: x.name, x: x.x, y: x.y, kind: 'kingdom' as const, color: mix(x.color, 0.42, '#f0e2bc') })),
     ...continents.map((x) => ({ text: x.name, x: x.x, y: x.y, kind: x.kind, color: '#c3cdbf' })),
     ...seaLabels.map((x) => ({ text: x.r.name, x: x.x, y: x.y, kind: 'sea' as const, color: '#a9bbb2' })),
     ...(hasSea ? [{ text: __t('The Open Sea'), x: Math.sin(2.36) * (DISC_R + 1.8) * STEP, y: -Math.cos(2.36) * (DISC_R + 1.8) * STEP, kind: 'sea' as const, color: '#a9bbb2' }] : []),
-    ...realms.filter((x) => x.shown && x.lands.some(seen)).map((x) => ({ text: x.title, x: x.x, y: x.y, kind: 'realm' as const, color: mix(x.color, 0.5, '#000000') })),
+    // v0.45.4: the main bridges, once you have heard of a land at one end.
+    ...crossings.filter((x) => x.kind === 'bridge' && x.road.name && meetsRiver.has(x.road) && !(fogged(byId[x.road.a]) && fogged(byId[x.road.b])))
+      .map((x) => ({ text: x.road.name!, x: meetsRiver.get(x.road)![0], y: meetsRiver.get(x.road)![1] + 26, kind: 'bridge' as const, color: '#c9b489' })),
+    ...realms.filter((x) => x.shown && x.lands.some(seen)).map((x) => ({ text: x.title, x: x.x, y: x.y, kind: 'realm' as const, color: mix(x.color, 0.45, '#d8c79c') })),
   ]);
   /** The marks of a land's places. Working them out takes a moment per land, so while the map moves only a few are added per frame. */
   let budget = 0, owed = false;
@@ -1776,6 +1803,8 @@
           about {fmt(legSecs(plan.lands))} on the road. Each road has a {ambushPct}% chance that something attacks you on the way.
           You stop in every land you pass and go on by yourself, offline too.
         </p>
+        {@const wet = riversOn(plan.lands)}
+        {#if wet}<p class="small muted">🌊 {__t('Rivers on this way: {0}.', [wet])}</p>{/if}
         {@const ws = writsOn(plan.lands)}
         {@const short = wayGold(plan.lands) > c.gold}
         {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}
@@ -1859,6 +1888,8 @@
         {#if path?.length}
           {@const hold = waitSecs(path)}
           {#if hold > 0}<p class="small warn">{#if sel.continent === 'worldsend'}⛓ {__t('The wind blows across a chain on this way. {0} of the time is waiting for it to turn.', [fmt(hold)])}{:else}🫀 {__t('A road on this way is closed. {0} of the time is waiting for the heart to open it.', [fmt(hold)])}{/if}</p>{/if}
+          {@const wet = riversOn(path)}
+          {#if wet}<p class="small muted">🌊 {__t('Rivers on this way: {0}.', [wet])}</p>{/if}
           {@const ws = writsOn(path)}
           {@const short = wayGold(path) > c.gold}
           {#if ws.length}<p class="small" class:warn={!short} class:bad={short}>⚖ {writLine(ws)}</p>{/if}

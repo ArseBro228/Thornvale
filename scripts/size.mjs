@@ -17,7 +17,7 @@ import { sum } from './lib/parts.mjs';
 const BUDGET = {
   gate: 170,      // what somebody without a login needs before the start page is there: scripts and styles (v0.42.0; before: all of the next line)
   start: 560,     // what the game needs before the hero is there (v0.39.8: 1265, v0.40.1: 553, v0.42.0: 521, the drawings of gear come behind it)
-  ahead: 1720,    // what the service worker brings afterwards, so that every screen opens at once and offline (v0.44.6: 1700 was full to the last kB)
+  ahead: 1740,    // what the service worker brings afterwards, so that every screen opens at once and offline (v0.44.6: 1720; v0.45.4: the rivers on the map and their places took the last 8 kB)
   screen: 60,     // one screen with its own file (the Guide is a book, and has its own number)
   Guide: 230,
 };

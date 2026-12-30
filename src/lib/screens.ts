@@ -45,6 +45,7 @@ export const SCREENS = {
   AutoDismantleSheet: { get: () => import('../components/AutoDismantleSheet.svelte'), name: 'Auto-Dismantle', window: true },
   // windows that open by themselves
   StoryScene: { get: () => import('../components/StoryScene.svelte'), name: 'Story scene', window: true, quiet: true },
+  RiversNight: { get: () => import('../components/RiversNight.svelte'), name: 'The night the rivers came back', window: true, quiet: true },
   DialogueWindow: { get: () => import('../components/DialogueWindow.svelte'), name: 'Conversation', window: true },
   TradeWindow: { get: () => import('../components/TradeWindow.svelte'), name: 'Trade', window: true, quiet: true },
   PvpArena: { get: () => import('../components/PvpArena.svelte'), name: 'Duel', window: true, quiet: true },

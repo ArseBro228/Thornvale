@@ -24,6 +24,6 @@ test('the shell asks before it opens one of them', () => {
   assert.match(app, /const inFight = \$derived\(fighting\(\{ battle: game\.me\?\.battle, last: game\.lastBattle, duel: pvp\.fight, sea: seaOn \}\)\);/);
   assert.match(app, /autoS\.hold = mustWait\(notesOpen, autoS\.showing, inFight\)/);
   assert.match(app, /\{#if \(autoS\.showing \|\| autoS\.away\) && !autoS\.hold\}<AutoSummary \/>/);
-  assert.match(app, /notesNow = \$derived\(notesOpen && \(allNotes \|\| \(game\.ready && !inFight\)\)\)/);
+  assert.match(app, /notesNow = \$derived\(notesOpen && !story\.night && \(allNotes \|\| \(game\.ready && !inFight\)\)\)/);
   assert.match(app, /\{#if notesNow\}\s*<WhatsNew/);
 });

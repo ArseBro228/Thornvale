@@ -83,7 +83,7 @@ test('until level 15 a sworn hero without a horse rides the crown\'s post on the
   const near = (a, b, why) => assert.ok(Math.abs(a - b) < 1, `${why}: ${a} is not ${b}`);
   await set(p, `side = 'sunreach', level = 16`);
   const foot = await leg(p, 'aurelis_land', to);
-  assert.ok(foot > 1200, `${foot} seconds on foot`);
+  assert.ok(foot >= 600, `${foot} seconds on foot`);
   const post = async (why) => near(await leg(p, 'aurelis_land', to), foot / 4.75, why);
   const walk = async (why) => near(await leg(p, 'aurelis_land', to), foot, why);
   await set(p, 'level = 7');
@@ -180,7 +180,7 @@ test('who waits by the road is not far above the hero; below level 20 nobody com
 
 // ---------------------------------------------------------------- what grows near the cities
 
-test('every side finds ore, wood and herbs of tier 1 to 7 within an hour on foot from its cities, in own lands or lands without a crown', async () => {
+test('every side finds ore, wood and herbs of tier 1 to 7 within an hour and a half on foot from its cities, in own lands or lands without a crown', async () => {
   const lands = Object.fromEntries((await sql(`select id, side, entry, open and continent is null and not public.on_isle(id) home from public.regions`)).map((r) => [r.id, r]));
   const net = (rows) => { const n = new Map(); for (const { a, b, seconds } of rows) { n.set(a, [...(n.get(a) ?? []), [b, seconds]]); n.set(b, [...(n.get(b) ?? []), [a, seconds]]); } return n; };
   const roads = net(await sql(`select a, b, seconds from public.region_roads where kind = 'road'`)), paths = net(await sql(`select a, b, seconds from public.zone_paths`));
@@ -212,7 +212,7 @@ test('every side finds ore, wood and herbs of tier 1 to 7 within an hour on foot
     }
     for (const gather of ['mine', 'forest', 'herbs']) for (let tier = 1; tier <= 7; tier++) {
       const best = Math.min(...sites.filter((z) => z.gather === gather && z.tier === tier).map((z) => secs.get(z.id) ?? Infinity));
-      if (best > 3600) far.push(`${side} ${gather} ${tier}: ${Math.round(best / 60)} min`);
+      if (best > 5400) far.push(`${side} ${gather} ${tier}: ${Math.round(best / 60)} min`);
     }
   }
   assert.deepEqual(far, []);

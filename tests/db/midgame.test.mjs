@@ -49,7 +49,7 @@ test('every city has a board, and it posts work a hero can do and reach', async 
     const posts = await sql(`select q.*, r.side land_side, r.continent, public.on_isle(r.id) isle
       from public.quests q left join public.regions r on r.id = q.land
      where q.id = any(public.board_posts($1, $2, (select region from public.zones where id = $3)))`, [level, side, city]);
-    assert.ok(posts.length >= least && posts.length <= 24, `${city}: ${posts.length} notices`);
+    assert.ok(posts.length >= least && posts.length <= 32, `${city}: ${posts.length} notices`);
     for (const q of posts) {
       assert.ok(q.target_level >= level - 8 && q.min_level <= level + 2, `${city}: ${q.id}`);
       assert.ok(!q.isle, `${q.id} is on the isle`);

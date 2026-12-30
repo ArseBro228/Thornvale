@@ -27,6 +27,9 @@
 // - v0338: Perpetua Thwaite is 61 and the surveyor of the Accord. She has measured the thorns for eleven years; Mag wrote her the notion
 //   above, and she can neither prove it nor disprove it. She travels ahead of the hero (level 31 to 70): the capitals, Varrow Landing,
 //   Dustwater, Last Wharf. Nobody has heard the end of the Briar King's sentence, and nobody ever says what it would be.
+// - v0390, the Night the Rivers Came Back (this winter): the Heartstone beat once. The thorns let go of the rivers they had drunk in the Thornfall:
+//   one along every border, one around the crater. Lost lands rose beside them, the coast drew back, and four pieces of Hearthmoor Isle came up out of the
+//   shallows. The masons built one great bridge on every border. Nobody knows why the thorns let go; Mag has two notions and likes neither.
 import { store } from './store';
 import { game } from './game.svelte';
 import { city } from './city.svelte';
@@ -394,6 +397,23 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         say: [
           'Lord Aldric Vane. The one in the spire nobody liked, the empire\'s lord of the southern march. When the thorns came he rode down into the Heart of the Briars to bargain with them, the way lords bargain with everybody.',
           "He never came back out. Something came out wearing his crown, and walked south into the wild, and the wild went with it. That's the Thornwild. The crown's still growing, they say. Bargains with thorns only go the one way, dear.",
+        ],
+      },
+      {
+        id: 'let_go',
+        ask: 'What happened the night the rivers came back?',
+        say: [
+          'I was awake. At my age one is. The old Heart beat once, and every thorn on every hedge let go of what it was holding. I heard it. It sounds like a room full of people breathing out.',
+          'They drank those rivers forty years ago, dearie. The Lisle, the ones between the crowns, the one around the crater. All of it went down into the roots, and the lands behind the water went dark with it. Now the water is back in its beds, and the lands are back beside it.',
+        ],
+      },
+      {
+        id: 'why_let_go',
+        after: 'let_go',
+        ask: 'Why would the thorns let go?',
+        say: [
+          "I say thorns grow where something was left unfinished. So perhaps something was finished. Or somebody down there opened a hand to take hold of something bigger.",
+          "I don't like either of them. Cross on the bridges, dearie, and look down while you do.",
         ],
       },
     ],
@@ -822,6 +842,14 @@ export const TOWNSFOLK: Townsperson[] = trObj([
           'Old Mag says thorns grow where something was left unfinished. Maybe that horse is the one thing out there that is finished. I do not ask. I just charge accordingly.',
         ],
       },
+      {
+        id: 'fords',
+        ask: 'Can a horse cross a river?',
+        say: [
+          "Any horse can. The question is whether she wants to. On a bridge she won't even notice. At a ford you lead her, and it costs you a while. Straight through the deep water, you swim beside her and she never forgives you.",
+          'Every border has one big bridge. If your road goes near it, take it. Your horse will thank you, and so will your boots.',
+        ],
+      },
     ],
   },
   // v0.22.15: people out on the isle and the rest of the town's quest givers.
@@ -909,6 +937,14 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         quest: 'story_fish',
         ask: 'What do I do with all this fish?',
         say: ['Eat it. Ambrose at the Kitchen will show you how to cook it right. A good supper before a fight is worth two potions after it.'],
+      },
+      {
+        id: 'rivers',
+        ask: 'Are there fish in the rivers that came back?',
+        say: [
+          "That's what keeps me up. Forty years without a drop in them, and the first morning there were trout. Big ones. Trout don't fall out of the sky.",
+          'Take a rod with you when you sail. Every land on a river has a good bank now, and the crayfish there have never seen a hook.',
+        ],
       },
     ],
   },
@@ -1104,6 +1140,14 @@ export const TOWNSFOLK: Townsperson[] = trObj([
         say: [
           'To any of the six crowns, or to Ashcross, the free city. Every envoy’s ship has a berth for a hero who swears to its banner. The guide in your pack compares them.',
           'Choose for yourself, not for the colour of the sails.',
+        ],
+      },
+      {
+        id: 'far_shore',
+        ask: 'Is the far shore further than it was?',
+        say: [
+          'It is. I have the figures in the book and I have checked them four times. The night the Heartstone beat, the coast stepped back from us like a man who has seen the bill.',
+          'New water, no charts. Four pieces of the isle nobody had walked since the Waking came up out of the shallows the same night. Gull Meadows, Driftwood Shore, Cloudberry Moor, Beacon Hill. My grandfather drew them once. We thought he drank.',
         ],
       },
     ],

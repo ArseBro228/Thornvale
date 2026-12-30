@@ -14,7 +14,7 @@
 // (scripts/placegen.ts), so what players see before and after saving is the same.
 //
 // This file has no Svelte or browser imports, so scripts can run it.
-import { FAR_RIM, farPoints, wideSea } from './farlands';
+import { discOf, FAR_RIM, farPoints, wideSea } from './farlands';
 import { cells, cellsNear, circleOutline, inside, rng, seaPoints, seedOf, wobblyPath, type Pt } from './mapgeo';
 
 /** Map units per map step (a land's x, y are in steps). Must match WorldMap's STEP. */
@@ -212,13 +212,13 @@ export function trail(a: Pt, b: Pt, key: string, r0a = 0, r0b = 0): { d: string;
  * same points, the same open-sea points, the same cells). For scripts and the admin panel; the map keeps its own
  * cached copy. Keep the two in step if either changes.
  */
-export function landShapes(regions: { id: string; x: number; y: number; continent?: string | null }[]): Map<string, Pt[]> {
+export function landShapes(regions: { id: string; x: number; y: number; water?: boolean | null; continent?: string | null }[]): Map<string, Pt[]> {
   const out = new Map<string, Pt[]>();
   if (!regions.length) return out;
   const wide = wideSea(regions), far = wide ? farPoints(regions) : [];
   const WORLD_R = wide ? FAR_RIM : Math.ceil(Math.max(20, ...regions.map((r) => Math.hypot(r.x, r.y) + 0.9)));
   const hasSea = regions.some((r) => r.continent);
-  const DISC_R = Math.max(20, ...regions.filter((r) => !r.continent).map((r) => Math.hypot(r.x, r.y) + 0.9));
+  const DISC_R = discOf(regions);
   const outline = circleOutline(0, 0, WORLD_R * STEP);
   const lands: Pt[] = [...regions.map((r) => [r.x, r.y] as Pt), ...far.map((f) => [f.x, f.y] as Pt)];
   const sea = hasSea ? seaPoints(lands, DISC_R, WORLD_R) : [];

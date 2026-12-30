@@ -638,7 +638,7 @@ moves its places with it; nothing is ever laid out again on its own (`src/lib/la
 
 ## Ships and the open sea (v0.37.2)
 
-- **A water is a zone.** `sea_waters` holds 634 of them (`id`, middle, outline, `kind` 1 to 4, neighbours `near`, lands on the shore), and each has a place `sea_<id>` with `region = null`.
+- **A water is a zone.** `sea_waters` holds 739 of them (`id`, middle, outline, `kind` 1 to 4, neighbours `near`, lands on the shore), and each has a place `sea_<id>` with `region = null`.
   So a hero at sea stands in a place like everybody else and can fish and chat there. Rules that need a land must take `region is null` into account.
 - **Where a ship is:** `ships.state` is `building`, `docked` (in `city`), `anchored` (in `water`), `sailing` (from `from_x/y` to `to_water`, then `route`, then `dock_at`) or `coming` (a pilot brings it).
   `ship_settle()` moves it on; it is called by the sync of everybody aboard and by `ship_state()`. Lock the ship before the heroes.
@@ -1277,6 +1277,19 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - On a PC the dock is held at the lower edge of the window too, and from 1100 px on the log stands in a column of its own (v0.40.8): it takes no height from the fight. Look at a change at 1366x768 as well, with twelve skills.
 - The world boss (v0.39.5) is part of his painting: `painted` says how far to the right he sits. There the two health bars tell nothing, because everybody strikes the same king: `Boss.svelte` hands over every blow as a `Blow`, its own from the answer of `attack_boss()`, those of the others from the new sums on the board.
 - Battles at sea keep `SeaScene.svelte` with the drawn ships and beasts, which show every wound. Their sky and water are `assets/stage/sea-*.webp`, cut out of our own paintings by `scripts/art/seas.py`. Heroes at a post stand on the deck at `POST_X`.
+
+## The rivers (v0.45.4, migration 0390)
+
+- **What they are.** `regions.bank` says which side of the water a land lies on (a kingdom, the Thornwild, the crater); wherever two banks meet on the map there is a river (`riversOf()` in `mapshapes.ts`), so a river
+  never needs points of its own. `region_roads.crossing` says how a road gets over: `bridge` (the main bridge of a border, with a `name`, no delay), `ford` (+20 min) or `swim` (+60 min). `seconds` holds the delay already,
+  so everything that counts road time stays as it was. `journey_leg_untolled()` writes the line about the crossing and moves the quests on (`do`: `bridge`, `ford`).
+- **The generator.** `scripts/rivers/gen.ts` writes the migration from `layout.json` (where every land goes, the new lands, the roads), `lands.mjs` (names, families, bosses), `waters.txt` (`npx tsx scripts/seagen.ts --write`,
+  which keeps id, name, kind and level of the old waters), `spots.txt` (`scripts/placegen.ts --rows`) and the rules in `body.sql`. It needs a database **without** 0390 (`TEST_DB_URL`), then `npm run l10n -- 0390`; the
+  Ukrainian of lands, monsters and loot is `ua.json`, which it writes too. It is frozen once the migration has run on a hosted database.
+- **The scene at login.** `RiversNight.svelte` plays `lib/riversnight.ts` on one canvas: `prepare()` counts the old and the new shape of every land once, from `lib/oldworld.json` (the points before 0390) and the world of the
+  server, `paint(t)` draws any second of it, so it can be cut, skipped and tested. `story.night` opens it (App.svelte, once for each hero who has fought or passed level 1, before the patch notes; the guide, Chronicle).
+- **The look of the map.** `TINT` in `mapshapes.ts` are the colours of the ground, all dark; the light comes from `relief()` in `mapworld.ts`, hills shaded from the north-west in one tile of `GRAIN` units that fits to itself.
+  The drawings (`MapSymbols.svelte`) are ink and one lighter edge: no flat bright shapes.
 
 ## How a piece looks, the mannequin and the bag (v0.39.0)
 

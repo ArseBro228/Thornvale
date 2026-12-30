@@ -59,6 +59,7 @@
   const RacePicker = lazy('RacePicker');
   const SidePicker = lazy('SidePicker');
   const StoryScene = lazy('StoryScene');
+  const RiversNight = lazy('RiversNight');
   const DialogueWindow = lazy('DialogueWindow');
   const Social = lazy('Social');
   import { mail, countMail } from './lib/mail.svelte';
@@ -148,6 +149,16 @@
     const seen = store.get('tv-seen-version');
     if (!seen) store.set('tv-seen-version', __APP_VERSION__);
     else if (hasNews(seen, __APP_VERSION__)) notesOpen = true;
+  });
+
+  // v0.45.4: whoever knew the old world sees once how the rivers came back, before the patch notes. A hero who begins now has never known it otherwise.
+  $effect(() => {
+    const ch = game.me?.character;
+    if (!ch || !game.ready || inFight || !game.regions.some((r) => r.bank)) return;
+    const k = `tv-rivers-${ch.id}`;
+    if (store.get(k)) return;
+    store.set(k, '1');
+    if (ch.level > 1 || ch.kills > 0) story.night = true;
   });
 
   // v0.21.5: a brand-new hero hears the prologue once, after choosing a race (and after the patch notes).
@@ -413,7 +424,7 @@
   const inFight = $derived(fighting({ battle: game.me?.battle, last: game.lastBattle, duel: pvp.fight, sea: seaOn }));
   $effect(() => { autoS.hold = mustWait(notesOpen, autoS.showing, inFight); });
   /** The patch notes after an update wait too (first for the hero, to know of a fight); whoever asks for them gets them. */
-  const notesNow = $derived(notesOpen && (allNotes || (game.ready && !inFight)));
+  const notesNow = $derived(notesOpen && !story.night && (allNotes || (game.ready && !inFight)));
 </script>
 
 <svelte:window onkeydown={onKey} />
@@ -569,7 +580,7 @@
 {:else if game.me && !game.me.character.side && story.board}
   <!-- v0.21.5: on Hearthmoor Isle the banner is chosen at the harbour, from the Harbourmaster. -->
   <SidePicker onclose={() => (story.board = false)} />
-{:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle()}
+{:else if game.me && !game.me.character.side && game.me.character.level >= 6 && game.zones.length > 0 && !onIsle() && !story.night}
   <SidePicker />
 {/if}
 
@@ -579,6 +590,7 @@
   <!-- v0.39.8: each window crashes for itself, says so and can be closed. -->
   <!-- v0.40.1: and its file is fetched when there is something to show, so what it watches for must be asked here. -->
   {#if story.scene}<StoryScene onclose={() => (story.scene = null)} />{/if}
+  {#if story.night}<RiversNight onclose={() => (story.night = false)} />{/if}
   {#if dialogue.with}<DialogueWindow onclose={() => (dialogue.with = null)} />{/if}
   {#if (autoS.showing || autoS.away) && !autoS.hold}<AutoSummary />{/if}
   {#if trade.current || trade.offers.length}<TradeWindow />{/if}

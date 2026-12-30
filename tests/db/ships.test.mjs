@@ -44,15 +44,15 @@ const arrive = async (p) => { await sql(`update public.ships set started_at = st
 const portWater = async (city) => (await one(`select w.id from public.sea_ports p join public.sea_waters w on p.region = any(w.shore) where p.city = $1 order by w.id limit 1`, [city])).id;
 const nextTo = async (id, more = '') => (await one(`select n.id from public.sea_waters w, unnest(w.near) x(id) join public.sea_waters n on n.id = x.id where w.id = $1 and n.kind = 1 ${more} order by n.id limit 1`, [id])).id;
 
-test('the sea: 634 waters that all hang together, each a place where a hero can fish', async () => {
+test('the sea: 739 waters that all hang together, each a place where a hero can fish', async () => {
   const w = await sql('select id, near, kind from public.sea_waters');
-  assert.equal(w.length, 634);
+  assert.equal(w.length, 739);
   const by = new Map(w.map((x) => [x.id, x])), seen = new Set([1]), todo = [1];
   while (todo.length) for (const j of by.get(todo.pop()).near) { assert.ok(by.get(j).near.includes(j) === false); if (!seen.has(j)) { seen.add(j); todo.push(j); } }
-  assert.equal(seen.size, 634, 'every water can be reached from every other one');
+  assert.equal(seen.size, 739, 'every water can be reached from every other one');
   for (const x of w) for (const j of x.near) assert.ok(by.get(j).near.includes(x.id), `${x.id} and ${j} are neighbours both ways`);
   const z = await one(`select count(*)::int n, count(distinct name)::int names, bool_and(gather = 'water' and water = 'sea' and region is null and not public.zone_wild(id) and gather_tier between 2 and 18) ok from public.zones where id like 'sea\\_%'`);
-  assert.deepEqual(z, { n: 634, names: 634, ok: true });
+  assert.deepEqual(z, { n: 739, names: 739, ok: true });
   assert.equal((await one(`select count(*)::int n from public.sea_waters w, unnest(w.shore) s where not exists (select 1 from public.regions r where r.id = s and r.entry is not null)`)).n, 0);
 });
 
@@ -433,7 +433,7 @@ test('the wind turns, and it helps or hinders', async () => {
   const c = await one(`select public.sea_course(0, 1, 0) a, public.sea_course(0, -1, 0) b, public.sea_course(0, 0, 1) c, public.sea_course(2, 0, 1) d`);
   assert.deepEqual(c, { a: 1, b: -1, c: 0, d: 1 });
   const s = await sql(`select public.sea_sight(w.id, now() + i * interval '2 hours') k, count(*)::int n from public.sea_waters w, generate_series(0, 9) i group by 1`);
-  const by = Object.fromEntries(s.map((x) => [x.k ?? 'none', x.n / 6340]));
+  const by = Object.fromEntries(s.map((x) => [x.k ?? 'none', x.n / 7390]));
   assert.ok(by.storm > 0.05 && by.storm < 0.13 && by.wreck > 0.015 && by.wreck < 0.045 && by.shoal > 0.05, JSON.stringify(by));
 });
 

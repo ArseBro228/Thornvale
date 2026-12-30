@@ -4,8 +4,8 @@
 
 export type FarLand = { id: string; name: string; levels: [number, number]; pts: [number, number][] };
 
-/** The world is this many steps wide from the crater to the rim, now that the far lands are on it. */
-export const FAR_RIM = 66;
+/** The world is this many steps wide from the crater to the rim (66 until v0.45.4, when the ocean grew). */
+export const FAR_RIM = 83;
 
 export const FAR_LANDS: FarLand[] = [
   {
@@ -60,7 +60,12 @@ export const FAR_LANDS: FarLand[] = [
   },
 ];
 
-type Place = { x: number; y: number; continent?: string | null };
+/** Hearthmoor Isle, where every hero begins. The server's twin is on_isle(). */
+export const ISLE_REGIONS = new Set(['hearthmoor_vale', 'hollin_farm', 'quarry_road', 'millbrook', 'eastmarch', 'gull_meadows', 'driftwood_shore', 'cloudberry_moor', 'beacon_hill']);
+
+type Place = { id?: string; x: number; y: number; water?: boolean | null; continent?: string | null };
+/** How far the mainland reaches from its middle: the coast runs there. The isle and the Hearth Sound lie outside it (v0.45.4). */
+export const discOf = (regions: Place[]) => Math.max(20, ...regions.filter((r) => !r.continent && !r.water && !ISLE_REGIONS.has(r.id ?? '')).map((r) => Math.hypot(r.x, r.y) + 0.9));
 /** Are the islands on this map? Then the world is FAR_RIM steps wide, whatever lies furthest out. */
 export const wideSea = (regions: Place[]) => regions.some((r) => r.continent?.startsWith('isle_'));
 /** The points of the far lands that have no lands of their own yet. */
