@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.44.9 — Nobody Uninvited (2026-12-30)
+
+- Fixed: a nameless companion could fight beside you although you had never hired one, and an Arcanist could get a Thornling without being a Rootcaller. Only a Ranger's wolf, a Rootcaller's Thornling, your hired companion and your summons fight for you now.
+- Companion power no longer brings anybody by itself. Without a wolf or a Thornling it makes your hired companion hit harder (a Necromancer's stays with the summons), and it still adds a fifth of its value to your summons and machines.
+- (Developers) Migration `0384_no_stray_companion.sql`: `hero_pets()` and `hired_pets()`. It goes to the database before the site.
+
 ## v0.44.8 — A Clearer Fight Log (2026-12-30)
 
 - The fight log is redrawn. Every turn is a card of its own, with what your side dealt and what you lost at the top, and each line stands beside a sign that says who it is about: you, your companions or the foe. The foe's name heads its lines and is no longer repeated in each of them.

@@ -139,3 +139,58 @@ test('dungeon guardians drop Oath materials', async () => {
   const none = await sql(`select public.oath_drop_many($1, 'thornrat', 50) n`, [p.heroId]);
   assert.equal(none[0].n, 0);
 });
+
+// v0.44.9: companion power made a nameless "Companion" (and any Arcanist a Thornling) out of nothing.
+const names = (pets) => pets.map((x) => x.name);
+
+test('companion power brings nobody: only the Ranger wolf and the Rootcaller Thornling come with a hero', async () => {
+  const of = async (cls, subclass, pet) => names((await sql(`select public.hero_pets($1::jsonb) p`,
+    [JSON.stringify({ class: cls, subclass, pet, max_hp: 1000, def: 40 })]))[0].p);
+  const classes = (await sql(`select distinct class from public.class_roles`)).map((r) => r.class);
+  for (const cls of [...classes, null]) assert.deepEqual(await of(cls, null, 0.5), cls === 'ranger' ? ['Young Wolf'] : [], String(cls));
+  assert.deepEqual(await of('arcanist', 'bonecaller', 0.5), []);
+  assert.deepEqual(await of('arcanist', 'rootcaller', 0), ['Thornling']);
+  assert.deepEqual(await of('arcanist', 'rootcaller', 0.3), ['Elder Thornling']);
+});
+
+test('a Siegewright with nobody hired fights alone, though the role gives companion power', async () => {
+  const p = await Player.create('Engineer');
+  await sql(`update public.characters set class = 'artificer', role = 'siegewright', level = 10, city_spot = null where id = $1`, [p.heroId]);
+  await p.moveTo('mossy_hollow');
+  await p.call('start_fight', { p_monster: 'thornrat' });
+  const [b] = await sql(`select pets, hero from public.battles where character_id = $1`, [p.heroId]);
+  assert.ok(Number(b.hero.pet) > 0, 'the fight knows the stat');
+  assert.deepEqual(b.pets, []);
+});
+
+test('with no wolf or Thornling, companion power goes to the first hired companion', async () => {
+  const p = await Player.create('Quartermaster');
+  await atTavern(p, 30);
+  await hireOne(p, 'common', 'sellsword');
+  await sql(`insert into public.character_companions (character_id, merc_id, name, level, rarity, active)
+             select $1, 'hedge_archer', 'Second', 30, 'common', true`, [p.heroId]);
+  const hired = async (cls, subclass, h) => {
+    // in steps: the hero keeps a role and a subclass only when they fit what is already there
+    await sql(`update public.characters set class = $2 where id = $1`, [p.heroId, cls]);
+    await sql(`update public.characters set role = (select role from public.subclasses where id = $2) where id = $1`, [p.heroId, subclass]);
+    await sql(`update public.characters set subclass = $2 where id = $1`, [p.heroId, subclass]);
+    assert.equal((await p.hero()).subclass, subclass);
+    return (await sql(`select public.hired_pets($1, $2::jsonb) p`, [p.heroId, JSON.stringify({ atk: 1000, max_hp: 1000, def: 40, ...h })]))[0].p;
+  };
+  const bare = await hired('warden', null, { pet: 0 });
+  const boosted = await hired('warden', null, { pet: 0.2 });
+  assert.equal(boosted[0].atk - bare[0].atk, 200);
+  assert.equal(Math.round((boosted[0].power - bare[0].power) * 1000), 200);
+  assert.deepEqual(boosted[1], bare[1], 'only one of them gets it');
+  // A hero whose own creature already has it, and a Necromancer (summons only), leave the hired ones as they were.
+  for (const [cls, subclass] of [['ranger', null], ['arcanist', 'rootcaller'], ['necromancer', null]]) {
+    assert.deepEqual(await hired(cls, subclass, { pet: 0.2 }), bare, cls);
+  }
+  // The battle for a land passes the bare stats: the hero's own companion power still counts.
+  await sql(`update public.characters set class = 'artificer' where id = $1`, [p.heroId]);
+  await sql(`update public.characters set role = 'siegewright' where id = $1`, [p.heroId]);
+  const [{ pet }] = await sql(`select pet from public.perk_set($1)`, [p.heroId]);
+  assert.ok(Number(pet) > 0);
+  const siege = (await sql(`select public.hired_pets($1, '{"atk": 1000, "max_hp": 1000, "def": 40}') p`, [p.heroId]))[0].p;
+  assert.equal(siege[0].atk - bare[0].atk, Math.round(1000 * Number(pet)));
+});

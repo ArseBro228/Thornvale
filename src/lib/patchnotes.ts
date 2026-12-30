@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.44.9',
+    date: '2026-12-30',
+    title: 'Nobody Uninvited',
+    changes: [
+      "Fixed: a nameless companion could fight beside you although you had never hired one, and an Arcanist could get a Thornling without being a Rootcaller. Only a Ranger's wolf, a Rootcaller's Thornling, your hired companion and your summons fight for you now.",
+      "Companion power no longer brings anybody by itself. Without a wolf or a Thornling it makes your hired companion hit harder (a Necromancer's stays with the summons), and it still adds a fifth of its value to your summons and machines.",
+    ],
+  },
+  {
     version: '0.44.8',
     date: '2026-12-30',
     title: 'A Clearer Fight Log',
