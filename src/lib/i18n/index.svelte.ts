@@ -415,6 +415,8 @@ export function translateData<T>(data: T): T {
 interface Pattern { re: RegExp; tr: string }
 let PATTERNS = new Map<string, Pattern[]>(); // by the first 3 letters of the template ('' when it starts with a value)
 const serverCache = new Map<string, string>();
+/** Where one sentence ends and the next begins. */
+const SENTENCES = /[.!?]\s+(?=[A-Z0-9"«])/, SENTENCE_GAP = /((?<=[.!?])\s+(?=[A-Z0-9"«]))/;
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Every server template with a value slot, the one with the most fixed text first ("You defeated a {0}" before
@@ -486,6 +488,41 @@ export function herbed(name: string, herb: string): string {
   return w ? `${name} · ${w[0].toLowerCase()}${w.slice(1)}` : `${name} with ${herb}`;
 }
 
+/** The first template that fits, with its values translated. `whole`: none of them may run over the end of a sentence, unless the dictionary knows it as it is. */
+function fit(s: string, depth: number, whole = false): string | null {
+  for (const p of [...(PATTERNS.get(s.slice(0, 3)) ?? []), ...(PATTERNS.get('') ?? [])]) {
+    const m = p.re.exec(s);
+    if (!m || (whole && m.slice(1).some((v) => SENTENCES.test(v) && !CONTENT?.[v] && !UI?.[v]))) continue;
+    const [tr, tpl] = p.tr.split('\u0000');
+    // Which {n} each capture group is: the template's own order.
+    const order = [...tpl.matchAll(/\{(\d+)\}/g)].map((x) => Number(x[1]));
+    const vals: string[] = [];
+    order.forEach((n, i) => (vals[n] = trServer(m[i + 1], depth + 1)));
+    return tr.replace(/\{(\d+)\}/g, (x, i) => vals[Number(i)] ?? x);
+  }
+  return null;
+}
+
+/** Several sentences: the longest run of them that is one text of the dictionary or one template ("You gathered {0}. Attempts: {1}, with a find: {2}."),
+ *  then the next; what stands alone is read alone. Null when nothing of it is known. */
+function trSentences(s: string, depth: number): string | null {
+  const bits = s.split(SENTENCE_GAP), n = bits.length;   // a sentence, the gap, a sentence, ...
+  let out = '', known = false;
+  for (let i = 0; i < n; ) {
+    let j = n, t: string | null = null;
+    for (; j > i + 1 && t === null; j -= 2) {
+      const run = bits.slice(i, j).join('');
+      if (run !== s) t = CONTENT?.[run] || UI?.[run] || fit(run, depth + 1, true);
+      if (t !== null) break;
+    }
+    if (t === null) { j = i + 1; t = trServer(bits[i], depth + 1); }
+    known ||= t !== bits.slice(i, j).join('');
+    out += t + (bits[j] ?? '');
+    i = j + 1;
+  }
+  return known ? out : null;
+}
+
 export function trServer(s: string, depth = 0): string {
   if (!UI || !s || depth > 6) return s;
   const hit = CONTENT?.[s] || UI[s];
@@ -517,19 +554,10 @@ export function trServer(s: string, depth = 0): string {
   if (!/[A-Za-z]{2}/.test(s)) return s;
   const cached = serverCache.get(s);
   if (cached !== undefined) return cached;
-  let out = s;
-  const cands = [...(PATTERNS.get(s.slice(0, 3)) ?? []), ...(PATTERNS.get('') ?? [])];
-  for (const p of cands) {
-    const m = p.re.exec(s);
-    if (!m) continue;
-    const [tr, tpl] = p.tr.split('\u0000');
-    // Which {n} each capture group is: the template's own order.
-    const order = [...tpl.matchAll(/\{(\d+)\}/g)].map((x) => Number(x[1]));
-    const vals: string[] = [];
-    order.forEach((n, i) => (vals[n] = trServer(m[i + 1], depth + 1)));
-    out = tr.replace(/\{(\d+)\}/g, (x, i) => vals[Number(i)] ?? x);
-    break;
-  }
+  // v0.45.3: "The dark takes the last of your strength while you work. You gathered 3 × Oak Log.": two sentences, and "{0} takes {1}." took them for one.
+  // So of several sentences a template first gets those it fits without swallowing the end of one; one that does is the last resort.
+  const many = SENTENCES.test(s);
+  let out = fit(s, depth, many) ?? (many ? trSentences(s, depth) ?? fit(s, depth) : null) ?? s;
   // An item's full name from the server (inv_name): "Thornblessed Fine Rusty Sword +3".
   const item = out === s ? ITEM_NAME.exec(s) : null;
   const heart = item && !CONTENT?.[item[3]] ? HEARTED.exec(item[3]) : null;
@@ -604,7 +632,6 @@ function trOwn(s: string, depth: number): string | null {
 //   "3 × Copper Ore"                  a count and a name
 //   "a Moss Beetle" / "an Ember Imp"  an English article before a name (languages without one drop it)
 //   "Copper Ore, Oak Log"             a list
-//   "You stop gathering. You gathered 3 × Copper Ore."  several sentences
 function trPieces(s: string, depth: number): string {
   const count = /^(\d[\d,.\s]*) × (.+)$/.exec(s);
   if (count) return `${count[1]} × ${trServer(count[2], depth + 1)}`;
@@ -620,8 +647,8 @@ function trPieces(s: string, depth: number): string {
     const tr = bits.map((b, i) => (i % 2 ? b : b && trServer(b, depth + 1)));
     return tr.some((t, i) => t !== bits[i]) ? tr.join('') : null;
   };
-  // Sentences first (each may hold a list), then list items.
-  const split = parts(/((?<=[.!?])\s+(?=[A-Z0-9"«]))/) ?? parts(/(, )/);
+  // Sentences were read before (trSentences), so here are the items of a list.
+  const split = parts(/(, )/);
   if (split || !s.includes(' ')) return split ?? s;
   // v0.36.0: "It is 20% weaker for 2 turns.": a piece the server also puts in the middle of a sentence, here with a
   // capital letter and a full stop of its own.

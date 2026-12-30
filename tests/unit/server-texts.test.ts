@@ -9,7 +9,7 @@ import { compileModule } from 'svelte/compiler';
 
 const lib = fileURLToPath(new URL('../../src/lib/', import.meta.url));
 const REAL = /\/i18n\/(index\.svelte|english|words)\.ts$|\.json$|\/(shapesdata|brewsdata)\.ts$/;
-const CONTENT = { 'Iron Sword': 'Залізний меч', 'Iron Pauldrons': 'Залізні наплічники', 'Wandering Monk': 'Мандрівний монах', 'The Wanderer': 'Мандрівець' };
+const CONTENT = { 'Oak Log': 'Дубова колода', 'Field Mushrooms': 'Польові гриби', 'Iron Sword': 'Залізний меч', 'Iron Pauldrons': 'Залізні наплічники', 'Wandering Monk': 'Мандрівний монах', 'The Wanderer': 'Мандрівець' };
 const UI = {
   Crude: 'Груба', Fine: 'Добротна', Superior: 'Вища', Masterwork: 'Шедевральна', Thornblessed: 'Благословенний тернами',
   'Crude make': 'груба якість', 'Fine make': 'добротна якість', 'Thornblessed make': 'благословення тернів', 'Pure temper': 'Чистий гарт',
@@ -17,6 +17,8 @@ const UI = {
   'you recover {0} HP': 'ти відновлюєш {0} ОЗ', 'you recover {0} mana': 'ти відновлюєш {0} мани', '{0} HP, {1}': '{0} ОЗ, {1}',
   'Auto-dismantled {0} ({1}): {2}.': 'Розібрано: {0} ({1}). Здобуто: {2}.', '{0}, but {1} dodges.': '{0}, але {1} ухиляється.',
   '{0} takes {1}.': '{0}: {1} шкоди.', 'it takes {0}{1} every turn for {2} turns': 'воно отримує {0}{1} щоходу, ходів: {2}', 
+  'You gathered {0}. Attempts: {1}, with a find: {2}.': 'Зібрано: {0}. Спроб: {1}, вдалих: {2}.', 'The dark takes the last of your strength while you work.': 'Темрява забирає останні сили просто за роботою.',
+  'The works kept {0} as their share.': 'Частка майстерні: {0}.',
   'You are now {0}. Your stats are set to the {1} base, and your stat points are yours to spend again ({2}). Your skill tree is empty and ready.': 'Тепер ти: {0}. Основа класу: {1}. Очки: {2}.',
 };
 const world = globalThis as unknown as { __s: Record<string, unknown> };
@@ -71,6 +73,14 @@ test('pieces of a fight that are glued together: a beast of the interface, the d
   assert.equal(m.trServer('You recover 329 HP, you recover 36 mana.'), 'Ти відновлюєш 329 ОЗ, ти відновлюєш 36 мани.');
   assert.equal(m.trServer('You recover 329 HP, it takes 40 every turn for 2 turns.'), 'Ти відновлюєш 329 ОЗ, воно отримує 40 щоходу, ходів: 2.');
   assert.equal(m.trServer('Auto-dismantled Fine Iron Sword (My rule): 2 × Leather.'), 'Розібрано: Залізний меч · добротна якість (My rule). Здобуто: 2 × Leather.');
+});
+
+test('several sentences are read one by one, and no template takes two of them for one', () => {
+  const haul = 'You gathered 480 × Oak Log, 31 × Field Mushrooms. Attempts: 505, with a find: 320.', ua = 'Зібрано: 480 × Дубова колода, 31 × Польові гриби. Спроб: 505, вдалих: 320.';
+  assert.equal(m.trServer(haul), ua);
+  assert.equal(m.trServer(`The dark takes the last of your strength while you work. ${haul}`), `Темрява забирає останні сили просто за роботою. ${ua}`);
+  assert.equal(m.trServer(`The dark takes the last of your strength while you work. ${haul} The works kept 12 as their share.`), `Темрява забирає останні сили просто за роботою. ${ua} Частка майстерні: 12.`);
+  assert.equal(m.trServer('Liss takes 40.'), 'Liss: 40 шкоди.');
 });
 
 test('a line of the ring stays in English until ringtext.ts takes it apart', () => {

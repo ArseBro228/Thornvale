@@ -492,6 +492,10 @@ itself may be listed in `OWN_DEED`, so that its name is not repeated under its h
 `tests/db/textcodes.test.mjs` fails if a line or error has no code, or a code is missing from the catalog.
 `node scripts/textcodes.mjs --migrate <number>` writes a migration that adds codes to every plain one it finds.
 
+**When a line happened** (v0.45.3). `write_log()` stamps a line with `tv.log_at`, else with `play_now()`; outside a replay both are `now()`. Whatever settles something of the past
+(a new kind of work, a journey) calls `log_at(t)` before it writes and `log_at(null)` after. In a stretch that is worked out in one go, `play_at(ids, start)` comes first and
+`log_at(end)` second: `prof_gain()` then puts a new level somewhere in between. Readers sort by `created_at`, then `id`; `id` alone is the order of writing. Test: `true_times`.
+
 ## What a player downloads (v0.40.1)
 
 `npm run build && npm run size` prints the numbers (compressed) and fails when they are over the budget at the top of `scripts/size.mjs`; every pull request runs it.

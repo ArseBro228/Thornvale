@@ -2,6 +2,14 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.45.3 — The Hour It Happened (2026-12-30)
+
+- “While you were away” and the News of the journal now say when a thing really happened. After hours of gathering every line used to say it was a few seconds ago. It counts for gathering and what the dark does to you there, Auto-Battle, journeys, crafting and ships.
+- The news of your time away stands in the order it happened, the newest first. Lines from before this update keep the times they had.
+- The line about the end of your gathering is translated as a whole again. Some of its endings came out half in English.
+- (Developers) Migration `0389_true_times.sql`, functions only: `write_log()` stamps a line with `tv.log_at` or `play_now()`, `log_at(t)` says when the next lines happened. It goes to the database before the site.
+- (Developers) `trServer()` reads several sentences run by run (`trSentences`), so that no template takes the end of one sentence for a value of its own.
+
 ## v0.45.2 — The Great Web (2026-12-30)
 
 - A gift for everybody who plays already: the mount “Exclusive sorries for first players” is in your bag. It is the first piece of a new rarity, Secret. You can ride it from level 25 on: you travel 300% faster and have 27 more bag slots and 2,700 more resource capacity. It stays with your hero and cannot be sold or traded.
