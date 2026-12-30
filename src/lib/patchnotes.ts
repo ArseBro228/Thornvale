@@ -20,6 +20,7 @@ export const PATCH_NOTES: PatchNote[] = [
       "What your hero owns stays, as long as it still hangs together with your start. What does not is planted again as near as it goes, and the points that are left are free. Everybody gets 7 days of free resets and refunds.",
       "The class starts stand twice as far from each other, and the land behind each of them moved out with it.",
       "Seen from far away the small nodes are dots and the named ones stand out. On a phone a tap on the far tree goes there.",
+      "Moving and zooming the trees is smooth, although they are so much bigger. A tree you drag and let go glides on, like the map.",
     ],
   },
   {

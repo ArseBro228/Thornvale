@@ -1,8 +1,8 @@
 <script module lang="ts">
-  import type { TreeMap, TreePicture } from '../lib/treeart';
+  import type { TreeScene } from '../lib/treedraw';
   /** v0.42.3: working out a picture (where 1,100 nodes and their names go) takes longer than drawing it, and it is the same until the class, the
       nodes or the language change: the last one of each tree is kept for the next visit. */
-  const drawn = new Map<string, { of: unknown[]; map: TreeMap; picture: TreePicture }>();
+  const drawn = new Map<string, { of: unknown[]; scene: TreeScene }>();
 </script>
 
 <script lang="ts">
@@ -25,7 +25,8 @@
   import CrestSeal from './CrestSeal.svelte';
   import SpecChooser from './SpecChooser.svelte';
   import { artUrl } from '../lib/art';
-  import { mapTree, nodeColor, openFog, paintTree, woodOf } from '../lib/treeart';
+  import { mapTree, nodeColor, openFog, woodOf } from '../lib/treeart';
+  import { sceneOf } from '../lib/treedraw';
   import {
     COMING_CLASSES, EFFECT_GROUPS, GATE_COST, WEB_TAGS, effectBad, effectGlyph, tagName, className, describeEffect, perkFx, roleEffects,
     type Perk, type PerkEffect,
@@ -178,12 +179,12 @@
   const drawing = $derived.by(() => {
     const of = [game.perks, cls, c.role, JSON.stringify(specs), i18n.lang, i18n.rev], had = drawn.get(view);
     if (had?.of.every((x, i) => x === of[i])) return had;
-    const map = mapTree(view, nodes, specIds, cls), now = { of, map, picture: paintTree(map, { cls, specs, name: nameOf, closed }) };
+    const now = { of, scene: sceneOf(mapTree(view, nodes, specIds, cls), { cls, specs, name: nameOf, closed }) };
     drawn.set(view, now);
     return now;
   });
-  const map = $derived(drawing.map);
-  const picture = $derived(drawing.picture);
+  const scene = $derived(drawing.scene);
+  const map = $derived(scene.map);
   const wood = $derived(view === 'branch' && nodes.length ? woodOf(map, specIds, c.subclass ?? null) : null);
 
   const own = $derived(new Set(nodes.filter((p) => (me.perks[p.id] ?? 0) > 0).map((p) => p.id)));
@@ -277,7 +278,7 @@
   function landsAt(id: string): string {
     const g = byId[id];
     if (!g) return '';
-    return nodes.filter((p) => p.kind === 'start' && p.start_class !== 'wanderer').map((p) => ({ p, d: Math.hypot(p.x - g.x, p.y - g.y) })).filter((x) => x.d < 460)
+    return nodes.filter((p) => p.kind === 'start' && p.start_class !== 'wanderer').map((p) => ({ p, d: Math.hypot(p.x - g.x, p.y - g.y) })).filter((x) => x.d < map.ring * 0.354)
       .sort((a, b) => a.d - b.d).slice(0, 2).map((x) => startName(x.p)).join(', ');
   }
   function kindName(p: Perk): string {
@@ -493,7 +494,7 @@
 {/snippet}
 
 {#snippet paint(phone: boolean)}
-  <TreeCanvas bind:this={canvas} hand={phone} {map} {picture} {wood} graft={grafted ? [graft!.id, grafted.id] : null} {own} {open} {off} {lit} {grown} {backdrop} {selected} route={new Set(selRoad?.all ?? [])} startId={myStart} bind:big onpick={(id) => (selected = id)}>
+  <TreeCanvas bind:this={canvas} hand={phone} {scene} {wood} graft={grafted ? [graft!.id, grafted.id] : null} {own} {open} {off} {lit} {grown} {backdrop} {selected} route={new Set(selRoad?.all ?? [])} startId={myStart} bind:big onpick={(id) => (selected = id)}>
     {#snippet tools()}
       <button class="ik" class:on={filtering} onclick={() => (findOpen = true)} aria-label="Find and filter" title="Find and filter" aria-haspopup="dialog"><NavIcon name="search" size={22} /></button>
     {/snippet}

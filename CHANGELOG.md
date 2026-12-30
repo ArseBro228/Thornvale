@@ -10,6 +10,8 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - What your hero owns stays, as long as it still hangs together with your start. What does not is planted again as near as it goes, and the points that are left are free. Everybody gets 7 days of free resets and refunds.
 - The class starts stand twice as far from each other, and the land behind each of them moved out with it.
 - Seen from far away the small nodes are dots and the named ones stand out. On a phone a tap on the far tree goes there.
+- Moving and zooming the trees is smooth, although they are so much bigger. A tree you drag and let go glides on, like the map.
+- (Developers) The tree is painted on one canvas: `src/lib/treedraw.ts`, moved by `MapCam`.
 - (Developers) Migration `0385_great_web.sql`, data only: the nodes are written by `scripts/greatweb.mjs`, the subclass trees grow in the migration, `pg_temp.regrow()` moves the heroes. The tree screen takes its sizes, fog and crowns from the nodes, so it draws the old tree too. `tryout/` is a page for previews (`/tree/`) with a made-up hero: it goes before the release.
 
 ## v0.44.9 — Nobody Uninvited (2026-12-30)

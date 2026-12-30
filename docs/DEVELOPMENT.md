@@ -1248,7 +1248,10 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - **Keys on a PC.** 1 to 7 are the screens in the order of `railTabs`, Enter goes to the chat, Esc out of it; not over a window (`topWindow()`) or a fight, and only while Settings allow single keys (`shortcut()`).
 - **A piece in the chat.** `showPiece(entry)` lays it beside the message box; the four ways to speak take it as `p_item`. The server keeps two things with the line: `shown` (name and rarity, which goes to everybody)
   and `item` (the whole card of that moment, asked for by a tap through `chat_item()`). A line without a word says `[name]`, so a client that knows only words shows something.
-- **The skill tree** (`TreeCanvas.svelte`) puts a node on the sheet when the window comes near it. Whoever needs a node goes there first (`centreOn(id)`); looking for it in the page finds only what is drawn.
+- **The skill tree** is one canvas (v0.45.0), moved by the camera of the world map (`MapCam`). `lib/treeart.ts` says where things stand and what they look like, `lib/treedraw.ts` paints them, `TreeCanvas.svelte` says when:
+  when something about the tree changes, when the edge of the painting comes into sight, and at rest. In between the canvas is only shifted and stretched, so nothing may move inside it; the rims that breathe are
+  elements over it. A node is painted once for each look and size (`stamp()`), so whatever changes its look belongs in the key there, and how far it reaches in `SPAN`. In the page there is only an invisible button
+  for each named node in sight (`.sheet button[data-i]`, for the Tab key, screen readers and tests); `nodeAt()` says which node a click means. Whoever needs a node goes there first (`centreOn(id)`).
 
 ## The scene of a fight (v0.39.4)
 

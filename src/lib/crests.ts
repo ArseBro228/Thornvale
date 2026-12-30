@@ -22,8 +22,3 @@ export const CRESTS: Record<string, string> = {
   oathsworn: '<circle cx="50" cy="42" r="21"/><path d="M50 10 V90 M36 70 H64 M44 18 L50 10 L56 18"/>',
   marshal: '<path d="M32 10 V90 M32 16 H78 L67 32 L78 48 H32 M25 90 H39"/><path d="M52 23 l3 6 6 .6 -4.5 4.5 1.4 6 -5.9 -3.2 -5.9 3.2 1.4 -6 -4.5 -4.5 6 -.6z" stroke-width="2.5"/>',
 };
-
-/** <symbol> defs for every crest, ids `crest-<class>`. */
-export const CREST_DEFS = Object.entries(CRESTS)
-  .map(([k, v]) => `<symbol id="crest-${k}" viewBox="0 0 100 100"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${v}</g></symbol>`)
-  .join('');

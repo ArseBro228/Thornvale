@@ -1,4 +1,4 @@
-// v0.34.1: the world map's camera. It moves in one place, once per frame: dragging, two fingers, the mouse wheel,
+// v0.34.1: the world map's camera (since v0.45.0 the skill tree's too). It moves in one place, once per frame: dragging, two fingers, the mouse wheel,
 // the buttons and flights to a land all go through here, and everything on the map (the canvas, the region's
 // drawing, the pulsing rings) follows the same `at` in the same frame, so nothing slides against anything else.
 import type { Cam } from './mapdraw';
@@ -20,7 +20,7 @@ export class MapCam {
   h = $state(0);
   max = 8;
   /** The farthest out: the whole world in view, with a little room around it. */
-  min = $derived.by(() => (this.w && this.box().w ? Math.min(0.25, Math.min(this.w / this.box().w, (this.h - this.low()) / this.box().h) * 0.96) : 0.25));
+  min = $derived.by(() => (this.w && this.box().w ? Math.min(0.25, Math.min((this.w - this.side()) / this.box().w, (this.h - this.low()) / this.box().h) * 0.96) : 0.25));
 
   private raf = 0;
   private last = 0;
@@ -31,8 +31,8 @@ export class MapCam {
   private next: Cam | null = null;
   private held = false;
 
-  /** `low`: how much of the frame's lower part is covered (the panel sheet on a phone). */
-  constructor(private box: () => { x0: number; y0: number; w: number; h: number }, private low = () => 0) {}
+  /** `low`: how much of the frame's lower part is covered (the panel sheet on a phone); `side`: how much of its right part (the card of the skill tree). */
+  constructor(private box: () => { x0: number; y0: number; w: number; h: number }, private low = () => 0, private side = () => 0) {}
 
   /** Inside the zoom range, and over the world: close up any point can come to the middle of the screen, and the
       farther out it is, the nearer the world stays to the middle, until all of it is in view. */
@@ -42,8 +42,8 @@ export class MapCam {
       const reach = (size / 2) * Math.min(1, Math.max(0, ((size * z) / (screen || 1) - 0.98) / 0.8)), mid = from + size / 2;
       return Math.min(mid + reach, Math.max(mid - reach, v));
     };
-    const low = this.low(), up = low / 2 / z;
-    return { x: near(c.x, b.x0, b.w, this.w), y: near(c.y - up, b.y0, b.h, this.h - low) + up, z };
+    const low = this.low(), up = low / 2 / z, side = this.side(), left = side / 2 / z;
+    return { x: near(c.x - left, b.x0, b.w, this.w - side) + left, y: near(c.y - up, b.y0, b.h, this.h - low) + up, z };
   }
 
   private run() {

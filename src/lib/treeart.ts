@@ -1,19 +1,17 @@
-// v0.34.7: how the skill tree is drawn. Everything that does not change while you play (vines, circles, node art, names, fog) is
-// one string of SVG, made once for a tree; TreeCanvas then only switches classes on the nodes (own, open, sel ...) and redraws
-// the thin layer of gold vines. The look comes from the drawing Arsen picked: bronze vines, set gems, painted crests.
-// v0.34.9: a subclass branch is a real tree; its wood and leaves are painted by crowns.ts on a canvas under this picture.
+// v0.34.7: what the skill tree looks like: where its nodes stand, how its vines run, which colour and icon a node has. The look comes from the
+// drawing Arsen picked: bronze vines, set gems, painted crests. treedraw.ts puts it on a canvas (v0.45.0).
+// v0.34.9: a subclass branch is a real tree; crowns.ts paints its wood and leaves.
 import { CLASS_COLORS, WEB_TAGS, perkFx, type ClassId, type Perk, type PerkEffect } from './types';
 import { isWhen } from './whenfx';
 import { CROWNS, bough, crownColor, part, woodBox, type Curve, type Pt, type Wood } from './crowns';
 import { HIDDEN_CLASSES } from './classinfo';
-import { PLACES, WIDE, fogOver, placeNames, spread, type Places, type Spot } from './treespace';
+import { PLACES, WIDE, fogOver, spread, type Places } from './treespace';
 
 const f = (v: number) => String(Math.round(v * 10) / 10);
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const polar = (a: number, r: number, x = 0, y = 0): [number, number] => [x + Math.cos((a * Math.PI) / 180) * r, y + Math.sin((a * Math.PI) / 180) * r];
 
 /** Line icons on a 24 x 24 box. */
-const ICON = {
+export const ICON = {
   flame: 'M12 3c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 2 1.3 2.5 2 2.5C12 9 10 7 12 3z',
   frost: 'M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9M9.8 4.6L12 6.8l2.2-2.2M9.8 19.4L12 17.2l2.2 2.2',
   bolt: 'M13 2L5 14h6l-1 8 9-13h-6z',
@@ -47,7 +45,7 @@ const ICON = {
   graft: 'M12 21v-9M12 12L6.5 4M12 12l5.5-8M8.5 14h7M8.5 17h7',
   palm: 'M8 12V6M11 11V4M14 11V5M17 12V8M8 12l-2-2-1.5 1.5L8 18c1 2 3 3 5 3 3 0 4-2 4-5v-4',
 };
-type Icon = keyof typeof ICON;
+export type Icon = keyof typeof ICON;
 
 const TAG_ICON: Record<string, Icon> = {
   Melee: 'sword', Ranged: 'arrow', Spell: 'star', Summon: 'skull', Song: 'lute', Physical: 'sword', Fire: 'flame', Frost: 'frost', Lightning: 'bolt',
@@ -84,7 +82,8 @@ const WHEN: Record<string, [Icon, string]> = {
   ally: ['flag', '#f0b4d0'], early: ['bolt', '#f0d461'], late: ['glass', '#dcb77f'], any: ['sword', '#ff6a55'], hurt: ['heart', '#e06b7a'], full: ['shield', '#7fc98f'],
 };
 const MECH = new Set(['words', 'read', 'blank', 'rewrite', 'great', 'rhyme', 'refrain', 'red', 'strike', 'grit', 'momentum', 'react', 'hex', 'aim', 'opening', 'grace', 'zeal', 'chi', 'harmony', 'bone', 'blight', 'shape', 'tree', 'trick', 'hunger', 'likeness', 'press', 'mach', 'oath', 'forbid', 'soul', 'order', 'banner', 'plan', 'crew', 'sand', 'back', 'debt', 'later', 'sure', 'omen', 'hand', 'deck', 'row', 'dice', 'toss', 'tide', 'swell', 'wave', 'ebb', 'beach', 'pocket', 'moon', 'ghost', 'breath', 'scar', 'tear', 'coin']);
-function lookOf(p: Perk): [Icon, string] {
+/** The icon of a node and the colour that goes with it. */
+export function lookOf(p: Perk): [Icon, string] {
   const crown = p.class === 'branch' ? CROWNS[p.subclass_id ?? ''] : null;
   if (p.kind === 'graft') return ['graft', '#9fe07f'];
   if (crown && p.kind === 'keystone') return [crown[2] as Icon, crown[0]];
@@ -267,176 +266,38 @@ export function gateLink(a: { x: number; y: number }, b: { x: number; y: number 
   return `M${f(a.x)} ${f(a.y)}Q${f((a.x + b.x) / 2 - (b.y - a.y) * k)} ${f((a.y + b.y) / 2 + (b.x - a.x) * k)} ${f(b.x)} ${f(b.y)}`;
 }
 
-// ------------------------------------------------------------------ art
+// ------------------------------------------------------------------ shapes, lights and fog
 
-const star = (n: number, r: number, q: number, o = 0) => Array.from({ length: n * 2 }, (_, i) => polar((i * 180) / n + o, i % 2 ? q : r).map(f).join()).join(' ');
-const regular = (n: number, r: number, o = 0) => Array.from({ length: n }, (_, i) => polar((i * 360) / n + o, r).map(f).join()).join(' ');
-
-/** Collects the soft lights a picture needs (one radial gradient a colour). */
-class Lights {
-  private used = new Map<string, string>();
-  soft(c: string, wide = false): string {
-    const id = `tl${wide ? 'w' : ''}${c.replace(/\W/g, '')}`;
-    if (!this.used.has(id))
-      this.used.set(id, `<radialGradient id="${id}">${(wide ? [[0, 0.6], [0.5, 0.27], [1, 0]] : [[0, 0.85], [0.5, 0.3], [1, 0]]).map(([o, a]) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join('')}</radialGradient>`);
-    return `url(#${id})`;
-  }
-  get defs() { return [...this.used.values()].join(''); }
-}
-const DEFS = `<linearGradient id="tr-bronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cba873"/><stop offset=".45" stop-color="#7d6137"/><stop offset="1" stop-color="#43321c"/></linearGradient>
-<linearGradient id="tr-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1bd"/><stop offset=".5" stop-color="#e5b24a"/><stop offset="1" stop-color="#96661d"/></linearGradient>
-<radialGradient id="tr-fog"><stop offset="0" stop-color="#2b3344" stop-opacity=".95"/><stop offset=".55" stop-color="#222938" stop-opacity=".6"/><stop offset="1" stop-color="#1b2130" stop-opacity="0"/></radialGradient>
-<radialGradient id="tr-mist"><stop offset="0" stop-color="#aebbd6" stop-opacity=".3"/><stop offset=".5" stop-color="#8b99b8" stop-opacity=".14"/><stop offset="1" stop-color="#8b99b8" stop-opacity="0"/></radialGradient>`;
-
-const icon = (n: Icon, s: number, cls = '') => `<g transform="scale(${s}) translate(-12 -12)"><path class="gl ${cls}" d="${ICON[n]}"/></g>`;
-const disc = (L: Lights, c: string, r: number, w: number) =>
-  `<circle class="aura" fill="${L.soft(c)}" r="${f(r * 1.75)}"/><circle r="${r}" fill="#120f0c"/><circle class="face" r="${r}"/><circle class="rim" r="${r}" stroke-width="${w}"/><circle r="${f(r - w * 0.8)}" fill="none" stroke="#000" stroke-opacity=".55" stroke-width="1.5"/>`;
-/** The growing ring: how much of it is lit is set by TreeCanvas (stroke-dasharray). */
-export const GROW_RING = 2 * Math.PI * 43;
-
-function art(L: Lights, p: Perk, c: string): string {
-  const [ic] = lookOf(p);
-  switch (p.kind) {
-    case 'travel': return '<rect class="bead" x="-6" y="-6" width="12" height="12" transform="rotate(45)"/>';
-    case 'minor': return `<circle class="aura" fill="${L.soft(c)}" r="36"/><circle class="rim dark" r="17" stroke-width="4"/><polygon class="gem" points="${regular(6, 11.5, 30)}"/><path class="shine" d="M-5-7L4-8 0-1Z"/>`;
-    case 'sigil': return `<circle class="aura" fill="${L.soft(c)}" r="50"/><path class="rim dark" d="M0-28L28 0 0 28-28 0Z" stroke-width="5"/><path class="gem" d="M0-19L19 0 0 19-19 0Z"/>${icon('rune', 0.95)}`;
-    case 'keystone': return `<circle class="aura" fill="${L.soft(c)}" r="104"/><polygon class="setting" points="${star(8, 62, 47, 22.5)}"/><circle r="40" fill="#120f0c"/><circle class="face" r="40"/><circle r="40" fill="none" stroke="#120d08" stroke-width="3"/><circle r="34" fill="none" stroke="${c}" stroke-opacity=".8" stroke-width="1.8" stroke-dasharray="3 5"/>${icon(ic, 1.95, 'big')}`;
-    case 'fork': return `<circle class="aura" fill="${L.soft(c)}" r="52"/><circle r="27" fill="#120f0c"/><circle class="face" r="27"/><circle class="rim" r="27" stroke-width="5"/>${icon(ic, 1.2)}`;
-    case 'graft': return `${disc(L, c, 34, 6)}<circle r="26" fill="none" stroke="${c}" stroke-opacity=".55" stroke-width="2" stroke-dasharray="5 6"/>${icon('graft', 1.6)}`;
-    case 'grow': return `${disc(L, c, 33, 5)}<circle r="43" fill="none" stroke="#120d08" stroke-width="9"/><circle r="43" fill="none" stroke="#3a4a30" stroke-width="5"/><circle class="grown" r="43" fill="none" stroke="#9fe07f" stroke-width="5.5" stroke-dasharray="0 ${f(GROW_RING)}" transform="rotate(-90)"/>${icon('sprout', 1.55)}`;
-    case 'curse': return `<circle class="ember" r="78" fill="${L.soft('#ff3b2a')}"/><polygon points="${star(11, 56, 33, 8)}" fill="#160807" stroke="#e2442f" stroke-width="3"/><circle r="29" fill="#0b0404"/><circle class="blood" r="29"/>${icon(ic, 1.4)}`;
-    case 'combo': return `<circle class="aura" fill="${L.soft(c)}" r="74"/><circle cx="-15" r="27" fill="#120f0c"/><circle cx="-15" class="face" r="27"/><circle cx="15" r="27" fill="#120f0c" fill-opacity=".2"/><circle cx="15" class="face" r="27"/><circle cx="-15" r="28" class="rim" stroke-width="5.5"/><circle cx="15" r="28" class="rim" stroke-width="5.5"/>${icon(ic === 'links' ? 'bolt' : ic, 1.1)}`;
-    case 'gate':
-      return `<circle class="light" r="170" fill="${L.soft(c)}"/><circle r="70" fill="#0a0812"/><g class="spin">${[0, 72, 144, 216, 288].map((a) => `<path class="arm" d="M0 0C10-30 42-34 46-8C49 14 60 26 66 6" transform="rotate(${a})" stroke="${c}"/>`).join('')}</g><circle class="core" fill="${c}"/>${
-        Array.from({ length: 14 }, (_, i) => `<rect x="-15" y="-91" width="30" height="24" rx="4" transform="rotate(${f((i * 360) / 14)})" fill="${i % 2 ? '#6f6a63' : '#817b72'}" stroke="#14110e" stroke-width="3"/>`).join('')}`;
-    case 'start': {
-      const s = crestSize(p);
-      return `<g class="cs"><g transform="scale(${s})"><circle class="light" r="165" fill="${L.soft(c)}"/>${Array.from({ length: 20 }, (_, i) => `<path class="spike" d="M-7-86L2-${i % 2 ? 108 : 116} 8-85Z" transform="rotate(${i * 18})"/>`).join('')}<circle r="86" fill="#15110c"/><circle class="face" r="86"/><circle class="rim" r="84" stroke-width="12"/><circle class="inner" r="70" fill="none" stroke="${c}" stroke-width="3"/><use href="#crest-${p.start_class ?? 'CLASS'}" x="-52" y="-52" width="104" height="104" class="crest"/></g></g>`;
-    }
-    default:   // notable, root
-      return `${[0, 90, 180, 270].map((a) => `<path class="spike" d="M0-49L7-36H-7Z" transform="rotate(${a})"/>`).join('')}${disc(L, c, 34, 6)}${icon(ic, 1.55)}`;
-  }
-}
+/** The points of a star with n rays (r, and q between them), and of a regular shape; `o`: turned by so many degrees. */
+export const star = (n: number, r: number, q: number, o = 0) => Array.from({ length: n * 2 }, (_, i) => polar((i * 180) / n + o, i % 2 ? q : r));
+export const regular = (n: number, r: number, o = 0) => Array.from({ length: n }, (_, i) => polar((i * 360) / n + o, r));
 
 /** The crests on no list are smaller: they stand between circles that were there first. */
-const crestSize = (p: Perk): number => (p.start_class === 'wanderer' ? 0.7 : HIDDEN_CLASSES.includes(p.start_class as ClassId) ? 0.62 : 1);
+export const crestSize = (p: Perk): number => (p.start_class === 'wanderer' ? 0.7 : HIDDEN_CLASSES.includes(p.start_class as ClassId) ? 0.62 : 1);
 
 /** How much room a node takes for the names around it (the thorns of a named node and the rays of a crest count too). */
-const reach = (p: Perk) => (p.kind === 'start' ? 104 * crestSize(p) : p.kind === 'notable' ? 46 : RADIUS[p.kind]);
+export const reach = (p: Perk) => (p.kind === 'start' ? 104 * crestSize(p) : p.kind === 'notable' ? 46 : RADIUS[p.kind]);
 
-/** How far under the middle of a node its name begins. */
-const NAME_Y: Partial<Record<Perk['kind'], number>> = { notable: 52, root: 52, keystone: 70, fork: 44, grow: 56, curse: 64, combo: 46, gate: 104, sigil: 34, graft: 50 };
-function nameOf(m: TreeMap, p: Perk, c: string, name: string, closed: boolean, spot?: Spot): string {
-  const { x, y } = m.at[p.id];
-  const s = m.sec[p.id] >= 0 ? ` data-sec="${m.sec[p.id]}"` : '';
-  if (p.kind === 'travel' || p.kind === 'minor') return '';
-  if (p.kind === 'start')
-    return `<g class="lg" data-n="${esc(p.id)}" transform="translate(${f(x)} ${f(y)})"><g style="transform:translateY(calc(var(--cs) * ${p.start_class === 'wanderer' ? 88 : 122 * crestSize(p)}px))"><text class="l crest" dy=".8em" fill="${closed ? '#a79c88' : c}">${esc(name)}</text></g></g>`;
-  if (spot)
-    return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l ${p.fork ? 'small' : p.kind}" x="${f(spot.x)}" y="${f(spot.y)}" dy="${spot.dy}em" style="text-anchor:${spot.anchor}">${esc(name)}</text></g>`;
-  // From here on: a subclass tree.
-  if (p.kind === 'keystone' && !p.ring_n)   // the top of a crown: the name stands over it
-    return `<g class="lg" data-n="${esc(p.id)}"><text class="l keystone" x="${f(x)}" y="${f(y - 72)}">${esc(name)}</text></g>`;
-  const inner = p.ring || p.ring_n ? ' in' : '';
-  // The heart of a crown has its name right under it; the named node above the circle has it on its side.
-  if (p.kind === 'notable' && p.subclass_id && !p.ring)
-    return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l notable in" x="${f(x + RADIUS.notable + 12)}" y="${f(y)}" dy=".35em" style="text-anchor:start">${esc(name)}</text></g>`;
-  if (p.fork) {
-    // One name on each side of the setting, a little lower on the right so that long ones do not meet.
-    const o = m.nodes.find((q) => q.fork === p.fork && q.id !== p.id);
-    const right = !!o && (m.at[o.id].x < x || (m.at[o.id].x === x && m.at[o.id].y < y));
-    return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l small" x="${f(o ? (x + m.at[o.id].x) / 2 : x)}" y="${f((o ? (y + m.at[o.id].y) / 2 : y) + NAME_Y.fork!)}" dy="${right ? '2.05em' : '.75em'}">${esc(name)}</text></g>`;
+/** The light of each class over its land, and the one in the middle. */
+export function lights(m: TreeMap) {
+  const out: { x: number; y: number; r: number; c: string; a: number }[] = [];
+  for (const p of m.nodes) if (p.kind === 'start' && p.start_class !== 'wanderer') {
+    const { x, y } = m.at[p.id], c = nodeColor(p, ''), put = (far: number, r: number, a: number) => { const k = (far * WIDE) / Math.hypot(x, y); out.push({ x: x * k, y: y * k, r: r * WIDE, c, a }); };
+    put(m.ring + 170, 620, 0.85);
+    // v0.45.0: the same light over the land far behind a crest, wider and paler.
+    if (m.edge > 3000 && !HIDDEN_CLASSES.includes(p.start_class as ClassId)) put(m.ring + 2200, 1350, 0.5);
   }
-  // Two that stand side by side: their names go outward too.
-  const pair = !p.ring ? m.nodes.find((q) => q.id !== p.id && !q.fork && m.at[q.id].y === y && Math.abs(m.at[q.id].x - x) < 150) : null;
-  const mid = p.ring ? m.at[p.ring] : pair ? { x: (x + m.at[pair.id].x) / 2, y } : null;
-  if (mid) {
-    // A named node on a circle: its name goes outward, so that it never lies on the middle.
-    const dx = x - mid.x, dy = y - mid.y, r = RADIUS[p.kind] + 10;
-    const side = Math.abs(dx) > Math.abs(dy) * 0.9;
-    return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l ${p.kind}${inner}" x="${f(side ? x + Math.sign(dx) * r : x)}" y="${f(side ? y : y + Math.sign(dy) * r)}" dy="${side ? '.35em' : dy > 0 ? '.75em' : '0'}"${side ? ` style="text-anchor:${dx > 0 ? 'start' : 'end'}"` : ''}>${esc(name)}</text></g>`;
-  }
-  return `<g class="lg" data-n="${esc(p.id)}"${s}><text class="l ${p.kind}${inner}" x="${f(x)}" y="${f(y + (NAME_Y[p.kind] ?? 52))}" dy=".75em">${esc(name)}</text></g>`;
+  return [...out, { x: 0, y: 0, r: (m.ring - 290) * 1.04 * WIDE, c: '#b98a45', a: 0.6 }];
 }
 
-let seed = 23;
-const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-function fogArt(m: TreeMap): string {
-  seed = 23;
+/** The puffs of fog over the far lands: where each lies, how wide and how high it is, and how it is turned. */
+export function fogPuffs(m: TreeMap): { sec: number; pale: boolean; x: number; y: number; rx: number; ry: number; turn: number }[] {
+  let seed = 23;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const e = m.edge, wide = e / 2351, high = 0.7 + 0.3 * wide;   // the ring of fog is as much longer as the tree is bigger, and only a little deeper
-  const puff = (sec: number, id: string, r0: number, r1: number, w: number, h: number) => {
+  const puff = (sec: number, pale: boolean, r0: number, r1: number, w: number, h: number) => {
     const a = sec * 22.5 - 90 + (rnd() - 0.5) * 24, r = r0 + Math.sqrt(rnd()) * (r1 - r0), [x, y] = polar(a, r * WIDE);
-    return `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(w * wide * WIDE * (0.7 + rnd() * 0.7))}" ry="${f(h * high * WIDE * (0.7 + rnd() * 0.7))}" fill="url(#${id})" transform="rotate(${f(a + 90 + rnd() * 30 - 15)} ${f(x)} ${f(y)})"/>`;
+    return { sec, pale, x, y, rx: w * wide * WIDE * (0.7 + rnd() * 0.7), ry: h * high * WIDE * (0.7 + rnd() * 0.7), turn: ((a + 75 + rnd() * 30) * Math.PI) / 180 };
   };
-  return m.fog.map((sec) => `<g class="fog" data-fog="${sec}">${Array.from({ length: 13 }, () => puff(sec, 'tr-fog', e - 221, e + 269, 400, 260)).join('')}${Array.from({ length: 5 }, () => puff(sec, 'tr-mist', e - 311, e + 149, 420, 120)).join('')}</g>`).join('');
+  return m.fog.flatMap((sec) => [...Array.from({ length: 13 }, () => puff(sec, false, e - 221, e + 269, 400, 260)), ...Array.from({ length: 5 }, () => puff(sec, true, e - 311, e + 149, 420, 120))]);
 }
-
-export const vine = (d: string, thorns: string) =>
-  `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#0c0906" stroke-width="13"/><path d="${d}" stroke="#6b5434" stroke-width="7"/><path class="fine" d="${d}" stroke="#b18f5a" stroke-opacity=".7" stroke-width="1.8"/></g><path class="fine" d="${thorns}" fill="#7d6238"/>`;
-export const goldVine = (d: string, thorns: string) =>
-  `<g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${d}" stroke="#ffb63d" stroke-opacity=".22" stroke-width="30"/><path d="${d}" stroke="#1a0f04" stroke-width="15"/><path d="${d}" stroke="#d6952f" stroke-width="9.5"/><path d="${d}" stroke="#fff0b8" stroke-width="3.5"/></g><path class="fine" d="${thorns}" fill="#e7b04a"/>`;
-
-/** One node (or one name) of the picture and where it stands. `on`: which of the three layers it lies in, beads first, big ones on top. */
-export interface Bit { id: string; x: number; y: number; on: number; html: string; /** its name, which lies over all of them */ sign: string }
-/** v0.42.3: the nodes are apart, because the shared tree has 1,100 of them and a phone shows thirty: TreeCanvas draws those near its window. */
-export interface TreePicture { defs: string; ground: string; bits: Bit[]; fog: string; /** v0.45.0: the small nodes as they look from far away */ dots: string }
-/** v0.45.0: from far away 3,600 small nodes are specks: they are drawn as dots then, one path a colour. `wide`: how big the dot of a gem is. */
-export function dotted(m: TreeMap, list: Perk[], color: (p: Perk) => string, wide = 46): string {
-  const groups = new Map<string, string[]>();
-  for (const p of list) if (p.kind === 'minor' || p.kind === 'travel') {
-    const k = `${m.sec[p.id]}|${p.kind}|${color(p)}`, { x, y } = m.at[p.id], d = `M${f(x)} ${f(y)}h.1`, l = groups.get(k);
-    if (l) l.push(d); else groups.set(k, [d]);
-  }
-  return [...groups].map(([k, l]) => { const [sec, kind, c] = k.split('|'); return `<path${+sec >= 0 ? ` data-sec="${sec}"` : ''} d="${l.join('')}" stroke="${c}" stroke-width="${kind === 'minor' ? wide : wide / 2}"/>`; }).join('');
-}
-/** Everything that stays the same: call it once for a tree (and again when the language or the class changes). */
-export function paintTree(m: TreeMap, o: { cls: string; specs: { id: string; name: string }[]; name: (p: Perk) => string; closed: (p: Perk) => boolean }): TreePicture {
-  const L = new Lights();
-  const color = (p: Perk) => nodeColor(p, o.cls);
-  let g = '';
-  if (m.view === 'web') {
-    for (const p of m.nodes) if (p.kind === 'start' && p.start_class !== 'wanderer') {
-      const { x, y } = m.at[p.id], k = ((m.ring + 170) * WIDE) / Math.hypot(x, y);
-      g += `<circle cx="${f(x * k)}" cy="${f(y * k)}" r="${f(620 * WIDE)}" fill="${L.soft(color(p), true)}" opacity=".85"/>`;
-      // v0.45.0: the same light over the land far behind a crest, wider and paler.
-      if (m.edge > 3000 && !HIDDEN_CLASSES.includes(p.start_class as ClassId)) { const q = ((m.ring + 2200) * WIDE) / Math.hypot(x, y); g += `<circle cx="${f(x * q)}" cy="${f(y * q)}" r="${f(1350 * WIDE)}" fill="${L.soft(color(p), true)}" opacity=".5"/>`; }
-    }
-    // The belts of the outer land.
-    if (m.edge > 3000) for (const r of [690, 1540, 1970, 2830, 3290]) g += `<circle r="${f((m.ring + r) * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".09" stroke-width="6"/>`;
-    g += `<circle r="${f(m.ring * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".16" stroke-width="5"/><circle r="${f(m.ring * WIDE + 14)}" fill="none" stroke="#c9a14a" stroke-opacity=".12" stroke-width="2" stroke-dasharray="4 16"/><circle r="${f((m.ring - 290) * 0.683 * WIDE)}" fill="none" stroke="#c9a14a" stroke-opacity=".12" stroke-width="3"/><circle r="${f((m.ring - 290) * 1.04 * WIDE)}" fill="${L.soft('#b98a45', true)}" opacity=".6"/>`;
-  }
-  const secs = [-1, ...m.fog];
-  for (const s of secs) {
-    const es = m.edges.filter((e) => e.sec === s), cs = m.circles.filter((c) => c.sec === s);
-    if (!es.length && !cs.length) continue;
-    g += `<g${s >= 0 ? ` data-sec="${s}"` : ''}>${cs.map((c) => `<circle cx="${f(c.x)}" cy="${f(c.y)}" r="${f(c.r)}" fill="${c.color}" fill-opacity=".07"/>`).join('')}${vine(es.map((e) => e.d).join(''), es.map((e) => e.thorn).join(''))}</g>`;
-  }
-  // The setting of each fork: one piece of bronze for two stones.
-  for (const p of m.nodes) {
-    const q = p.fork ? m.nodes.find((x) => x.fork === p.fork && x.sort > p.sort) : null;
-    if (!q) continue;
-    const a = m.at[p.id], b = m.at[q.id], w = Math.hypot(b.x - a.x, b.y - a.y);
-    g += `<g class="cap" style="--x:${f((a.x + b.x) / 2)}px;--y:${f((a.y + b.y) / 2)}px;--r:${f((Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI)}deg"><rect x="${f(-w / 2 - 34)}" y="-35" width="${f(w + 68)}" height="70" rx="35" fill="#1b150e" stroke="url(#tr-bronze)" stroke-width="4"/></g>`;
-  }
-  const order: Partial<Record<Perk['kind'], number>> = { travel: 0, minor: 1 };
-  // Seen from far away the nodes of the shared tree are drawn bigger (--ns, set by TreeCanvas); the halves of a fork then move apart too.
-  const twin = (p: Perk) => (p.fork ? m.nodes.find((q) => q.fork === p.fork && q.id !== p.id) : null);
-  const place = (p: Perk) => {
-    const { x, y } = m.at[p.id], t = twin(p), o = t ? m.at[t.id] : null, one = (v: number, w: number) => (v === w ? `${f(v)}px` : `calc(${f((v + w) / 2)}px + ${f((v - w) / 2)}px * var(--ns))`);
-    return `--x:${one(x, o?.x ?? x)};--y:${one(y, o?.y ?? y)}`;
-  };
-  const drawn = (p: Perk) => {
-    const c = color(p), s = m.sec[p.id];
-    return `<g class="n k-${p.kind}${o.closed(p) ? ' closed' : ''}" data-i="${esc(p.id)}"${s >= 0 ? ` data-sec="${s}"` : ''} style="--c:${c};${place(p)}"${p.kind === 'travel' ? '' : ' tabindex="0"'} role="button" aria-label="${esc(o.name(p))}"><circle class="hit" r="${f((p.kind === 'start' ? RADIUS.start * crestSize(p) : RADIUS[p.kind]) + 12)}"/>${art(L, p, c).replace('#crest-CLASS', `#crest-${o.cls}`)}</g>`;
-  };
-  const spots: Record<string, Spot> = m.view === 'web' ? placeNames(m.nodes, m.at, o.name, reach) : {};
-  const bits: Bit[] = m.nodes.map((p) => ({ id: p.id, ...m.at[p.id], on: order[p.kind] ?? 2, html: drawn(p), sign: nameOf(m, p, color(p), o.name(p), o.closed(p), spots[p.id]) }));
-  if (m.view === 'branch') o.specs.forEach((s, i) => { const [x, y] = m.crowns[i]; bits.push({ id: '', x, y: y + 268, on: 2, html: '',
-    sign: `<g class="lg"><text class="l spec" x="${x}" y="${y + 268}" dy=".6em" fill="${crownColor(s.id)}">${esc(s.name)}</text></g>` }); });
-  const fog = m.fog.length ? fogArt(m) : '';
-  // The full circles light up in the colour of their middle: have those lights ready.
-  for (const c of m.circles) L.soft(c.color);
-  return { defs: DEFS + L.defs, ground: g, bits, fog, dots: m.view === 'web' ? dotted(m, m.nodes, color) : '' };
-}
-/** The light of a colour that is on the tree already. */
-export const lightOf = (c: string) => `url(#tl${c.replace(/\W/g, '')})`;
