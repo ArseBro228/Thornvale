@@ -103,7 +103,7 @@ export function stage(ctx: BaseAudioContext, to: AudioNode, voice: (AudioBuffer 
   const press = ctx.createDynamicsCompressor(), out = ctx.createGain(), hall = ctx.createConvolver(), wet = ctx.createGain(), speaker = ctx.createGain(), all = ctx.createGain();
   press.threshold.value = -14;
   press.ratio.value = 4;
-  all.gain.value = 0.85;
+  all.gain.value = 0.8;
   press.connect(all).connect(to);
   out.gain.value = OPEN;
   out.connect(press);

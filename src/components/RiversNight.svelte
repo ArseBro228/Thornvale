@@ -15,7 +15,7 @@
   let canvas = $state<HTMLCanvasElement>();
   let t = $state(0);
   let ready = $state(false);
-  let begun = $state(navigator.userActivation?.hasBeenActive ?? false);
+  let begun = $state(false);
   let quiet = $state(store.get('tv-story-quiet') === '1');
   const part = $derived(PARTS.reduce((n, p, i) => (t >= p.at ? i : n), 0));
   const over = $derived(t >= PARTS[PARTS.length - 1].at);
@@ -73,6 +73,8 @@
       await heard;
       if (gone) return;
       ready = true;
+      // Whether it may sound is the browser's word. Where nothing can sound, there is nothing to wait for.
+      if (!ctx || (ctx as AudioContext).state === 'running') begun = true;
       let told = -1;
       let last = performance.now(), slow = 0, q = Math.min(1.5, devicePixelRatio || 1);
       const draw = (now: number) => {
