@@ -484,6 +484,11 @@ raise exception 'Need level %', lvl using detail = public.err_ev('e_need_level_x
 ```
 
 then run `KEEP_DB=1 npm run test:db` and `node scripts/textcodes.mjs` to add the template to the catalog.
+
+A line that **deals damage, heals or gives mana or a shield** also gets a row in `FIGURES` (`src/lib/battlelog.ts`): which of its
+values is the number. The fight log then sets that number in colour and counts it into the sums at the top of the turn. A move
+the foe announces (`l_w_…`) and a combo stand out by their code (`lineStyle()`), and a line in which the monster in front speaks of
+itself may be listed in `OWN_DEED`, so that its name is not repeated under its heading.
 `tests/db/textcodes.test.mjs` fails if a line or error has no code, or a code is missing from the catalog.
 `node scripts/textcodes.mjs --migrate <number>` writes a migration that adds codes to every plain one it finds.
 
