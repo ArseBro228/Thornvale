@@ -2,6 +2,12 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.44.4 — The Keepers' True Measure (2026-12-30)
+
+- Exclusive gear from the keepers now follows the game's own rules: its numbers, requirements and bonus lines grow with its rarity, item level and quality.
+- (Admins) The Free Forge starts from the item as the game makes it: its own rarity, numbers, requirements and price. Changing rarity, item level or quality works them out again, with the bonus lines that rarity rolls (a button rolls new ones). A number you type stays. A quality can be chosen, and a design built on a piece above item level 70 can now be saved.
+- (Developers) Migration `0379_forge_defaults.sql`: `admin_forge_defaults()`, and `quality`, `typed`, `rolled` in `item_templates.forge`. It goes to the database before the site.
+
 ## v0.44.3 — Gifts of the Keepers (2026-12-30)
 
 - The keepers of Thornvale can now forge exclusive gear and give it to heroes: pieces with a name, numbers and colors of their own that are found nowhere else. A gift lands in your bag, with a line about it in your journal.

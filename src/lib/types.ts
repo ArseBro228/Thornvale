@@ -269,7 +269,11 @@ export interface ItemTemplate {
 }
 
 /** v0.44.3: item_templates.forge. `look` is a drawing's key (gearlook.ts), the colors are #rrggbb. */
-export interface ForgeLook { bound?: boolean; look?: string; color?: string; trim?: string; glow?: string }
+export interface ForgeLook {
+  bound?: boolean; look?: string; color?: string; trim?: string; glow?: string;
+  /** v0.44.4: the make of its copies (normal when not said), the numbers an admin typed and the lines the game's rules gave. */
+  quality?: Quality; typed?: string[]; rolled?: string[];
+}
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
 export type BonusKey =

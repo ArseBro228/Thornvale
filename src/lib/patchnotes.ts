@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.44.4',
+    date: '2026-12-30',
+    title: "The Keepers' True Measure",
+    changes: [
+      "Exclusive gear from the keepers now follows the game's own rules: its numbers, requirements and bonus lines grow with its rarity, item level and quality.",
+    ],
+  },
+  {
     version: '0.44.3',
     date: '2026-12-30',
     title: 'Gifts of the Keepers',

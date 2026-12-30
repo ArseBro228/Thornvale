@@ -29,7 +29,7 @@ const stat = (who, k) => num(`select ${k} from public.char_stats($1)`, [who.hero
 test('only an administrator may use the forge and the front page', async () => {
   for (const [fn, args] of [['admin_forge_list', {}], ['admin_forge_save', { p_design: blade() }], ['admin_forge_give', { p_design: 1, p_group: 'all' }],
     ['admin_forge_holders', { p_design: 1 }], ['admin_forge_take', { p_design: 1 }], ['admin_forge_retire', { p_design: 1, p_retired: true }],
-    ['admin_forge_delete', { p_design: 1 }], ['admin_dashboard', {}]]) await fails(p.call(fn, args), 'e_admins_only');
+    ['admin_forge_delete', { p_design: 1 }], ['admin_forge_defaults', { p_base: 'shop_heavy_chest_5' }], ['admin_dashboard', {}]]) await fails(p.call(fn, args), 'e_admins_only');
   assert.equal(await num('select count(*) from public.forge_designs'), 0);
 });
 
@@ -49,7 +49,7 @@ test('a design is a piece of its own, left out of the catalogue of the game, wit
 test('a design with a bad part is refused and nothing is made', async () => {
   for (const [design, k] of [
     [blade({ base: 'arrows_oak' }), 'e_forge_base'], [blade({ base: 'nothing' }), 'e_forge_base'], [blade({ name: 'x' }), 'e_forge_name'],
-    [blade({ rarity: 'divine' }), 'e_unknown_rarity'], [blade({ min_level: 71 }), 'e_forge_range'], [blade({ def: 20000000 }), 'e_forge_range'],
+    [blade({ rarity: 'divine' }), 'e_unknown_rarity'], [blade({ min_level: 91 }), 'e_forge_range'], [blade({ def: 20000000 }), 'e_forge_range'],
     [blade({ def: 1.5 }), 'e_forge_range'], [blade({ bonus: { flying: 1 } }), 'e_unknown_bonus'], [blade({ bonus: { crit: 5000 } }), 'e_bonus_must_be_between'],
     [blade({ color: 'red' }), 'e_forge_look'], [blade({ look: '<svg>' }), 'e_forge_look']]) await fails(save(design), k);
   assert.equal(await num(`select count(*) from public.item_templates where id like 'forge~%'`), 0);
@@ -201,4 +201,64 @@ test('the file of one\'s data names a gift without its giver, and a hero who lea
   await p.call('delete_my_account', { p_name: 'Playerone' });
   assert.deepEqual(await one('select hero_name, note, character_id from public.forge_gifts'), { hero_name: 'a hero who left', note: 'For a hero who left', character_id: null });
   assert.equal((await boss.call('admin_forge_list'))[0].made, 1);
+});
+
+// v0.44.4 (0379): the forge starts from the piece the game itself would make.
+const made = (base, more = {}) => boss.call('admin_forge_defaults', { p_base: base, ...more });
+const piece = (id) => one('select * from public.item_templates where id = $1', [id]);
+
+test('left as it is, a piece comes out with the game\'s own numbers, requirements and price', async () => {
+  const d = await made('shop_blunderbuss_2'), t = await piece('shop_blunderbuss_2');
+  assert.deepEqual([d.rarity, d.level, d.quality], ['trash', 5, 'normal']);
+  for (const k of ['atk', 'def', 'str', 'dex', 'agi', 'intellect', 'spirit', 'vit', 'resolve', 'value', 'req_str', 'req_agi', 'req_int', 'req_dex', 'prof_level']) assert.equal(d.nums[k], t[k], k);
+  assert.deepEqual([d.lines, d.fixed], [{}, {}]);
+});
+
+test('rarity and quality multiply the numbers as for a drop, and the rarity rolls its lines', async () => {
+  const t = await piece('shop_blunderbuss_2');
+  const d = await made(t.id, { p_rarity: 'mythical', p_quality: 'masterwork' });
+  const m = 1.3 * Number(await val(`select public.rarity_stat_mult('mythical', 'trash')`));
+  assert.equal(d.nums.atk, Math.round(t.atk * m));
+  assert.equal(d.nums.dex, Math.round(t.dex * m));
+  assert.equal(Object.keys(d.lines).length, 4);
+  const keys = await val('select public.forge_keys()');
+  for (const k of Object.keys(d.lines)) assert.ok(keys.includes(k), k);
+  assert.equal(Object.keys((await made(t.id, { p_rarity: 'epic' })).lines).length, 2);
+  assert.equal(Object.keys((await made('tool_pick_1', { p_rarity: 'mythical', p_tool_tier: 9 })).lines).filter((k) => k.startsWith('w_')).length, 4);
+});
+
+test('another item level takes the numbers of the game\'s piece at that level', async () => {
+  const d = await made('shop_blunderbuss_2', { p_level: 42 }), t = await piece('shop_blunderbuss_8');
+  assert.equal(t.min_level, 40);
+  assert.equal(d.name, t.name);
+  assert.deepEqual([d.level, d.nums.atk, d.nums.dex, d.nums.req_dex, d.nums.prof_level], [42, t.atk, t.dex, t.req_dex, t.prof_level]);
+  // A piece of its own grows as the plain ladder of its kind does.
+  const own = await piece('sig_starfall_golem'), at = await made(own.id, { p_level: 70 }), lad = await piece('shop_blunt2_15');
+  const was = await one(`select * from public.item_templates where id = 'shop_blunt2_8'`);
+  assert.equal(at.nums.atk, Math.round(own.atk * lad.atk / was.atk));
+  assert.ok(at.nums.str > own.str);
+  assert.equal((await made(own.id)).nums.atk, own.atk);
+});
+
+test('a piece of the top levels is saved, and its copies carry the chosen quality', async () => {
+  const b = await piece('shop_blunderbuss_18');
+  assert.equal(b.min_level, 90);
+  const d = await save({ base: b.id, name: 'Last Word', rarity: 'mythical', min_level: 90, quality: 'masterwork', typed: ['atk'], rolled: ['crit', 'bad key!'], atk: 999, bonus: { crit: 0.1 } });
+  assert.deepEqual([d.item.min_level, d.item.atk, d.item.forge.quality, d.item.forge.typed, d.item.forge.rolled], [90, 999, 'masterwork', ['atk'], ['crit']]);
+  await give(d, { p_heroes: [p.heroId] });
+  const [i] = await copies(p, d);
+  assert.deepEqual([i.quality, Number(i.quality_mult)], ['masterwork', 1]);
+  await save({ name: 'Last Word', rarity: 'mythical', min_level: 90, quality: 'fine', bonus: {} }, d.id);
+  assert.equal((await copies(p, d))[0].quality, 'fine');
+  await fails(save({ base: b.id, name: 'Odd', quality: 'best', bonus: {} }), 'e_unknown_quality');
+});
+
+test('the forge rolls lines from the same pool and sizes as a drop', async () => {
+  const src = async (f) => (await val('select pg_get_functiondef($1::regprocedure)', [f])).replace(/\/\*.*?\*\//g, '').replace(/\s+/g, ' ').replace(/ ;/g, ';');
+  const drop = await src('public.roll_item(uuid,text)'), forge = await src('public.forge_roll_lines(public.item_templates,text,integer)');
+  for (const [from, to] of [['pool := array[', "if t.slot = 'tool' then"], ['v := case k', "if position(':' in k) > 0"]]) {
+    const cut = (s) => s.slice(s.indexOf(from), s.indexOf(to, s.indexOf(from))).trim();
+    assert.ok(cut(drop).length > 200, from);
+    assert.equal(cut(forge), cut(drop));
+  }
 });
