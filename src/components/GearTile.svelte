@@ -47,8 +47,8 @@
   .gt:hover { transform: translateY(-1px); border-color: var(--c); }
   img { width: 100%; height: 100%; padding: 5%; box-sizing: border-box; display: block; pointer-events: none; -webkit-user-drag: none; }
   .gl { color: color-mix(in srgb, var(--c) 70%, #fff); display: grid; }
-  .trash { --c: var(--trash); } .common { --c: #a99f8a; } .uncommon { --c: var(--uncommon); } .rare { --c: var(--rare); } .epic { --c: var(--epic); } .legendary { --c: var(--legendary); } .mythical { --c: var(--mythical); }
-  .legendary, .mythical { box-shadow: inset 0 0 14px color-mix(in srgb, var(--c) 45%, transparent), 0 0 8px color-mix(in srgb, var(--c) 35%, transparent); }
+  .trash { --c: var(--trash); } .common { --c: #a99f8a; } .uncommon { --c: var(--uncommon); } .rare { --c: var(--rare); } .epic { --c: var(--epic); } .legendary { --c: var(--legendary); } .mythical { --c: var(--mythical); } .secret { --c: var(--secret); }
+  .legendary, .mythical, .secret { box-shadow: inset 0 0 14px color-mix(in srgb, var(--c) 45%, transparent), 0 0 8px color-mix(in srgb, var(--c) 35%, transparent); }
   .empty { border-style: dashed; border-width: 1px; background: #17130fcc; }
   .empty .gl { color: #6f6553; }
   .faded { opacity: 0.4; border-style: dashed; }

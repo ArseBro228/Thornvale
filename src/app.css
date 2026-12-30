@@ -15,6 +15,7 @@
   --trash: #9a9488;
   --legendary: #e8973a;
   --mythical: #ef5a5a;
+  --secret: #ff86cf;
   color-scheme: dark;
   --chosen: color-mix(in srgb, var(--accent) 12%, var(--panel-2));   /* v0.41.0: behind whatever is chosen */
   accent-color: var(--accent);   /* v0.41.0: ticks, dots and sliders are gold, not the browser's blue */
@@ -136,6 +137,7 @@ textarea { resize: vertical; }
 .trash { color: var(--trash); }
 .legendary { color: var(--legendary); }
 .mythical { color: var(--mythical); text-shadow: 0 0 6px rgba(239, 90, 90, 0.45); }
+.secret { color: var(--secret); text-shadow: 0 0 6px rgba(255, 134, 207, 0.45); }
 .good { color: var(--good); }
 .bad { color: var(--bad-text); }
 .en-note { color: var(--accent); }

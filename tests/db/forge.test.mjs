@@ -15,6 +15,9 @@ const fails = (promise, k) => assert.rejects(promise, (e) => { assert.equal(code
 
 let boss, p, q;
 beforeEach(async () => {
+  // The gift of v0.45.2 is a design too (0388, first_players.test.mjs): these tests start at an empty anvil.
+  await sql('delete from public.forge_designs');
+  await sql(`delete from public.item_templates where id like 'forge~%'`);
   boss = await Player.create('Keeperone'); p = await Player.create('Playerone'); q = await Player.create('Playertwo');
   await sql(`insert into public.admins (user_id, added_by) values ($1, 'test')`, [boss.userId]);
   await sql(`update public.characters set level = 30, gold = 1000 where id = any($1)`, [[p.heroId, q.heroId]]);

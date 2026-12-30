@@ -83,7 +83,7 @@ export const SORT_MODES: { id: SortMode; label: string }[] = [
   { id: 'value', label: 'Value' },
   { id: 'name', label: 'Name' },
 ];
-export const RARITY_ORDER: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
+export const RARITY_ORDER: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6, secret: 7 };
 const QUALITY_ORDER: Record<string, number> = { crude: 0, normal: 1, fine: 2, superior: 3, masterwork: 4 };
 
 /** What sorting needs from a row (inventory entries, auction lots, enchant targets...). */

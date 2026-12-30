@@ -366,7 +366,7 @@
   .empty { text-align: center; padding: 1.5rem 0; margin: 0; }
   .dim { opacity: 0.5; }
   .trash { --rc: var(--trash); } .common { --rc: var(--common); } .uncommon { --rc: var(--uncommon); } .rare { --rc: var(--rare); }
-  .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); }
+  .epic { --rc: var(--epic); } .legendary { --rc: var(--legendary); } .mythical { --rc: var(--mythical); } .secret { --rc: var(--secret); }
   /* a lot: its name opens everything about the piece, right under the row */
   .nmb { color: var(--rc); font: inherit; font-weight: 600; text-align: left; text-decoration: none; overflow-wrap: anywhere; min-height: 0; padding: 0; }
   .nmb:hover { text-decoration: underline; }
@@ -382,7 +382,7 @@
     border-radius: 10px; border: 1px solid color-mix(in srgb, var(--rc) 35%, var(--line)); border-left: 4px solid var(--rc);
     background: linear-gradient(160deg, color-mix(in srgb, var(--rc) 8%, var(--panel-2)), var(--panel) 60%); }
   .card.trash { --rc: var(--trash); } .card.uncommon { --rc: var(--uncommon); } .card.rare { --rc: var(--rare); }
-  .card.epic { --rc: var(--epic); } .card.legendary { --rc: var(--legendary); } .card.mythical { --rc: var(--mythical); }
+  .card.epic { --rc: var(--epic); } .card.legendary { --rc: var(--legendary); } .card.mythical { --rc: var(--mythical); } .card.secret { --rc: var(--secret); }
   .card.big { max-width: 34rem; scroll-margin: 4rem 0 1rem; }
   .top { display: flex; gap: 0.6rem; align-items: center; }
   .ttl { display: flex; flex-direction: column; min-width: 0; }

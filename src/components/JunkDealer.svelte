@@ -29,7 +29,7 @@
   import { JUNK_DEALER, bidJunk, city, junk, loadCity, loadJunk, type JunkOffer } from '../lib/city.svelte';
   import { baseStatList, dearest } from '../lib/itemtext';
   import { RESOURCE_KIND, SLOT_LABEL, itemTier, rarityName, type InventoryEntry, type ItemTemplate, tierName } from '../lib/types';
-  const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 };
+  const RARITY_RANK: Record<string, number> = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6, secret: 7 };
 
   const me = $derived(game.me!);
   const c = $derived(me.character);
@@ -417,7 +417,7 @@
   .tab tr.on td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
   .lk { display: grid; place-items: center; color: var(--muted); height: 28px; }
   .tab .ln { width: 100%; min-height: 32px; padding: 0; text-align: left; text-decoration: none; color: var(--rc, var(--text)); overflow-wrap: anywhere; line-height: 1.25; }
-  .tab .ln.trash { --rc: var(--trash); } .tab .ln.common { --rc: var(--common); } .tab .ln.uncommon { --rc: var(--uncommon); } .tab .ln.rare { --rc: var(--rare); } .tab .ln.epic { --rc: var(--epic); } .tab .ln.legendary { --rc: var(--legendary); } .tab .ln.mythical { --rc: var(--mythical); }
+  .tab .ln.trash { --rc: var(--trash); } .tab .ln.common { --rc: var(--common); } .tab .ln.uncommon { --rc: var(--uncommon); } .tab .ln.rare { --rc: var(--rare); } .tab .ln.epic { --rc: var(--epic); } .tab .ln.legendary { --rc: var(--legendary); } .tab .ln.mythical { --rc: var(--mythical); } .tab .ln.secret { --rc: var(--secret); }
   .tab .nk { display: none; }
   .tab .det td { padding: 0.3rem 0 0.5rem; }
   .tab.amt .nk { display: inline; margin-left: 0.4rem; }

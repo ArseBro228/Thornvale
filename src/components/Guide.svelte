@@ -1573,6 +1573,7 @@
       <h2>💎 Rarity, quality and wear</h2>
       <ul>
         <li>Rarities, lowest first: <span class="trash">Junk</span>, Common, <span class="uncommon">Uncommon</span>, <span class="rare">Rare</span>, <span class="epic">Epic</span>, <span class="legendary">Legendary</span>, <span class="mythical">Mythical</span>. Plain early gear and everything the Market sells is Junk.</li>
+        <li><span class="secret">Secret</span> stands above them all. Such a piece is never found, made or sold: the keepers of Thornvale give it, and most stay with their hero for good.</li>
         <li>Every item has a usual rarity, but each drop rolls its own. About 5% of drops come out one rarity higher (+10% to its stats for each step above usual, and it sells for more). Rising to Epic or Legendary happens only 1.5% of the time, and 8% of those Legendary rolls become <span class="mythical">mythical</span>.</li>
         <li>Some drops come out below their usual rarity, as <span class="trash">Junk</span>: 25% weaker, no bonus attributes, worth little. Sell them to the Junk Dealer.</li>
         <li>Bonus attributes by rarity: Junk none, Common sometimes 1, Uncommon 1, Rare 1–2, Epic 2, Legendary 3 (25% stronger), Mythical 4 (50% stronger). Legendary and mythical finds are announced to the whole valley.</li>

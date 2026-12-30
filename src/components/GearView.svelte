@@ -32,7 +32,7 @@
   const me = $derived(game.me!);
   const c = $derived(me.character);
   const nameOf = (e: InventoryEntry) => e.name ?? e.item.name;
-  const RANK = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6 } as const;
+  const RANK = { trash: 0, common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythical: 6, secret: 7 } as const;
   const rankOf = (e: InventoryEntry) => RANK[e.rarity ?? e.item.rarity] ?? 1;
   const valueOf = (e: InventoryEntry) => e.value ?? e.item.value;
 

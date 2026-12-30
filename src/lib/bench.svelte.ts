@@ -35,7 +35,7 @@ export const baseRar = (r: Recipe): string => game.itemBrief[r.out_id]?.rarity ?
 /** Arrows, tomes, camp gear and everything that is not gear come as they are (craft_untaxed() drops the aim for them). */
 export const canAim = (r: Recipe): boolean => bagBound(r) && !['tome', 'camp', 'holder'].includes(game.itemBrief[r.out_id]?.slot ?? '');
 const steps = (r: Recipe, aim: string) => RARITY_ORDER.indexOf(aim) - RARITY_ORDER.indexOf(baseRar(r));
-export const aimChoices = (r: Recipe): string[] => RARITY_ORDER.slice(Math.max(1, RARITY_ORDER.indexOf(baseRar(r)) + 1));
+export const aimChoices = (r: Recipe): string[] => RARITY_ORDER.slice(Math.max(1, RARITY_ORDER.indexOf(baseRar(r)) + 1), RARITY_ORDER.indexOf('mythical') + 1);
 export const aimP = (r: Recipe, aim: string): number => craftAim(steps(r, aim), skillOf(r) - (r.prof_level ?? 0));
 /** v0.16.3: an aimed piece takes more of every material and a higher fee (x1.5 one step up, +0.5 a step). */
 export const aimCost = (r: Recipe, aim: string): number => (aim ? craftAimCost(steps(r, aim)) : 1);

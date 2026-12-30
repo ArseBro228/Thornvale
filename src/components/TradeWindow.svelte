@@ -341,7 +341,7 @@
   .mats input { width: 5.5rem; min-height: 36px; }
   .word { flex: 1 1 12rem; min-width: 0; line-height: 1.35; }
   .cancel { margin-left: auto; }
-  .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); } .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
+  .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); } .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); } .secret { color: var(--secret); }
   @media (max-width: 860px) {
     .pill { bottom: calc(4.9rem + env(safe-area-inset-bottom)); }   /* above the tab bar */
     .sides { grid-template-columns: minmax(0, 1fr); }

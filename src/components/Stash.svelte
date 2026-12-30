@@ -152,7 +152,7 @@
   .ln { flex: 1; min-width: 0; text-align: left; text-decoration: none; overflow-wrap: anywhere; }
   .line button { min-height: 36px; padding: 0 0.7rem; }
   .line button.ln { padding: 0; }
-  .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); } .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); }
+  .trash { color: var(--trash); } .common { color: var(--common); } .uncommon { color: var(--uncommon); } .rare { color: var(--rare); } .epic { color: var(--epic); } .legendary { color: var(--legendary); } .mythical { color: var(--mythical); } .secret { color: var(--secret); }
   .lined { padding: 0.3rem 0.5rem 0.5rem; border-bottom: 1px solid var(--line); }
   .nums { font-variant-numeric: tabular-nums; white-space: nowrap; }
   .filters { gap: 0.5rem; align-items: center; flex-wrap: wrap; }

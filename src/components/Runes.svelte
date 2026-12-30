@@ -191,7 +191,7 @@
         {#each words as w (w.id)}
           {@const ks = recipe(w)}
           {@const got = !!st.found?.[w.id]}
-          <div class="word" class:got class:secret={w.secret && !ks}>
+          <div class="word" class:got class:riddle={w.secret && !ks}>
             <strong>{got ? '✓ ' : ''}{w.name}</strong>
             <span class="small muted">{KIND_ON[w.kind]}</span>
             {#if ks}
@@ -269,7 +269,7 @@
   .word { display: grid; gap: 0.2rem; align-content: start; justify-items: start; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; min-width: 0; overflow-wrap: anywhere; }
   .word strong { color: #e0c26a; }
   .word.got { border-color: rgba(224, 194, 106, 0.6); background: rgba(224, 194, 106, 0.05); }
-  .word.secret { border-style: dashed; }
+  .word.riddle { border-style: dashed; }
   .line { font-style: italic; color: var(--muted); }
   .letters { display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; padding: 0.15rem 0; }
   .lt { display: inline-grid; justify-items: center; color: var(--muted); }
