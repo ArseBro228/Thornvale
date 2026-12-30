@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.44.8 — A Clearer Fight Log (2026-12-30)
+
+- The fight log is redrawn. Every turn is a card of its own, with what your side dealt and what you lost at the top, and each line stands beside a sign that says who it is about: you, your companions or the foe. The foe's name heads its lines and is no longer repeated in each of them.
+- The numbers that matter are set in colour: your damage in gold or in the colour of its element, damage you take in red, healing in green. Critical hits are larger, and warnings of a special move and combos stand out.
+- Battle history in the Journal is easier to read: one row for each fight, marked with how it ended, and its report opens under it.
+- (Developers) The layout is in `src/lib/battlelog.ts` and `BattleLog.svelte`. A new line that deals damage or heals gets a row in `FIGURES` to show its number. Migration `0383_fight_log_words.sql` is Ukrainian texts only.
+
 ## v0.44.6 — Hearts in Every Blow (2026-12-30)
 
 - A heart in a weapon no longer strikes by chance. Every blow that lands now also deals a part of its damage with the heart's element: 4% with a two-handed weapon of the first tier up to 9% with one of the last (one-handed weapons 60% of that). On average it is as strong as before, without the luck.
