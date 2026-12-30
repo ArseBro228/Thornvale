@@ -1424,8 +1424,15 @@ export function atJunk(): boolean {
   return !!c.city_spot?.endsWith('_junk') && !!game.zones.find((z) => z.id === c.location)?.city;
 }
 
+let forged = $state.raw<Record<string, ItemTemplate>>({});
+
 /** v0.37.8: the short data of any piece by its id, also of a reforged one: 'sun_diadem~28' is the Sun-Eaten Diadem at item level 28. v0.38.0: 'shop_slash1_3~sabre' is a Silver Sabre. */
 export function briefOf(id: string): ItemTemplate | undefined {
+  // v0.44.3: a piece of the Free Forge is in no list the game downloads: where only its id is known, it is asked for by itself.
+  if (id.startsWith('forge~')) {
+    if (!forged[id]) void fullItem(id).then((t) => { if (t) forged = { ...forged, [id]: t }; });
+    return forged[id];
+  }
   const [base, level] = id.split('~'), t = game.itemBrief[base], s = shapeIn(id);
   if (t && s) return shaped(t, s);
   return t && level ? { ...t, id, min_level: Number(level) } : t;

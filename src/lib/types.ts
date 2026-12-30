@@ -262,7 +262,14 @@ export interface ItemTemplate {
   flavor: string | null;
   /** v0.38.0: the shape it is made in (shapes.ts). */
   shape?: string | null;
+  /** The piece it is a copy of, where it is one of its own (a shape, a design of the Free Forge). */
+  base_id?: string | null;
+  /** v0.44.3: a design of the Free Forge (the admins' own, given to heroes): how it looks and whether it stays with its hero. */
+  forge?: ForgeLook | null;
 }
+
+/** v0.44.3: item_templates.forge. `look` is a drawing's key (gearlook.ts), the colors are #rrggbb. */
+export interface ForgeLook { bound?: boolean; look?: string; color?: string; trim?: string; glow?: string }
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
 export type BonusKey =

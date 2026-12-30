@@ -28,7 +28,7 @@
   const me = $derived(game.me!);
   const GEAR = ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'], JEWELS = ['ring', 'necklace', 'artifact'];
   const LAST = 18;
-  const fits = $derived(me.inventory.filter((e) => (station === 'jewelry' ? JEWELS : station === 'general' ? ['tool'] : GEAR).includes(e.item.slot)));
+  const fits = $derived(me.inventory.filter((e) => !e.item.forge && (station === 'jewelry' ? JEWELS : station === 'general' ? ['tool'] : GEAR).includes(e.item.slot)));   // v0.44.3: forged pieces are not reforged
   const wornN = $derived(fits.filter((e) => e.equipped).length);
   const pieces = $derived(fits.filter((e) => !e.equipped && itemTier(e.item) < LAST).sort((a, b) => itemTier(b.item) - itemTier(a.item) || b.item.min_level - a.item.min_level || a.id - b.id));
   let pickedId = $state<number | null>(null);

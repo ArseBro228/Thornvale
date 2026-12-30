@@ -3,7 +3,7 @@ import { inked, mixed, type Ink, type Picture } from './artkit';
 import type { Dressed } from './dollart';
 import { artHere, drawing } from './gearart.svelte';
 import { heartOf } from './hearts';
-import { plainKey } from './plainkey';
+import { baseId, plainKey } from './plainkey';
 import { SHAPES } from './shapesdata';
 import { artColors, bodyFamily, GEM_COLOR, isJewel, matColor, temperOf } from './temper';
 import { itemTier, type ItemTemplate } from './types';
@@ -89,7 +89,14 @@ const kin = (t: Piece): string => (t.slot === 'weapon' ? t.wtype ?? '' : t.slot 
 const known = new Map<string, string>();
 /** The key of the drawing of a piece (forgeart.ts: drawing()). */
 export function lookKey(t: Piece): string {
+  // v0.44.3: a design of the Free Forge can be changed while it is worn, so its answer is not remembered.
+  if (t.forge) return t.forge.look ?? lookOf({ ...t, id: baseId(t), forge: null });
   const at = known.get(t.id); if (at) return at;
+  const key = lookOf(t);
+  known.set(t.id, key);
+  return key;
+}
+function lookOf(t: Piece): string {
   const [base, shape] = t.id.split('~');
   let key = shape && has(shape) ? shape : plainKey(t);
   if (key !== shape && !/^(craft|shop|camp|arrows|bolts|shot)_/.test(base) && t.slot !== 'tool' && t.slot !== 'mount') {
@@ -97,8 +104,15 @@ export function lookKey(t: Piece): string {
     if (own) { const hit = own.find(([re]) => re.test(name))?.[1]; key = Array.isArray(hit) ? pick(hit, base) : hit ?? pick([key, key, ...(FAMILY[k] ?? [])], base); }
     if (t.slot === 'head' && /crown|diadem|circlet|antler/.test(name)) key = 'crown';
   }
-  known.set(t.id, key);
   return key;
+}
+
+/** v0.44.3: every drawing a piece of this place can have, for the Free Forge: the plain one of its base, its shapes, and those that names pick among. */
+export function looksFor(t: Piece): string[] {
+  const k = kin(t), said = (SAYS[k] ?? []).flatMap(([, v]) => v);
+  const all = [lookKey(t), plainKey(t), ...(FAMILY[k] ?? []), ...said];
+  if (t.slot === 'head') all.push('crown', 'mask', 'band', 'plume');
+  return [...new Set(all)];
 }
 
 /** v0.42.4: what hides the face of whoever wears it: closed helmets and deep hoods (the mannequin has no face under them, dollart.ts), masks, and the goggles, veils and blindfolds of the shops. */
@@ -111,13 +125,14 @@ const TRIM: Record<string, string> = { uncommon: '#62ad66', rare: '#4f93d6', epi
 /** Of the tier, and of a rare find: 0 plain, 1 engraved from tier 6, 2 with a gilded edge from tier 11, 3 shining from tier 15. */
 export const richOf = (tier: number, rarity?: string | null): number => Math.max(tier >= 15 ? 3 : tier >= 11 ? 2 : tier >= 6 ? 1 : 0, rarity === 'mythical' ? 3 : rarity === 'legendary' ? 2 : 0);
 export function dressed(e: Owned): Dressed {
-  const t = e.item as ItemTemplate, tier = itemTier(t), m = temperOf(e.temper), c = artColors(t, tier, m), rarity = e.rarity ?? t.rarity;
+  const own = e.item as ItemTemplate, forge = own.forge, t = forge ? { ...own, id: baseId(own) } : own;
+  const tier = itemTier(t), m = temperOf(e.temper), c = artColors(t, tier, m), rarity = e.rarity ?? t.rarity;
   const found = isJewel(t) && !t.id.startsWith('craft_');
-  const b = found ? GEM_COLOR[seed(t.id) % GEM_COLOR.length] : c.body;
+  const b = forge?.color ?? (found ? GEM_COLOR[seed(t.id) % GEM_COLOR.length] : c.body);
   // the trim shows the temper; without one it shows how rare the piece is
-  const trim = m || ['tool', 'camp', 'arrows'].includes(t.slot) ? c.trim : TRIM[rarity ?? ''] ?? c.trim;
+  const trim = forge?.trim ?? (m || ['tool', 'camp', 'arrows'].includes(t.slot) ? c.trim : TRIM[rarity ?? ''] ?? c.trim);
   const ink: Ink = { b, t: trim ?? mixed(b, '#1a1410', 0.72), w: found ? matColor('ingot', tier) : c.wood, metal: bodyFamily(t) === 'ingot' };
-  return { key: lookKey(t), slot: t.slot, wtype: t.wtype, ink, heart: heartOf(e.heart)?.color ?? null, rich: richOf(tier, rarity) };
+  return { key: lookKey(own), slot: t.slot, wtype: t.wtype, ink, heart: heartOf(e.heart)?.color ?? forge?.glow ?? null, rich: richOf(tier, rarity) };
 }
 
 const made = new Map<string, string>();

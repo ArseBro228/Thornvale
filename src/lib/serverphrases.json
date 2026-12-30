@@ -1852,7 +1852,7 @@
   ],
   [
    "Auto-dismantle could not take apart {0}: {1}",
-   "battle_auto_salvage"
+   "auto_salvage_found"
   ],
   [
    "auto-dismantle is off",
@@ -2153,6 +2153,10 @@
    "ship_give"
   ],
   [
+   "everyone online ({0})",
+   "admin_forge_give"
+  ],
+  [
    "Everything for the {0} in {1} is delivered. The builders get to work.",
    "city_build_give"
   ],
@@ -2212,6 +2216,10 @@
   [
    "for good",
    "admin_mod_sanction"
+  ],
+  [
+   "Free Forge",
+   "admin_forge_delete"
   ],
   [
    "freezes",
@@ -3359,6 +3367,14 @@
    "admin_teleport"
   ],
   [
+   "The keepers of Thornvale forged {0} for you: “{1}”",
+   "admin_forge_give"
+  ],
+  [
+   "The keepers of Thornvale forged {0} for you.",
+   "admin_forge_give"
+  ],
+  [
    "The keepers of Thornvale gave you {0} × {1}.",
    "admin_give_item"
   ],
@@ -3396,7 +3412,7 @@
   ],
   [
    "The keepers of Thornvale took your {0}.",
-   "admin_take_item"
+   "admin_forge_take"
   ],
   [
    "The King's Night has begun. Strike the Briar King: he will not stay down, so do not stop.",

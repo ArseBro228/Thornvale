@@ -112,6 +112,7 @@
       </div>
     {/if}
     <div class="tags small">
+      {#if t.forge}<span class="tag forged">✦ Exclusive</span>{#if entry && !entry.max_durability && ['weapon', 'shield', 'head', 'shoulders', 'chest', 'hands', 'legs', 'feet'].includes(t.slot)}<span class="tag">Unbreakable</span>{/if}{/if}
       <Metal t={itemTier(t)} of={t} />{#if !t.tool_tier}<span class="tag">lv {TIER_LEVELS[itemTier(t) - 1]}</span>{/if}
       <span class="tag {rar}">{rarityName(rar)}</span>
       <span class="tag">{SLOT_LABEL[t.slot] ?? t.slot}</span>
@@ -143,7 +144,7 @@
       <div class="small"><span class="muted">{wt.name}:</span> {wfacts.join(' · ')}.{#if wt.blurb}{' '}<span class="muted">{wt.blurb}</span>{/if}</div>
     {/if}
     {#if t.armor_type}<div class="small"><span class="muted">{ARMOR_INFO[t.armor_type].name}:</span> {ARMOR_INFO[t.armor_type].perk}.</div>{/if}
-    {#if entry && !['tome', 'arrows', 'camp', 'mount', 'holder'].includes(t.slot)}<RarityNote e={entry} />{/if}
+    {#if entry && !t.forge && !['tome', 'arrows', 'camp', 'mount', 'holder'].includes(t.slot)}<RarityNote e={entry} />{/if}
     {#if tool}<div class="small"><span class="muted">{tool.name}:</span> worn in its own tool slot, it helps with {tool.does} ({__t(tool.prof)}). This one is made for places of the {tierName(t.tool_tier ?? 1)} tier (lands of level {TIER_LEVELS[(t.tool_tier ?? 1) - 1]}).</div>{/if}
     {#if tool && entry}
       <div class="small"><span class="muted">Power ×{toolPower(entry.quality, entry.upgrade ?? 0).toFixed(2)}:</span> {QUALITY_LABEL[entry.quality ?? 'normal'].toLowerCase()} quality{#if (entry.upgrade ?? 0) > 0}, +{entry.upgrade} upgrades (+{Math.round(toolUpBonus(entry.upgrade ?? 0) * 100)}%){/if}. Power multiplies what the tier gives; rarity adds work lines.</div>
@@ -158,14 +159,18 @@
     {#if entry?.max_durability && t.slot !== 'arrows'}
       <div class="small" class:bad={(entry.durability ?? 1) <= 0}>Durability {entry.durability}/{entry.max_durability}{(entry.durability ?? 1) <= 0 ? ' · broken, gives nothing until repaired' : ''}</div>
     {/if}
-    {#if entry && Object.keys(entry.salvage ?? {}).length}
+    {#if entry && !(t.forge && (t.forge.bound ?? true)) && Object.keys(entry.salvage ?? {}).length}
       <div class="small muted">🔨 Dismantles into {Object.entries(entry.salvage!).map(([k, v]) => `${v} × ${game.resources[k]?.name ?? k}`).join(', ')}{heartSaved(entry)}.</div>
     {/if}
+    {#if t.forge && (t.forge.bound ?? true)}<div class="small muted">Bound to you: it cannot be sold, traded, dropped or dismantled.</div>
+    {:else}
     <div class="small muted">
       {#if aimed}The Junk Dealer pays about {aimValue(nb[0]).toLocaleString()}{nb[1] > nb[0] ? ` to ${aimValue(nb[1]).toLocaleString()}` : ''} gold for a {rarityName(aimed)} one of normal make (a usual one: {(t.made_value || plainValue(t)).toLocaleString()}). The make (crude to masterwork) still moves the numbers by −15% to +30%.{:else}{#if t.slot !== 'tome'}{#if entry}The Junk Dealer pays {(e.value ?? 0).toLocaleString()} gold.{' '}{:else if t.slot === 'holder'}The Junk Dealer pays about {(t.made_value ?? 0).toLocaleString()} gold for one that a hero made.{' '}{:else if t.made_value}The Junk Dealer pays about {t.made_value.toLocaleString()} gold for one that a hero made, and {plainValue(t).toLocaleString()} for one from a shop or a monster.{' '}{:else}The Junk Dealer pays {plainValue(t).toLocaleString()} gold for a plain one.{' '}{/if}{/if}{#if !entry && t.slot !== 'holder'}These are base numbers: a drop, a crafted piece or a lot from the cart rolls its own quality, rarity and bonuses.{/if}{/if}
     </div>
+    {/if}
     {#if t.flavor && prefs.flavor}<div class="small muted"><em>{t.flavor}</em></div>{/if}
-    <button class="link small" onclick={() => openItemDb(t.name)}>🔎 Where it comes from (Item database)</button>
+    {#if t.forge}<div class="small muted">Forged by the keepers of Thornvale. There is no other place to get it.</div>
+    {:else}<button class="link small" onclick={() => openItemDb(t.name)}>🔎 Where it comes from (Item database)</button>{/if}
   {:else if itemId}
     <span class="small muted">{failed ? 'The details could not be loaded. Try again in a moment.' : 'Looking it up…'}</span>
   {:else if res}
@@ -213,6 +218,7 @@
   .hd { display: flex; gap: 0.5rem; align-items: center; }
   .tags, .chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
   .tag { padding: 0 0.45rem; border-radius: 999px; border: 1px solid var(--line); text-transform: capitalize; white-space: nowrap; }
+  .tag.forged { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .st { font-size: max(0.75rem, var(--fs-min)); padding: 0.05rem 0.45rem; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
   .st.neg { color: var(--bad-text); }
   .st.bonus { color: var(--accent); }

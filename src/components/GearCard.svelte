@@ -29,6 +29,8 @@
   const nameOf = (x: InventoryEntry) => x.name ?? x.item.name;
   const rar = (x: InventoryEntry) => x.rarity ?? x.item.rarity;
   const valueOf = (x: InventoryEntry) => x.value ?? x.item.value;
+  /** v0.44.3: a bound piece of the Free Forge stays locked. */
+  const bound = $derived(!!e?.item.forge && (e.item.forge.bound ?? true));
   const inFight = $derived(!!game.me?.battle && game.me.battle.status === 'active');
   const wearable = $derived(!!e && canWear(e));
   const holds = $derived(place && !e ? heldBy(worn, place) : undefined);
@@ -138,7 +140,7 @@
       {/if}
       <span class="sp"></span>
       <button class="ic" title="Show it in the chat" aria-label="Show it in the chat" onclick={() => { showPiece(e!); onclose(); }}><NavIcon name="chat" size={16} /></button>
-      <button class="ic" title={e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} class:on={e.locked} disabled={game.busy || e.locked === undefined} onclick={() => lockItem(e!.id, !e!.locked)}><NavIcon name="lock" size={16} /></button>
+      <button class="ic" title={bound ? 'Bound to you: it cannot be sold, traded, dropped or dismantled.' : e.locked ? 'Locked: cannot be sold, dismantled or dropped. Click to unlock.' : 'Lock so it cannot be sold, dismantled or dropped'} aria-label={e.locked ? 'Unlock' : 'Lock'} class:on={e.locked} disabled={game.busy || e.locked === undefined || bound} onclick={() => lockItem(e!.id, !e!.locked)}><NavIcon name="lock" size={16} /></button>
       {#if !e.equipped}
         {#if atJunk()}<button disabled={game.busy || e.locked} onclick={() => sellIt(e!)}>Sell {num(valueOf(e))}g</button>{/if}
         {#if !e.locked && Object.keys(e.salvage ?? {}).length}<button class="ic" disabled={game.busy || inFight} title="Dismantle into {resText(e.salvage)}" aria-label="Dismantle" onclick={() => breakIt(e!)}>🔨</button>{/if}

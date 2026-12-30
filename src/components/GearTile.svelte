@@ -37,6 +37,7 @@
     {#if level}<span class="m bl lv" class:no={cant}>{e.item.min_level}</span>{/if}
     {#if sets}<span class="m bc"><SetMark id={e.id} /></span>{/if}
     {#if up > 0}<span class="m br">+{up}</span>{/if}
+    {#if e.item.forge}<span class="m tc ex" title="Exclusive">✦</span>{/if}
   {/if}
 </button>
 
@@ -58,7 +59,7 @@
   .over { background: color-mix(in srgb, var(--good) 35%, #1b1712); }
   .picked { box-shadow: 0 0 0 2px var(--good); border-color: var(--good); }
   .m { position: absolute; font-size: 0.7rem; line-height: 1; font-family: var(--font-body); font-variant-numeric: tabular-nums; color: #e9dcc0; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 2px #000; pointer-events: none; }
-  .tl { top: 4px; left: 4px; } .tr { top: 4px; right: 4px; } .bl { bottom: 4px; left: 5px; } .br { bottom: 4px; right: 4px; color: var(--accent); } .bc { bottom: 3px; left: 50%; transform: translateX(-50%); }
+  .tl { top: 4px; left: 4px; } .tr { top: 4px; right: 4px; } .bl { bottom: 4px; left: 5px; } .br { bottom: 4px; right: 4px; color: var(--accent); } .bc { bottom: 3px; left: 50%; transform: translateX(-50%); } .tc { top: 3px; left: 50%; transform: translateX(-50%); } .ex { color: var(--accent); font-size: 0.85rem; }
   .lv { opacity: 0.85; } .lv.no { color: #ffab99; opacity: 1; }
   .up { color: #8fe07a; font-size: 0.78rem; } .en { color: #f0c45c; }
   .new { width: 8px; height: 8px; border-radius: 50%; background: #ffd569; box-shadow: 0 0 5px #ffd569; }

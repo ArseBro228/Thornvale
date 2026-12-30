@@ -19,7 +19,7 @@ const DIRS = [process.env.CLIENT_SRC ?? join(root, 'src'), join(root, 'public'),
 // Words of the client that are spelt like a function and are none of its calls.
 const NOT_CALLS = [
   'ct', 'owed', 'rnd',                 // class names of the page
-  'gather_speed', 'mount_speed', 'tool_tier',   // names of numbers on a hero or a piece
+  'gather_speed', 'mount_speed', 'tool_tier', 'prof_level',   // names of numbers on a hero or a piece
   'siege_muster', 'siege_truce',       // names of buttons in the Test lab
   'siege_won',                         // a kind of line in the war's journal
   'sunless',                           // a continent

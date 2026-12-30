@@ -1,0 +1,204 @@
+// v0.44.3: the Free Forge (0378). An admin designs a piece, gives it away, changes it and takes it back; nobody else can.
+// Also the front page of the admin panel.
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { useDb, Player, GameError, sql } from './helpers.mjs';
+
+useDb();
+
+const one = async (q, a = []) => (await sql(q, a))[0];
+const val = async (q, a = []) => Object.values((await one(q, a)) ?? {})[0];
+const num = async (q, a = []) => Number(await val(q, a));
+const code = (e) => { assert.ok(e instanceof GameError, String(e)); try { return JSON.parse(e.details ?? '{}').k; } catch { return `no words of the game: ${e.message}`; } };
+const fails = (promise, k) => assert.rejects(promise, (e) => { assert.equal(code(e), k, e.message); return true; }, `not refused: ${k}`);
+
+let boss, p, q;
+beforeEach(async () => {
+  boss = await Player.create('Keeperone'); p = await Player.create('Playerone'); q = await Player.create('Playertwo');
+  await sql(`insert into public.admins (user_id, added_by) values ($1, 'test')`, [boss.userId]);
+  await sql(`update public.characters set level = 30, gold = 1000 where id = any($1)`, [[p.heroId, q.heroId]]);
+});
+
+const blade = (more = {}) => ({ base: 'shop_heavy_chest_5', name: 'Coat of the First Keeper', flavor: 'Nobody else has one.', rarity: 'mythical', min_level: 5, def: 250, str: 40, bonus: { crit: 0.1, str: 3 }, ...more });
+const save = (design, id = null) => boss.call('admin_forge_save', { p_design: design, p_id: id });
+const give = (d, more) => boss.call('admin_forge_give', { p_design: d.id, p_count: 1, ...more });
+const copies = (who, d) => sql('select * from public.inventory where character_id = $1 and item_id = $2 order by id', [who.heroId, d.item.id]);
+const stat = (who, k) => num(`select ${k} from public.char_stats($1)`, [who.heroId]);
+
+test('only an administrator may use the forge and the front page', async () => {
+  for (const [fn, args] of [['admin_forge_list', {}], ['admin_forge_save', { p_design: blade() }], ['admin_forge_give', { p_design: 1, p_group: 'all' }],
+    ['admin_forge_holders', { p_design: 1 }], ['admin_forge_take', { p_design: 1 }], ['admin_forge_retire', { p_design: 1, p_retired: true }],
+    ['admin_forge_delete', { p_design: 1 }], ['admin_dashboard', {}]]) await fails(p.call(fn, args), 'e_admins_only');
+  assert.equal(await num('select count(*) from public.forge_designs'), 0);
+});
+
+test('a design is a piece of its own, left out of the catalogue of the game, with the numbers the admin chose', async () => {
+  const d = await save(blade({ look: 'wingedcuirass', color: '#aa2233' }));
+  assert.match(d.item.id, /^forge~\d+$/);
+  assert.equal(d.item.base_id, 'shop_heavy_chest_5');
+  assert.deepEqual([d.item.name, d.item.rarity, d.item.def, d.item.str, d.item.slot, d.item.armor_type], ['Coat of the First Keeper', 'mythical', 250, 40, 'chest', 'heavy']);
+  assert.deepEqual(d.item.forge, { bound: true, look: 'wingedcuirass', color: '#aa2233' });
+  assert.deepEqual(d.bonus, { crit: 0.1, str: 3 });
+  assert.equal(d.made, 0);
+  const list = await boss.call('admin_forge_list');
+  assert.deepEqual(list.map((x) => x.id), [d.id]);
+  assert.equal(await num(`select count(*) from public.tr_content_rows() where txt = 'Coat of the First Keeper'`), 0);
+});
+
+test('a design with a bad part is refused and nothing is made', async () => {
+  for (const [design, k] of [
+    [blade({ base: 'arrows_oak' }), 'e_forge_base'], [blade({ base: 'nothing' }), 'e_forge_base'], [blade({ name: 'x' }), 'e_forge_name'],
+    [blade({ rarity: 'divine' }), 'e_unknown_rarity'], [blade({ min_level: 71 }), 'e_forge_range'], [blade({ def: 20000000 }), 'e_forge_range'],
+    [blade({ def: 1.5 }), 'e_forge_range'], [blade({ bonus: { flying: 1 } }), 'e_unknown_bonus'], [blade({ bonus: { crit: 5000 } }), 'e_bonus_must_be_between'],
+    [blade({ color: 'red' }), 'e_forge_look'], [blade({ look: '<svg>' }), 'e_forge_look']]) await fails(save(design), k);
+  assert.equal(await num(`select count(*) from public.item_templates where id like 'forge~%'`), 0);
+});
+
+test('a gift lands in the bag, bound and unbreakable, and worn it gives exactly what was designed', async () => {
+  const d = await save(blade());
+  const r = await give(d, { p_heroes: [p.heroId], p_note: 'For the first winter' });
+  assert.deepEqual([r.heroes, r.copies, r.design.made, r.design.holders], [1, 1, 1, 1]);
+  const [i] = await copies(p, d);
+  assert.deepEqual([i.locked, i.rarity, i.durability, i.max_durability, i.quality, Number(i.quality_mult)], [true, 'mythical', null, null, 'normal', 1]);
+  assert.deepEqual(i.bonus, { crit: 0.1, str: 3 });
+  assert.match(await val('select body from public.adventure_log where character_id = $1 order by id desc limit 1', [p.heroId]), /forged Coat of the First Keeper for you: “For the first winter”/);
+
+  const str = await stat(p, 'str'), def = await stat(p, 'def');
+  await p.call('equip_item', { p_inventory_id: i.id });
+  assert.equal(await stat(p, 'str') - str, 43);
+  assert.ok(await stat(p, 'def') - def >= 250);
+
+  await fails(p.call('lock_item', { p_inventory_id: i.id, p_locked: false }), 'e_forge_bound');
+  await p.call('unequip_item', { p_inventory_id: i.id });
+  await fails(p.call('drop_item', { p_inv: i.id }), 'e_locked_2');
+  await assert.rejects(p.call('sell_item', { p_inventory_id: i.id }), GameError);
+  assert.equal((await copies(p, d)).length, 1);
+});
+
+test('a piece that is not bound can be unlocked and dropped, and a breakable one wears', async () => {
+  const d = await save(blade({ bound: false, unbreakable: false }));
+  await give(d, { p_heroes: [p.heroId] });
+  const [i] = await copies(p, d);
+  assert.deepEqual([i.locked, i.durability, i.max_durability], [false, 60, 60]);
+  await p.call('drop_item', { p_inv: i.id });
+  assert.equal((await copies(p, d)).length, 0);
+});
+
+test('a shield is given as designed: no spikes are rolled on top', async () => {
+  const base = await val(`select id from public.item_templates where slot = 'shield' and base_id is null and spikes = 0 order by min_level, id limit 1`);
+  const d = await save({ base, name: 'Smooth Wall', rarity: 'mythical', bonus: {} });
+  await give(d, { p_heroes: [p.heroId], p_count: 20 });
+  assert.equal(await num(`select count(*) from public.inventory where character_id = $1 and item_id = $2 and bonus ? 'spikes'`, [p.heroId, d.item.id]), 0);
+});
+
+test('a change reaches the copies that are out, and keeps what was added to them', async () => {
+  const d = await save(blade());
+  await give(d, { p_heroes: [p.heroId, q.heroId] });
+  const [i] = await copies(p, d);
+  await sql(`update public.inventory set bonus = bonus || '{"vit": 7, "str": 8}' where id = $1`, [i.id]);   // a rune or an enchantment since
+  const str = await stat(p, 'str');
+  await p.call('equip_item', { p_inventory_id: i.id });
+  const after = await save(blade({ def: 300, str: 50, rarity: 'legendary', bound: true, bonus: { crit: 0.2 } }), d.id);
+  assert.equal(after.item.def, 300);
+  const [j] = await copies(p, d);
+  assert.deepEqual(j.bonus, { crit: 0.2, str: 5, vit: 7 });   // the design's 3 strength came off, the 5 added later stayed
+  assert.equal(j.rarity, 'legendary');
+  assert.equal(await stat(p, 'str') - str, 55);
+  const [k] = await copies(q, d);
+  assert.deepEqual(k.bonus, { crit: 0.2 });
+});
+
+test('an edition is made no more times than it says', async () => {
+  const d = await save(blade({ max_copies: 2 }));
+  await fails(give(d, { p_heroes: [p.heroId], p_count: 3 }), 'e_forge_edition');
+  await give(d, { p_heroes: [p.heroId, q.heroId] });
+  await fails(give(d, { p_heroes: [p.heroId] }), 'e_forge_edition');
+  await fails(give(d, { p_heroes: ['00000000-0000-0000-0000-000000000000'] }), 'e_forge_no_hero');
+  await boss.call('admin_forge_take', { p_design: d.id, p_char: q.heroId });
+  await give(d, { p_heroes: [p.heroId] });
+  assert.equal((await copies(p, d)).length, 2);
+});
+
+test('a gift to everyone, or everyone online, leaves out the test lab heroes', async () => {
+  await sql(`insert into public.lab_bots (character_id, user_id, n) values ($1, $2, 1)`, [q.heroId, q.userId]);
+  await sql(`update public.characters set seen_at = now() - interval '1 hour'`);
+  await sql(`update public.characters set seen_at = now() where id = any($1)`, [[p.heroId, q.heroId]]);
+  const d = await save(blade());
+  const online = await give(d, { p_group: 'online' });
+  assert.deepEqual([online.heroes, online.copies], [1, 1]);
+  const all = await give(d, { p_group: 'all' });
+  assert.equal(all.heroes, await num('select count(*) - 1 from public.characters'));
+  assert.equal((await copies(q, d)).length, 0);
+  assert.equal(await val(`select target_name from public.admin_actions where action = 'forge_give' order by id desc limit 1`), `everyone (${all.heroes})`);
+});
+
+test('copies are taken back from the body, the bag and the bank, and the design can then be deleted', async () => {
+  const d = await save(blade());
+  await give(d, { p_heroes: [p.heroId], p_count: 3 });
+  const [a, b] = await copies(p, d);
+  await p.call('equip_item', { p_inventory_id: a.id });
+  await sql(`insert into public.bank_items (id, owner_id, item) select id, character_id, to_jsonb(i) from public.inventory i where id = $1`, [b.id]);
+  await sql('delete from public.inventory where id = $1', [b.id]);
+  const holders = await boss.call('admin_forge_holders', { p_design: d.id });
+  assert.deepEqual(holders.map((h) => [h.name, h.copies, h.worn, h.away]), [['Playerone', 3, 1, 1]]);
+  await fails(boss.call('admin_forge_delete', { p_design: d.id }), 'e_forge_in_use');
+  const r = await boss.call('admin_forge_take', { p_design: d.id });
+  assert.deepEqual([r.heroes, r.copies, r.design.made, r.design.holders], [1, 3, 0, 0]);
+  assert.equal((await copies(p, d)).length, 0);
+  assert.equal(await num(`select count(*) from public.bank_items where item ->> 'item_id' = $1`, [d.item.id]), 0);
+  await fails(boss.call('admin_forge_take', { p_design: d.id }), 'e_forge_none');
+  await boss.call('admin_forge_delete', { p_design: d.id });
+  assert.equal(await num(`select count(*) from public.item_templates where id = $1`, [d.item.id]), 0);
+  assert.equal(await num('select count(*) from public.forge_designs'), 0);
+});
+
+test('a design put away is not given until it is brought back', async () => {
+  const d = await save(blade());
+  assert.equal((await boss.call('admin_forge_retire', { p_design: d.id, p_retired: true })).retired, true);
+  await fails(give(d, { p_heroes: [p.heroId] }), 'e_forge_retired');
+  await boss.call('admin_forge_retire', { p_design: d.id, p_retired: false });
+  await give(d, { p_heroes: [p.heroId] });
+});
+
+test('a forged piece is not reforged, so it never turns back into the piece it was built on', async () => {
+  const d = await save(blade());
+  assert.equal(await val('select (public.reforge_recipe(t)).id from public.item_templates t where t.id = $1', [d.item.id]), null);
+  assert.ok(await val(`select (public.reforge_recipe(t)).id from public.item_templates t where t.id = 'shop_heavy_chest_5'`));
+});
+
+test('a storage for ammunition can be forged, with what it holds and what it adds to the shot', async () => {
+  const d = await save({ base: 'quiver_1', name: 'Endless Quiver', holds: 50000, perk: 0.25, bonus: {} });
+  assert.deepEqual([d.item.slot, d.item.ammo_kind, d.item.holds, Number(d.item.perk)], ['holder', 'arrow', 50000, 0.25]);
+  await give(d, { p_heroes: [p.heroId] });
+  const [i] = await copies(p, d);
+  await p.call('equip_item', { p_inventory_id: i.id });
+  assert.equal(await num(`select public.ammo_holds($1, 'arrow')`, [p.heroId]), 50000);
+});
+
+test('the front page counts what is going on and what waits', async () => {
+  await sql(`update public.characters set seen_at = now() where id = $1`, [p.heroId]);
+  const d = await boss.call('admin_dashboard');
+  assert.ok(d.heroes >= 3 && d.online >= 1 && d.size > 0);
+  assert.deepEqual([d.support, d.reports, d.errors, d.designs], [0, 0, 0, 0]);
+  assert.ok(Array.isArray(d.recent) && Array.isArray(d.trouble) && d.newest.some((x) => x.name === 'Playerone'));
+});
+
+test('every extra line the forge allows is one the client can name', async () => {
+  const src = readFileSync(new URL('../../src/lib/types.ts', import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('export const BONUS_INFO'), src.indexOf('\n};', src.indexOf('export const BONUS_INFO')));
+  const client = [...body.matchAll(/^\s{2}(?:'([^']+)'|([a-z_0-9]+)):/gm)].map((m) => m[1] ?? m[2]).filter((k) => !k.startsWith('c_'));
+  const server = await val('select public.forge_keys()');
+  assert.deepEqual([...server].sort(), client.sort());
+});
+
+test('the file of one\'s data names a gift without its giver, and a hero who leaves takes the name out of the ledger', async () => {
+  const d = await save(blade());
+  await give(d, { p_heroes: [p.heroId], p_note: 'For Playerone' });
+  const file = await p.call('export_my_data');
+  assert.deepEqual(file.gifts.map((g) => [g.item, g.copies, g.note]), [['Coat of the First Keeper', 1, 'For Playerone']]);
+  assert.ok(!JSON.stringify(file.gifts).includes('Keeperone'));
+  await p.call('delete_my_account', { p_name: 'Playerone' });
+  assert.deepEqual(await one('select hero_name, note, character_id from public.forge_gifts'), { hero_name: 'a hero who left', note: 'For a hero who left', character_id: null });
+  assert.equal((await boss.call('admin_forge_list'))[0].made, 1);
+});

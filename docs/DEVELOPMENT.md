@@ -1059,6 +1059,7 @@ the hero is the last of the guild (`e_leave_siege`), and for admins (`e_leave_ad
 | Maker's name on pieces of others | `farewell_run` (every minute, twenty heroes at a time) writes "a hero who left" |
 | First to find a dish, combo, rune word or secret, lamps, the admins' log | the entry stays without the name |
 | Reports by the hero | stay without the writer; those about the hero go |
+| Gifts of the Free Forge | the ledger keeps the gift (an edition still counts), the name goes |
 | A running ban | `banned_mails`: a keyed hash of the address and the end. The next hero of that address takes the ban over |
 
 `tests/db/your_account.test.mjs` fails when a new column names a hero and nobody has decided what happens: a foreign key to
@@ -1324,3 +1325,12 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
 - `reforge_piece()` moves the lines of `bonus`: own and enchanted lines grow with `ench_max()` of the line, runes stay, temper and heart are counted anew. A new kind of line on `inventory` that lies inside `bonus` must be taken out and put back there.
 - `inventory.reforged` is the id the piece had before its first reforging. `junk_pay()` pays for that one, otherwise every rare find would turn materials into gold; town orders take reforged pieces last.
 - `src/lib/itemnums.ts` holds the numbers of a piece for tables that compare two (item cards, the Reforge page).
+
+## The Free Forge (v0.44.3, migration 0378)
+
+- A design is a row of `item_templates` of its own, `forge~<n>`, built on a piece of the game (`base_id`), plus a row of `forge_designs` (the extra lines, the rules) and the ledger `forge_gifts`. `item_templates.forge` = `{bound, look, color, trim, glow}` tells the client how to draw it. Because of `base_id` and the `~`, it stays out of the catalogue the client downloads, out of translations, shops and drops; a hero's bag brings the whole template with it.
+- What must stay true when something new reads `item_templates`: a random pick takes `base_id is null`, and nothing may turn a forged piece back into its base (`reforge_recipe()` answers nothing for it).
+- A bound copy is `locked`, and `lock_item()` refuses to unlock it: everything that sells, drops, trades or dismantles already refuses locked pieces.
+- Editing a design changes the copies that are out (`forge_rebonus()` keeps lines added later). `forge_copies()` lists every place a copy can lie; a new place where items are kept belongs there, in `admin_forge_save` and in `admin_forge_take`.
+- `forge_keys()` mirrors the client's `BONUS_INFO` without the camp lines (`tests/db/forge.test.mjs` compares them).
+- Client: the screens are `src/components/AdminForge*.svelte`, the helpers `src/lib/adminforge.ts`; the chosen look and colors are applied in `gearlook.ts` (`dressed()`, `lookKey()`).

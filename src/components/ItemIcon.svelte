@@ -16,6 +16,7 @@
 <span class="tile {r}" class:pic={src} class:locked style="--sz:{size}px;{tint ? `--t:${tint}` : ''}" {title} aria-hidden={title ? undefined : 'true'}>
   {#if src}<img {src} alt="" width={size} height={size} draggable="false" />
   {:else}<span class="gl"><SlotIcon kind={kind ?? (thing ? itemGlyph(thing.item, game.weaponTypes) : 'other')} size={Math.round(size * 0.72)} /></span>{/if}
+  {#if thing?.item.forge && size > 22}<span class="ex" aria-hidden="true">✦</span>{/if}
   {#if locked}<span class="lk"><NavIcon name="lock" size={Math.max(10, Math.round(size * 0.36))} /></span>{/if}
 </span>
 
@@ -32,6 +33,8 @@
   .gl { display: grid; place-items: center; }
   .pic img { width: 100%; height: 100%; display: block; padding: 4%; box-sizing: border-box; }
   .pic { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--t) 26%, #2b231b), #16110d 78%); }
+  .tile { position: relative; }
+  .ex { position: absolute; left: 1px; top: -1px; font-size: max(9px, calc(var(--sz) * 0.26)); line-height: 1; color: var(--accent); text-shadow: 0 0 3px #000, 0 0 6px #000; pointer-events: none; }
   .tile.locked img { opacity: 0.55; filter: grayscale(0.7); }
   .tile.locked { position: relative; border-style: dashed; border-color: color-mix(in srgb, var(--bad) 70%, transparent); background: repeating-linear-gradient(135deg, #1a1512 0 5px, #231a16 5px 10px); }
   .tile.locked .gl { opacity: 0.4; filter: grayscale(1); }

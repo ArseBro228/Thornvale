@@ -10,6 +10,15 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.44.3',
+    date: '2026-12-30',
+    title: 'Gifts of the Keepers',
+    changes: [
+      "The keepers of Thornvale can now forge exclusive gear and give it to heroes: pieces with a name, numbers and colors of their own that are found nowhere else. A gift lands in your bag, with a line about it in your journal.",
+      "An exclusive piece is marked ✦ Exclusive. Most are bound to their hero: they cannot be sold, traded, dropped or dismantled. They are not reforged either.",
+    ],
+  },
+  {
     version: '0.44.2',
     date: '2026-12-30',
     title: 'The Fletcher Stocks Up',
