@@ -262,3 +262,70 @@ test('the forge rolls lines from the same pool and sizes as a drop', async () =>
     assert.equal(cut(forge), cut(drop));
   }
 });
+
+// v0.44.5 (0380): the choices of the anvil: a shape, a temper and a heart.
+test('in a shape of the workshops a piece has its name, its plus and its minus', async () => {
+  const t = await piece('shop_blunderbuss_2');
+  const plain = await made(t.id), d = await made(t.id, { p_shape: 'dragongun' });
+  const want = await one(`select (public.shape_numbers(b, s)).* from public.item_templates b, public.shapes s where b.id = $1 and s.id = 'dragongun'`, [t.id]);
+  assert.equal(d.name, want.name);
+  assert.match(d.name, / Dragon$/);
+  assert.equal(d.nums.atk, want.atk);
+  assert.ok(d.nums.atk !== plain.nums.atk || d.fixed.crit_dmg > 0);
+  for (const [k, v] of Object.entries(want.mods)) assert.equal(d.fixed[k], Number(v), k);
+  // At another level and rarity it is the same shape of the game's piece there.
+  const high = await made(t.id, { p_shape: 'dragongun', p_level: 42, p_rarity: 'mythical' });
+  assert.match(high.name, / Dragon$/);
+  assert.notEqual(high.name, d.name);
+  // A shape of another kind is not to be had.
+  await fails(made(t.id, { p_shape: 'sabre' }), 'e_shape_none');
+  await fails(save({ base: t.id, name: 'Odd', shape: 'sabre', bonus: {} }), 'e_shape_none');
+  await fails(save({ base: t.id, name: 'Odd', temper: 'plank_2', bonus: {} }), 'e_temper_none');
+  await fails(save({ base: 'tool_pick_1', name: 'Odd', heart: 'heart_fire', bonus: {} }), 'e_heart_none');
+});
+
+test('every shape of every kind can be asked for', async () => {
+  // One piece of each family of shapes that a design may be built on.
+  const rows = await sql(`select distinct on (s.id) s.id shape, t.id base from public.shapes s join public.item_templates t on public.shape_family(t) = s.family
+    where t.base_id is null and t.id not like '%~%' and t.slot = any(public.forge_slots()) order by s.id, t.min_level, t.id`);
+  assert.ok(rows.length > 200, String(rows.length));
+  for (const r of rows) {
+    const d = await made(r.base, { p_shape: r.shape });
+    assert.ok(d.name.length > 2, r.shape);
+  }
+});
+
+test('a temper and a heart lie on every copy, as on a crafted piece', async () => {
+  const d = await save({ base: 'shop_heavy_chest_5', name: 'Warm Coat', rarity: 'epic', min_level: 5, def: 40, shape: 'lamellar', temper: 'ingot_2', heart: 'heart_frost', bonus: { crit: 0.1 } });
+  assert.deepEqual([d.item.forge.shape, d.item.forge.temper, d.item.forge.heart, d.item.shape], ['lamellar', 'ingot_2', 'heart_frost', null]);
+  assert.deepEqual(d.bonus, { crit: 0.1 });
+  await give(d, { p_heroes: [p.heroId] });
+  const [i] = await copies(p, d);
+  const line = (fn, id) => val(`select public.${fn}($1, t) from public.item_templates t where t.id = $2`, [id, d.item.id]);
+  const temper = await line('temper_line', 'ingot_2'), heart = await line('heart_line', 'heart_frost');
+  assert.deepEqual([i.temper, i.heart], ['ingot_2', 'heart_frost']);
+  assert.deepEqual([i.temper_bonus, i.heart_bonus], [temper, heart]);
+  assert.deepEqual(i.bonus, { crit: 0.1, ...temper, ...heart });
+});
+
+test('a change of temper or heart reaches the copies, and leaves what a hero set into theirs', async () => {
+  const b = { base: 'shop_heavy_chest_5', name: 'Warm Coat', rarity: 'epic', min_level: 5, def: 40, temper: 'ingot_2', heart: 'heart_frost', bonus: { crit: 0.1 } };
+  const d = await save(b);
+  await give(d, { p_heroes: [p.heroId, q.heroId] });
+  const [mine] = await copies(q, d);
+  await sql(`update public.inventory set temper = 'ingot_3' where id = $1`, [mine.id]);   // set at the workshop since
+  await sql('select public.temper_sync($1)', [mine.id]);
+  // One copy lies in the bank meanwhile.
+  await sql(`insert into public.bank_items (id, owner_id, item) select id, character_id, to_jsonb(i) from public.inventory i where i.character_id = $1 and i.item_id = $2`, [p.heroId, d.item.id]);
+  await sql('delete from public.inventory where character_id = $1 and item_id = $2', [p.heroId, d.item.id]);
+
+  await save({ ...b, temper: 'ingot_5', heart: '', min_level: 40 }, d.id);
+  const line = (id) => val(`select public.temper_line($1, t) from public.item_templates t where t.id = $2`, [id, d.item.id]);
+  const [k] = await copies(q, d);
+  assert.deepEqual([k.temper, k.heart, k.heart_bonus], ['ingot_3', null, null]);
+  assert.deepEqual(k.temper_bonus, await line('ingot_3'));   // theirs, counted for the new level
+  assert.deepEqual(k.bonus, { crit: 0.1, ...await line('ingot_3') });
+  const stored = (await one(`select item from public.bank_items where owner_id = $1`, [p.heroId])).item;
+  assert.deepEqual([stored.temper, stored.heart, stored.heart_bonus], ['ingot_5', null, null]);
+  assert.deepEqual(stored.bonus, { crit: 0.1, ...await line('ingot_5') });
+});

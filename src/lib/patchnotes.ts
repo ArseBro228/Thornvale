@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.44.5',
+    date: '2026-12-30',
+    title: "The Keepers' Anvil",
+    changes: [
+      'Exclusive gear from the keepers can now come in any shape the workshops make, with a temper and a heart.',
+    ],
+  },
+  {
     version: '0.44.4',
     date: '2026-12-30',
     title: "The Keepers' True Measure",

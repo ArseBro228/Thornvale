@@ -125,7 +125,7 @@
           <div class="stack detail">
             <div class="panel stack">
               <button class="link back" onclick={() => (openId = null)}>← All designs</button>
-              <ItemDetails entry={entryOf(current, -current.id)} compare={false} />
+              <ItemDetails entry={entryOf(current, game.weaponTypes, -current.id)} compare={false} />
               <div class="row">
                 <button disabled={game.busy} onclick={() => change(current)}>Change</button>
                 <button disabled={game.busy} onclick={() => retire(current)}>{current.retired ? 'Bring back' : 'Put away'}</button>

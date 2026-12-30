@@ -273,6 +273,8 @@ export interface ForgeLook {
   bound?: boolean; look?: string; color?: string; trim?: string; glow?: string;
   /** v0.44.4: the make of its copies (normal when not said), the numbers an admin typed and the lines the game's rules gave. */
   quality?: Quality; typed?: string[]; rolled?: string[];
+  /** v0.44.5: the workshop's own choices: a shape of the kind, a temper and a heart (both lie on each copy too). */
+  shape?: string; temper?: string; heart?: string;
 }
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';
