@@ -2,10 +2,13 @@
 import type { Perk } from '../src/lib/types';
 
 type Me = { character: Record<string, any>; perks: Record<string, number>; perk_points: number; branch_points: number; [k: string]: unknown };
-export const game = $state({
-  me: null as any, perks: [] as Perk[], subclasses: [] as any[], roles: [] as any[], skills: [] as any[], sigils: [] as any[], masteries: [] as any[], itemBrief: {} as any,
-  busy: false, perksView: 'perks', note: '',
-});
+/** Kept raw, like in the game: thousands of nodes behind proxies would make every look at them slow. */
+class Game {
+  me = $state.raw<any>(null); perks = $state.raw<Perk[]>([]); subclasses = $state.raw<any[]>([]); roles = $state.raw<any[]>([]);
+  skills: any[] = []; sigils: any[] = []; masteries: any[] = []; itemBrief: any = {}; busy = false;
+  perksView = $state('perks'); note = $state('');
+}
+export const game = new Game();
 let all: Perk[] = $state.raw([]);
 const by = new Map<string, Perk>(), near = new Map<string, string[]>();
 export const serverNow = () => Date.now();

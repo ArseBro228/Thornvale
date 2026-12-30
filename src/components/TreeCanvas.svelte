@@ -39,7 +39,7 @@
   const box = $derived(map.box);
   const ZMIN = $derived(web ? Math.min(0.035, 330 / box.w) : 0.06), ZMAX = $derived(web ? 1.5 : 2);
   /** v0.45.0: from this far away the small nodes are dots (treeart.ts), and the named ones grow into the space of their circles. */
-  const FAR = 0.2;
+  const FAR = 0.27;
   /** The zoom the shared tree opens with: names can be read, and a phone still shows your crest with the circles around it. */
   const near = $derived(wide < 600 ? 0.345 : 0.42);
 
@@ -89,7 +89,7 @@
   // comes near it: those in sight at once, those around them in the frames after that. With a mouse the named ones follow while nothing else is to be done, so that
   // the Tab key and the search of the browser find them all.
   // v0.45.0: 4,000 nodes now. Seen from far away the small ones are only dots, and of what was drawn on the way at most MOST stay on the sheet.
-  const NEAR = 260, AT_ONCE = 140, A_FRAME = 50, MOST = 1500;   // px around the window; nodes in sight, and nodes at its margin, that are drawn in one go
+  const NEAR = 260, AT_ONCE = 140, A_FRAME = 50, MOST = 1000;   // px around the window; nodes in sight, and nodes at its margin, that are drawn in one go
   let layers: (SVGGElement | undefined)[] = $state([]);
   let waiting: Bit[] = [];
   let later = 0, idle = 0;
@@ -128,7 +128,7 @@
     if (els.length <= MOST) return;
     const far = (e: (typeof els)[number]) => Math.hypot(e.bit.x - x, e.bit.y - y) - (e.bit.on === 2 ? 4000 : 0);
     els.sort((a, b) => far(a) - far(b));
-    for (const e of els.splice(MOST - 300)) { e.node.remove(); e.name?.remove(); waiting.push(e.bit); }
+    for (const e of els.splice(MOST - 200)) { e.node.remove(); e.name?.remove(); waiting.push(e.bit); }
     hidden = hidden.filter((h) => h.el.isConnected);
   }
   function fill() {
@@ -223,7 +223,8 @@
     sheet.style.willChange = 'transform';
     sheet.style.transform = `translate(${live.x}px, ${live.y}px) scale(${live.s})`;
     clearTimeout(settle);
-    if (wait) settle = setTimeout(draw, wait); else draw();
+    // v0.45.0: a sheet shrunk to less than half would have to be painted far bigger than it is seen: it is drawn anew on the way.
+    if (wait && live.s > 0.45) settle = setTimeout(draw, wait); else draw();
     if (k < 1) scrolled();   // more of the tree comes into sight
   }
   function draw() {
