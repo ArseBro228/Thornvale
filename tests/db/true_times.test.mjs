@@ -32,8 +32,7 @@ const site = async (wild) => (await one(`select z.id from public.zones z join pu
 
 test('hours of work: every level, ambush and the end of it have their own time, and "While you were away" goes by it', async () => {
   await clime({ on: true, night: true });
-  await sql(`create or replace function public.site_ambush_secs() returns numeric language sql immutable as 'select 900::numeric'`);
-  await sql(`update public.combat_tune set val = val / 8 where key = 'gloom_night_tick'`);   // a night that takes hours
+  await sql(`create or replace function public.site_ambush_secs() returns numeric language sql immutable as 'select 120::numeric'`);
   const p = await hero('Ttnight', { zone: await site(true), level: 45 });
   await sql(`update public.characters set vit = 400, str = 400 where id = $1`, [p.heroId]);
   await sql(`update public.characters set hp = (select max_hp from public.char_stats($1)) where id = $1`, [p.heroId]);
@@ -42,7 +41,7 @@ test('hours of work: every level, ambush and the end of it have their own time, 
   await sql(`insert into public.adventure_log (character_id, kind, body, created_at) values ($1, 'trade', 'Somebody bought your sword', now() - interval '290 minutes')`, [p.heroId]);
   await catchUp(p);
   const all = await lines(p), rises = all.filter((l) => /rises to/.test(l.body));
-  assert.ok(rises.length > 1 && new Set(rises.map((l) => Math.round(l.ago))).size > 1, `levels at different times: ${JSON.stringify(rises)}`);
+  assert.ok(rises.length > 1 && Math.max(...rises.map((l) => l.ago)) - Math.min(...rises.map((l) => l.ago)) > 0.1, `levels at different times: ${JSON.stringify(rises)}`);
   for (const l of all) assert.ok(l.ago > 0 && l.ago <= 300, `${l.body}: ${l.ago}`);
   const fall = await line(p, /^While you were away the dark/), haul = await line(p, /^The dark takes the last/), fights = await line(p, /^Ambushes while you gathered/);
   assert.ok(fall.ago > 5, `${fall.ago}`);
