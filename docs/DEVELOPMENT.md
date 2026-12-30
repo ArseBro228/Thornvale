@@ -1288,6 +1288,9 @@ way: `<Why text={heldBy() ?? goldShort(cost)}>`. What an upgrade of the smith gi
   Ukrainian of lands, monsters and loot is `ua.json`, which it writes too. It is frozen once the migration has run on a hosted database.
 - **The scene at login.** `RiversNight.svelte` plays `lib/riversnight.ts` on one canvas: `prepare()` counts the old and the new shape of every land once, from `lib/oldworld.json` (the points before 0390) and the world of the
   server, `paint(t)` draws any second of it, so it can be cut, skipped and tested. `story.night` opens it (App.svelte, once for each hero who has fought or passed level 1, before the patch notes; the guide, Chronicle).
+- **Its voice and its sounds (v0.45.5).** `scripts/rivers/voice/narrate.py` makes the storyteller's files (`src/assets/voice`, two free voices made by a machine, English and Ukrainian; every other language hears English). The words
+  there are those of `PARTS` with commas for the breath: change both. `lib/riverssound.ts` makes everything else on the device: `LEVELS` says how loud each lasting sound is at a second of the story, `SINGLE` when one sound falls.
+  `pace()` slows the pictures down where the voice needs longer. A browser plays nothing on a page nobody has touched, so after a reload the scene waits for "Begin". The files are not fetched ahead.
 - **The look of the map.** `TINT` in `mapshapes.ts` are the colours of the ground, all dark; the light comes from `relief()` in `mapworld.ts`, hills shaded from the north-west in one tile of `GRAIN` units that fits to itself.
   The drawings (`MapSymbols.svelte`) are ink and one lighter edge: no flat bright shapes.
 

@@ -26,6 +26,8 @@ export const PARTS: { at: number; text: string }[] = trObj([
   { at: 50, text: '' },
 ]);
 export const LENGTH = 52;
+/** The moment the Heartstone beats: when the storyteller says so. */
+export const BEAT = 15.4;
 
 type Land = { a: Pt; b: Pt; ra: Float32Array | null; rb: Float32Array; tint: string; late: number; bank: boolean; isle: boolean };
 type River = { a: Float32Array; b: Float32Array; len: number; /** when the water arrives, 0 to 1 */ from: number; to: number; thorns: { at: number; side: number; turn: number; size: number }[] };
@@ -96,7 +98,7 @@ export async function prepare(regions: Region[], roads: RegionRoad[], old: Recor
 
 /** One frame. `calm`: no shaking and no flash, for those who asked their device for less motion. */
 export function paint(g: CanvasRenderingContext2D, n: Night, t: number, w: number, h: number, ground: CanvasPattern | null, calm: boolean) {
-  const shift = ease(span(t, 27.5, 35.5)), sea = ease(span(t, 36, 42.5)), run = span(t, 19, 27), beat = t - 14.2, small = Math.min(w, h);
+  const shift = ease(span(t, 27.5, 35.5)), sea = ease(span(t, 36, 42.5)), run = span(t, 19, 27), beat = t - BEAT, small = Math.min(w, h);
   // The camera: the mainland, down to the crater for the beat, back up for the rivers, then out until the sea is all around.
   const near = ease(span(t, 8, 13.5)) * (1 - ease(span(t, 17, 22))), base = small / (63 * STEP), wide = small / (73 * STEP), all = small / (128 * STEP);
   const close = ease(span(t, 44, 47)) * (1 - ease(span(t, 49.5, 52)));

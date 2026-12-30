@@ -2,9 +2,16 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.45.5 — A Voice in the Dark (2026-12-31)
+
+- The night the rivers came back has a storyteller now. A deep voice reads it aloud, in English or in Ukrainian, and the pictures wait for it.
+- It sounds, too: wind over the dry land, one beat of the Heartstone, thorns that let go, water, the sea, and hammers at dawn.
+- The button in the upper corner turns voice and sounds off, and the game remembers it. Want to hear it again? Guide, Chronicle, “Watch that night again”.
+- (Developers) Migration `0391_voice_words.sql` has Ukrainian texts only. The voices are made by `scripts/rivers/voice/narrate.py`, the sounds by `src/lib/riverssound.ts` in the browser.
+
 ## v0.45.4 — The Night the Rivers Came Back (2026-12-31)
 
-- The Heartstone under Ashcross beat once, and the rivers came back. At your first login a moving map shows how the old world became the new one, in under a minute. You can skip it and watch it again in the guide, under Chronicle.
+- The Heartstone under Ashcross beat once, and the rivers came back. At your first login a moving map shows how the old world became the new one, in about a minute. You can skip it and watch it again in the guide, under Chronicle.
 - The main continent has grown by 150 lands. Around the capital of every kingdom lie 18 new ones of levels 6 to 13 with short roads of about 10 minutes, so a new hero has a home to grow up in. The other 42 lie along the borders. They have monsters, loot, bounties and places to gather of their own.
 - Rivers run along every border and around the crater. In the middle of every border stands one great bridge that costs no extra time. A ford takes 20 minutes more on foot, straight through the water an hour more. The card of a land says which rivers are on your way.
 - The world is wider. The far side of the continent is a longer journey than before, the ocean is bigger with 105 new waters, and the other continents and islands lie further out. Every land you know kept its places, monsters and owners and only moved.

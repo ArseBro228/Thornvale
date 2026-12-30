@@ -429,6 +429,9 @@ test('the night the rivers came back: a new hero never knew it otherwise, an old
   await arrange('update public.characters set level = 5, kills = 20 where name = $1', [name]);
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('tv-rivers-')) localStorage.removeItem(k); });
   await page.reload();
+  // A page nobody has touched yet may not play sounds: the story waits.
+  await night.getByRole('button', { name: 'Begin', exact: true }).click();
+  await expect(night.getByRole('button', { name: 'Sound' })).toHaveAttribute('aria-pressed', 'true');
   await expect(night.locator('.words')).toContainText('Forty years ago');
   await expect(night.getByRole('button', { name: 'Next' })).toBeEnabled();
   for (let i = 0; i < 7; i++) await night.getByRole('button', { name: 'Next' }).click();
