@@ -15,7 +15,7 @@ export const PLACES = 16;
  */
 export function fogOver(nodes: Perk[], edge: number) {
   const placeOf = (x: number, y: number) => ((Math.round(((Math.atan2(y, x) * 180) / Math.PI + 90) / 22.5) % PLACES) + PLACES) % PLACES;
-  // v0.45.0: the tree has grown; the web before that ends at 2,351.
+  // v0.45.2: the tree has grown; the web before that ends at 2,351.
   const big = edge > 3000, from = big ? edge - 620 : 1850, sight = big ? edge * 0.163 : 720;
   const lands = Array.from({ length: PLACES }, (_, i) => { const a = ((i * 22.5 - 90) * Math.PI) / 180; return { x: Math.cos(a) * (edge - 341), y: Math.sin(a) * (edge - 341) }; });
   const sec: Record<string, number> = {}, open: Record<string, Set<number>> = {}, opens: Record<string, number[]> = {};
@@ -68,7 +68,7 @@ export function spread(nodes: Perk[]): Places {
   return at;
 }
 
-/** v0.45.0: things by where they are, so that whoever looks for its neighbours does not have to ask all 4,000 nodes. */
+/** v0.45.2: things by where they are, so that whoever looks for its neighbours does not have to ask all 4,000 nodes. */
 function cells<T extends { x: number; y: number }>(list: T[], size = 360) {
   const g = new Map<number, T[]>(), key = (i: number, j: number) => i * 8192 + j;
   for (const q of list) { const k = key(Math.floor(q.x / size), Math.floor(q.y / size)), c = g.get(k); if (c) c.push(q); else g.set(k, [q]); }

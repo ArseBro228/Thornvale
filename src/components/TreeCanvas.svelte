@@ -1,6 +1,6 @@
 <script lang="ts">
   // v0.34.7: the skill tree itself. Drag to move, wheel or pinch to zoom, tap a node.
-  // v0.45.0: it is one canvas, a little bigger than the window (treedraw.ts paints it). Moving only shifts that canvas and zooming stretches it,
+  // v0.45.2: it is one canvas, a little bigger than the window (treedraw.ts paints it). Moving only shifts that canvas and zooming stretches it,
   // which costs next to nothing; it is painted anew when its edge comes into sight, when something about the tree changes, and at rest.
   import { onDestroy, tick, untrack, type Snippet } from 'svelte';
   import NavIcon from './NavIcon.svelte';

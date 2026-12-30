@@ -6,8 +6,8 @@
   import Metal from './Metal.svelte';
   import Info from './Info.svelte';
   import ItemIcon from './ItemIcon.svelte';
-  import { AMMO_KINDS, ammoKind, NO_HOLDER } from '../lib/ammo';
-  import { game, setArrows } from '../lib/game.svelte';
+  import { AMMO_KINDS, ammoBundleYield, ammoKind, NO_HOLDER } from '../lib/ammo';
+  import { dismantleAmmo, game, resText, setArrows } from '../lib/game.svelte';
   import { ammoStore } from '../lib/gearslots';
   import { __t } from '../lib/i18n/index.svelte';
   import { num } from '../lib/num';
@@ -29,10 +29,13 @@
   );
   const worn = $derived(me.inventory.find((e) => e.equipped && e.equip_slot === 'holder'));
   const dmg = (t: string | null | undefined) => (t && t in DMG_INFO ? DMG_INFO[t as DmgType] : null);
+  /** The ammunition whose "Take apart" is open, and how many bundles of it. */
+  let apart = $state<string | null>(null);
+  let bundles = $state(1);
 </script>
 
 <div class="panel ammo">
-  <h3>Ammunition<Info><p>Arrows, bolts and shot have a slot of their own and take no bag space. Bows shoot arrows, crossbows shoot bolts, and pistols, muskets and blunderbusses shoot shot: one for each hit, used up when the fight ends. The Fletcher sells them, and the Ranged Workshop makes them for less. With none left, the weapon hits for 60%.</p><p>You carry up to 500 of each kind. You can wear one storage at a time: a quiver, a bolt pouch or a shot bag. It raises the limit of its kind and helps while you shoot it. The Fletcher sells them, the Ranged Workshop makes them with Leatherworking, and players can sell them to each other.</p></Info></h3>
+  <h3>Ammunition<Info><p>Arrows, bolts and shot have a slot of their own and take no bag space. Bows shoot arrows, crossbows shoot bolts, and pistols, muskets and blunderbusses shoot shot: one for each hit, used up when the fight ends. The Fletcher sells them, and the Ranged Workshop makes them for less. With none left, the weapon hits for 60%.</p><p>You carry up to 500 of each kind. You can wear one storage at a time: a quiver, a bolt pouch or a shot bag. It raises the limit of its kind and helps while you shoot it. The Fletcher sells them, the Ranged Workshop makes them with Leatherworking, and players can sell them to each other.</p><p>Ammunition can go to another player in the trade window or on the auction house, and the Junk Dealer buys it for little. Take apart turns it into a few logs or ore, a bundle at a time.</p></Info></h3>
   <div class="store">
     <span class="place">{@render storage()}</span>
     <div class="grow">
@@ -69,11 +72,32 @@
             {#if low}<span class="small bad"> · needs level {wearLevel(a.t.min_level)}</span>{/if}
           </div>
           <strong class="qty">{num(a.qty)}</strong>
-          {#if shooting === a.id}<span class="small good">loaded</span>{/if}
-          <button class="small" class:on={picked} disabled={game.busy || low || !!me.battle || picked} onclick={() => setArrows(a.id, g.kind)}>
-            {picked ? 'Picked' : 'Shoot these'}
-          </button>
+          <div class="acts">
+            {#if shooting === a.id}<span class="small good">loaded</span>{/if}
+            <button class="small" class:on={picked} disabled={game.busy || low || !!me.battle || picked} onclick={() => setArrows(a.id, g.kind)}>
+              {picked ? 'Picked' : 'Shoot these'}
+            </button>
+            <button class="small" aria-expanded={apart === a.id} disabled={game.busy || !!me.battle} onclick={() => { apart = apart === a.id ? null : a.id; bundles = 1; }}>Take apart</button>
+          </div>
         </div>
+        {#if apart === a.id && !me.battle}
+          {@const size = a.t.ammo ?? 1}
+          {@const most = Math.floor(a.qty / size)}
+          {@const y = ammoBundleYield(a.id, game.recipes, game.resources)}
+          {@const n = Math.min(most, Math.max(1, Math.floor(bundles || 1)))}
+          <div class="apart small">
+            {#if !y}
+              <span class="muted">This cannot be taken apart.</span>
+            {:else if most < 1}
+              <span class="muted">{__t('It comes apart by the bundle: you need {0} of them.', [num(size)])}</span>
+            {:else}
+              <label>{__t('Bundles of {0}', [num(size)])} <input type="number" min="1" max={most} bind:value={bundles} /></label>
+              <button class="small" onclick={() => (bundles = most)}>Max</button>
+              <span>{__t('You get {0}.', [resText({ [y.id]: y.qty * n })])}</span>
+              <button class="small primary" disabled={game.busy} onclick={() => dismantleAmmo(a.id, n)}>{__t('Take {0} apart', [num(n * size)])}</button>
+            {/if}
+          </div>
+        {/if}
       {/each}
     {/if}
   {/each}
@@ -85,14 +109,16 @@
   .store { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.6rem; }
   .place { width: 46px; flex: none; }
   .kind { margin-top: 0.8rem; }
-  .one { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.2rem; border-bottom: 1px solid var(--line); }
+  .one { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; padding: 0.3rem 0.2rem; border-bottom: 1px solid var(--line); }
   .one:last-child { border-bottom: none; }
   .one.now { background: color-mix(in srgb, var(--good) 8%, transparent); }
   .grow { flex: 1; min-width: 0; }
   .qty { min-width: 3.5rem; text-align: right; }
+  /* v0.45.1: two buttons stand under the name, which keeps the width of the narrow column. */
+  .acts { flex-basis: 100%; display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem; }
   .pickrow { gap: 0.4rem; align-items: center; margin: 0.3rem 0; }
+  .apart { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.3rem 0.2rem; }
+  .apart input { width: 4.5rem; }
   .bad { color: var(--bad-text); }
   button.on { border-color: var(--accent); color: var(--accent); }
-  /* v0.22.12: on a phone the name and numbers get the whole first row; the count and the button go below. */
-  @media (max-width: 480px) { .one { flex-wrap: wrap; } .grow { flex: 1 1 calc(100% - 40px); } .qty { margin-left: auto; min-width: 0; } }
 </style>

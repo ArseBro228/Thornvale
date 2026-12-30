@@ -70,6 +70,10 @@
    "party_auto_start_v0215"
   ],
   [
+   "(pellets: {0})",
+   "battle_hit_v0170"
+  ],
+  [
    "(point blank)",
    "battle_hit_v0170"
   ],
@@ -2927,6 +2931,10 @@
    "sell_item_v0206"
   ],
   [
+   "Sold ammunition to the Junk Dealer: {0} for {1} gold.",
+   "junk_sell_bulk"
+  ],
+  [
    "Sold to the Junk Dealer for {0} gold (items: {1}).",
    "sell_items_v0206"
   ],
@@ -2988,7 +2996,7 @@
   ],
   [
    "strikes",
-   "hero_pets"
+   "mercenaries"
   ],
   [
    "sunders",
@@ -4492,6 +4500,10 @@
    "cm_pre_skill"
   ],
   [
+   "You put {0} × {1} up for auction at {2} gold a hundred (fee {3}).",
+   "auction_list_ammo"
+  ],
+  [
    "You put {0} × {1} up for auction at {2} gold each (fee {3}).",
    "auction_list_dish"
   ],
@@ -4670,6 +4682,10 @@
   [
    "You swore your oath to {0}.",
    "choose_side"
+  ],
+  [
+   "You take {0} × {1} apart: {2}.",
+   "ammo_dismantle"
   ],
   [
    "You take {0} apart: {1}.",

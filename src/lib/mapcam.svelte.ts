@@ -1,4 +1,4 @@
-// v0.34.1: the world map's camera (since v0.45.0 the skill tree's too). It moves in one place, once per frame: dragging, two fingers, the mouse wheel,
+// v0.34.1: the world map's camera (since v0.45.2 the skill tree's too). It moves in one place, once per frame: dragging, two fingers, the mouse wheel,
 // the buttons and flights to a land all go through here, and everything on the map (the canvas, the region's
 // drawing, the pulsing rings) follows the same `at` in the same frame, so nothing slides against anything else.
 import type { Cam } from './mapdraw';

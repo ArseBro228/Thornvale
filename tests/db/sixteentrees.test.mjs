@@ -347,7 +347,7 @@ test('the client shows a skill as the server uses it', async () => {
 test('crowns.ts and crowns.mjs name the same colours, leaves and signs, and stand where the nodes are', async () => {
   assert.deepEqual(Object.fromEntries(Object.entries(LOOKS)), BUILD);
   const caps = await sql(`select req_role role, req_subclass spec, x::int x, y::int y from public.perks where class = 'branch' and ring_n is not null order by req_role, x`);
-  const at = [[-1180, 0], [-640, -640], [0, -900], [640, -640], [1180, 0]];   // v0.45.0: further apart
+  const at = [[-1180, 0], [-640, -640], [0, -900], [640, -640], [1180, 0]];   // v0.45.2: further apart
   for (const role of ROLES) assert.deepEqual(caps.filter((c) => c.role === role).map((c) => [c.x, c.y]), at);
   // The small node on each bough lies on the curve the client draws.
   for (const n of await sql(`select req_role role, req_subclass spec, x::int x, y::int y from public.perks where id like '%\\_n0' and class = 'branch'`)) {

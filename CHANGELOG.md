@@ -2,7 +2,7 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
-## v0.45.0 — The Great Web (2026-12-30)
+## v0.45.2 — The Great Web (2026-12-30)
 
 - The Thornweb is more than three times as big: over 4,100 nodes in place of 1,200. Behind every class lie seven new belts of land, with 235 new named nodes, great wheels, 16 more pairs of forks, new cursed, growing, combo and answer nodes and 17 new keystones.
 - No node asks for a hero level any more, in the Thornweb and in the subclass trees. What is strong simply stands further out: a keystone behind the ring takes about 16 points to reach, one of the last sixteen on the very edge about 50.
@@ -12,7 +12,22 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 - Seen from far away the small nodes are dots and the named ones stand out. On a phone a tap on the far tree goes there.
 - Moving and zooming the trees is smooth, although they are so much bigger. A tree you drag and let go glides on, like the map.
 - (Developers) The tree is painted on one canvas: `src/lib/treedraw.ts`, moved by `MapCam`.
-- (Developers) Migration `0385_great_web.sql`, data only: the nodes are written by `scripts/greatweb.mjs`, the subclass trees grow in the migration, `pg_temp.regrow()` moves the heroes. The tree screen takes its sizes, fog and crowns from the nodes, so it draws the old tree too. `tryout/` is a page for previews (`/tree/`) with a made-up hero: it goes before the release.
+- (Developers) Migration `0387_great_web.sql`, data only: the nodes are written by `scripts/greatweb.mjs`, the subclass trees grow in the migration, `pg_temp.regrow()` moves the heroes. The tree screen takes its sizes, fog and crowns from the nodes, so it draws the old tree too. `tryout/` is a page for previews (`/tree/`) with a made-up hero: it goes before the release.
+
+## v0.45.1 — Powder for Sale (2026-12-30)
+
+- Ammunition can change hands. Put arrows, bolts or shot from your ammunition slot into a trade with another hero, by the piece.
+- The auction house sells ammunition too, on the Materials and ammunition side. You list it by the hundred and set the price for 100.
+- The Junk Dealer now buys ammunition, for a sixth of what the Fletcher asks.
+- Ammunition can be taken apart. In the ammunition slot, a bundle of arrows or bolts gives back logs of its tier and a bundle of shot gives back ore.
+- Nobody can be handed or buy more ammunition than they can carry (the last hundred you buy may go a little over), and ammunition does not change hands in the middle of a fight.
+- (Developers) Migration `0386_ammo_market.sql`: `resource_listings.ammo_id`, `auction_list_ammo()`, `ammo_dismantle()`, ammunition in the trade goods and in `junk_sell_bulk()`. It goes to the database before the site.
+
+## v0.45.0 — Buckshot (2026-12-30)
+
+- The blunderbuss now fires 5 pellets with every shot. Each deals its own damage and can turn critical on its own, and the fight log lists them all. Together they hit as hard as the one blow did before, on average, and a shot still uses one piece of ammunition.
+- Against monsters with the unbreakable trait the blunderbuss now loses less of its shot, because each pellet is measured against the limit on its own.
+- (Developers) Migration `0385_blunderbuss_pellets.sql`: `weapon_types.pellets`, `battle_shot()`, `pvp_shot()`, patches of the hit functions. It goes to the database before the site.
 
 ## v0.44.9 — Nobody Uninvited (2026-12-30)
 

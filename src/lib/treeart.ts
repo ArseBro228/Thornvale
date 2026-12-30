@@ -1,5 +1,5 @@
 // v0.34.7: what the skill tree looks like: where its nodes stand, how its vines run, which colour and icon a node has. The look comes from the
-// drawing Arsen picked: bronze vines, set gems, painted crests. treedraw.ts puts it on a canvas (v0.45.0).
+// drawing Arsen picked: bronze vines, set gems, painted crests. treedraw.ts puts it on a canvas (v0.45.2).
 // v0.34.9: a subclass branch is a real tree; crowns.ts paints its wood and leaves.
 import { CLASS_COLORS, WEB_TAGS, perkFx, type ClassId, type Perk, type PerkEffect } from './types';
 import { isWhen } from './whenfx';
@@ -284,7 +284,7 @@ export function lights(m: TreeMap) {
   for (const p of m.nodes) if (p.kind === 'start' && p.start_class !== 'wanderer') {
     const { x, y } = m.at[p.id], c = nodeColor(p, ''), put = (far: number, r: number, a: number) => { const k = (far * WIDE) / Math.hypot(x, y); out.push({ x: x * k, y: y * k, r: r * WIDE, c, a }); };
     put(m.ring + 170, 620, 0.85);
-    // v0.45.0: the same light over the land far behind a crest, wider and paler.
+    // v0.45.2: the same light over the land far behind a crest, wider and paler.
     if (m.edge > 3000 && !HIDDEN_CLASSES.includes(p.start_class as ClassId)) put(m.ring + 2200, 1350, 0.5);
   }
   return [...out, { x: 0, y: 0, r: (m.ring - 290) * 1.04 * WIDE, c: '#b98a45', a: 0.6 }];

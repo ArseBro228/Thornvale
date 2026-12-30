@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // "The great web": the shared skill tree grows from 1,200 to about 4,000 nodes, and no node asks for a hero level any more.
 //
-//   TEST_DB_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres node scripts/greatweb.mjs --into supabase/migrations/0385_great_web.sql
+//   TEST_DB_URL=postgres://postgres:postgres@127.0.0.1:54329/postgres node scripts/greatweb.mjs --into supabase/migrations/0387_great_web.sql
 //   node scripts/greatweb.mjs --from perks.json --json      the old web from a file, the new one as JSON
 //
 // Reads the web of 0257-0384 from a database. Its heart (the middle, the ring of crests, the lands around them, bridges, forks

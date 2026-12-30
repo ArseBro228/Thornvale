@@ -1163,13 +1163,14 @@ export const heartItem = (id: number, heart: string, station: string) => act<str
 export const reforgeItem = (id: number, station: string, keep: boolean, from: string) => act<string>('reforge_item', { p_inv: id, p_station: station, p_keep: keep, p_from: from });
 export const sellResource = (id: string, qty: number) => act('sell_resource', { p_res: id, p_qty: qty });
 /** v0.17.4: one sale for everything picked at the Junk Dealer: bag items, any amount of each material and consumable. */
-export async function sellBulk(items: number[], res: Record<string, number>, cons: Record<string, number>) {
-  const r = await act<{ items: number; materials: number; consumables: number; gold: number }>('junk_sell_bulk', { p_items: items, p_res: res, p_cons: cons });
+export async function sellBulk(items: number[], res: Record<string, number>, cons: Record<string, number>, ammo: Record<string, number> = {}) {
+  const r = await act<{ items: number; materials: number; consumables: number; ammo: number; gold: number }>('junk_sell_bulk', { p_items: items, p_res: res, p_cons: cons, p_ammo: ammo });
   if (r) {
     const parts = [
       r.items ? `${r.items} item${r.items === 1 ? '' : 's'}` : '',
       r.materials ? `${r.materials} material${r.materials === 1 ? '' : 's'}` : '',
       r.consumables ? `${r.consumables} consumable${r.consumables === 1 ? '' : 's'}` : '',
+      r.ammo ? __t('{0} ammunition', [r.ammo.toLocaleString()]) : '',
     ].filter(Boolean);
     toast(`Sold ${parts.join(', ')} for ${r.gold.toLocaleString()} gold.`);
   }
@@ -1189,6 +1190,11 @@ export async function dismantle(ids: number[]) {
   const r = await act<{ items: number; got: Record<string, number> }>('dismantle_items', { p_ids: ids });
   if (r && r.items) toast(`Dismantled ${r.items} item${r.items === 1 ? '' : 's'}: ${resText(r.got)}.`);
   return r;
+}
+/** v0.45.1: bundles of ammunition back into a few logs or ore. */
+export async function dismantleAmmo(id: string, bundles: number) {
+  const y = await act<Record<string, number>>('ammo_dismantle', { p_item: id, p_bundles: bundles });
+  if (y) toast(__t('Taken apart: {0}.', [resText(y)]));
 }
 export async function sell(id: number) {
   const gold = await act<number>('sell_item', { p_inventory_id: id });

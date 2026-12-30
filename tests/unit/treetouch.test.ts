@@ -1,4 +1,4 @@
-// The skill tree is one painting (v0.45.0): which node the mouse or a finger means is worked out, and so is what the Tab key goes through.
+// The skill tree is one painting (v0.45.2): which node the mouse or a finger means is worked out, and so is what the Tab key goes through.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { moduleOf } from './module.ts';

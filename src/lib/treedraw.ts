@@ -1,4 +1,4 @@
-// v0.45.0: the skill tree is painted on a canvas. It was a drawing of thousands of elements before, and the browser painted all of it again for every
+// v0.45.2: the skill tree is painted on a canvas. It was a drawing of thousands of elements before, and the browser painted all of it again for every
 // rim that breathes and every notch of the wheel. A canvas a little bigger than the window is painted only when something changes; between two
 // paintings TreeCanvas.svelte moves it as it is. treeart.ts says where things stand and what they look like. Sizes are in units of the tree.
 import type { Perk } from './types';

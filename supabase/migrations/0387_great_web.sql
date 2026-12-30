@@ -1,4 +1,4 @@
--- v0.45.0 "The great web": the skill tree grows from 1,209 nodes to 4,151, and no node asks for a hero level any more.
+-- v0.45.2 "The great web": the skill tree grows from 1,209 nodes to 4,151, and no node asks for a hero level any more.
 --
 --   The heart of the Thornweb (the middle, the ring of crests, the lands around them, bridges, forks, gates) stays as it was.
 --   What stood behind it moves outward, and seven belts of new circles lie between. A stronger node lies further out: the old

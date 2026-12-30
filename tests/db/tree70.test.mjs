@@ -29,7 +29,7 @@ async function prices(where, from) {
   return { rows, cost, road };
 }
 
-test('v0.45.0: no node asks for a level; what is strong stands far out, equally far for every class', async () => {
+test('v0.45.2: no node asks for a level; what is strong stands far out, equally far for every class', async () => {
   const [{ top }] = await sql(`select max(req_level)::int top from public.perks where class in ('web', 'branch')`);
   assert.equal(top, 1);
   const crests = (await sql(`select id from public.perks where class = 'web' and kind = 'start' and start_class <> 'wanderer' and start_class <> all (public.hidden_classes())`)).map((r) => r.id);

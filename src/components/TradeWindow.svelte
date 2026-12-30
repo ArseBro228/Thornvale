@@ -22,6 +22,8 @@
   import SetMark from './SetMark.svelte';
   import Window from './Window.svelte';
   import { num } from '../lib/num';
+  import { AMMO_KINDS, ammoKind } from '../lib/ammo';
+  import { ammoStore } from '../lib/gearslots';
 
   const t = $derived(trade.current);
   const me = $derived(game.me);
@@ -56,6 +58,8 @@
     .map(([id, n]) => ({ key: id, n, name: trData(game.resources[id]?.name ?? id), tier: game.resources[id]?.tier ?? 0 }))
     .sort((a, b) => a.name.localeCompare(b.name)));
   const larder = $derived((cooking.larder?.dishes ?? []).filter((d) => (d.qty ?? 0) > 0));
+  // v0.45.1: ammunition from the ammunition slot, by the piece.
+  const quiver = $derived((me?.quiver ?? []).filter((a) => a.qty > 0 && game.arrowTypes[a.id]).map((a) => ({ key: 'ammo:' + a.id, n: a.qty, t: game.arrowTypes[a.id] })));
   let goods = $state<Record<string, number>>({});
   let goodsFor = '';
   $effect(() => {
@@ -78,10 +82,17 @@
   }
   /** Materials and dishes you have picked, sent or not: they stand on your side like the pieces do. */
   const giving = $derived(Object.entries(goods).filter(([, q]) => q > 0).flatMap(([key, qty]): TradeGood[] => {
-    const sent = t?.my_goods?.find((g) => g.key === key), d = larder.find((x) => 'dish:' + x.id === key), r = game.resources[key];
-    return sent ? [{ ...sent, qty }] : d ? [{ ...d, key, kind: 'dish', qty } as unknown as TradeGood] : r ? [{ key, kind: 'res', id: key, name: r.name, tier: r.tier, qty }] : [];
+    const sent = t?.my_goods?.find((g) => g.key === key), d = larder.find((x) => 'dish:' + x.id === key), r = game.resources[key], a = quiver.find((x) => x.key === key);
+    return sent ? [{ ...sent, qty }] : d ? [{ ...d, key, kind: 'dish', qty } as unknown as TradeGood] : r ? [{ key, kind: 'res', id: key, name: r.name, tier: r.tier, qty }]
+      : a ? [{ key, kind: 'ammo', id: key.slice(5), name: a.t.name, tier: 0, qty }] : [];
   }));
-  const goodName = (g: TradeGood) => g.kind === 'dish' ? dishName(g as never) + (g.quality ? ` (${QUALITY[g.quality]})` : '') : trData(g.name);
+  const goodName = (g: TradeGood) => g.kind === 'dish' ? dishName(g as never) + (g.quality ? ` (${QUALITY[g.quality]})` : '') : g.kind === 'ammo' ? game.arrowTypes[g.id]?.name ?? trData(g.name) : trData(g.name);
+  /** The first kind of ammunition of which you would be handed more than you can carry. */
+  const ammoOver = $derived(AMMO_KINDS.map((kind) => {
+    const sum = (list?: TradeGood[]) => (list ?? []).filter((g) => g.kind === 'ammo' && ammoKind(String(g.id)) === kind).reduce((a, g) => a + g.qty, 0);
+    const net = sum(t?.their_goods) - sum(t?.my_goods), s = net > 0 ? ammoStore(kind) : null;
+    return s && s.carried + net > s.holds ? { net, room: Math.max(0, s.holds - s.carried + sum(t?.my_goods)) } : null;
+  }).find(Boolean) ?? null);
   async function sendGoods() {
     await setGoods(Object.fromEntries(Object.entries(goods).filter(([, q]) => q > 0)));
     if (Object.keys(goods).some((k) => k.startsWith('dish:'))) void loadLarder();
@@ -174,9 +185,14 @@
     {:else}<p class="muted small">Nothing in your bag can be traded.</p>{/if}
   </details>
   <details class="pickbox" bind:open={goodsOpen}>
-    <summary>{__t('Add materials and dishes')} <span class="muted small">{__t('{0} of 12 kinds', [kinds])}</span></summary>
-    {#if mats.length || larder.length}
+    <summary>{__t('Add materials, dishes and ammunition')} <span class="muted small">{__t('{0} of 12 kinds', [kinds])}</span></summary>
+    {#if mats.length || larder.length || quiver.length}
       <ul class="mats">
+        {#each quiver as a (a.key)}
+          <li><span>{a.t.name} <span class="muted small">{num(a.n)} · {__t('Ammunition')}</span></span>
+            <input type="number" min="0" max={a.n} value={goods[a.key] ?? 0} aria-label="How many {a.t.name}"
+              oninput={(ev) => setQty(a.key, Number((ev.currentTarget as HTMLInputElement).value), a.n)} /></li>
+        {/each}
         {#each mats as r (r.key)}
           <li><span>{r.name} <span class="muted small"><MatMark r={{ id: r.key, tier: r.tier }} /> {num(r.n)}</span></span>
             <input type="number" min="0" max={r.n} value={goods[r.key] ?? 0} aria-label="How many {r.name}"
@@ -188,7 +204,7 @@
               oninput={(ev) => setQty('dish:' + d.id, Number((ev.currentTarget as HTMLInputElement).value), d.qty ?? 0)} /></li>
         {/each}
       </ul>
-    {:else}<p class="muted small">Your Resource Bag and Larder are empty.</p>{/if}
+    {:else}<p class="muted small">You have no materials, dishes or ammunition.</p>{/if}
   </details>
 {/snippet}
 
@@ -196,7 +212,7 @@
   {#if list?.length}
     <ul class="items">
       {#each list as g (g.key)}
-        <li><span class="gi">{g.kind === 'dish' ? (g.drink ? '🥤' : '🍲') : '📦'}</span><span class="grow">{goodName(g)} <span class="muted small">×{num(g.qty)}{#if g.kind === 'res'}{' '}<Metal t={g.tier} coin />{:else if get}{' '}· to your Larder{/if}</span></span></li>
+        <li><span class="gi">{#if g.kind === 'ammo'}<ItemIcon of={game.arrowTypes[g.id]} size={22} />{:else}{g.kind === 'dish' ? (g.drink ? '🥤' : '🍲') : '📦'}{/if}</span><span class="grow">{goodName(g)} <span class="muted small">×{num(g.qty)}{#if g.kind === 'res'}{' '}<Metal t={g.tier} coin />{:else if get}{' '}· to your Larder{/if}</span></span></li>
       {/each}
     </ul>
   {/if}
@@ -215,6 +231,11 @@
   {#if t.joined && resIn - resOut > resFree}
     <div class="alert warn" role="alert">
       <span><strong>Your Resource Bag is too full for this trade.</strong> {__t('You would get {0} units of materials but have room for {1}.', [resIn, Math.max(0, resFree + resOut)])}</span>
+    </div>
+  {/if}
+  {#if t.joined && ammoOver}
+    <div class="alert warn" role="alert">
+      <span><strong>{__t('You cannot carry that much ammunition.')}</strong> {__t('You have room for {0} more of that kind.', [num(ammoOver.room)])}</span>
     </div>
   {/if}
   {#if changes.length || undone}
@@ -237,7 +258,7 @@
 
 {#if t && trade.open}
   <Window title={__t('Trade with {0}', [t.other.name])} onclose={() => (trade.open = false)} width={760} steady={t.joined}>
-    {#snippet info()}<Info><p>Put in items, materials, dishes and gold, then press Accept. You trade when both of you have accepted the same offer: any change takes both acceptances back.</p><p>When their offer changes, Accept rests for two seconds, so that you can look first. ✕ only hides the window: the trade stays open until one of you cancels it or nothing changes for a while.</p></Info>{/snippet}
+    {#snippet info()}<Info><p>Put in items, materials, dishes, ammunition and gold, then press Accept. You trade when both of you have accepted the same offer: any change takes both acceptances back.</p><p>When their offer changes, Accept rests for two seconds, so that you can look first. ✕ only hides the window: the trade stays open until one of you cancels it or nothing changes for a while.</p></Info>{/snippet}
     {#if !t.joined}
       <p>{__t('Waiting for {0} to say yes.', [t.other.name])} <span class="muted">{__t('They see your request as a card on their screen, and under "Here now".')}</span></p>
     {:else}

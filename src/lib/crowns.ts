@@ -200,7 +200,7 @@ export const crownColor = (spec: string | null | undefined, fallback = '#c9a14a'
 // ------------------------------------------------------------------ where the wood runs (the same numbers as scripts/branchtrees/build.mjs)
 export type Pt = [number, number];
 export type Curve = [Pt, Pt, Pt, Pt];
-// v0.45.0: the places come with the nodes (crownsAt in treeart.ts): the crowns stand further apart now, and a long shoot carries the small one.
+// v0.45.2: the places come with the nodes (crownsAt in treeart.ts): the crowns stand further apart now, and a long shoot carries the small one.
 /** The bough from the top of the trunk to crown i. */
 export function bough(i: number, at: Pt[]): Curve {
   const [x, y] = at[i];

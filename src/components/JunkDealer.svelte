@@ -22,6 +22,7 @@
   import { ItemView } from '../lib/itemview.svelte';
   import { onMount } from 'svelte';
   import { resTint } from '../lib/hearts';
+  import { junkAmmoGold } from '../lib/ammo';
   import { itemGlyph, RESOURCE_GLYPH, RESOURCE_TINT } from '../lib/icons';
   import { game, sellBulk, serverNow } from '../lib/game.svelte';
   import { whileSeen } from '../lib/seen';
@@ -144,22 +145,32 @@
   const pouch = $derived(Object.entries(city.state?.pouch ?? {}).filter(([id, n]) => n > 0 && consInfo[id]).map(([id, n]) => ({ ...consInfo[id], n })));
   const consPicked = $derived(Object.fromEntries(Object.entries(consPick).map(([k, q]) => [k, clampQty(q, city.state?.pouch?.[k] ?? 0)]).filter(([, q]) => (q as number) > 0)) as Record<string, number>);
   const consGold = $derived(Object.entries(consPicked).reduce((a, [k, q]) => a + q * consPrice(k), 0));
-  const pickedCount = $derived(pickedList.length + Object.values(resPicked).reduce((a, q) => a + q, 0) + Object.values(consPicked).reduce((a, q) => a + q, 0));
-  const totalGold = $derived(pickedGold + resGold + consGold);
+  // v0.45.1: ammunition from the ammunition slot, any number of pieces. It is paid for as one sum, rounded down.
+  let ammoPick = $state<Record<string, number>>({});
+  const ammo = $derived((me.quiver ?? []).map((a) => ({ id: a.id, n: a.qty, t: game.arrowTypes[a.id] })).filter((x) => x.t && x.n > 0)
+    .sort((a, b) => a.t.min_level - b.t.min_level || a.t.name.localeCompare(b.t.name)));
+  const ammoHave = (id: string) => ammo.find((x) => x.id === id)?.n ?? 0;
+  const ammoPicked = $derived(Object.fromEntries(Object.entries(ammoPick).map(([k, q]) => [k, clampQty(q, ammoHave(k))]).filter(([, q]) => (q as number) > 0)) as Record<string, number>);
+  const ammoGold = $derived(junkAmmoGold(ammoPicked, game.arrowTypes));
+  const ammoCount = $derived(Object.values(ammoPicked).reduce((a, q) => a + q, 0));
+  const pickedCount = $derived(pickedList.length + Object.values(resPicked).reduce((a, q) => a + q, 0) + Object.values(consPicked).reduce((a, q) => a + q, 0) + ammoCount);
+  const totalGold = $derived(pickedGold + resGold + consGold + ammoGold);
   const pickedWhat = $derived([
     pickedList.length ? `${pickedList.length} item${pickedList.length === 1 ? '' : 's'}` : '',
     Object.keys(resPicked).length ? `${Object.values(resPicked).reduce((a, q) => a + q, 0).toLocaleString()} material${Object.values(resPicked).reduce((a, q) => a + q, 0) === 1 ? '' : 's'}` : '',
     Object.keys(consPicked).length ? `${Object.values(consPicked).reduce((a, q) => a + q, 0).toLocaleString()} consumable${Object.values(consPicked).reduce((a, q) => a + q, 0) === 1 ? '' : 's'}` : '',
+    ammoCount ? __t('{0} ammunition', [num(ammoCount)]) : '',
   ].filter(Boolean).join(' + '));
   async function sellPicked() {
     if (!pickedCount) return;
     await loadSets();
     const all = [...pickedList.map((e) => ({ name: e.name ?? e.item.name, gold: valueOf(e) })),
       ...Object.entries(resPicked).map(([k, q]) => ({ name: `${num(q)} × ${game.resources[k]?.name ?? k}`, gold: q * (game.resources[k]?.value ?? 0) })),
-      ...Object.entries(consPicked).map(([k, q]) => ({ name: `${num(q)} × ${consInfo[k]?.name ?? k}`, gold: q * consPrice(k) }))];
+      ...Object.entries(consPicked).map(([k, q]) => ({ name: `${num(q)} × ${consInfo[k]?.name ?? k}`, gold: q * consPrice(k) })),
+      ...Object.entries(ammoPicked).map(([k, q]) => ({ name: `${num(q)} × ${game.arrowTypes[k]?.name ?? k}`, gold: junkAmmoGold({ [k]: q }, game.arrowTypes) }))];
     if (!await confirm(`Sell ${all.length === 1 ? all[0].name : pickedWhat} for ${totalGold.toLocaleString()} gold?` + dearest(all) + setLoss(pickedList), { yes: 'Sell' })) return;
-    if (await sellBulk(pickedList.map((e) => e.id), resPicked, consPicked)) {
-      picked = new Set(); resPick = {}; consPick = {};
+    if (await sellBulk(pickedList.map((e) => e.id), resPicked, consPicked, ammoPicked)) {
+      picked = new Set(); resPick = {}; consPick = {}; ammoPick = {};
       void loadCity();
     }
   }
@@ -186,7 +197,7 @@
     common: () => pickWhere((e) => rank(e) <= 1 && !e.enchanted),
     uncommon: () => pickWhere((e) => rank(e) <= 2 && !e.enchanted),
     low: () => pickWhere((e) => e.item.min_level <= c.level - 5 && rank(e) <= 2 && !e.enchanted),
-    none: () => { picked = new Set(); resPick = {}; consPick = {}; },
+    none: () => { picked = new Set(); resPick = {}; consPick = {}; ammoPick = {}; },
   };
 </script>
 
@@ -256,7 +267,7 @@
   </div>
   {:else}
   <div class="panel stack">
-    <p class="small">He buys items, materials and spare consumables.<Info><p>Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.</p><p>Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.</p><p>The buttons that tick many things at once take only what the list shows, and leave out your saved sets.</p></Info></p>
+    <p class="small">He buys items, materials, spare consumables and ammunition.<Info><p>Tick what you want to sell and press the button at the bottom once: it always asks first. Tap a name to see everything about the thing.</p><p>Locked items are never sold: lock what you want to keep in your bag. Other heroes often pay more at the auction house.</p><p>The buttons that tick many things at once take only what the list shows, and leave out your saved sets.</p></Info></p>
     {#if bag.length}
       {#if tools}
         <div class="chips" role="group" aria-label={__t('Pick many at once')}>
@@ -328,6 +339,24 @@
                 <td class="c-q"><input type="number" class="qty" min="0" max={k.n} placeholder="0" value={consPick[k.id] ?? ''} aria-label="How many {k.name} to sell"
                   oninput={(e) => (consPick[k.id] = clampQty(Number(e.currentTarget.value), k.n))} /><button class="small" onclick={() => (consPick[k.id] = k.n)}>{__t('of {0}', [num(k.n)])}</button></td>
                 <td class="c-p">{#if q}<Price n={q * consPrice(k.id)} />{:else}<span class="muted small">{num(consPrice(k.id))}</span>{/if}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table></div>
+      </Fold>
+    {/if}
+    {#if ammo.length}
+      <Fold id="junkammo" title={__t('Ammunition')} note={__t('{0}, he pays a sixth of the Fletcher price', [plural(ammo.length, 'kind', 'kinds')])}>
+        <div class="tw"><table class="tab amt">
+          <tbody>
+            {#each ammo as x (x.id)}
+              {@const q = clampQty(ammoPick[x.id] ?? 0, x.n)}
+              <tr class:on={q > 0}>
+                <td class="c-i"><ItemIcon of={x.t} size={26} /></td>
+                <td class="c-n">{x.t.name}<span class="nk small muted">{__t('{0} gold for all of them', [num(junkAmmoGold({ [x.id]: x.n }, game.arrowTypes))])}</span></td>
+                <td class="c-q"><input type="number" class="qty" min="0" max={x.n} placeholder="0" value={ammoPick[x.id] ?? ''} aria-label="How many {x.t.name} to sell"
+                  oninput={(e) => (ammoPick[x.id] = clampQty(Number(e.currentTarget.value), x.n))} /><button class="small" onclick={() => (ammoPick[x.id] = x.n)}>{__t('of {0}', [num(x.n)])}</button></td>
+                <td class="c-p">{#if q}<Price n={junkAmmoGold({ [x.id]: q }, game.arrowTypes)} />{/if}</td>
               </tr>
             {/each}
           </tbody>
