@@ -7,6 +7,7 @@
 //   ... npm run sim -- --role 1            the class's second subclass (0 = first, the default)
 //   ... npm run sim -- --temper ingot_5/leather_2   (v0.36.4) the weapon (and shield) and the armor get these tempers, where they fit
 //   ... npm run sim -- --packs             (v0.41.4) the normal monsters are ones that hunt in packs, and the pack always comes
+//   ... npm run sim -- --builds file.json  (v0.45.0) the shared tree is learned in the order of a file first: {"warden:50": ["w_heavy_hand_4", ...]}
 //   ... npm run sim -- --patch old.sql     runs a SQL file first (rolled back too): compare rules without a second database
 //
 // For every class and level it builds a plain hero the way a player would at that level, inside one
@@ -42,6 +43,7 @@ const KIT = {
   unwritten: ['quill', 'robe', 'intellect', 'spirit'],
 };
 const PACKS = process.argv.includes('--packs');
+const BUILDS = arg('builds', '') ? JSON.parse(readFileSync(arg('builds', ''), 'utf8')) : {};
 const CLASSES = arg('classes', Object.keys(KIT).join(',')).split(',');
 
 const db = new pg.Client({ connectionString: process.env.TEST_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:54329/postgres' });
@@ -154,6 +156,7 @@ async function build(cls, L) {
       && (tree === 'web' || (x.req_role === c.role && (!x.subclass_id || x.subclass_id === c.subclass)));
     const have = new Set([start]);
     const learn = async (id) => { const r = await as(uid, `public.learn_perk($1)`, [id]); if (!r?.error) have.add(id); return r?.error ?? null; };
+    if (tree === 'web') for (const id of BUILDS[`${cls}:${L}`] ?? []) { const e = await learn(id); if (e) { console.error(cls, L, id, e); break; } }
     // On the subclass tree a player goes for the keystones of their own crown first, then for the rest of the crown and the forks, then for what is near.
     if (tree === 'branch')
       for (let done = false; !done;) {

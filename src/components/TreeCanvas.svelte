@@ -5,7 +5,7 @@
   import { flushSync, tick, untrack, type Snippet } from 'svelte';
   import NavIcon from './NavIcon.svelte';
   import { CREST_DEFS } from '../lib/crests';
-  import { GROW_RING, gateLink, goldVine, lightOf, nodeColor, openFog, type Bit, type TreeMap, type TreePicture } from '../lib/treeart';
+  import { GROW_RING, dotted, gateLink, goldVine, lightOf, nodeColor, openFog, type Bit, type TreeMap, type TreePicture } from '../lib/treeart';
   import { paintWood, type Wood } from '../lib/crowns';
   import { WIDE } from '../lib/treespace';
 
@@ -36,8 +36,10 @@
   let zoom = $state(0.5);
   let wide = $state(1000);
   const web = $derived(map.view === 'web');
-  const ZMIN = $derived(web ? 0.035 : 0.06), ZMAX = $derived(web ? 1.5 : 2);
   const box = $derived(map.box);
+  const ZMIN = $derived(web ? Math.min(0.035, 330 / box.w) : 0.06), ZMAX = $derived(web ? 1.5 : 2);
+  /** v0.45.0: from this far away the small nodes are dots (treeart.ts), and the named ones grow into the space of their circles. */
+  const FAR = 0.2;
   /** The zoom the shared tree opens with: names can be read, and a phone still shows your crest with the circles around it. */
   const near = $derived(wide < 600 ? 0.345 : 0.42);
 
@@ -46,8 +48,8 @@
   const names = $derived(Math.max(17, 12.5 / zoom));
   const crestNames = $derived(Math.max(30, (wide < 600 ? 12 : 15) / zoom));
   // v0.36.3: the shared tree is spread out (treeart.ts); from far away its nodes grow a little into the free space, so they stay easy to see.
-  const node = $derived(web ? Math.min(1.45, Math.max(1, 0.3 / zoom)) : 1);
-  const lod = $derived(`${zoom < 0.2 ? 'far' : zoom < (web ? 0.34 : 0.42) ? 'mid' : 'near'}${wide < 700 && zoom < (web ? 0.105 : 0.17) ? ' tiny' : ''}`);
+  const node = $derived(!web ? 1 : zoom < FAR ? Math.min(1.7, 0.29 / zoom) : Math.min(1.45, Math.max(1, 0.3 / zoom)));
+  const lod = $derived(`${zoom < FAR ? 'far' : zoom < (web ? 0.34 : 0.42) ? 'mid' : 'near'}${web ? ' web' : ''}${zoom < (wide < 700 ? (web ? 0.105 : 0.17) : web ? 0.085 : 0) ? ' tiny' : ''}`);
 
   // ------------------------------------------------------------------ what changes while you play
   const fogOpen = $derived(web ? openFog(map, startId ? [startId, ...own] : own) : new Set<number>());
@@ -77,12 +79,17 @@
     return s;
   });
 
-  let els: { id: string; node: SVGGElement; base: string; name: SVGGElement | null; now: string }[] = [];
+  /** The small nodes of the hero, and those a filter found, as dots. */
+  const myDots = $derived(web ? dotted(map, map.nodes.filter((p) => own.has(p.id)), () => '#ffe39a', 52) : '');
+  const litDots = $derived(web && lit ? dotted(map, map.nodes.filter((p) => lit.has(p.id) && (map.sec[p.id] < 0 || fogOpen.has(map.sec[p.id]))), () => '#fff6d8', 78) : '');
+
+  let els: { id: string; bit: Bit; node: SVGGElement; base: string; name: SVGGElement | null; now: string }[] = [];
   let hidden: { el: SVGGElement; sec: number; fog: boolean }[] = [];
   // v0.42.3: the shared tree has 1,100 nodes, ten elements each, and a phone shows thirty of them. A node is put on the sheet when the window
-  // comes near it, and stays there: those in sight at once, those around them in the frames after that. With a mouse the rest follows while nothing else is to be done, so that
+  // comes near it: those in sight at once, those around them in the frames after that. With a mouse the named ones follow while nothing else is to be done, so that
   // the Tab key and the search of the browser find them all.
-  const NEAR = 260, AT_ONCE = 140, A_FRAME = 50;   // px around the window; nodes in sight, and nodes at its margin, that are drawn in one go
+  // v0.45.0: 4,000 nodes now. Seen from far away the small ones are only dots, and of what was drawn on the way at most MOST stay on the sheet.
+  const NEAR = 260, AT_ONCE = 140, A_FRAME = 50, MOST = 1500;   // px around the window; nodes in sight, and nodes at its margin, that are drawn in one go
   let layers: (SVGGElement | undefined)[] = $state([]);
   let waiting: Bit[] = [];
   let later = 0, idle = 0;
@@ -111,10 +118,18 @@
     for (const on of [0, 1, 2]) layers[on]!.insertAdjacentHTML('beforeend', list.map((b) => (b.on === on ? b.html : '')).join(''));
     layers[3]!.insertAdjacentHTML('beforeend', list.map((b) => b.sign).join(''));
     const fresh = (i: number) => [...layers[i]!.children].slice(had[i]) as SVGGElement[];
-    const names = new Map(fresh(3).map((g) => [g.dataset.n!, g]));
-    for (const node of [0, 1, 2].flatMap(fresh)) els.push({ id: node.dataset.i!, node, base: node.getAttribute('class')!, name: names.get(node.dataset.i!) ?? null, now: '' });
+    const names = new Map(fresh(3).map((g) => [g.dataset.n!, g])), bits = new Map(list.map((b) => [b.id, b]));
+    for (const node of [0, 1, 2].flatMap(fresh)) els.push({ id: node.dataset.i!, bit: bits.get(node.dataset.i!)!, node, base: node.getAttribute('class')!, name: names.get(node.dataset.i!) ?? null, now: '' });
     for (const g of [0, 1, 2, 3].flatMap(fresh)) if (g.dataset.sec) hidden.push({ el: g, sec: Number(g.dataset.sec), fog: false });
     dress(); lift();
+  }
+  /** Takes the nodes furthest from the middle of the window (in the units of the tree) off the sheet again. */
+  function thin(x: number, y: number) {
+    if (els.length <= MOST) return;
+    const far = (e: (typeof els)[number]) => Math.hypot(e.bit.x - x, e.bit.y - y) - (e.bit.on === 2 ? 4000 : 0);
+    els.sort((a, b) => far(a) - far(b));
+    for (const e of els.splice(MOST - 300)) { e.node.remove(); e.name?.remove(); waiting.push(e.bit); }
+    hidden = hidden.filter((h) => h.el.isConnected);
   }
   function fill() {
     if (!scroller || !sheet || !waiting.length) return;
@@ -124,6 +139,7 @@
     const near: { b: Bit; d: number }[] = [];
     let seen = 0;
     for (const b of waiting) {
+      if (web && z < FAR && b.on < 2 && b.id !== selected) continue;
       const x = (b.x - box.x) * z - l, y = (b.y - box.y) * z - t, out = Math.max(-x, x - w, -y, y - h);   // px outside the window
       if (out > NEAR) continue;
       if (out < 40) seen++;
@@ -131,10 +147,12 @@
     }
     const now = seen ? Math.min(seen, AT_ONCE) : A_FRAME;
     put(near.sort((a, b) => a.d - b.d).slice(0, now).map((n) => n.b));
-    if (near.length > now) later = requestAnimationFrame(fill);
-    else if (waiting.length && matchMedia('(hover: hover)').matches) {
-      const rest = () => { idle = 0; put(waiting.slice(0, 60)); if (waiting.length) idle = soon(rest); };
-      idle = soon(rest);
+    if (near.length > now) { later = requestAnimationFrame(fill); return; }
+    thin((l + w / 2) / z + box.x, (t + h / 2) / z + box.y);
+    if (matchMedia('(hover: hover)').matches) {
+      const named = () => waiting.filter((b) => b.on === 2 || !web);
+      const rest = () => { idle = 0; put(named().slice(0, 60)); if (named().length) idle = soon(rest); };
+      if (named().length) idle = soon(rest);
     }
   }
   const soon = (f: () => void): number => (lazy ? requestIdleCallback(f, { timeout: 3000 }) : window.setTimeout(f, 200));
@@ -313,11 +331,26 @@
     }
     return id;
   }
+  /** v0.45.0: whoever points at a dot means the node nearest to it. */
+  function dotAt(x: number, y: number): string | undefined {
+    let best = 11 / zoom, id: string | undefined;
+    for (const p of map.nodes) {
+      if (map.sec[p.id] >= 0 && !fogOpen.has(map.sec[p.id])) continue;
+      const d = Math.hypot(map.at[p.id].x - x, map.at[p.id].y - y);
+      if (d < best) { best = d; id = p.id; }
+    }
+    return id;
+  }
   function onClick(e: MouseEvent) {
     if (dragged) return;
-    const id = (finger && e.detail && touched(finger)) || (e.target as Element).closest<SVGGElement>('.n[data-i]')?.dataset.i;
+    const small = hand && zoom < FAR;   // seen from far away a finger can hardly tell the nodes apart: go there
+    let id = (finger && e.detail && touched(finger)) || (e.target as Element).closest<SVGGElement>('.n[data-i]')?.dataset.i;
+    if (!id && web && zoom < FAR && e.detail && !(e.target as Element).closest('.keys')) {
+      const r = sheet!.getBoundingClientRect(), x = (e.clientX - r.left) / zoom + box.x, y = (e.clientY - r.top) / zoom + box.y;
+      id = dotAt(x, y);
+      if (!id && small && Math.hypot(x, y) < map.edge * WIDE) { onpick(null); look(x, y, near); return; }
+    }
     if (!id) { if (hand) onpick(null); return; }
-    const small = hand && zoom < 0.2;   // seen from far away a finger can hardly tell the nodes apart: go there
     onpick(id);
     if (small) void tick().then(() => centreOn(id, near));
   }
@@ -354,7 +387,9 @@
       <svg viewBox="{box.x} {box.y} {box.w} {box.h}" role="group" aria-label="Skill tree">
         <defs>{@html CREST_DEFS}{@html picture.defs}</defs>
         <g class="ground" class:hush={!!lit}>{@html picture.ground}</g>
+        {#if web}<g class="dots" class:hush={!!lit}>{@html picture.dots}</g>{/if}
         <g class="ground" class:hush={!!lit}>{@html gold}</g>
+        {#if web}<g class="dots mine" class:hush={!!lit}>{@html myDots}</g><g class="dots lit">{@html litDots}</g>{/if}
         {#each [0, 1, 2] as i (i)}<g bind:this={layers[i]}></g>{/each}
         <g class="mist">{@html picture.fog}</g>
         <g bind:this={layers[3]}></g>
@@ -459,6 +494,12 @@
   .sheet :global(.lg.own .l.small) { fill: #ffe39a; font-weight: 600; }
   .sheet :global(.lg.lit .l) { fill: #fff6d8; font-weight: 600; }
   .mist { pointer-events: none; }
+
+  /* v0.45.0: from far away: dots instead of small nodes. */
+  .dots { display: none; fill: none; stroke-linecap: round; stroke-opacity: 0.62; pointer-events: none; }
+  .dots.mine, .dots.lit { stroke-opacity: 1; }
+  .sheet.far .dots { display: inline; }
+  .sheet.far.web :global(.k-minor:not(.sel)), .sheet.far.web :global(.k-travel:not(.sel)) { display: none; }
 
   /* Smaller = simpler. */
   .sheet.far :global(.l:not(.crest):not(.spec)), .sheet.mid :global(.l.notable), .sheet.mid :global(.l.small), .sheet.mid :global(.l.sigil), .sheet.mid :global(.l.in) { display: none; }

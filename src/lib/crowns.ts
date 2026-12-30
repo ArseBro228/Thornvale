@@ -200,10 +200,10 @@ export const crownColor = (spec: string | null | undefined, fallback = '#c9a14a'
 // ------------------------------------------------------------------ where the wood runs (the same numbers as scripts/branchtrees/build.mjs)
 export type Pt = [number, number];
 export type Curve = [Pt, Pt, Pt, Pt];
-export const CROWN_AT: Pt[] = [[-1010, -40], [-590, -640], [0, -850], [590, -640], [1010, -40]];
+// v0.45.0: the places come with the nodes (crownsAt in treeart.ts): the crowns stand further apart now, and a long shoot carries the small one.
 /** The bough from the top of the trunk to crown i. */
-export function bough(i: number): Curve {
-  const [x, y] = CROWN_AT[i];
+export function bough(i: number, at: Pt[]): Curve {
+  const [x, y] = at[i];
   return [[Math.sign(x) * 34, 400], [x * 0.18, 180 + Math.abs(i - 2) * 60], [x * 0.8, y + 205 + 330 - (Math.abs(i - 2) === 2 ? 120 : 0)], [x, y + 154]];
 }
 export const on = (p: Curve, t: number): Pt => {
@@ -217,7 +217,11 @@ export function part(p: Curve, t0: number, t1: number): Curve {
   return [a, [a[0] + da[0] * h, a[1] + da[1] * h], [b[0] - db[0] * h, b[1] - db[1] * h], b];
 }
 /** Everything the picture covers: trunk, crowns with their leaves, roots. */
-export const WOOD_BOX = { x: -1370, y: -1500, w: 2740, h: 3090 };
+/** The sheet a subclass tree is painted on: its crowns and its roots. `up` = how far the named node of a small crown stands over the middle of the big one. */
+export function woodBox(at: Pt[], up: number) {
+  const x = Math.min(-1010, ...at.map((p) => p[0])) - 360, y = Math.min(...at.map((p) => p[1])) - up - 382;
+  return { x, y, w: -2 * x, h: 1590 - y };
+}
 
 // ------------------------------------------------------------------ leaves (points around the middle, tip up)
 const LEAVES: Record<Leaf, number[]> = {
@@ -247,7 +251,7 @@ const HANG = new Set<Leaf>(['flame', 'drop', 'fang', 'paw', 'note']), FREE = new
 
 const mix = (c: string, d: string, t: number) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - t) + parseInt(d.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 
-export interface Wood { crowns: { c: string; leaf: Leaf; dim: boolean }[]; /** small boughs to what hangs beside the trunk */ twigs: Curve[] }
+export interface Wood { crowns: { c: string; leaf: Leaf; dim: boolean; at: Pt }[]; /** see woodBox */ up: number; /** small boughs to what hangs beside the trunk */ twigs: Curve[] }
 
 /** Paints one subclass tree. `ctx` is already moved and scaled so that a unit is a unit of the tree. */
 export function paintWood(ctx: CanvasRenderingContext2D, w: Wood): void {
@@ -300,15 +304,16 @@ export function paintWood(ctx: CanvasRenderingContext2D, w: Wood): void {
   sh.addColorStop(0, 'rgba(7,6,10,.75)'); sh.addColorStop(1, 'rgba(7,6,10,0)'); ctx.fillStyle = sh; ctx.fillRect(-960, 5500, 1920, 1960); ctx.restore();
   for (const [x, y, s] of [[-1180, 1130, 90], [1180, 1130, 90], [-860, 1330, 130], [860, 1330, 130], [-400, 1430, 120], [400, 1430, 120]]) limb([[x * 0.05, 880], [x * 0.16, 1080], [x * 0.6, 1050], [x, y]], s * 1.7, 8);
   limb([[-10, 1010], [-90, 1150], [-330, 1240], [-650, 1302]], 120, 14); limb([[10, 1010], [90, 1150], [320, 1235], [630, 1292]], 120, 14);   // the two that carry nodes
-  CROWN_AT.forEach((_, i) => limb(bough(i), 118 * [1, 0.95, 1.05, 0.95, 1][i], 40));
+  const places = w.crowns.map((c) => c.at), long = w.up > 300;
+  places.forEach(([x, y], i) => { limb(bough(i, places), 118 * [1, 0.95, 1.05, 0.95, 1][i], 40); if (long) limb([[x, y - 120], [x - 34, y - 260], [x + 34, y - 400], [x, y - w.up - 60]], 52, 14, 14); });
   for (const t of w.twigs) limb(t, 58, 15, 14);
   limb([[0, 1075], [-26, 820], [24, 560], [0, 300]], 440, 215, 30);
   // The crowns: a light behind each, the big one and the small one on top of it.
-  w.crowns.forEach(({ c, leaf, dim }, i) => {
-    const [x, y] = CROWN_AT[i], g = ctx.createRadialGradient(x, y - 30, 0, x, y - 30, 430);
+  w.crowns.forEach(({ c, leaf, dim, at: [x, y] }) => {
+    const g = ctx.createRadialGradient(x, y - 30, 0, x, y - 30, 430);
     g.addColorStop(0, c + '99'); g.addColorStop(0.5, c + '45'); g.addColorStop(1, c + '00');
     ctx.globalAlpha = dim ? 0.5 : 0.95; ctx.fillStyle = g; ctx.fillRect(x - 430, y - 460, 860, 860); ctx.globalAlpha = 1;
     leaves(x, y, 300, c, leaf, dim);
-    leaves(x, y - 362, 165, c, leaf, dim);
+    leaves(x, y - w.up - (long ? 116 : 94), long ? 195 : 165, c, leaf, dim);
   });
 }

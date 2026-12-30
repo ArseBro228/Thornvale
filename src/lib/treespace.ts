@@ -43,6 +43,19 @@ export function spread(nodes: Perk[]): Places {
   return at;
 }
 
+/** v0.45.0: things by where they are, so that whoever looks for its neighbours does not have to ask all 4,000 nodes. */
+function cells<T extends { x: number; y: number }>(list: T[], size = 360) {
+  const g = new Map<number, T[]>(), key = (i: number, j: number) => i * 8192 + j;
+  for (const q of list) { const k = key(Math.floor(q.x / size), Math.floor(q.y / size)), c = g.get(k); if (c) c.push(q); else g.set(k, [q]); }
+  return (x: number, y: number, wide: number, high: number): T[] => {
+    const out: T[] = [];
+    for (let i = Math.floor((x - wide) / size); i <= Math.floor((x + wide) / size); i++)
+      for (let j = Math.floor((y - high) / size); j <= Math.floor((y + high) / size); j++)
+        for (const q of g.get(key(i, j)) ?? []) if (Math.abs(q.x - x) < wide && Math.abs(q.y - y) < high) out.push(q);
+    return out;
+  };
+}
+
 export type Spot = { x: number; y: number; anchor: 'start' | 'middle' | 'end'; dy: number };
 type Box = [left: number, top: number, right: number, bottom: number];
 /** The size names are placed for, in tree units (they grow while you zoom out): most of them, and those that still show from further away. */
@@ -71,18 +84,22 @@ export function placeNames(nodes: Perk[], at: Places, name: (p: Perk) => string,
   }
 
   type Label = { p: Perk; w: number; ways: { s: Spot; b: Box; cost: number }[]; at: Box | null };
-  const labels: Label[] = [];
+  const labels: Label[] = [], halves = new Map<string, Perk[]>(), small = new Map<string, Perk>();
+  for (const p of nodes) {
+    if (p.fork) halves.set(p.fork, [...(halves.get(p.fork) ?? []), p]);
+    if (p.ring && p.kind === 'minor' && !small.has(p.ring)) small.set(p.ring, p);
+  }
   for (const p of nodes) {
     if (p.kind === 'travel' || p.kind === 'minor' || p.kind === 'start') continue;
     const { x, y } = at[p.id], w = width(p), ways: { s: Spot; cost: number }[] = [];
-    const twin = p.fork ? nodes.find((q) => q.fork === p.fork && q.id !== p.id) : null;
+    const twin = p.fork ? halves.get(p.fork)!.find((q) => q.id !== p.id) : null;
     if (twin) {
       // A fork: the left half has its name on the left, the right half on the right, or both under each other.
       const o = at[twin.id], right = o.x < x || (o.x === x && o.y < y), cx = (x + o.x) / 2, cy = (y + o.y) / 2;
       ways.push({ s: { x: cx + (right ? 74 : -74), y: cy, anchor: right ? 'start' : 'end', dy: 0.35 }, cost: 0 },
         { s: { x: cx, y: cy + 44, anchor: 'middle', dy: right ? 2.05 : 0.75 }, cost: 9 }, { s: { x: cx, y: cy - 44, anchor: 'middle', dy: right ? 0 : -1.3 }, cost: 12 });
     } else {
-      const c = p.ring ? at[p.ring] : null, one = p.ring_n ? nodes.find((q) => q.ring === p.id && q.kind === 'minor') : null;
+      const c = p.ring ? at[p.ring] : null, one = p.ring_n ? small.get(p.id) : null;
       const r = one ? Math.hypot(at[one.id].x - x, at[one.id].y - y) + reach(one) + 9 : reach(p) + 9;
       const away = c ? Math.atan2(y - c.y, x - c.x) : Math.PI / 2;
       for (let i = 0; i < 16; i++) {
@@ -97,10 +114,10 @@ export function placeNames(nodes: Perk[], at: Places, name: (p: Perk) => string,
   }
   const meet = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   const order = labels.slice().sort((a, b) => a.ways.length - b.ways.length || b.w - a.w);
+  const discsNear = cells(discs), dotsNear = cells(dots), widest = Math.max(0, ...labels.map((l) => l.w)) + 200, labelsNear = cells(labels.map((l) => ({ l, ...at[l.p.id] })));
   for (const l of order) {   // what never changes is counted once
     const { x, y } = at[l.p.id], wide = Math.max(...l.ways.map((v) => Math.max(v.b[2] - x, x - v.b[0]))) + 110, high = Math.max(...l.ways.map((v) => Math.max(v.b[3] - y, y - v.b[1]))) + 110;
-    const close = (q: { x: number; y: number }) => Math.abs(q.x - x) < wide && Math.abs(q.y - y) < high;
-    const nd = discs.filter((q) => close(q) && q.id !== l.p.id), ds = dots.filter(close);
+    const nd = discsNear(x, y, wide, high).filter((q) => q.id !== l.p.id), ds = dotsNear(x, y, wide, high);
     for (const v of l.ways) {
       const [x0, y0, x1, y1] = v.b;
       for (const q of nd) { const dx = q.x - Math.max(x0, Math.min(q.x, x1)), dy = q.y - Math.max(y0, Math.min(q.y, y1)); if (dx * dx + dy * dy < q.r * q.r) v.cost += q.w; }
@@ -108,9 +125,10 @@ export function placeNames(nodes: Perk[], at: Places, name: (p: Perk) => string,
       for (const q of ds) if (q.x > x0 && q.x < x1 && q.y > y0 && q.y < y1) v.cost += 4;
     }
   }
+  const mates = new Map(order.map((l) => [l, labelsNear(at[l.p.id].x, at[l.p.id].y, l.w + widest, 420).map((o) => o.l).filter((o) => o !== l)]));
   for (let round = 0; round < 3; round++)
     for (const l of order) {
-      const others = labels.filter((o) => o !== l && o.at && Math.abs(at[o.p.id].y - at[l.p.id].y) < 420);
+      const others = mates.get(l)!.filter((o) => o.at);
       let best = l.ways[0], low = Infinity;
       for (const v of l.ways) {
         let c = v.cost;
