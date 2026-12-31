@@ -1,6 +1,6 @@
 // v0.45.5: what the night the rivers came back sounds like. Everything but the storyteller is made here, by the device itself, so there is nothing to
 // download for it: wind over the dry land, one beat of the Heartstone, the thorns that let go, water, the ground that moves, the sea, the masons at dawn.
-// The storyteller's voice is made by a machine from the words of PARTS (scripts/rivers/voice, docs/DEVELOPMENT.md "The rivers").
+// The English storyteller is made by a machine from the words of PARTS, the Ukrainian one is recorded (scripts/rivers/voice, docs/DEVELOPMENT.md "The rivers").
 import { BEAT, PARTS } from './riversnight';
 
 const VOICES = import.meta.glob<string>('../assets/voice/rivers-*.mp3', { query: '?url', import: 'default', eager: true });

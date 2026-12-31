@@ -1,5 +1,6 @@
 <!-- i18n:rich -->
 <script lang="ts">
+  import RiversTale from './RiversTale.svelte';
   import Window from './Window.svelte';
   import { tabKeys } from '../lib/tabkeys';
   import { DISCORD } from '../lib/contact';
@@ -2573,8 +2574,7 @@
 
     <section data-tab="chronicle" class:off={tab !== 'chronicle'}>
       <h2>🌊 The Night the Rivers Came Back</h2>
-      <p>In the Thornfall, forty years ago, the thorns drank the rivers of the empire dry, and the lands behind them were lost and crossed out on every map. This winter the dead Heartstone under Ashcross beat once, one single time. From the crater to the coast the thorns let go. The rivers ran back into their old beds along the borders and around the crater, and beside them rose 150 lost lands, 18 of them close around each capital.</p>
-      <p>The sea drew back from every shore. Hearthmoor Isle lies further out now, with four lands of its own that nobody had walked since that night, and the far continents and islands are a longer way off. By morning the masons were out, and every border has one great bridge again. Nobody knows why the thorns let go.</p>
+      <RiversTale />
       <p><button onclick={() => (story.night = true)}>Watch that night again</button></p>
       <h2>📜 Chronicle</h2>
       {#if chron === null}<p class="muted">Opening the book…</p>

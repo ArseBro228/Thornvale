@@ -2,6 +2,13 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.45.6 — Three at Night (2026-12-31)
+
+- The storyteller of the night the rivers came back speaks Ukrainian now, too, for everybody who plays in Ukrainian.
+- After the moving map, the whole story stands in a window as a text, to read at your own pace. Whoever skips the pictures gets there at once, and it is in the guide under Chronicle as well.
+- The night has its hour now: it happened at 3:00.
+- (Developers) Migration `0392_three_at_night.sql` has Ukrainian texts only. Seven recordings by hand become `rivers-uk-1.mp3` to `-7.mp3` with `scripts/rivers/voice/recorded.py`. The text is `RiversTale.svelte`.
+
 ## v0.45.5 — A Voice in the Dark (2026-12-31)
 
 - The night the rivers came back has a storyteller now. A deep voice reads it aloud in English, and the pictures wait for it. In every other language you read along.

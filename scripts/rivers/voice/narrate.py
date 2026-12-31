@@ -7,8 +7,8 @@ They are the words of PARTS (src/lib/riversnight.ts) with other commas for the b
   curl -L $B/kokoro-multi-lang-v1_0.tar.bz2 | tar xj
   v/bin/python narrate.py <folder with the model> <folder of the repository>
 
-The voice is made by a machine and may be used in a game: Kokoro (Apache 2.0), speaker bm_george. Arsen will read the Ukrainian himself (2026-12-31): seven
-recordings through film(src, dst, 1) become rivers-uk-1.mp3 to rivers-uk-7.mp3, and the game finds them by their names.
+The voice is made by a machine and may be used in a game: Kokoro (Apache 2.0), speaker bm_george. The Ukrainian is
+read by Arsen: recorded.py.
 """
 import subprocess, sys
 from pathlib import Path
