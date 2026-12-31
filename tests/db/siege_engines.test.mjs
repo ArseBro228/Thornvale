@@ -283,8 +283,8 @@ test('the guild order board: post with gold put aside, specialists fill by parce
   await poster.call('order_cancel', { p_id: ore.id });
   assert.equal((await poster.hero()).gold, 4600);
 
-  // A piece of gear goes by parcel too.
-  const [{ out_id }] = await sql(`select out_id from public.recipes where prof = 'smithing' and out_kind = 'item' order by tier limit 1`);
+  // A piece of gear goes by parcel too (a named one: shot is made by smiths too, and goes to its pouch, not to the bag).
+  const out_id = 'shop_heavy_chest_1';
   await poster.call('order_post', { p_prof: 'smithing', p_what: out_id, p_qty: 1, p_gold: 500 });
   await perk(smith, 'smithing_w1', 1);
   const [{ id: inv }] = await sql(`insert into public.inventory (character_id, item_id) values ($1, $2) returning id`, [smith.heroId, out_id]);

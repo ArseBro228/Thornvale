@@ -75,10 +75,10 @@ function serviceWorker(): Plugin {
     name: 'thornvale-service-worker',
     apply: 'build',
     generateBundle: { order: 'post', handler(_opts, bundle) {   // after Vite wrote the last names into the scripts
-      // Admin screens (admins only), the old Russian guide, the older patch notes and painted pictures (.webp, v0.28.1) are
+      // Admin screens (admins only), the old Russian guide, the older patch notes, painted pictures (.webp, v0.28.1) and voices (.mp3) are
       // fetched when opened, not ahead for everyone.
       const all = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !f.endsWith('.map')).sort();
-      const ahead = all.filter((f) => !/^assets\/(Admin|lab\.|GuideRu|older-notes|RiversNight|oldworld|watch)/.test(f) && !f.endsWith('.webp'));
+      const ahead = all.filter((f) => !/^assets\/(Admin|lab\.|GuideRu|older-notes|RiversNight|oldworld|watch)/.test(f) && !/\.(webp|mp3)$/.test(f));
       const list = (fs: string[]) => JSON.stringify(fs.map((f) => `/${f}`));
       const source = readFileSync(new URL('./pwa/sw.js', import.meta.url), 'utf8')
         .replace("'__VERSION__'", JSON.stringify(version))

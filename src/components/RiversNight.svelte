@@ -1,22 +1,56 @@
 <script lang="ts">
   // v0.45.4: the story of the update as a moving map, over the whole screen: once at login for everybody who knew the old world, and whenever
   // somebody wants to see it again (the guide, "The night the rivers came back"). The drawing is in lib/riversnight.ts.
+  // v0.45.5: with a storyteller and sounds (lib/riverssound.ts). A browser plays nothing before the first touch of a page: then the story waits for "Begin".
   import { onMount } from 'svelte';
   import { game } from '../lib/game.svelte';
   import { holdFocus } from '../lib/modal';
   import { LENGTH, paint, PARTS, prepare, type Night } from '../lib/riversnight';
+  import { pace, stage, voices, type Sound } from '../lib/riverssound';
   import { relief } from '../lib/mapworld';
+  import { i18n } from '../lib/i18n/index.svelte';
+  import { store } from '../lib/store';
 
   let { onclose }: { onclose: () => void } = $props();
   let canvas = $state<HTMLCanvasElement>();
   let t = $state(0);
   let ready = $state(false);
+  let begun = $state(false);
+  let quiet = $state(store.get('tv-story-quiet') === '1');
   const part = $derived(PARTS.reduce((n, p, i) => (t >= p.at ? i : n), 0));
   const over = $derived(t >= PARTS[PARTS.length - 1].at);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let ctx: AudioContext | null = null, loud: GainNode | null = null, sound: Sound | null = null, spoken: (AudioBuffer | null)[] = [];
+  /** Builds the sounds while the pictures are made ready. Without them the story is told in writing, as before. */
+  async function listen() {
+    try {
+      ctx = new AudioContext();
+      loud = ctx.createGain();
+      loud.gain.value = quiet ? 0 : 1;
+      loud.connect(ctx.destination);
+      // A slow line does not hold the story up for long: then nobody reads it aloud.
+      spoken = await Promise.race([voices(ctx, i18n.lang), new Promise<null[]>((r) => setTimeout(() => r([]), 6000))]);
+      sound = stage(ctx, loud, spoken);
+    } catch { sound = null; }
+  }
+  function hush(no: boolean) {
+    quiet = no;
+    store.set('tv-story-quiet', no ? '1' : '0');
+    if (ctx && loud) loud.gain.setTargetAtTime(no ? 0 : 1, ctx.currentTime, 0.08);
+  }
+  function begin(no: boolean) {
+    hush(no);
+    void ctx?.resume();
+    begun = true;
+  }
+
   onMount(() => {
     let gone = false, frame = 0;
+    const heard = listen();
+    // Behind another tab the story waits, and so does the voice.
+    const away = () => void (document.hidden ? ctx?.suspend() : begun && ctx?.resume());
+    document.addEventListener('visibilitychange', away);
     void (async () => {
       let night: Night, url: Awaited<ReturnType<typeof relief>> | null;
       try {
@@ -36,15 +70,22 @@
         img.src = url;
         await img.decode().then(() => (ground = g.createPattern(img, 'repeat')), () => {});
       }
+      await heard;
       if (gone) return;
       ready = true;
+      // Whether it may sound is the browser's word. Where nothing can sound, there is nothing to wait for.
+      if (!ctx || (ctx as AudioContext).state === 'running') begun = true;
+      let told = -1;
       let last = performance.now(), slow = 0, q = Math.min(1.5, devicePixelRatio || 1);
       const draw = (now: number) => {
         if (gone || !canvas) return;
         const gap = now - last;
         last = now;
-        // Behind another tab the story waits.
-        if (gap < 400) t = Math.min(LENGTH, t + gap / 1000);
+        if (begun && gap < 400) t = Math.min(LENGTH, t + (gap / 1000) * (quiet ? 1 : pace(part, spoken)));
+        if (begun && sound) {
+          if (told !== part) sound.read(told = part);
+          sound.at(t);
+        }
         // A device that cannot keep up gets fewer pixels, then a ground without hills.
         slow = gap > 42 && gap < 400 ? slow + 1 : Math.max(0, slow - 0.2);
         if (slow > 12) { slow = 0; if (q > 1) q = 1; else if (ground) ground = null; else q = Math.max(0.6, q * 0.8); }
@@ -56,7 +97,16 @@
       };
       frame = requestAnimationFrame(draw);
     })();
-    return () => { gone = true; cancelAnimationFrame(frame); };
+    return () => {
+      gone = true;
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', away);
+      if (!ctx || !loud) return;
+      // It fades with the scene, not with a click.
+      loud.gain.setTargetAtTime(0, ctx.currentTime, 0.25);
+      const c = ctx;
+      setTimeout(() => void c.close(), 1500);
+    };
   });
   function next() {
     if (over || !ready) return;
@@ -65,10 +115,20 @@
 </script>
 
 <div class="night" role="dialog" aria-modal="true" aria-label="The Night the Rivers Came Back" tabindex="-1" {@attach holdFocus}
-  onkeydown={(e) => { if (e.key === 'Escape') onclose(); else if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (over) onclose(); else next(); } }}>
+  onkeydown={(e) => { if (e.key === 'Escape') onclose(); else if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (over) onclose(); else if (!begun) begin(false); else next(); } }}>
   <canvas bind:this={canvas} aria-hidden="true"></canvas>
-  <div class="foot">
-    {#if over}
+  {#if begun}
+    <button class="ear" aria-pressed={!quiet} aria-label="Sound" title="Sound" onclick={() => hush(!quiet)}>{quiet ? '🔇' : '🔊'}</button>
+  {/if}
+  <div class="foot" class:first={!begun}>
+    {#if !begun}
+      <h2>The Night the Rivers Came Back</h2>
+      <button class="primary" disabled={!ready} onclick={() => begin(false)}>Begin</button>
+      <div class="row">
+        <button class="link small" disabled={!ready} onclick={() => begin(true)}>Begin without sound</button>
+        <button class="link small" onclick={onclose}>Skip</button>
+      </div>
+    {:else if over}
       <h2>The Night the Rivers Came Back</h2>
       {#if game.me?.character.side}<p class="after">Your steward has work for whoever is not afraid of bridges.</p>{/if}
       <button class="primary" onclick={onclose}>See the new world</button>
@@ -86,6 +146,8 @@
   .night { position: fixed; inset: 0; z-index: 80; background: #060505; outline: none; }
   canvas { width: 100%; height: 100%; display: block; }
   .foot { position: absolute; inset: auto 0 0; display: grid; justify-items: center; gap: 0.7rem; text-align: center; padding: 3.5rem 1.2rem calc(1.2rem + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(6, 5, 5, 0.86) 45%); }
+  .first { inset: 0; align-content: center; gap: 1.2rem; background: none; }
+  .ear { position: absolute; z-index: 1; top: calc(0.8rem + env(safe-area-inset-top)); right: 0.9rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; font-size: 1.15rem; background: rgba(6, 5, 5, 0.5); }
   .words { margin: 0; max-width: 42rem; min-height: 4.6em; font: 500 1.12rem/1.5 Georgia, 'Times New Roman', serif; color: #e8dbbb; text-shadow: 0 1px 6px #000; animation: rise 1.4s ease; text-wrap: balance; }
   h2 { margin: 0; font: 700 clamp(1.5rem, 5vw, 2.5rem) Georgia, 'Times New Roman', serif; color: #e6c987; text-shadow: 0 2px 14px #000; animation: rise 1.8s ease; }
   .after { margin: 0 0 0.3rem; color: #c9bb98; }

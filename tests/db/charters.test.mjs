@@ -65,11 +65,11 @@ test('unlocking needs the level, the gold, the reputation and the Master\'s Tria
   assert.deepEqual([left7, left9], [0, 50]);   // lowest tiers go first
   await assert.rejects(p.call('charter_unlock', { p_prof: 'mining' }), /already hold/);
 
-  // Smithing's trial: an exceptional Thornheart piece the hero made.
+  // Smithing's trial: an exceptional Thornheart piece the hero made (a named one: shot is made by smiths too, and goes to its pouch, not to the bag).
   await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) values ($1, 'smithing', public.prof_xp_for(60))`, [p.heroId]);
   await assert.rejects(p.call('charter_unlock', { p_prof: 'smithing' }), /exceptional piece of the Thornheart tier/);
   const [{ id: item }] = await sql(`insert into public.inventory (character_id, item_id, quality, maker_id)
-      values ($1, (select out_id from public.recipes where prof = 'smithing' and out_kind = 'item' and tier = 7 limit 1), 'superior', $1)
+      values ($1, 'shop_heavy_chest_7', 'superior', $1)
       returning id`, [p.heroId]);
   const s2 = await p.call('charter_unlock', { p_prof: 'smithing' });
   assert.equal(s2.owned, 2);
