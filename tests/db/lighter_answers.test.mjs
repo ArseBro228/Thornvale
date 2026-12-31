@@ -122,6 +122,9 @@ test('whatever changes about a thing, its template, the piece it was forged into
   await check('weapon_types.hands');
   assert.equal(shown, before + 2);
   // a new column in the template, a function with another answer
+  // The calls above left their own limit for waiting in this transaction (0325, 0323: up to a second). Autovacuum, which may be at this table just now,
+  // steps aside only after a second.
+  await sql('set local lock_timeout = 0');
   await sql(`alter table public.item_templates add column just_new integer not null default 5`);
   await check('a new column of the templates');
   assert.equal(shown, before + 3);
