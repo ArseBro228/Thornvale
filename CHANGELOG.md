@@ -4,10 +4,10 @@ Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers th
 
 ## v0.45.5 — A Voice in the Dark (2026-12-31)
 
-- The night the rivers came back has a storyteller now. A deep voice reads it aloud, in English or in Ukrainian, and the pictures wait for it.
+- The night the rivers came back has a storyteller now. A deep voice reads it aloud in English, and the pictures wait for it. In every other language you read along.
 - It sounds, too: wind over the dry land, one beat of the Heartstone, thorns that let go, water, the sea, and hammers at dawn.
 - The button in the upper corner turns voice and sounds off, and the game remembers it. Want to hear it again? Guide, Chronicle, “Watch that night again”.
-- (Developers) Migration `0391_voice_words.sql` has Ukrainian texts only. The voices are made by `scripts/rivers/voice/narrate.py`, the sounds by `src/lib/riverssound.ts` in the browser.
+- (Developers) Migration `0391_voice_words.sql` has Ukrainian texts only. The voice is made by `scripts/rivers/voice/narrate.py`, the sounds by `src/lib/riverssound.ts` in the browser.
 
 ## v0.45.4 — The Night the Rivers Came Back (2026-12-31)
 

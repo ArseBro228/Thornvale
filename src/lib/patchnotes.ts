@@ -14,7 +14,7 @@ export const PATCH_NOTES: PatchNote[] = [
     date: '2026-12-31',
     title: 'A Voice in the Dark',
     changes: [
-      "The night the rivers came back has a storyteller now. A deep voice reads it aloud, in English or in Ukrainian, and the pictures wait for it.",
+      "The night the rivers came back has a storyteller now. A deep voice reads it aloud in English, and the pictures wait for it. In every other language you read along.",
       "It sounds, too: wind over the dry land, one beat of the Heartstone, thorns that let go, water, the sea, and hammers at dawn.",
       "The button in the upper corner turns voice and sounds off, and the game remembers it. Want to hear it again? Guide, Chronicle, “Watch that night again”.",
     ],

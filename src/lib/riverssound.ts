@@ -203,9 +203,9 @@ export function pace(i: number, voice: (AudioBuffer | null)[]): number {
   return b && next ? Math.min(1, (next.at - PARTS[i].at) / (b.duration + WAIT + 0.2)) : 1;
 }
 
-/** The storyteller in the language of the game, or in English. A part that does not come is only written. */
+/** The storyteller in the language of the game, or in English while nobody has read it in that language. A part that does not come is only written. */
 export function voices(ctx: BaseAudioContext, lang: string): Promise<(AudioBuffer | null)[]> {
-  const who = /^(uk|ua)/.test(lang) ? 'uk' : 'en';
+  const own = lang === 'ua' ? 'uk' : lang, who = VOICES[`../assets/voice/rivers-${own}-1.mp3`] ? own : 'en';
   return Promise.all(PARTS.map(async (_, i) => {
     const url = VOICES[`../assets/voice/rivers-${who}-${i + 1}.mp3`];
     if (!url) return null;

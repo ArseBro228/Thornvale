@@ -8,8 +8,8 @@ export const UI = [
 export const NOTES = [
   ["A Voice in the Dark",
     "Голос у темряві"],
-  ["The night the rivers came back has a storyteller now. A deep voice reads it aloud, in English or in Ukrainian, and the pictures wait for it.",
-    "Ніч, коли повернулися річки, тепер має оповідача. Глибокий голос читає її вголос, англійською або українською, а картинки чекають на нього."],
+  ["The night the rivers came back has a storyteller now. A deep voice reads it aloud in English, and the pictures wait for it. In every other language you read along.",
+    "Ніч, коли повернулися річки, тепер має оповідача. Глибокий голос читає її вголос англійською, а картинки чекають на нього. Текст іде твоєю мовою."],
   ["It sounds, too: wind over the dry land, one beat of the Heartstone, thorns that let go, water, the sea, and hammers at dawn.",
     "Вона ще й звучить: вітер над сухою землею, один удар Серцекаменя, терни, що розтискаються, вода, море і молотки на світанку."],
   ["The button in the upper corner turns voice and sounds off, and the game remembers it. Want to hear it again? Guide, Chronicle, “Watch that night again”.",
