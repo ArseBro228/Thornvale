@@ -10,6 +10,16 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.45.6',
+    date: '2026-12-31',
+    title: 'Three at Night',
+    changes: [
+      "The storyteller of the night the rivers came back speaks Ukrainian now, too, for everybody who plays in Ukrainian.",
+      "After the moving map, the whole story stands in a window as a text, to read at your own pace. Whoever skips the pictures gets there at once, and it is in the guide under Chronicle as well.",
+      "The night has its hour now: it happened at 3:00.",
+    ],
+  },
+  {
     version: '0.45.5',
     date: '2026-12-31',
     title: 'A Voice in the Dark',

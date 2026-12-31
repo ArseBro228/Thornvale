@@ -440,6 +440,7 @@ test('the night the rivers came back: a new hero never knew it otherwise, an old
   await expect(night.getByRole('button', { name: 'Next' })).toBeEnabled();
   for (let i = 0; i < 7; i++) await night.getByRole('button', { name: 'Next' }).click();
   await expect(night.locator('h2')).toHaveText('The Night the Rivers Came Back');
+  await expect(night.getByRole('region')).toContainText('at 3:00 at night');
   await night.locator('button.primary').click();
   await expect(night).toHaveCount(0);
   await page.reload();
