@@ -8,10 +8,11 @@
   import { adminItems } from '../lib/adminitems.svelte';
   import { applyDefaults, canBase, draftFromBase, draftFromDesign, fields, FORGE_KEYS, isShare, lineMax, lineText, payload, preview, STATS, STAT_LABEL, wears, type Draft, type ForgeDefaults, type ForgeDesign } from '../lib/adminforge';
   import { adminCall, game, toast } from '../lib/game.svelte';
+  import { reforges, smiths } from '../lib/forgerules';
   import { lookKey, looksFor } from '../lib/gearlook';
   import { trObj } from '../lib/i18n/index.svelte';
   import { shapedId, shapeOf, shapesFor } from '../lib/shapes';
-  import { BONUS_GROUPS, BONUS_INFO, QUALITY_LABEL, rarityName, type BonusKey, type ItemTemplate, type Quality, type Rarity } from '../lib/types';
+  import { BONUS_GROUPS, BONUS_INFO, itemTier, QUALITY_LABEL, rarityName, type BonusKey, type ItemTemplate, type Quality, type Rarity } from '../lib/types';
   import { untrack } from 'svelte';
 
   let { design = null, onsaved, oncancel }: { /** the design that is changed; null makes a new one */ design?: ForgeDesign | null; onsaved: (d: ForgeDesign) => void; oncancel: () => void } = $props();
@@ -238,6 +239,11 @@
         <h4>6. Rules</h4>
         <label class="check"><input type="checkbox" bind:checked={draft.bound} /> Stays with its hero: it cannot be sold, traded or dropped</label>
         {#if wears(base.slot)}<label class="check"><input type="checkbox" bind:checked={draft.unbreakable} /> Never wears down</label>{/if}
+        {#if reforges(base.slot)}
+          <label class="check"><input type="checkbox" bind:checked={draft.reforge} /> Can be reforged: a workshop takes it a tier up, for materials and gold</label>
+          {#if draft.reforge && entry && itemTier(entry.item) >= 18}<p class="muted small">It is of the last tier already, so there is nothing to reforge it into.</p>{/if}
+        {/if}
+        {#if smiths(base.slot)}<label class="check"><input type="checkbox" bind:checked={draft.upgrade} /> Can be upgraded at the smith (+1, +2 and on)</label>{/if}
         <label class="field narrow">How many may ever exist <input type="number" min="1" placeholder="no limit" bind:value={draft.max_copies} /></label>
         <Fold id="forge-req" plain title="What a hero needs to wear it, and its price">
           <div class="nums">

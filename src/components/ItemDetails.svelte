@@ -3,6 +3,7 @@
   // every requirement (ticked or crossed for your hero), what the weapon or armor type does, value,
   // durability, known curses and the flavor line. Used wherever a shop row has no room for it all:
   // the Junk Dealer's cart and sell list, every workshop bench, the auction house.
+  import { forgeRules } from '../lib/forgerules';
   import TemperMark from './TemperMark.svelte';
   import Metal from './Metal.svelte';
   import ItemCompare from './ItemCompare.svelte';
@@ -169,7 +170,7 @@
     </div>
     {/if}
     {#if t.flavor && prefs.flavor}<div class="small muted"><em>{t.flavor}</em></div>{/if}
-    {#if t.forge}<div class="small muted">Forged by the keepers of Thornvale. There is no other place to get it.</div>
+    {#if t.forge}{@const rules = forgeRules(t)}{#if rules}<div class="small muted">{rules}</div>{/if}<div class="small muted">Forged by the keepers of Thornvale. There is no other place to get it.</div>
     {:else}<button class="link small" onclick={() => openItemDb(t.name)}>🔎 Where it comes from (Item database)</button>{/if}
   {:else if itemId}
     <span class="small muted">{failed ? 'The details could not be loaded. Try again in a moment.' : 'Looking it up…'}</span>

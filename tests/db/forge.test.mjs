@@ -332,3 +332,81 @@ test('a change of temper or heart reaches the copies, and leaves what a hero set
   assert.deepEqual([stored.temper, stored.heart, stored.heart_bonus], ['ingot_5', null, null]);
   assert.deepEqual(stored.bonus, { crit: 0.1, ...await line('ingot_5') });
 });
+
+// v0.45.7 (0393): the maker says whether a design may be reforged and upgraded.
+/** A hero at a workshop (or the smith) of Hearthmoor with every skill, a purse and every material. */
+async function atWork(who, spot) {
+  const id = await val(`select id from public.city_spots where city = 'hearthmoor' and ${spot === 'smith' ? "kind = 'smith'" : 'station = $1'} limit 1`, spot === 'smith' ? [] : [spot]);
+  await sql(`update public.characters set gold = 100000000, city_spot = $2 where id = $1`, [who.heroId, id]);
+  await sql(`insert into public.character_proficiencies (character_id, prof_id, xp) select $1, x.prof, public.prof_xp_for(100) from (select distinct prof from public.recipes where kind in ('weapon', 'armor', 'jewelry', 'tool')) x
+    on conflict (character_id, prof_id) do update set xp = excluded.xp`, [who.heroId]);
+  await sql(`insert into public.character_resources (character_id, resource_id, qty) select $1, x.k, 100000 from (select distinct k from public.recipes r, jsonb_object_keys(r.inputs) k) x
+    on conflict (character_id, resource_id) do update set qty = excluded.qty`, [who.heroId]);
+}
+const piece_ = async (id) => one('select * from public.inventory where id = $1', [id]);
+const template = async (id) => one('select * from public.item_templates where id = $1', [id]);
+
+test('a design its maker allows is reforged: it keeps its name and what is on it, and stays a copy of the design', async () => {
+  const b = blade({ reforge: true });
+  const d = await save(b);
+  assert.deepEqual(d.item.forge, { bound: true, reforge: true });
+  await give(d, { p_heroes: [p.heroId] });
+  const [i] = await copies(p, d);
+  await atWork(p, 'melee');
+  await p.call('reforge_item', { p_inv: i.id, p_station: 'melee' });
+  const one_ = await piece_(i.id), t1 = await template(one_.item_id);
+  assert.match(one_.item_id, new RegExp(`^${d.item.id}~\\d+$`));
+  assert.deepEqual([t1.name, t1.base_id, t1.forge.of, t1.forge.reforge, one_.locked, one_.reforged], [b.name, b.base, d.item.id, true, true, d.item.id]);
+  assert.ok(t1.min_level > 5 && t1.def >= 250 && t1.str >= 40, JSON.stringify([t1.min_level, t1.def, t1.str]));
+  assert.ok(one_.bonus.str >= 3 && one_.bonus.crit === 0.1);
+  // Once more: the next tier, made from the design and not from the last step.
+  await p.call('reforge_item', { p_inv: i.id, p_station: 'melee' });
+  const two = await piece_(i.id), t2 = await template(two.item_id);
+  assert.match(two.item_id, new RegExp(`^${d.item.id}~\\d+$`));
+  assert.ok(t2.min_level > t1.min_level && t2.def >= t1.def);
+  assert.deepEqual([t2.forge.of, t2.base_id], [d.item.id, b.base]);
+  // It is still one of the design's.
+  assert.equal((await boss.call('admin_forge_list'))[0].holders, 1);
+  assert.equal((await boss.call('admin_forge_holders', { p_design: d.id }))[0].copies, 1);
+
+  // A change of the design reaches it: the name, its lines at its level, and what may be done with it.
+  await save({ ...b, name: 'Coat of the Second Keeper', reforge: false, upgrade: false, bonus: { crit: 0.2, str: 3 } }, d.id);
+  const now = await piece_(i.id), t = await template(now.item_id);
+  assert.equal(now.item_id, two.item_id);
+  assert.deepEqual([t.name, t.min_level, t.forge.of, t.forge.upgrade, t.forge.reforge], ['Coat of the Second Keeper', t2.min_level, d.item.id, false, undefined]);
+  assert.deepEqual(now.bonus, { crit: 0.2, str: two.bonus.str });
+  await fails(p.call('reforge_item', { p_inv: i.id, p_station: 'melee' }), 'e_reforge_none');
+  await atWork(p, 'smith');
+  await fails(p.call('upgrade_item', { p_inventory_id: i.id }), 'e_forge_no_upgrade');
+
+  // Taken back with the others, and then the design goes with every template it had.
+  await boss.call('admin_forge_take', { p_design: d.id });
+  assert.equal(await num('select count(*) from public.inventory where id = $1', [i.id]), 0);
+  await boss.call('admin_forge_delete', { p_design: d.id });
+  assert.equal(await num(`select count(*) from public.item_templates where id = $1 or id like $1 || '~%'`, [d.item.id]), 0);
+});
+
+test('without a word the smith upgrades an exclusive piece, and a design can say no', async () => {
+  const yes = await save(blade()), no = await save(blade({ name: 'Untouched Coat', upgrade: false }));
+  await give(yes, { p_heroes: [p.heroId] });
+  await give(no, { p_heroes: [p.heroId] });
+  await atWork(p, 'smith');
+  assert.equal(await p.call('upgrade_item', { p_inventory_id: (await copies(p, yes))[0].id }), 1);
+  await fails(p.call('upgrade_item', { p_inventory_id: (await copies(p, no))[0].id }), 'e_forge_no_upgrade');
+});
+
+test('a forged tool goes a tool tier up at the General Workshop', async () => {
+  const d = await save({ base: 'tool_pick_1', name: 'First Pick', reforge: true, bonus: { w_speed: 0.2 } });
+  await give(d, { p_heroes: [p.heroId] });
+  const [i] = await copies(p, d);
+  await atWork(p, 'general');
+  await p.call('reforge_item', { p_inv: i.id, p_station: 'general' });
+  const now = await piece_(i.id), t = await template(now.item_id);
+  assert.equal(now.item_id, `${d.item.id}~t2`);
+  assert.deepEqual([t.name, t.slot, t.tool_tier, t.tool_kind, t.forge.of], ['First Pick', 'tool', 2, 'pick', d.item.id]);
+  assert.ok(now.bonus.w_speed >= 0.2);
+});
+
+test('no player can call what stands behind it', async () => {
+  for (const [fn, args] of [['forge_ids', { p_item: 'forge~1' }], ['forge_scaled', { p_lines: {}, p_from: 1, p_to: 2 }]]) await assert.rejects(p.call(fn, args), /permission denied|not allowed|does not exist/i);
+});

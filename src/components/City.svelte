@@ -14,6 +14,7 @@
   import Why from './Why.svelte';
   import { goldShort } from '../lib/held';
   import { upgradeGain } from '../lib/upgradegain';
+  import { noUpgrade } from '../lib/forgerules';
   import SellTag from './SellTag.svelte';
   const FallenBoard = lazy('FallenBoard');
   import { __t, fmtDur } from '../lib/i18n/index.svelte';
@@ -243,7 +244,7 @@
   });
   // v0.42.1: worn pieces first, and what an upgrade gives stands beside its price. Hobb trains horses, not the smith.
   let shelf = $state<'worn' | 'bag' | 'all'>((store.get('tv-smith-shelf') as 'worn') || 'worn');
-  const pieces = $derived(gear.filter((e) => e.item.slot !== 'mount' || (e.repair_cost ?? 0) > 0 || !!e.curse));
+  const pieces = $derived(gear.filter((e) => (e.item.slot !== 'mount' && !noUpgrade(e.item)) || (e.repair_cost ?? 0) > 0 || !!e.curse));
   const wornN = $derived(pieces.filter((e) => e.equipped).length);
   const shelfNow = $derived(shelf === 'worn' && !wornN ? 'all' : shelf);
   const SHELVES = [{ id: 'worn', label: 'Worn' }, { id: 'bag', label: 'In the bag' }, { id: 'all', label: 'All' }] as const;
@@ -677,6 +678,7 @@
           </div>
           <div class="ug">
             {#if done}<span class="muted small">+{cs.upgrade_max} (max)</span>
+            {:else if noUpgrade(e.item)}<span class="muted small">It cannot be upgraded.</span>
             {:else}
               {#each give.rows as r (r.key)}<div><span class="muted">{r.label}</span> {r.now} <span class="muted" aria-hidden="true">→</span>{' '}<strong class="good">{r.then}</strong></div>
               {:else}<div class="muted small">{give.later ? __t('+{0} changes no number yet. At +{1}: {2} {3}.', [u.upgrade + 1, give.later.up, give.later.row.label, give.later.row.then]) : __t('Nothing on it grows with an upgrade.')}</div>{/each}
@@ -684,7 +686,7 @@
             {#if e.max_durability && (e.durability ?? 0) < e.max_durability}<div class="small" class:muted={(e.durability ?? 1) > 0} class:bad={e.durability !== null && e.durability <= 0}>Durability {e.durability}/{e.max_durability}</div>{/if}
           </div>
           <div class="ua">
-            {#if !done && (give.rows.length || give.later) && e.item.slot !== 'mount'}
+            {#if !done && (give.rows.length || give.later) && e.item.slot !== 'mount' && !noUpgrade(e.item)}
               <Price n={u.cost} short={gold < u.cost} /><button disabled={game.busy || inFight || gold < u.cost} onclick={() => doUpgrade(e)} aria-label={__t('Upgrade {0} to +{1}', [e.name ?? e.item.name, u.upgrade + 1])}>To +{u.upgrade + 1}</button>
             {/if}
             {#if e.repair_cost > 0}<Price n={e.repair_cost} short={gold < e.repair_cost} /><button disabled={game.busy || gold < e.repair_cost} onclick={() => repair(e.id)} aria-label={__t('Repair {0}', [e.name ?? e.item.name])}>Repair</button>{/if}

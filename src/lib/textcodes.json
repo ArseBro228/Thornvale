@@ -1285,6 +1285,10 @@
    "kind": "err",
    "text": "Choose at least one hero"
   },
+  "e_forge_no_upgrade": {
+   "kind": "err",
+   "text": "This exclusive piece cannot be upgraded"
+  },
   "e_forge_none": {
    "kind": "err",
    "text": "That hero does not have one of these"

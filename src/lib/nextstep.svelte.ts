@@ -3,6 +3,7 @@
 // The beginner's story used to say what to do in words ("walk up to Hearthmoor and find the Watch house"), and the
 // player had to find every place on the map alone. This reads the hero's quests, works out the one thing to do
 // now, and leads the hero there: road, path and street, one after another, with one button. NextStep.svelte shows it.
+import { noUpgrade } from './forgerules';
 import { num } from './num';
 import { store, visit } from './store';
 import { allocate, craft, equip, game, gather, liveHp, planRoute, partyFight, planWalk, startAuto, startFight, ISLE_REGIONS, serverNow, toast, withMe } from './game.svelte';
@@ -542,7 +543,7 @@ function doing(q: Quest): Step {
     case 'envoy': {
       // The Smith can be asked twice, so a hero who knows nobody yet can do both errands here.
       const costs = city.state?.upgrades ?? {}, gold = game.me!.character.gold;
-      const own = game.me!.inventory.filter((e) => e.equipped && costs[String(e.id)] && costs[String(e.id)].cost <= gold);
+      const own = game.me!.inventory.filter((e) => e.equipped && !noUpgrade(e.item) && costs[String(e.id)] && costs[String(e.id)].cost <= gold);
       const pick = own.sort((a, b) => Number(b.item.slot === 'weapon') - Number(a.item.slot === 'weapon') || costs[String(a.id)].cost - costs[String(b.id)].cost)[0];
       return { ...at('hm_smithy', pick
           ? __t('The Smith makes a piece stronger for gold, and each time counts as an errand. A letter, a companion from the tavern or a friendly duel count too.')

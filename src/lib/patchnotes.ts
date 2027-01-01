@@ -10,6 +10,14 @@ export interface PatchNote {
 
 export const PATCH_NOTES: PatchNote[] = [
   {
+    version: '0.45.7',
+    date: '2026-12-31',
+    title: 'The Keepers Decide',
+    changes: [
+      "The keepers now choose for each exclusive piece whether it can be reforged and whether the smith can upgrade it. Its card says which.",
+    ],
+  },
+  {
     version: '0.45.6',
     date: '2026-12-31',
     title: 'Three at Night',
