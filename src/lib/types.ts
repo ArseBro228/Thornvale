@@ -277,6 +277,8 @@ export interface ForgeLook {
   quality?: Quality; typed?: string[]; rolled?: string[];
   /** v0.44.5: the workshop's own choices: a shape of the kind, a temper and a heart (both lie on each copy too). */
   shape?: string; temper?: string; heart?: string;
+  /** v0.45.7: may a workshop reforge it (not, unless said), may the smith upgrade it (yes, unless said no). `of` names the design a reforged one came from. */
+  reforge?: boolean; upgrade?: boolean; of?: string;
 }
 
 export type Quality = 'crude' | 'normal' | 'fine' | 'superior' | 'masterwork';

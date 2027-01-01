@@ -2,6 +2,11 @@
 
 Every release gets an entry here and in `src/lib/patchnotes.ts` (which powers the in-game "What's new" window).
 
+## v0.45.7 — The Keepers Decide (2026-12-31)
+
+- The keepers now choose for each exclusive piece whether it can be reforged and whether the smith can upgrade it. Its card says which.
+- (Developers) Migration `0393_forge_rules.sql`: `forge.reforge` and `forge.upgrade` of a design; a reforged exclusive piece is a template `forge~<n>~<level>`.
+
 ## v0.45.6 — Three at Night (2026-12-31)
 
 - The storyteller of the night the rivers came back speaks Ukrainian now, too, for everybody who plays in Ukrainian.

@@ -2096,6 +2096,7 @@
         <li><strong>Selling:</strong> the Junk Dealer pays for a reforged piece what he paid before. Other players decide for themselves.</li>
         <li>A tool becomes the tool of its kind one tier up and its work lines grow with it. It takes the profession level of the new tool.</li>
         <li>Belts, backpacks, mounts and camp gear cannot be reforged. In your own workshop there is no fee for the work, but it takes a workshop good enough for the new tier.</li>
+        <li>An exclusive piece of the keepers can be reforged only if its card says so.</li>
       </ul>
     </section>
 
